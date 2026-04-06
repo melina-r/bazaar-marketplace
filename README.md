@@ -1,51 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Bazaar Backoffice
 
-## Contribuir
+Backoffice en **Next.js** con desarrollo guiado por **Storybook**.
 
-- **[CONTRIBUTING.md](./CONTRIBUTING.md)** — flujo de trabajo (Storybook, MSW, **tests de interacción `play`** y TDD), **Material UI + Tailwind v4**, revisión e integración en Next. Pautas para asistentes con IA: [AGENTS.md](./AGENTS.md).
+- **UI**: Material UI (MUI) + theme compartido
+- **Mocks HTTP**: MSW (por historia)
+- **TDD en Storybook**: tests de interacción con `play`
+- **Calidad**: cobertura ≥ 90% en CI y regresión visual con Chromatic
 
-### Tests (Storybook + Vitest)
+## Empezar (developer quickstart)
+
+Recomendado: usar la versión de Node definida en `.nvmrc` (ver [CONTRIBUTING.md](./CONTRIBUTING.md)).
 
 ```bash
-npm run test:storybook
-npm run test:storybook:coverage   # cobertura V8 → ./coverage; falla bajo 90 % (umbrales en vitest.config)
+npm ci
+npm run storybook
 ```
 
-La primera vez, si falla por Playwright: `npx playwright install chromium`.
-
-**CI:** GitHub Actions (`.github/workflows/ci.yml`): lint, build Next, tests Storybook + cobertura, build Storybook, [Chromatic](https://www.chromatic.com/) (definir secreto `CHROMATIC_PROJECT_TOKEN` en el repo). Detalle en [CONTRIBUTING.md](./CONTRIBUTING.md).
-
-## Getting Started
-
-First, run the development server:
+La app Next (si la necesitás) corre con:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run test:storybook
+npm run test:storybook:coverage   # ./coverage; falla bajo 90% (umbrales en vitest.config)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+La primera vez, si falla por Playwright:
 
-## Learn More
+```bash
+npx playwright install chromium
+```
 
-To learn more about Next.js, take a look at the following resources:
+## CI y calidad
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+GitHub Actions (`.github/workflows/ci.yml`) ejecuta:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- lint (ESLint)
+- build de Next.js
+- tests de Storybook + cobertura
+- build estático de Storybook
+- Chromatic (tests visuales; corre solo en PRs a `main`)
 
-## Deploy on Vercel
+Más detalle en **[CONTRIBUTING.md](./CONTRIBUTING.md)** y reglas para agentes en **[AGENTS.md](./AGENTS.md)**.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Referencias útiles
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Next.js**: [Documentación](https://nextjs.org/docs)
+- **Storybook**: [Documentación](https://storybook.js.org/docs)
+  - [Interaction testing (`play`)](https://storybook.js.org/docs/writing-tests/interaction-testing)
+  - [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon)
+  - [Test coverage](https://storybook.js.org/docs/writing-tests/test-coverage)
+- **Material UI (MUI)**:
+  - [Getting started](https://mui.com/material-ui/getting-started/installation/)
+  - [All components](https://mui.com/material-ui/all-components/)
+  - [MUI + Tailwind v4](https://mui.com/material-ui/integrations/tailwindcss/tailwindcss-v4/)
+- **Tailwind CSS v4**: [Documentación](https://tailwindcss.com/docs)
+- **MSW (Mock Service Worker)**:
+  - [Quick start (MSW 2.x)](https://mswjs.io/docs/quick-start)
+  - [`http` handlers](https://mswjs.io/docs/http/intercepting-requests)
+- **Vitest**: [Documentación](https://vitest.dev/guide/)
+- **Playwright**: [Documentación](https://playwright.dev/docs/intro)
+- **Chromatic**:
+  - [Docs](https://www.chromatic.com/docs/)
+  - [GitHub Actions](https://www.chromatic.com/docs/github-actions/)
