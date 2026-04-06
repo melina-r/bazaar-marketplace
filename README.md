@@ -1,5 +1,20 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Contribuir
+
+- **[CONTRIBUTING.md](./CONTRIBUTING.md)** — flujo de trabajo (Storybook, MSW, **tests de interacción `play`** y TDD), **Material UI + Tailwind v4**, revisión e integración en Next. Pautas para asistentes con IA: [AGENTS.md](./AGENTS.md).
+
+### Tests (Storybook + Vitest)
+
+```bash
+npm run test:storybook
+npm run test:storybook:coverage   # cobertura V8 → ./coverage; falla bajo 90 % (umbrales en vitest.config)
+```
+
+La primera vez, si falla por Playwright: `npx playwright install chromium`.
+
+**CI:** GitHub Actions (`.github/workflows/ci.yml`): lint, build Next, tests Storybook + cobertura, build Storybook, [Chromatic](https://www.chromatic.com/) (definir secreto `CHROMATIC_PROJECT_TOKEN` en el repo). Detalle en [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ## Getting Started
 
 First, run the development server:

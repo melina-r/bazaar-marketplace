@@ -1,0 +1,24 @@
+/* Con Tailwind v4 + PostCSS, `enableCssLayer` en MUI deja los estilos en @layer mui y el
+   bundler puede emitir un orden de capas roto (`@layer mui,components;`), y el preflight
+   gana → botón “sin estilo”. Sin `enableCssLayer`, Emotion inyecta CSS fuera de capas y
+   gana al preflight de Tailwind. Ver CONTRIBUTING. */
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Roboto", "Helvetica", "Arial", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
