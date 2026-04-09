@@ -9,6 +9,7 @@ Bazaar client for mobile application
 ## Setup
 
 ```bash
+nvm use
 npm install
 ```
 
