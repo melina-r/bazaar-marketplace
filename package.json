@@ -6,6 +6,8 @@
     "start": "expo start",
     "start-no-cache": "expo start -c",
     "tunnel": "expo start --tunnel",
+    "lan": "expo start --lan",
+    "lan-no-cache": "expo start --lan -c",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web"

@@ -13,7 +13,8 @@ export default function App() {
     'PublicSans-Regular': require('./assets/fonts/Public_Sans/PublicSans-Regular.ttf'),
     'PublicSans-Medium':  require('./assets/fonts/Public_Sans/PublicSans-Medium.ttf'),
     'PublicSans-Bold':    require('./assets/fonts/Public_Sans/PublicSans-Bold.ttf'),
-    'PublicSans-Italic':  require('./assets/fonts/Public_Sans/PublicSans-Italic.ttf'),
+    'PublicSans-Italic':      require('./assets/fonts/Public_Sans/PublicSans-Italic.ttf'),
+    'PublicSans-ThinItalic':  require('./assets/fonts/Public_Sans/PublicSans-ThinItalic.ttf'),
   });
 
   if (fontError) {

@@ -26,7 +26,8 @@ export const WelcomeScreen = ({ navigation }: Props) => (
     </View>
 
     <View style={styles.content}>
-      <Text style={styles.headline}>Welcome</Text>
+      <Text style={styles.headline}>Welcome to</Text>
+      <Text style={styles.headlineSecondary}>BAZAAR</Text>
 
       <Text style={styles.subtitle}>
         Your next favorite thing is somewhere in here. Bazaar brings together
@@ -80,9 +81,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   headline: {
-    ...typography.displaySm,
+    ...typography.displayMd,
     color: colors.onPrimary,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  headlineSecondary: {
+    ...typography.specialDisplay,
+    color: colors.onPrimary,
     textAlign: 'center',
   },
   subtitle: {

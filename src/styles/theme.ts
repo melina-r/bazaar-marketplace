@@ -160,9 +160,15 @@ export const typography = {
   },
 
   // Special — Italic editorial accent
+  specialDisplay: {
+    fontFamily: 'PublicSans-ThinItalic',
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -0.8,
+  },
   specialBody: {
     fontFamily: 'PublicSans-Italic',
-    fontSize: 14,
+    fontSize: 18,
     lineHeight: 21,
     letterSpacing: 0,
   },
