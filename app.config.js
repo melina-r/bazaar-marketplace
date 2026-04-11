@@ -29,6 +29,6 @@ export default {
         projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
       },
     },
-    plugins: ['expo-secure-store'],
+    plugins: ['expo-secure-store', 'expo-font'],
   },
 };
