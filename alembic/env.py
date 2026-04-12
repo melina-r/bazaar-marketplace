@@ -3,7 +3,7 @@ import os
 from alembic import context
 from sqlalchemy import create_engine
 from logging.config import fileConfig
-from app.bdd.database import Base
+from app.bdd.model import Base  # noqa: F401 — triggers model registration
 
 config = context.config
 fileConfig(config.config_file_name)
