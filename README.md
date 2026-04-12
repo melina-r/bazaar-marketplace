@@ -1,6 +1,6 @@
 # Bazaar-profiles
 
-> API REST para gestión de perfiles
+API REST para gestión de perfiles
 
 ---
 
