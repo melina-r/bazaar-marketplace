@@ -1,4 +1,4 @@
-# bazaar-profiles
+# Bazaar-profiles
 
 > API REST para gestión de perfiles
 
@@ -20,8 +20,6 @@
 ## Requisitos
 
 - [Docker](https://www.docker.com/)
-- [Python 3.12](https://www.python.org/)
-
 ---
 
 ## Inicio rápido
