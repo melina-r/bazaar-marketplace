@@ -32,7 +32,7 @@ export const RegisterScreen = ({ navigation }: Props) => {
   const register = async (email: string, password: string) => {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      console.log("User created: ", userCredential.user);
+      console.log("User created: ", userCredential.user.email);
     } catch (error: any) {
       console.error("Error in registration: ", error.code, error.message);
     };
