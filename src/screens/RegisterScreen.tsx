@@ -13,6 +13,8 @@ import { AuthStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, components } from '../styles/theme';
 import { useAuthStore } from '../store';
 import { GoogleButton } from '../shared/components';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../services/firebase';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Register'>;
@@ -27,10 +29,17 @@ export const RegisterScreen = ({ navigation }: Props) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
-  const login = useAuthStore((s) => s.login);
+  const register = async (email: string, password: string) => {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      console.log("User created: ", userCredential.user);
+    } catch (error: any) {
+      console.error("Error in registration: ", error.code, error.message);
+    };
+  };
 
   const handleJoin = async () => {
-    await login(email, password);
+    await register(email, password);
   };
 
   return (

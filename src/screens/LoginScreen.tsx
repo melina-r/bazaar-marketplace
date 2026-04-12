@@ -13,6 +13,8 @@ import { AuthStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, components } from '../styles/theme';
 import { useAuthStore } from '../store';
 import { GoogleButton } from '../shared/components';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../services/firebase';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Login'>;
@@ -24,7 +26,13 @@ export const LoginScreen = ({ navigation }: Props) => {
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(false);
 
-  const login = useAuthStore((s) => s.login);
+  const login = async (email: string, password: string) => {
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error: any) {
+      console.log("Error in login: ", error.code, error.message);
+    }
+  };
 
   const handleSignIn = async () => {
     await login(email, password);

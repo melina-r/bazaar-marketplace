@@ -1,19 +1,25 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { AuthNavigator } from './AuthNavigator';
 import { AppNavigator } from './AppNavigator';
 import { useAuthStore } from '../store';
 import { LoadingSpinner } from '../shared/components';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { auth } from '../services/firebase';
 
 export const RootNavigator = () => {
-  const user = useAuthStore((s) => s.user);
-  const loading = useAuthStore((s) => s.loading);
-  const initialize = useAuthStore((s) => s.initialize);
+  let loading = true; // TODO: Implement loading state properly;
+  
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    const unsubscribe = initialize();
-    return unsubscribe;
-  }, [initialize]);
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      
+    });
+    loading = false; 
+    return unsub;
+  }, []);
 
   if (loading) {
     return <LoadingSpinner />;
