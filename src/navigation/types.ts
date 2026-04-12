@@ -4,7 +4,18 @@ export type AuthStackParamList = {
   Register: undefined;
 };
 
-export type AppTabParamList = {
+export type HomeStackParamList = {
   Home: undefined;
+};
+
+export type ProfileStackParamList = {
   Profile: undefined;
+  Settings: undefined;
+  EditProfile: undefined;
+  EditAccount: undefined;
+};
+
+export type AppTabParamList = {
+  HomeStack: undefined;
+  ProfileStack: undefined;
 };
