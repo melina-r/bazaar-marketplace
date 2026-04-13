@@ -12,6 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation } from '../styles/theme';
 import { useAuthStore } from '../store';
+import { auth } from '../services/firebase';
+import { signOut } from 'firebase/auth';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'Settings'>;
@@ -22,6 +24,17 @@ const DUMMY_INITIALS = 'JD';
 
 export const SettingsScreen = ({ navigation }: Props) => {
   const email = useAuthStore((s) => s.user?.email ?? '');
+  const handleLogout = async () => {
+    // TODO: Add confirmation dialog before logging out
+    try {
+      console.log('Signing out user: ', auth.currentUser?.email);
+      await signOut(auth);
+      console.log('User signed out');
+    } catch (error) {
+      console.error('Error signing out: ', error);
+    }
+  };
+    
 
   return (
     <SafeAreaView style={styles.container}>
@@ -88,6 +101,16 @@ export const SettingsScreen = ({ navigation }: Props) => {
             <Ionicons name="settings-outline" size={20} color={colors.textHint} />
           </View>
         </View>
+
+        {/* ── LogOut ── */}
+        <TouchableOpacity style={styles.card} onPress={() => handleLogout()} activeOpacity={0.7}>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.unavailableCardTitle}>Log Out</Text>
+              <Ionicons name="log-out-outline" size={20} color={colors.textHint} />
+            </View>
+          </View>
+        </TouchableOpacity>
 
       </ScrollView>
     </SafeAreaView>

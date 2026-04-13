@@ -32,16 +32,7 @@ const DUMMY_HANDLE = 'julianne_curates';
 const DUMMY_INITIALS = 'JD';
 
 export const ProfileScreen = ({ navigation }: Props) => {
-  const handleLogout = async () => {
-    try {
-      console.log('Signing out user: ', auth.currentUser?.email);
-      await signOut(auth);
-      console.log('User signed out');
-    } catch (error) {
-      console.error('Error signing out: ', error);
-    }
-  };
-  
+
   const menuItems: MenuItem[] = [
     {
       icon: 'bag',
