@@ -1,29 +1,39 @@
 # load variables from .env if it exists
 ifneq (,$(wildcard .env))
-	include .env 
-	# this will override any variables defined in the Makefile
-	# but not the environment variables
+    include .env 
+    # this will override any variables defined in the Makefile
+    # but not the environment variables
 endif
 
 HOST ?= 0.0.0.0
 PORT ?= 8080
 APP_MODULE := app.main:app
 
-
 .PHONY: help
-help:
-	@echo "Makefile commands:"
-	@echo "  make run-dev                   - Run the application in development mode"
-	@echo "  make run                       - Run the application in production mode"
-	@echo "  make test                      - Run the test suite"
-	@echo "  make install-requirements-dev  - Install development dependencies (includes production dependencies)"
-	@echo "  make install-requirements      - Install production dependencies"
-	@echo "  make clean                     - Clean up logs and cache directories"
-	@echo "  make help                      - Show this help message"
+help: ## Show this help message
+	@echo "======================================================================"
+	@echo "                        Bazaar API Commands                           "
+	@echo "======================================================================"
+	@echo "Usage: make [target]"
+	@echo ""
+	@echo "Targets:"
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-30s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@echo "======================================================================"
+
+
+.PHONY: install-requirements-dev
+install-requirements-dev: install-requirements ## Install development and production dependencies
+	pip install -r requirements-dev.txt
+
+
+.PHONY: install-requirements
+install-requirements: ## Install production dependencies
+	pip install --upgrade pip
+	pip install -r requirements.txt
 
 
 .PHONY: run-dev
-run-dev:
+run-dev: ## Run the application in development mode with auto-reload
 	uvicorn $(APP_MODULE) \
 		--host $(HOST) \
 		--port $(PORT) \
@@ -31,25 +41,29 @@ run-dev:
 
 
 .PHONY: run
-run:
+run: ## Run the application in production mode
 	uvicorn $(APP_MODULE) \
 		--host $(HOST) \
 		--port $(PORT)
 
 
-# .PHONY: migration
-# migration:
-# 	docker compose exec api \
-# 		alembic revision --autogenerate -m "$(m)"
+.PHONY: check-formatting
+check-formatting: ## Check code formatting using Ruff
+	ruff format --check .
 
 
-# .PHONY: rollback
-# rollback:
-# 	docker compose exec api \
-# 		alembic downgrade -1
+.PHONY: check-linting
+check-linting: ## Check for code style and bugs using Ruff
+	ruff check .
+
+
+.PHONY: check-typing
+check-typing: ## Run static type checking using Mypy
+	mypy --install-types --non-interactive .
+
 
 .PHONY: test
-test:
+test: ## Run the test suite with coverage
 	pytest \
 		--verbose \
 		--cov=app \
@@ -57,24 +71,8 @@ test:
 		--cov-report=term-missing
 
 
-.PHONY: lint
-lint:
-	ruff check .
-
-
-.PHONY: install-requirements-dev
-install-requirements-dev: install-requirements
-	pip install -r requirements-dev.txt
-
-
-.PHONY: install-requirements
-install-requirements:
-	pip install --upgrade pip
-	pip install -r requirements.txt
-
-
 .PHONY: clean
-clean:
+clean: ## Clean up logs, cache directories, and compiled files
 	@echo "Cleaning up directories..."
 	find . -type d -name 'logs' -exec rm -r {} +
 	find . -type d -name '.mypy_cache' -exec rm -r {} +
@@ -85,3 +83,15 @@ clean:
 	find . -type f -name '*.py[co]' -delete
 	find ./integration-tests -type f -name '*.xml' -exec rm {} +
 	find ./tests -type f -name '*.xml' -exec rm {} +
+
+
+# .PHONY: migration
+# migration: ## Create a new database migration (usage: make migration m="description")
+# 	docker compose exec api \
+# 		alembic revision --autogenerate -m "$(m)"
+
+
+# .PHONY: rollback
+# rollback: ## Revert the last database migration
+# 	docker compose exec api \
+# 		alembic downgrade -1

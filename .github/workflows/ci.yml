@@ -38,13 +38,13 @@ jobs:
       run: make install-requirements-dev
         
     - name: Check formatting (Ruff)
-      run: ruff format --check .
+      run: make check-formatting
       
     - name: Check linting (Ruff)
-      run: ruff check .
+      run: make check-linting
       
     - name: Check typing (Mypy)
-      run: mypy --install-types --non-interactive .
+      run: make check-typing
 
   test:
     name: Test
