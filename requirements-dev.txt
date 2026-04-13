@@ -1,0 +1,7 @@
+# ========== Tests support ========== #
+pytest~=8.3.5
+pytest-cov~=6.1.1
+pytest-httpx~=0.35.0
+
+# ========== Lint ========== #
+ruff==0.15.10
