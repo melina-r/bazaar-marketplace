@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from loguru import logger
 
-from app.api.schemas.error import ErrorResponse
+from app.api.schemas.error_response import ErrorResponse
 from app.exceptions.not_found_error import NotFoundError
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
