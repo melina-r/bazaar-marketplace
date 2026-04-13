@@ -14,6 +14,7 @@ import { colors, typography, spacing, radius, components } from '../styles/theme
 import { GoogleButton } from '../shared/components';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../services/firebase';
+import { api } from '../services/api';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Register'>;
@@ -35,21 +36,7 @@ export const RegisterScreen = ({ navigation }: Props) => {
 
       try {
         const token = await userCredential.user.getIdToken();
-
-        const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/profile`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ username }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          console.error("Error response from server: ", errorData);
-          throw new Error(`Server error: ${response.status}`);
-        }
+        await api.post('/profile', { username }, { authToken: token });
 
         console.log("User profile created successfully");
 

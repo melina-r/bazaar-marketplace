@@ -13,6 +13,7 @@ import { colors, typography, spacing, radius, elevation } from '../styles/theme'
 import { ProfileStackParamList } from '../navigation/types';
 import { auth } from '../services/firebase';
 import { signOut } from 'firebase/auth';
+import { api } from '../services/api';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'Profile'>;
@@ -27,11 +28,14 @@ type MenuItem = {
   onPress: () => void;
 };
 
-const DUMMY_NAME = 'Julianne Doe';
-const DUMMY_HANDLE = 'julianne_curates';
-const DUMMY_INITIALS = 'JD';
-
 export const ProfileScreen = ({ navigation }: Props) => {
+  const userId = auth.currentUser?.uid;
+  const userData = api.get(`/profile/${userId}`);
+
+  // TODO: check format of userData response and extract name, username, etc.
+  const DUMMY_NAME = 'Julianne Doe'; // Replace with userData.name
+  const DUMMY_HANDLE = 'julianne.doe'; // Replace with userData.username
+  const DUMMY_INITIALS = 'JD'; // Replace with logic to extract initials from userData.name
 
   const menuItems: MenuItem[] = [
     {
