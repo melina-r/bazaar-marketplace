@@ -33,6 +33,25 @@ export const RegisterScreen = ({ navigation }: Props) => {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       console.log("User created: ", userCredential.user.email);
+
+      try {
+        const token = await userCredential.user.getIdToken();
+
+        await fetch(`${process.env.EXPO_PUBLIC_API_URL}/users`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ username }),
+        });
+      } catch (error) {
+        console.error("Error creating user profile: ", error);
+        console.log("Deleting user due to profile creation failure: ", userCredential.user.email);
+        await userCredential.user.delete();
+        throw error;
+      }
+      
     } catch (error: any) {
       console.error("Error in registration: ", error.code, error.message);
     };
