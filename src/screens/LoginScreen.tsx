@@ -11,7 +11,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, components } from '../styles/theme';
-import { useAuthStore } from '../store';
 import { GoogleButton } from '../shared/components';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../services/firebase';

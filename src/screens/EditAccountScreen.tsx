@@ -13,7 +13,6 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
-import { useAuthStore } from '../store';
 import { auth } from '../services/firebase';
 import { signOut } from 'firebase/auth';
 
@@ -22,10 +21,9 @@ type Props = {
 };
 
 export const EditAccountScreen = ({ navigation }: Props) => {
-  const email = useAuthStore((s) => s.user?.email ?? '');
-  const logout = useAuthStore((s) => s.logout);
+  const email = auth.currentUser?.email || null;
 
-  const [newEmail, setNewEmail] = useState(email);
+  const [newEmail, setNewEmail] = useState(email || '');
 
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -35,7 +33,7 @@ export const EditAccountScreen = ({ navigation }: Props) => {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const emailChanged = newEmail.trim() !== email && newEmail.trim() !== '';
+  const emailChanged = newEmail != null && newEmail.trim() !== email && newEmail.trim() !== '';
   const passwordFilled = currentPassword.length > 0 && newPassword.length > 0 && confirmPassword.length > 0;
   const hasChanges = emailChanged || passwordFilled;
 

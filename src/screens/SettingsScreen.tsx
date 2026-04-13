@@ -11,7 +11,6 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation } from '../styles/theme';
-import { useAuthStore } from '../store';
 import { auth } from '../services/firebase';
 import { signOut } from 'firebase/auth';
 
@@ -23,7 +22,7 @@ const DUMMY_NAME = 'Julianne Doe';
 const DUMMY_INITIALS = 'JD';
 
 export const SettingsScreen = ({ navigation }: Props) => {
-  const email = useAuthStore((s) => s.user?.email ?? '');
+  const email = auth.currentUser?.email || null;
 
   return (
     <SafeAreaView style={styles.container}>
