@@ -36,7 +36,7 @@ export const RegisterScreen = ({ navigation }: Props) => {
       try {
         const token = await userCredential.user.getIdToken();
 
-        await fetch(`${process.env.EXPO_PUBLIC_API_URL}/users`, {
+        const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/profile`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -44,6 +44,15 @@ export const RegisterScreen = ({ navigation }: Props) => {
           },
           body: JSON.stringify({ username }),
         });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Error response from server: ", errorData);
+          throw new Error(`Server error: ${response.status}`);
+        }
+
+        console.log("User profile created successfully");
+
       } catch (error) {
         console.error("Error creating user profile: ", error);
         console.log("Deleting user due to profile creation failure: ", userCredential.user.email);
