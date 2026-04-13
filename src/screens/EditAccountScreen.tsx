@@ -14,6 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
 import { useAuthStore } from '../store';
+import { auth } from '../services/firebase';
+import { signOut } from 'firebase/auth';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditAccount'>;
@@ -61,7 +63,15 @@ export const EditAccountScreen = ({ navigation }: Props) => {
   const handleLogout = () => {
     Alert.alert('Log out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => logout() },
+      { text: 'Log out', style: 'destructive', onPress: async () => {
+        try {
+          console.log('Signing out user: ', auth.currentUser?.email);
+          await signOut(auth);
+          console.log('User signed out');
+        } catch (error) {
+          console.error('Error signing out: ', error);
+        }
+      }},
     ]);
   };
 
