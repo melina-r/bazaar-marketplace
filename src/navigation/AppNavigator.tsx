@@ -2,7 +2,8 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { HomeScreen, ProfileScreen } from '../screens';
+import { HomeStackNavigator } from './HomeStackNavigator';
+import { ProfileStackNavigator } from './ProfileStackNavigator';
 import { AppTabParamList } from './types';
 import { colors } from '../styles/theme';
 
@@ -36,21 +37,23 @@ export const AppNavigator = () => (
     }}
   >
     <Tab.Screen
-      name="Home"
-      component={HomeScreen}
+      name="HomeStack"
+      component={HomeStackNavigator}
       options={{
         tabBarIcon: ({ focused, size }) => (
           <TabIcon name="home-outline" focused={focused} size={size} />
         ),
+        tabBarLabel: 'Home',
       }}
     />
     <Tab.Screen
-      name="Profile"
-      component={ProfileScreen}
+      name="ProfileStack"
+      component={ProfileStackNavigator}
       options={{
         tabBarIcon: ({ focused, size }) => (
           <TabIcon name="person-outline" focused={focused} size={size} />
         ),
+        tabBarLabel: 'Profile',
       }}
     />
   </Tab.Navigator>

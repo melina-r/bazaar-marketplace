@@ -273,7 +273,7 @@ export const components = {
     primaryYellow: {
       // Saffron — Buy Now / Add to Cart
       backgroundColor: colors.secondary,
-      borderRadius: radius.md,
+      borderRadius: radius.xl,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       alignItems: 'center' as const,
@@ -285,7 +285,7 @@ export const components = {
     },
     SecondaryRose: {
       backgroundColor: colors.tertiary,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       alignItems: 'center' as const,
@@ -299,7 +299,7 @@ export const components = {
       backgroundColor: colors.onPrimary,
       color: colors.primary,
       ...typography.ButtonMd,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       alignItems: 'center' as const,
@@ -318,7 +318,7 @@ export const components = {
 
   card: {
     backgroundColor: (colors as Record<string, string>)['surfaceContainerLowest'],
-    borderRadius: radius.md,
+    borderRadius: radius.xl,
     padding: spacing.xl,
     // No borders — use tonal layering instead
     ...elevation.sm,
@@ -326,7 +326,7 @@ export const components = {
 
   input: {
     backgroundColor: (colors as Record<string, string>)['surfaceContainerLow'],
-    borderRadius: radius.md,
+    borderRadius: radius.xl,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     // Focus: 2px glow of primaryFixed
