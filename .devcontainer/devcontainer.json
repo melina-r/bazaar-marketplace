@@ -26,7 +26,8 @@
 				"eamodio.gitlens",
 				"docker.docker",
 				"ms-azuretools.vscode-docker",
-				"charliermarsh.ruff"
+				"charliermarsh.ruff",
+				"github.vscode-github-actions"
 			]
 		}
 	}
