@@ -36,7 +36,7 @@ jobs:
         
     - name: Install dependencies & tools
       run: |
-        pip install -r requirements.txt
+        pip install -r requirements.txt -r requirements-dev.txt
         pip install ruff mypy
         
     - name: Check formatting (Ruff)
