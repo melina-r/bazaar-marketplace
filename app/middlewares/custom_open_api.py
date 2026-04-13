@@ -3,7 +3,7 @@ from fastapi.openapi.utils import get_openapi
 
 
 def register_custom_openapi(app: FastAPI) -> None:
-    def custom_openapi():
+    def custom_openapi() -> dict:
         if app.openapi_schema:
             return app.openapi_schema
 
