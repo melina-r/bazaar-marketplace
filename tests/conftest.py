@@ -41,6 +41,7 @@ def api_client() -> Generator[TestClient, None, None]:
     Base.metadata.create_all(engine_test)
 
     session = TestSessionLocal()
+
     def override_get_db_session() -> Generator:
         try:
             yield session

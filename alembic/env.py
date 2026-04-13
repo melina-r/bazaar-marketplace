@@ -1,17 +1,18 @@
-from __future__ import with_statement
 import os
-from alembic import context
-from sqlalchemy import create_engine
 from logging.config import fileConfig
-from app.bdd.model import Base  # noqa: F401 — triggers model registration
+
+from sqlalchemy import create_engine
+
+from alembic import context
+from app.bdd.models import Base  # noqa: F401 — triggers model registration
 
 config = context.config
-fileConfig(config.config_file_name)
+fileConfig(str(config.config_file_name))
 
 target_metadata = Base.metadata
 
 
-def get_url():
+def get_url() -> str:
     return (
         f"postgresql://{os.getenv('DATABASE_USER')}:{os.getenv('DATABASE_PASSWORD')}"
         f"@{os.getenv('DATABASE_HOST')}:{os.getenv('DATABASE_PORT')}"
@@ -19,13 +20,13 @@ def get_url():
     )
 
 
-def run_migrations_offline():
+def run_migrations_offline() -> None:
     context.configure(url=get_url(), target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
-def run_migrations_online():
+def run_migrations_online() -> None:
     connectable = create_engine(get_url())
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)

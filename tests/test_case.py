@@ -4,7 +4,6 @@ import pytest
 
 
 class TestCase:
-
     # ====================== SET UP / TEAR DOWN ====================== #
 
     def _set_up(self) -> None:

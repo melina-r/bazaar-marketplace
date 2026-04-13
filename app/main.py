@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from app.api.routers.ping import router as ping_router
-from app.middlewares.custom_open_api import register_custom_openapi
 from app.middlewares.exception_handlers import register_exception_handlers
 from app.middlewares.logging import IncomingHTTPRequestLoggerMiddleware, setup_logging
 
