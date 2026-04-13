@@ -1,3 +1,17 @@
-.idea/
-.env
+# ========== Python ========== #
 __pycache__/
+.mypy_cache/
+
+# ========== Tests ========== #
+.coverage
+.pytest_cache/
+
+# ========== Enviroment ========== #
+/.env
+
+# ========== Integration Tests ========== #
+/integration-tests/logs/
+
+# ========== Logs ========== #
+/logs/*
+!/logs/.gitkeep
