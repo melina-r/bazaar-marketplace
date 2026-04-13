@@ -52,7 +52,8 @@ run:
 test:
 	pytest \
 		--verbose \
-		--cov=src \
+		--cov=app \
+		--cov-fail-under=70 \
 		--cov-report=term-missing
 
 
