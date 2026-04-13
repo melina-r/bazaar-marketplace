@@ -1,0 +1,35 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/python
+{
+	"name": "Python 3.12",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "devcontainer",
+	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	// "forwardPorts": [],
+	"postCreateCommand": "make install-requirements-dev",
+    "postStartCommand": "make test; make clean",
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"mypy-type-checker.cwd": "${workspaceFolder}",
+				"editor.formatOnSave": true,
+				"editor.codeActionsOnSave": {
+					"source.organizeImports": "always"
+				},
+				"python.analysis.typeCheckingMode": "standard"
+			},
+			"extensions": [
+				"ms-python.mypy-type-checker",
+				"eamodio.gitlens",
+				"docker.docker",
+				"ms-azuretools.vscode-docker",
+				"charliermarsh.ruff"
+			]
+		}
+	}
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+}
