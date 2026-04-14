@@ -32,4 +32,3 @@ class TestCommerceApplication(TestCase):
         assert response.url == f"{APPLICATION_URL}/health-check"
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {"healthy": True}
-
