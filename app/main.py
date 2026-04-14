@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
-from app.api.routers.ping import router as ping_router
+from app.api.routers.user_profile_router import router as user_profile_router
 from app.middlewares.exception_handlers import register_exception_handlers
 from app.middlewares.logging import IncomingHTTPRequestLoggerMiddleware, setup_logging
 
@@ -13,7 +13,7 @@ app = FastAPI(title="bazaar-profiles", version="1.0.0")
 register_exception_handlers(app)
 app.add_middleware(IncomingHTTPRequestLoggerMiddleware)
 
-app.include_router(ping_router)
+app.include_router(user_profile_router)
 
 
 @app.get("/", include_in_schema=False)

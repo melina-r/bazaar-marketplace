@@ -35,7 +35,7 @@ engine_test = create_engine(DATABASE_URL_TEST)
 TestSessionLocal = sessionmaker(bind=engine_test)
 
 
-@pytest.fixture()
+@pytest.fixture(autouse=True)
 def db_session() -> Generator[Session, None, None]:
     Base.metadata.drop_all(engine_test)
     Base.metadata.create_all(engine_test)
@@ -47,7 +47,7 @@ def db_session() -> Generator[Session, None, None]:
         session.close()
 
 
-@pytest.fixture()
+@pytest.fixture(autouse=True)
 def api_client(db_session: Session) -> Generator[TestClient, None, None]:
     def override_get_db_session() -> Generator:
         yield db_session

@@ -5,8 +5,12 @@ from app.models.create_user_profile_data import CreateUserProfileData
 
 
 class UserProfileRepository:
+    # ====================== PRIVATE - INITIALIZE ====================== #
+
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
+
+    # ====================== MANAGING ====================== #
 
     def create_user_profile(self, user_profile_data: CreateUserProfileData) -> UserProfile:
         user_profile = UserProfile(
@@ -21,3 +25,8 @@ class UserProfileRepository:
         self._db_session.commit()
         self._db_session.refresh(user_profile)
         return user_profile
+
+    # ====================== QUERYING ====================== #
+
+    def get_user_profile(self, user_profile_id: int) -> UserProfile | None:
+        return self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
