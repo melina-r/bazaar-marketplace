@@ -4,9 +4,9 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.bdd.models import Base
+from app.bdd.repositories.models.base_model import Base
 from app.dependencies.database import get_db_session
 from app.main import app
 
@@ -35,22 +35,25 @@ engine_test = create_engine(DATABASE_URL_TEST)
 TestSessionLocal = sessionmaker(bind=engine_test)
 
 
-@pytest.fixture(autouse=False)
-def api_client() -> Generator[TestClient, None, None]:
+@pytest.fixture()
+def db_session() -> Generator[Session, None, None]:
     Base.metadata.drop_all(engine_test)
     Base.metadata.create_all(engine_test)
 
     session = TestSessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
 
+
+@pytest.fixture()
+def api_client(db_session: Session) -> Generator[TestClient, None, None]:
     def override_get_db_session() -> Generator:
-        try:
-            yield session
-        finally:
-            pass
+        yield db_session
 
     app.dependency_overrides[get_db_session] = override_get_db_session
 
     yield TestClient(app)
 
-    session.close()
     app.dependency_overrides.clear()
