@@ -7,6 +7,7 @@ export class AppService {
       service: 'bazaar-gateway',
       role: 'api-gateway',
       proxyPrefix: '/api',
+      openApi: '/docs',
     };
   }
 

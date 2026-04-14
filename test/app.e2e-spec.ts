@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
+import { setupOpenApi } from '../src/openapi-setup';
 
 describe('bazaar-gateway (e2e)', () => {
   let app: INestApplication;
@@ -16,6 +17,7 @@ describe('bazaar-gateway (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.useGlobalFilters(new HttpExceptionFilter());
+    setupOpenApi(app);
     await app.init();
   });
 
@@ -33,7 +35,17 @@ describe('bazaar-gateway (e2e)', () => {
       service: 'bazaar-gateway',
       role: 'api-gateway',
       proxyPrefix: '/api',
+      openApi: '/docs',
     });
+  });
+
+  it('GET /docs sirve Swagger UI', async () => {
+    await request(app.getHttpServer()).get('/docs').expect(200);
+  });
+
+  it('GET /docs/json expone el OpenAPI', async () => {
+    const res = await request(app.getHttpServer()).get('/docs/json').expect(200);
+    expect(res.body).toMatchObject({ openapi: '3.0.0', info: { title: 'Bazaar Gateway' } });
   });
 
   it('GET /api/v1/profile returns 401 without Firebase token', async () => {

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
 import type { RequestWithUser } from '../auth/request-with-user';
 
@@ -16,10 +17,13 @@ import type { RequestWithUser } from '../auth/request-with-user';
  *     return this.profile.forwardPutMyProfile(req.headers.authorization ?? '', body);
  *   }
  */
+@ApiTags('profile')
+@ApiBearerAuth('firebase')
 @Controller('api/v1/profile')
 @UseGuards(FirebaseAuthGuard)
 export class ProfileController {
   @Get()
+  @ApiOperation({ summary: 'Get my profile' })
   getMyProfile(@Req() req: RequestWithUser) {
     return {
       ok: true,
@@ -28,6 +32,7 @@ export class ProfileController {
   }
 
   @Put()
+  @ApiOperation({ summary: 'Update my profile' })
   putMyProfile(@Req() req: RequestWithUser, @Body() body: unknown) {
     return {
       ok: true,
