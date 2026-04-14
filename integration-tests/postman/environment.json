@@ -1,6 +1,6 @@
 {
-	"id": "7767dd04-5638-4446-ae9c-4237302fd4fd",
-	"name": "eCommerce Products Service - API Tests",
+	"id": "8502c1b0-41ec-4a40-bd9d-e4daf7320dc3",
+	"name": "Bazaar Profile Service - API Tests",
 	"values": [
 		{
 			"key": "baseUrl",
@@ -10,6 +10,6 @@
 		}
 	],
 	"_postman_variable_scope": "environment",
-	"_postman_exported_at": "2026-03-20T00:36:54.525Z",
+	"_postman_exported_at": "2026-04-14T02:42:52.389Z",
 	"_postman_exported_using": "Postman/10.24.27"
 }
