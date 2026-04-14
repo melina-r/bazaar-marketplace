@@ -5,7 +5,7 @@ from urllib.parse import quote_plus
 from sqlalchemy import create_engine
 
 from alembic import context
-from app.bdd.repositories.models.base_model import Base
+from app.bdd.repositories.models import Base  # noqa: F401 — triggers model registration
 
 config = context.config
 fileConfig(str(config.config_file_name))

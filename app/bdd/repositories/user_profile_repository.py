@@ -31,10 +31,3 @@ class UserProfileRepository:
 
     def get_user_profile(self, user_profile_id: int) -> UserProfile | None:
         return self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
-
-    def get_user_profile_by_auth_user_id(self, auth_user_id: str) -> UserProfile | None:
-        return (
-            self._db_session.query(UserProfile)
-            .filter(UserProfile.auth_user_id == auth_user_id)
-            .first()
-        )
