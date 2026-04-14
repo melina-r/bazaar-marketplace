@@ -1,0 +1,8 @@
+services:
+  db:
+    ports:
+      - "9000:${DATABASE_PORT}"
+      
+  api:
+    ports:
+      - "9001:${PORT}"
