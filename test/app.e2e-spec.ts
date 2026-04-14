@@ -1,0 +1,42 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
+
+describe('bazaar-gateway (e2e)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    process.env.UPSTREAM_URL = process.env.UPSTREAM_URL ?? 'http://127.0.0.1:9';
+
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /health', async () => {
+    await request(app.getHttpServer()).get('/health').expect(200).expect({ status: 'ok' });
+  });
+
+  it('GET / returns gateway metadata', async () => {
+    const res = await request(app.getHttpServer()).get('/').expect(200);
+    expect(res.body).toMatchObject({
+      service: 'bazaar-gateway',
+      role: 'api-gateway',
+      proxyPrefix: '/api',
+    });
+  });
+
+  it('GET /api/v1/profile returns 401 without Firebase token', async () => {
+    await request(app.getHttpServer()).get('/api/v1/profile').expect(401);
+  });
+});

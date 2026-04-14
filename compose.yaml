@@ -1,0 +1,17 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bazaar-gateway-container
+    ports:
+      - '8080:8080'
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: '8080'
+      ENVIRONMENT: development
+      UPSTREAM_URL: http://host.docker.internal:3001
+      LOG_BODY: 'false'
