@@ -2,8 +2,8 @@ from sqlalchemy.orm import Session
 
 from app.bdd.models.user_profile import UserProfile
 from app.bdd.repositories.user_profile_repository import UserProfileRepository
-from app.exceptions.not_found_error import NotFoundError
 from app.models.create_user_profile_data import CreateUserProfileData
+from app.models.update_user_profile_data import UpdateUserProfileData
 
 
 class UserProfileService:
@@ -24,10 +24,12 @@ class UserProfileService:
             )
         return self._user_profile_repository.create_user_profile(user_profile_data)
 
+    def update_user_profile(
+        self, user_profile_id: int, user_profile_data: UpdateUserProfileData
+    ) -> UserProfile:
+        return self._user_profile_repository.update_user_profile(user_profile_id, user_profile_data)
+
     # ====================== QUERYING ====================== #
 
     def get_user_profile(self, user_profile_id: int) -> UserProfile:
-        optional_user_profile = self._user_profile_repository.get_user_profile(user_profile_id)
-        if optional_user_profile is None:
-            raise NotFoundError(f"User profile {user_profile_id} not found")
-        return optional_user_profile
+        return self._user_profile_repository.get_user_profile(user_profile_id)

@@ -1,7 +1,11 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from app.bdd.models.user_profile import UserProfile
+from app.exceptions.not_found_error import NotFoundError
 from app.models.create_user_profile_data import CreateUserProfileData
+from app.models.update_user_profile_data import UpdateUserProfileData
 
 
 class UserProfileRepository:
@@ -22,12 +26,37 @@ class UserProfileRepository:
             dni=user_profile_data.dni(),
             location=user_profile_data.location(),
         )
+
         self._db_session.add(user_profile)
         self._db_session.commit()
         self._db_session.refresh(user_profile)
+
+        return user_profile
+
+    def update_user_profile(
+        self, user_profile_id: int, user_profile_data: UpdateUserProfileData
+    ) -> UserProfile:
+        user_profile = self.get_user_profile(user_profile_id)
+
+        user_profile.username = user_profile_data.username() or user_profile.username
+        user_profile.first_name = user_profile_data.first_name() or user_profile.first_name
+        user_profile.last_name = user_profile_data.last_name() or user_profile.last_name
+        user_profile.image_uri = user_profile_data.image_uri() or user_profile.image_uri
+        user_profile.dni = user_profile_data.dni() or user_profile.dni
+        user_profile.location = user_profile_data.location() or user_profile.location
+        user_profile.updated_at = datetime.now()
+
+        self._db_session.commit()
+        self._db_session.refresh(user_profile)
+
         return user_profile
 
     # ====================== QUERYING ====================== #
 
-    def get_user_profile(self, user_profile_id: int) -> UserProfile | None:
-        return self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
+    def get_user_profile(self, user_profile_id: int) -> UserProfile:
+        user_profile = (
+            self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
+        )
+        if user_profile is None:
+            raise NotFoundError(f"User profile {user_profile_id} not found")
+        return user_profile

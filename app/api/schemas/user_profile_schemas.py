@@ -21,6 +21,17 @@ class CreateUserProfileRequestSchema(BaseModel):
     location: str = Field(min_length=1)
 
 
+class UpdateUserProfileRequestSchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    username: str | None = Field(default=None, min_length=1)
+    first_name: str | None = Field(default=None, min_length=1)
+    last_name: str | None = Field(default=None, min_length=1)
+    image_uri: str | None = Field(default=None, min_length=1)
+    dni: str | None = Field(default=None, min_length=1)
+    location: str | None = Field(default=None, min_length=1)
+
+
 class UserProfileResponseSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
