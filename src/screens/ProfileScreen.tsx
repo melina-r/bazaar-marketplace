@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import { ProfileStackParamList } from '../navigation/types';
 import { auth } from '../services/firebase';
 import { signOut } from 'firebase/auth';
 import { api } from '../services/api';
+import { LoadingSpinner } from '../shared/components';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'Profile'>;
@@ -28,14 +29,72 @@ type MenuItem = {
   onPress: () => void;
 };
 
-export const ProfileScreen = ({ navigation }: Props) => {
-  const userId = auth.currentUser?.uid;
-  const userData = api.get(`/profile/${userId}`);
+type ProfileData = {
+  name?: string;
+  username?: string;
+};
 
-  // TODO: check format of userData response and extract name, username, etc.
-  const DUMMY_NAME = 'Julianne Doe'; // Replace with userData.name
-  const DUMMY_HANDLE = 'julianne.doe'; // Replace with userData.username
-  const DUMMY_INITIALS = 'JD'; // Replace with logic to extract initials from userData.name
+const getInitials = (name: string) => {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
+  return initials || 'U';
+};
+
+export const ProfileScreen = ({ navigation }: Props) => {
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadProfile = async () => {
+      const currentUser = auth.currentUser;
+
+      if (!currentUser) {
+        if (isMounted) {
+          setErrorMessage('No se encontró una sesión activa.');
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const authToken = await currentUser.getIdToken();
+        const data = await api.get('/profile', { authToken });
+
+        console.log('Fetched profile data:', data); // Debug log to check the fetched profile data
+      } catch (error) {
+        if (isMounted) {
+          setErrorMessage(error instanceof Error ? error.message : 'No se pudo cargar el perfil.');
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadProfile();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
+  const name = profile?.name?.trim() || 'Julianne Doe';
+  const handle = profile?.username?.trim() || 'julianne.doe';
+  const initials = getInitials(name);
 
   const menuItems: MenuItem[] = [
     {
@@ -83,17 +142,22 @@ export const ProfileScreen = ({ navigation }: Props) => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+        {errorMessage ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          </View>
+        ) : null}
 
         {/* ── Hero ── */}
         <View style={styles.hero}>
           <View style={styles.avatarCard}>
             <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitials}>{DUMMY_INITIALS}</Text>
+              <Text style={styles.avatarInitials}>{initials}</Text>
             </View>
           </View>
 
-          <Text style={styles.heroName}>{DUMMY_NAME}</Text>
-          <Text style={styles.heroHandle}>@{DUMMY_HANDLE}</Text>
+          <Text style={styles.heroName}>{name}</Text>
+          <Text style={styles.heroHandle}>@{handle}</Text>
         </View>
 
         <View style={styles.content}>
@@ -169,6 +233,17 @@ const styles = StyleSheet.create({
   heroHandle: {
     ...typography.bodyMd,
     color: colors.primaryFixed,
+  },
+
+  errorBanner: {
+    backgroundColor: '#FDECEC',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+  },
+  errorText: {
+    ...typography.bodyMd,
+    color: '#B42318',
+    textAlign: 'center',
   },
 
   // Content area (white)
