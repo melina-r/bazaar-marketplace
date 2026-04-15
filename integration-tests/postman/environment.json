@@ -3,13 +3,13 @@
 	"name": "Bazaar Profile Service - API Tests",
 	"values": [
 		{
-			"key": "baseUrl",
+			"key": "base_url",
 			"value": "http://api:8080",
 			"type": "default",
 			"enabled": true
 		}
 	],
 	"_postman_variable_scope": "environment",
-	"_postman_exported_at": "2026-04-14T02:42:52.389Z",
+	"_postman_exported_at": "2026-04-15T03:07:41.001Z",
 	"_postman_exported_using": "Postman/10.24.27"
 }
