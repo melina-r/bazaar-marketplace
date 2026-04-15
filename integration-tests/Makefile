@@ -37,8 +37,10 @@ test: ## Spin up API/DB, execute Postman tests, save logs, and tear down
 		db api
 	@echo "2. Running Postman tests with Newman..."
 	-docker compose --file docker-compose.yml up newman
+	EXIT_CODE=$$?
 	@echo "3. Saving API logs..."
 	mkdir -p logs
 	docker compose logs --no-log-prefix --no-color api > logs/api-container.logs
 	@echo "4. Tearing down containers..."
 	docker compose down --remove-orphans --timeout 10
+	exit $$EXIT_CODE
