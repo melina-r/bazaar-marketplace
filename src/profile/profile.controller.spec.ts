@@ -5,14 +5,19 @@ import request from 'supertest';
 import { AuthModule } from '../auth/auth.module';
 import { TOKEN_VERIFIER } from '../auth/token-verifier.interface';
 import { HttpExceptionFilter } from '../http-exception/http-exception.filter';
+import { PROFILE_CLIENT } from './profile-client.interface';
 import { ProfileModule } from './profile.module';
 
 describe('ProfileController (integration)', () => {
   let app: INestApplication;
   const verifyIdToken = jest.fn();
+  const forwardGetMyProfile = jest.fn();
+  const forwardPutMyProfile = jest.fn();
 
   beforeEach(async () => {
     verifyIdToken.mockReset();
+    forwardGetMyProfile.mockReset();
+    forwardPutMyProfile.mockReset();
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
@@ -27,6 +32,8 @@ describe('ProfileController (integration)', () => {
     })
       .overrideProvider(TOKEN_VERIFIER)
       .useValue({ verifyIdToken })
+      .overrideProvider(PROFILE_CLIENT)
+      .useValue({ forwardGetMyProfile, forwardPutMyProfile })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -50,22 +57,22 @@ describe('ProfileController (integration)', () => {
       .expect(401);
   });
 
-  it('GET /api/v1/profile returns ok when token is valid (stub, no upstream)', async () => {
+  it('GET /api/v1/profile devuelve lo que responde el cliente de profiles cuando el token es válido', async () => {
     verifyIdToken.mockResolvedValue({ uid: 'u1', email: 'a@b.com' });
+    forwardGetMyProfile.mockResolvedValue({ from: 'profiles', profile: { uid: 'u1' } });
 
     const res = await request(app.getHttpServer())
       .get('/api/v1/profile')
       .set('Authorization', 'Bearer valid-jwt')
       .expect(200);
 
-    expect(res.body).toEqual({
-      ok: true,
-      user: { uid: 'u1', email: 'a@b.com' },
-    });
+    expect(forwardGetMyProfile).toHaveBeenCalledTimes(1);
+    expect(res.body).toEqual({ from: 'profiles', profile: { uid: 'u1' } });
   });
 
-  it('PUT /api/v1/profile returns ok with body when token is valid (stub)', async () => {
+  it('PUT /api/v1/profile delega body al cliente de profiles cuando el token es válido', async () => {
     verifyIdToken.mockResolvedValue({ uid: 'u1', email: 'e@e.com' });
+    forwardPutMyProfile.mockResolvedValue({ saved: true });
 
     const res = await request(app.getHttpServer())
       .put('/api/v1/profile')
@@ -74,10 +81,7 @@ describe('ProfileController (integration)', () => {
       .send({ displayName: 'Updated' })
       .expect(200);
 
-    expect(res.body).toEqual({
-      ok: true,
-      user: { uid: 'u1', email: 'e@e.com' },
-      body: { displayName: 'Updated' },
-    });
+    expect(forwardPutMyProfile).toHaveBeenCalledWith({ displayName: 'Updated' });
+    expect(res.body).toEqual({ saved: true });
   });
 });

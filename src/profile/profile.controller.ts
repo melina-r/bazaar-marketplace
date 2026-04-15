@@ -1,43 +1,27 @@
-import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
-import type { RequestWithUser } from '../auth/request-with-user';
+import { PROFILE_CLIENT, type ProfileClient } from './profile-client.interface';
 
 /**
- * Stub temporal: solo valida Firebase (guard) y responde OK.
- * Cuando exista el microservicio de perfil, inyectar PROFILE_CLIENT y delegar:
- *
- *   constructor(@Inject(PROFILE_CLIENT) private readonly profile: ProfileClient) {}
- *
- *   @Get() getMyProfile(@Req() req: RequestWithUser) {
- *     return this.profile.forwardGetMyProfile();
- *   }
- *
- *   @Put() putMyProfile(@Req() req: RequestWithUser, @Body() body: unknown) {
- *     return this.profile.forwardPutMyProfile(body);
- *   }
+ * Valida Firebase (guard) y delega al microservicio de profiles.
  */
 @ApiTags('profile')
 @ApiBearerAuth('firebase')
 @Controller('api/v1/profile')
 @UseGuards(FirebaseAuthGuard)
 export class ProfileController {
+  constructor(@Inject(PROFILE_CLIENT) private readonly profile: ProfileClient) {}
+
   @Get()
   @ApiOperation({ summary: 'Get my profile' })
-  getMyProfile(@Req() req: RequestWithUser) {
-    return {
-      ok: true,
-      user: { uid: req.user!.uid, email: req.user?.email },
-    };
+  getMyProfile() {
+    return this.profile.forwardGetMyProfile();
   }
 
   @Put()
   @ApiOperation({ summary: 'Update my profile' })
-  putMyProfile(@Req() req: RequestWithUser, @Body() body: unknown) {
-    return {
-      ok: true,
-      user: { uid: req.user!.uid, email: req.user?.email },
-      body,
-    };
+  putMyProfile(@Body() body: unknown) {
+    return this.profile.forwardPutMyProfile(body);
   }
 }
