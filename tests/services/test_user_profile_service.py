@@ -92,9 +92,8 @@ class TestUserProfileService:
             location="Mendoza",
         )
 
-        with pytest.raises(NotFoundError, match="User profile 9999 not found") :
+        with pytest.raises(NotFoundError, match="User profile 9999 not found"):
             self._user_profile_service.update_user_profile(9999, update_user_profile_data)
-
 
     def test_update_user_profile_no_changes(self) -> None:
         user_profile_data = self._create_user_profile_data()
@@ -148,6 +147,5 @@ class TestUserProfileService:
         assert retrieved_user_profile.updated_at is not None
 
     def test_get_user_profile_not_found(self) -> None:
-        with pytest.raises(NotFoundError, match="User profile 9999 not found") :
+        with pytest.raises(NotFoundError, match="User profile 9999 not found"):
             self._user_profile_service.get_user_profile(9999)
-
