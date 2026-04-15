@@ -78,7 +78,6 @@ test: ## Run the test suite with coverage
 .PHONY: clean
 clean: ## Clean up logs, cache directories, and compiled files
 	@echo "Cleaning up directories..."
-	find . -type d -name 'logs' -exec rm -r {} +
 	find . -type d -name '.mypy_cache' -exec rm -r {} +
 	find . -type d -name '__pycache__' -exec rm -r {} +
 	find . -type d -name '.pytest_cache' -exec rm -r {} +
