@@ -2,10 +2,13 @@ import os
 from logging.config import fileConfig
 from urllib.parse import quote_plus
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
 from alembic import context
-from app.bdd.repositories.models import Base  # noqa: F401 — triggers model registration
+from app.bdd.models import Base
+
+load_dotenv()
 
 config = context.config
 fileConfig(str(config.config_file_name))

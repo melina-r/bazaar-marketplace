@@ -7,7 +7,7 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
-from app.bdd.repositories.models.user_profile import UserProfile
+from app.bdd.models.user_profile import UserProfile
 
 
 class CreateUserProfileRequestSchema(BaseModel):

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.bdd.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
+from app.bdd.models.base_model import AutoDateTime, Base, IntPK, Str
 
 
 class UserProfile(Base):

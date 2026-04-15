@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.bdd.repositories.models.user_profile import UserProfile
+from app.bdd.models.user_profile import UserProfile
 from app.bdd.repositories.user_profile_repository import UserProfileRepository
 from app.exceptions.not_found_error import NotFoundError
 from app.models.create_user_profile_data import CreateUserProfileData
