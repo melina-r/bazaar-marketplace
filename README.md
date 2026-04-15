@@ -39,6 +39,8 @@ El repositorio cuenta con un archivo `Makefile` en su raíz que facilita los com
 - **`make check-formatting`** y **`make check-linting`**: Ejecutan análisis de código y formateo utilizando **Ruff**.
 - **`make check-typing`**: Realiza el chequeo de tipos estáticos con **Mypy**.
 - **`make clean`**: Limpia archivos en caché (como `__pycache__` o reportes temporales).
+- **`make db-migration m="..."`**: Crea una nueva migración autogenerada con el mensaje provisto.
+- **`make db-upgrade` / `db-rollback`**: Corre o revierte migraciones en tu base de datos local.
 
 ## Base de Datos y Migraciones
 
@@ -46,14 +48,14 @@ Manejamos el esquema y la sincronización de la base de datos a través de **Ale
 
 Flujo correcto al alterar modelos de la base de datos (dentro de `app/bdd/models/`):
 
-1. **Generar la migración**: Desde la consola, ejecuta `alembic revision --autogenerate -m "descripcion"`.
+1. **Generar la migración**: Desde la consola, ejecuta `make db-migration m="descripcion_del_cambio"`.
 2. **Auditar el código**: Alembic generará un archivo bajo `alembic/versions/`. Ábrelo y verifica manualmente que las funciones `upgrade()` y `downgrade()` hagan los cambios deseados (Alembic no es perfecto mapeando renombres de columnas, índices especiales o borrados en cascada).
-3. **Aplicar la migración**: Valida el cambio en tu DB corriendo `alembic upgrade head`.
+3. **Aplicar la migración**: Valida el cambio en tu DB corriendo `make db-upgrade`.
 
 **Buenas Prácticas:**
 - **No** modifiques archivos de migración que ya estén *mergeados* en la rama principal o de producción. Si erraste y el cambio ya es público, crea una **nueva migración** arreglando el de la pre-existente.
-- **Cuándo commitear**: Solo agrega un script de versión en Git **después valides localmente** que tanto el `upgrade` como el `downgrade` funcionan y aplican los cambios correctamente a tu BD en Docker.
-- **Nombres descriptivos**: Usa mensajes explicativos en tus migraciones (`-m "add user external id"` en lugar de `"fix db"`).
+- **Cuándo commitear**: Solo agrega un script de versión en Git **después de validar localmente** que tanto el `upgrade` como el `downgrade` funcionan (puedes probar el downgrade corriendo `make db-rollback`) y aplican los cambios correctamente a tu BD.
+- **Nombres descriptivos**: Usa mensajes explicativos al correr el make (`m="add user external id"` en lugar de `m="fix db"`).
 
 ## Arquitectura
 

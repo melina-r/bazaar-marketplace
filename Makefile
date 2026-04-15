@@ -88,13 +88,16 @@ clean: ## Clean up logs, cache directories, and compiled files
 	find ./tests -type f -name '*.xml' -exec rm {} +
 
 
-# .PHONY: migration
-# migration: ## Create a new database migration (usage: make migration m="description")
-# 	docker compose exec api \
-# 		alembic revision --autogenerate -m "$(m)"
+.PHONY: db-migration
+db-migration: ## Create a new database migration (usage: make db-migration m="description")
+	alembic revision --autogenerate -m "$(m)"
 
 
-# .PHONY: rollback
-# rollback: ## Revert the last database migration
-# 	docker compose exec api \
-# 		alembic downgrade -1
+.PHONY: db-upgrade
+db-upgrade: ## Apply all pending database migrations
+	alembic upgrade head
+
+
+.PHONY: db-rollback
+db-rollback: ## Revert the last database migration
+	alembic downgrade -1
