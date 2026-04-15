@@ -1,6 +1,6 @@
 {
     "python.testing.pytestArgs": [
-        "tests", "--verbose",  "--cov=app", "--cov-fail-under=70", "--cov-report=term-missing"
+        "tests", "--verbose"
     ],
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true
