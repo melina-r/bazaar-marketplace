@@ -19,7 +19,7 @@ export class ProfileHttpClient implements ProfileClient {
   }
 
   async forwardGetMyProfile(): Promise<unknown> {
-    const url = `${this.upstreamBase()}/v1/profile`;
+    const url = `${this.upstreamBase()}/api/v1/profile`;
     const authorization = await this.gcpIdToken.getAuthorizationHeader();
     try {
       const { data } = await firstValueFrom(
@@ -32,7 +32,7 @@ export class ProfileHttpClient implements ProfileClient {
   }
 
   async forwardPutMyProfile(body: unknown): Promise<unknown> {
-    const url = `${this.upstreamBase()}/v1/profile`;
+    const url = `${this.upstreamBase()}/api/v1/profile`;
     const authorization = await this.gcpIdToken.getAuthorizationHeader();
     try {
       const { data } = await firstValueFrom(
