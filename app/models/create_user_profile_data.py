@@ -3,7 +3,7 @@ class CreateUserProfileData:
 
     def __init__(
         self,
-        auth_user_id: str,
+        user_id: str,
         username: str,
         first_name: str,
         last_name: str,
@@ -11,7 +11,7 @@ class CreateUserProfileData:
         dni: str,
         location: str,
     ) -> None:
-        self._auth_user_id = auth_user_id
+        self._user_id = user_id
         self._username = username
         self._first_name = first_name
         self._last_name = last_name
@@ -21,8 +21,8 @@ class CreateUserProfileData:
 
     # ====================== ACCESSING ====================== #
 
-    def auth_user_id(self) -> str:
-        return self._auth_user_id
+    def user_id(self) -> str:
+        return self._user_id
 
     def username(self) -> str:
         return self._username

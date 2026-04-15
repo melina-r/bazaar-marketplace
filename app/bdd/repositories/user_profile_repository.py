@@ -18,7 +18,7 @@ class UserProfileRepository:
 
     def create_user_profile(self, user_profile_data: CreateUserProfileData) -> UserProfile:
         user_profile = UserProfile(
-            auth_user_id=user_profile_data.auth_user_id(),
+            user_id=user_profile_data.user_id(),
             username=user_profile_data.username(),
             first_name=user_profile_data.first_name(),
             last_name=user_profile_data.last_name(),
@@ -36,7 +36,7 @@ class UserProfileRepository:
     def update_user_profile(
         self, user_profile_id: int, user_profile_data: UpdateUserProfileData
     ) -> UserProfile:
-        user_profile = self.get_user_profile(user_profile_id)
+        user_profile = self.get_user_profile_by_user_profile_id(user_profile_id)
 
         user_profile.username = user_profile_data.username() or user_profile.username
         user_profile.first_name = user_profile_data.first_name() or user_profile.first_name
@@ -53,10 +53,18 @@ class UserProfileRepository:
 
     # ====================== QUERYING ====================== #
 
-    def get_user_profile(self, user_profile_id: int) -> UserProfile:
+    def get_user_profile_by_user_profile_id(self, user_profile_id: int) -> UserProfile:
         user_profile = (
             self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
         )
         if user_profile is None:
-            raise NotFoundError(f"User profile {user_profile_id} not found")
+            raise NotFoundError(f"User profile '{user_profile_id}' not found")
+        return user_profile
+
+    def get_user_profile_by_user_id(self, user_id: str) -> UserProfile:
+        user_profile = (
+            self._db_session.query(UserProfile).filter(UserProfile.user_id == user_id).first()
+        )
+        if user_profile is None:
+            raise NotFoundError(f"User profile with user_id '{user_id}' not found")
         return user_profile

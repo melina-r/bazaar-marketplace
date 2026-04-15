@@ -3,12 +3,12 @@ class UpdateUserProfileData:
 
     def __init__(
         self,
-        username: str | None,
-        first_name: str | None,
-        last_name: str | None,
-        image_uri: str | None,
-        dni: str | None,
-        location: str | None,
+        username: str,
+        first_name: str,
+        last_name: str,
+        image_uri: str,
+        dni: str,
+        location: str,
     ) -> None:
         self._username = username
         self._first_name = first_name
@@ -19,20 +19,20 @@ class UpdateUserProfileData:
 
     # ====================== ACCESSING ====================== #
 
-    def username(self) -> str | None:
+    def username(self) -> str:
         return self._username
 
-    def first_name(self) -> str | None:
+    def first_name(self) -> str:
         return self._first_name
 
-    def last_name(self) -> str | None:
+    def last_name(self) -> str:
         return self._last_name
 
-    def image_uri(self) -> str | None:
+    def image_uri(self) -> str:
         return self._image_uri
 
-    def dni(self) -> str | None:
+    def dni(self) -> str:
         return self._dni
 
-    def location(self) -> str | None:
+    def location(self) -> str:
         return self._location

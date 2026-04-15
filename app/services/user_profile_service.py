@@ -31,5 +31,8 @@ class UserProfileService:
 
     # ====================== QUERYING ====================== #
 
-    def get_user_profile(self, user_profile_id: int) -> UserProfile:
-        return self._user_profile_repository.get_user_profile(user_profile_id)
+    def get_user_profile_by_user_profile_id(self, user_profile_id: int) -> UserProfile:
+        return self._user_profile_repository.get_user_profile_by_user_profile_id(user_profile_id)
+
+    def get_user_profile_by_user_id(self, user_id: str) -> UserProfile:
+        return self._user_profile_repository.get_user_profile_by_user_id(user_id)
