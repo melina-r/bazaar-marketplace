@@ -50,7 +50,7 @@ describe('ProfileHttpClient', () => {
     await client.forwardGetMyProfile();
 
     expect(getAuthorizationHeader).toHaveBeenCalled();
-    expect(httpGet).toHaveBeenCalledWith('https://profiles-test-xx.a.run.app/v1/profile', {
+    expect(httpGet).toHaveBeenCalledWith('https://profiles-test-xx.a.run.app/api/v1/profile', {
       headers: { Authorization: 'Bearer mocked-id-token' },
     });
   });
@@ -61,7 +61,7 @@ describe('ProfileHttpClient', () => {
     await client.forwardPutMyProfile({ displayName: 'n' });
 
     expect(httpPut).toHaveBeenCalledWith(
-      'https://profiles-test-xx.a.run.app/v1/profile',
+      'https://profiles-test-xx.a.run.app/api/v1/profile',
       { displayName: 'n' },
       {
         headers: {
