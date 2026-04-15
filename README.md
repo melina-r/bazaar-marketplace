@@ -7,7 +7,8 @@ Este repositorio contiene el servicio backend de Bazaar Profiles. Se trata de un
 2. [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
 3. [Ejecución y Herramientas](#ejecución-y-herramientas)
 4. [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-5. [Testing](#testing)
+5. [Arquitectura](#arquitectura)
+6. [Testing](#testing)
 
 ## Introducción
 
@@ -20,11 +21,15 @@ El repositorio está fuertemente acoplado y pensado para usarse con **DevContain
 **¿Primera vez usando DevContainers?**
 Solo necesitas tener instalado Docker y la extensión "Dev Containers" en VS Code. Al abrir la carpeta, el editor te sugerirá "Reopen in Container" (Reabrir en Contenedor). Puedes leer la [guía de inicio rápido oficial de Microsoft aquí](https://code.visualstudio.com/docs/devcontainers/containers).
 
-**¿Por qué usar DevContainers?**
-Garantiza un entorno de desarrollo 100% reproducible. Al abrir el proyecto con **VS Code + DevContainers**, automáticamente:
-- Instala Python, NodeJS y todas las dependencias del proyecto.
-- Configura las herramientas de desarrollo, linters y tipado estricto (Ruff, Mypy).
-- Resuelve definitivamente el clásico problema de *"en mi máquina sí funciona"*.
+**¿Qué incluye y qué hace nuestro DevContainer?**
+Garantiza un entorno de desarrollo 100% reproducible. Internamente utiliza `docker-compose.yml` para aislar dos servicios:
+1. **Un contenedor de base de datos Postgres local:** Se levanta automáticamente junto a tu código. Elimina la necesidad de usar SQLite en memoria o instalar Postgres en tu sistema, brindándote un entorno realista para el desarrollo y asegurando que las pruebas interactúen con una DB real.
+2. **El entorno de desarrollo Python (3.12):** Aquí corre tu extensión de VS Code. Automáticamente:
+   - Descarga e instala todas las dependencias mediante `make install-requirements-dev` en la creación del contenedor.
+   - Ejecuta los tests la primera vez que se inicia comprobando que todo en tu entorno funcione (`make test`).
+   - Configura VS Code: Instala las extensiones de Ruff, Mypy, Docker, etc., y pre-configura el auto-formateo.
+
+*(Tip extra: En el archivo `.devcontainer/docker-compose.yml`, encontrarás un servicio comentado de **Adminer**. Puedes descomentarlo y recargar tu contenedor si prefieres tener una interfaz gráfica en tu navegador para ver los datos de Postgres).*
 
 ## Ejecución y Herramientas
 
@@ -40,18 +45,31 @@ El repositorio cuenta con un archivo `Makefile` en su raíz que facilita los com
 Manejamos el esquema y la sincronización de la base de datos a través de **Alembic**. La configuración principal de migraciones reside en el directorio `/alembic/`.
 
 Flujo correcto al alterar modelos de la base de datos (dentro de `app/bdd/models/`):
+
 1. **Generar la migración**: Desde la consola, ejecuta `alembic revision --autogenerate -m "descripcion"`.
-2. **Auditar el código**: Alembic generará un archivo bajo `alembic/versions/`. Ábrelo y verifica manualmente que las funciones `upgrade()` y `downgrade()` hagan los cambios deseados.
+2. **Auditar el código**: Alembic generará un archivo bajo `alembic/versions/`. Ábrelo y verifica manualmente que las funciones `upgrade()` y `downgrade()` hagan los cambios deseados (Alembic no es perfecto mapeando renombres de columnas, índices especiales o borrados en cascada).
 3. **Aplicar la migración**: Valida el cambio en tu DB corriendo `alembic upgrade head`.
+
+**Buenas Prácticas:**
+- **No** modifiques archivos de migración que ya estén *mergeados* en la rama principal o de producción. Si erraste y el cambio ya es público, crea una **nueva migración** arreglando el de la pre-existente.
+- **Cuándo commitear**: Solo agrega un script de versión en Git **después valides localmente** que tanto el `upgrade` como el `downgrade` funcionan y aplican los cambios correctamente a tu BD en Docker.
+- **Nombres descriptivos**: Usa mensajes explicativos en tus migraciones (`-m "add user external id"` en lugar de `"fix db"`).
+
+## Arquitectura
+
+El servicio emplea una arquitectura basada en múltiples capas desacopladas para mantener la lógica de negocio aislada y testeable. El flujo principal sigue la estructura: `Router -> Service -> Repository -> Model`, permitiendo separar las validaciones de la capa web (FastAPI y Pydantic) de la persistencia de datos (SQLAlchemy).
+
+La orquestación de la base de datos se realiza a través de inyección de dependencias, gestionada en el directorio `/app/dependencies/`.
 
 ## Testing
 
 El Testing cuenta con dos partes fundamentales alojadas en carpetas separadas:
 
-1. **Tests unitarios (Pytest)**: Evalúan lógicas aisladas del sistema. Se encuentran en el directorio `/tests/`. 
+1. **Tests unitarios (Pytest)**: Evalúan las capas internas (servicios, utilidades) contra dependencias mockeadas o en memoria para alta velocidad y aislamiento. Se encuentran en el directorio `/tests/`. 
    - Ejecutables desde la raíz con **`make test`**. 
    - Exigen un mínimo de **70% de coverage** (cobertura) para ejecutarse de forma exitosa.
-2. **Tests End-To-End (Integración)**: Validan toda la aplicación levantando contenedores Docker reales (Base de datos + la imagen de la API construida) y sometiéndolos a peticiones HTTP contra la API utilizando colecciones de Postman (Newman).
+   - [User Guide Pytest](https://docs.pytest.org/)
+2. **Tests End-To-End (Integración)**: Validan toda la aplicación levantando contenedores Docker reales (Base de datos Postgres + la imagen de la API construida) y sometiéndolos a peticiones HTTP reales simulando casos de uso de usuarios a través de Postman (Newman).
    - Se encuentran en la carpeta `/integration-tests/`.
-   - Se ejecutan moviéndose a dicha carpeta y utilizando su propio Makefile: `cd integration-tests && make test`.
+   - Se ejecutan moviéndose a dicha carpeta y utilizando su propio Makefile: `cd integration-tests && make test`. (automatiza el proceso sin requerir setup de `.env` manual).
    - Este proceso automatizado levanta todo, corre las pruebas de Newman, guarda los logs en `logs/api-container.logs` y desmantela los contenedores automáticamente.
