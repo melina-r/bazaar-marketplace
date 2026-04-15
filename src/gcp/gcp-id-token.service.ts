@@ -1,24 +1,33 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GoogleAuth } from 'google-auth-library';
+import { type AuthClient, Compute, GoogleAuth } from 'google-auth-library';
 import { resolveCloudRunAudience } from './cloud-run-audience';
 
-type IdTokenClientInstance = Awaited<ReturnType<GoogleAuth['getIdTokenClient']>>;
+type IdTokenClientInstance = Awaited<ReturnType<GoogleAuth<AuthClient>['getIdTokenClient']>>;
+
+function isGoogleMetadataWorkload(): boolean {
+  // Cloud Run / Cloud Run jobs: ID token debe ser de la SA del runtime (metadata), no de un JSON vía GOOGLE_APPLICATION_CREDENTIALS (p. ej. Firebase Admin).
+  return Boolean(process.env.K_SERVICE || process.env.CLOUD_RUN_JOB);
+}
 
 /**
- * Obtiene y reutiliza un cliente de ID token de ADC (metadata SA en Cloud Run/GCE, etc.).
- * El cliente de la librería cachea el ID token y lo renueva cuando expira.
+ * Obtiene y reutiliza un cliente de ID token.
+ * En Cloud Run usa la identidad del metadata server (`default` = SA del servicio), aunque exista `GOOGLE_APPLICATION_CREDENTIALS` para Firebase.
+ * Fuera de GCP sigue usando ADC habitual (incl. archivo de credenciales locales).
  */
 @Injectable()
 export class GcpIdTokenService {
   private readonly audience: string;
-  private readonly googleAuth = new GoogleAuth();
+  private readonly googleAuth: GoogleAuth<AuthClient>;
   private idTokenClientPromise?: Promise<IdTokenClientInstance>;
 
   constructor(config: ConfigService) {
     const upstream = config.getOrThrow<string>('UPSTREAM_URL');
     const explicit = config.get<string>('CLOUDRUN_AUDIENCE');
     this.audience = resolveCloudRunAudience(upstream, explicit);
+    this.googleAuth = isGoogleMetadataWorkload()
+      ? new GoogleAuth({ authClient: new Compute({ serviceAccountEmail: 'default' }) })
+      : new GoogleAuth();
   }
 
   /** Valor completo del header, p. ej. `Bearer eyJ...`. */
