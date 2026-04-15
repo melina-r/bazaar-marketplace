@@ -10,11 +10,11 @@ import type { RequestWithUser } from '../auth/request-with-user';
  *   constructor(@Inject(PROFILE_CLIENT) private readonly profile: ProfileClient) {}
  *
  *   @Get() getMyProfile(@Req() req: RequestWithUser) {
- *     return this.profile.forwardGetMyProfile(req.headers.authorization ?? '');
+ *     return this.profile.forwardGetMyProfile();
  *   }
  *
  *   @Put() putMyProfile(@Req() req: RequestWithUser, @Body() body: unknown) {
- *     return this.profile.forwardPutMyProfile(req.headers.authorization ?? '', body);
+ *     return this.profile.forwardPutMyProfile(body);
  *   }
  */
 @ApiTags('profile')

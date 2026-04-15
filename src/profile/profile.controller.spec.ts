@@ -16,7 +16,11 @@ describe('ProfileController (integration)', () => {
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
-        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [() => ({ UPSTREAM_URL: 'http://127.0.0.1:9' })],
+        }),
         AuthModule,
         ProfileModule,
       ],

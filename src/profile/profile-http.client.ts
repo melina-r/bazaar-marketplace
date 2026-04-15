@@ -3,6 +3,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
+import { GcpIdTokenService } from '../gcp/gcp-id-token.service';
 import type { ProfileClient } from './profile-client.interface';
 
 @Injectable()
@@ -10,14 +11,16 @@ export class ProfileHttpClient implements ProfileClient {
   constructor(
     private readonly http: HttpService,
     private readonly config: ConfigService,
+    private readonly gcpIdToken: GcpIdTokenService,
   ) {}
 
   private upstreamBase(): string {
     return this.config.getOrThrow<string>('UPSTREAM_URL').replace(/\/$/, '');
   }
 
-  async forwardGetMyProfile(authorization: string): Promise<unknown> {
+  async forwardGetMyProfile(): Promise<unknown> {
     const url = `${this.upstreamBase()}/v1/profile`;
+    const authorization = await this.gcpIdToken.getAuthorizationHeader();
     try {
       const { data } = await firstValueFrom(
         this.http.get<unknown>(url, { headers: { Authorization: authorization } }),
@@ -28,8 +31,9 @@ export class ProfileHttpClient implements ProfileClient {
     }
   }
 
-  async forwardPutMyProfile(authorization: string, body: unknown): Promise<unknown> {
+  async forwardPutMyProfile(body: unknown): Promise<unknown> {
     const url = `${this.upstreamBase()}/v1/profile`;
+    const authorization = await this.gcpIdToken.getAuthorizationHeader();
     try {
       const { data } = await firstValueFrom(
         this.http.put<unknown>(url, body, {

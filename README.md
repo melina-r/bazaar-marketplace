@@ -25,6 +25,20 @@ cp .env.example .env
 
 Ajustá `UPSTREAM_URL` al servicio real (o al balanceador) que debe recibir el tráfico **sin** el prefijo `/api`.
 
+### Cloud Run privado (gateway → bazaar-profiles)
+
+El cliente móvil o web sigue enviando **Firebase** al gateway (`Authorization: Bearer <Firebase>`). El gateway valida ese token y, hacia **profiles** en Cloud Run con autenticación de invocador, envía **`Authorization: Bearer <Google ID token>`** obtenido con **ADC** de la service account del gateway (`google-auth-library`), sin usar `gcloud` en runtime.
+
+Requisitos en GCP:
+
+1. El servicio **bazaar-profiles** en Cloud Run debe exigir autenticación de invocador (no anónimo).
+2. La **service account del runtime del gateway** (Cloud Run o GCE) necesita el rol **`roles/run.invoker`** sobre el servicio Cloud Run de profiles (o el proyecto/recurso que corresponda según cómo bindees IAM).
+3. Los humanos **no** deberían tener `run.invoker` sobre profiles: el acceso de operadores pasa por el gateway o por flujos de break-glass explícitos.
+
+Comandos `gcloud` típicos (sustituí proyecto, región, nombres de servicio y SA del gateway):
+
+Para quitar invoker a humanos u otros miembros heredados, revisá la política y eliminá bindings innecesarios (ej. `user:` o `group:` con `run.invoker`).
+
 ## Desarrollo
 
 ```bash
