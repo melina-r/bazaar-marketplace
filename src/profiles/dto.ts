@@ -1,24 +1,72 @@
-export interface CreateUserProfileRequestDto {
-  username: string;
-  firstName: string;
-  lastName: string;
-  imageUri: string;
-  dni: string;
-  location: string;
+import { ApiProperty } from '@nestjs/swagger';
+
+export class CreateUserProfileRequestDto {
+  @ApiProperty({ minLength: 1 })
+  username!: string;
+
+  @ApiProperty({ minLength: 1 })
+  firstName!: string;
+
+  @ApiProperty({ minLength: 1 })
+  lastName!: string;
+
+  @ApiProperty({ minLength: 1 })
+  imageUri!: string;
+
+  @ApiProperty({ minLength: 1 })
+  dni!: string;
+
+  @ApiProperty({ minLength: 1 })
+  location!: string;
 }
 
-export interface UserProfileResponseDto {
-  id: number;
-  username: string;
-  firstName: string;
-  lastName: string;
-  imageUri: string;
-  dni: string;
-  location: string;
-  createdAt: string;
-  updatedAt: string;
+export class UserProfileResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  username!: string;
+
+  @ApiProperty()
+  firstName!: string;
+
+  @ApiProperty()
+  lastName!: string;
+
+  @ApiProperty()
+  imageUri!: string;
+
+  @ApiProperty()
+  dni!: string;
+
+  @ApiProperty()
+  location!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
 }
 
-export interface SingleUserProfileResponseDto {
-  data: UserProfileResponseDto;
+export class SingleUserProfileResponseDto {
+  @ApiProperty({ type: UserProfileResponseDto })
+  data!: UserProfileResponseDto;
+}
+
+export class ErrorResponseDto {
+  @ApiProperty({ default: 'about:blank', enum: ['about:blank'] })
+  type!: 'about:blank';
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  status!: number;
+
+  @ApiProperty()
+  detail!: string;
+
+  @ApiProperty()
+  instance!: string;
 }

@@ -1,8 +1,23 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConflictResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiCreatedResponse,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
 import type { RequestWithUser } from '../auth/request-with-user';
-import type { CreateUserProfileRequestDto } from './dto';
+import {
+  CreateUserProfileRequestDto,
+  ErrorResponseDto,
+  SingleUserProfileResponseDto,
+} from './dto';
 import { ProfilesClient } from './profiles.client';
 
 @ApiTags('User Profile')
@@ -14,18 +29,29 @@ export class ProfilesController {
 
   @Post('user-profiles')
   @ApiOperation({ summary: 'Create a new user profile' })
+  @ApiBody({ type: CreateUserProfileRequestDto })
+  @ApiCreatedResponse({ type: SingleUserProfileResponseDto })
+  @ApiConflictResponse({ description: 'User profile already exists', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error (upstream)', type: ErrorResponseDto })
   createUserProfile(@Req() req: RequestWithUser, @Body() body: CreateUserProfileRequestDto) {
     return this.profiles.createUserProfile(req.user!.uid, body);
   }
 
   @Get('user-profiles/me')
   @ApiOperation({ summary: 'Retrieve my user profile' })
+  @ApiOkResponse({ type: SingleUserProfileResponseDto })
+  @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error (upstream)', type: ErrorResponseDto })
   getMyUserProfile(@Req() req: RequestWithUser) {
     return this.profiles.getMyUserProfile(req.user!.uid);
   }
 
   @Get('user-profiles/:user_profile_id')
   @ApiOperation({ summary: 'Retrieve a user profile by ID' })
+  @ApiParam({ name: 'user_profile_id', type: Number })
+  @ApiOkResponse({ type: SingleUserProfileResponseDto })
+  @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({ description: 'Validation error (upstream)', type: ErrorResponseDto })
   getUserProfileById(@Param('user_profile_id', ParseIntPipe) user_profile_id: number) {
     return this.profiles.getUserProfileById(user_profile_id);
   }
