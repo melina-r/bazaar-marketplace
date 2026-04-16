@@ -1,5 +1,6 @@
 import os
 from logging.config import fileConfig
+from urllib.parse import quote_plus
 
 from sqlalchemy import create_engine
 
@@ -13,11 +14,19 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    return (
-        f"postgresql://{os.getenv('DATABASE_USER')}:{os.getenv('DATABASE_PASSWORD')}"
-        f"@{os.getenv('DATABASE_HOST')}:{os.getenv('DATABASE_PORT')}"
-        f"/{os.getenv('DATABASE_NAME')}"
-    )
+    user = os.environ["DATABASE_USER"]
+    password = os.environ["DATABASE_PASSWORD"]
+    host = os.environ["DATABASE_HOST"]
+    db_name = os.environ["DATABASE_NAME"]
+
+    user_q = quote_plus(user)
+    password_q = quote_plus(password)
+
+    if host.startswith("/cloudsql/"):
+        return f"postgresql://{user_q}:{password_q}@/{db_name}?host={quote_plus(host)}"
+
+    port = os.environ["DATABASE_PORT"]
+    return f"postgresql://{user_q}:{password_q}@{host}:{port}/{db_name}"
 
 
 def run_migrations_offline() -> None:
