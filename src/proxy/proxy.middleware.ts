@@ -37,7 +37,7 @@ export class ProxyMiddleware implements NestMiddleware {
 
   /** Rutas resueltas por Nest (auth + proxy HTTP al perfil); no pasan por el proxy genérico. */
   private isHandledByGateway(path: string): boolean {
-    const prefixes = ['/api/v1/profile'];
+    const prefixes = ['/api/v1/profile', '/api/user-profiles'];
     return prefixes.some((p) => path === p || path.startsWith(`${p}/`));
   }
 }

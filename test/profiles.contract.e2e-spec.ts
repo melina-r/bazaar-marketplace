@@ -1,0 +1,198 @@
+import { HttpModule } from '@nestjs/axios';
+import { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import { createServer, type Server } from 'http';
+import type { AddressInfo } from 'net';
+import request from 'supertest';
+import { AuthModule } from '../src/auth/auth.module';
+import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
+import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
+import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
+import { ProfilesModule } from '../src/profiles/profiles.module';
+
+describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
+  let app: INestApplication;
+  let server: Server;
+  let upstreamBase: string;
+  const received: Array<{
+    method: string;
+    url: string;
+    auth?: string;
+    endUserId?: string;
+    body?: unknown;
+  }> = [];
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => (raw += String(c)));
+      req.on('end', () => {
+        const auth = req.headers.authorization;
+        const endUserId = req.headers['x-end-user-id'] as string | undefined;
+        const body = raw ? (JSON.parse(raw) as unknown) : undefined;
+        received.push({ method: req.method ?? '', url: req.url ?? '', auth, endUserId, body });
+
+        const isCreate = req.method === 'POST' && req.url === '/user-profiles';
+        const isMe = req.method === 'GET' && req.url === '/user-profiles/me';
+        const isGet = req.method === 'GET' && /^\/user-profiles\/\d+$/.test(req.url ?? '');
+
+        if (isCreate) {
+          res.writeHead(201, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              data: {
+                id: 1,
+                username: 'u',
+                firstName: 'f',
+                lastName: 'l',
+                imageUri: 'img',
+                dni: 'dni',
+                location: 'loc',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            }),
+          );
+          return;
+        }
+
+        if (isGet) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              data: {
+                id: 123,
+                username: 'u',
+                firstName: 'f',
+                lastName: 'l',
+                imageUri: 'img',
+                dni: 'dni',
+                location: 'loc',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            }),
+          );
+          return;
+        }
+
+        if (isMe) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              data: {
+                id: 99,
+                username: 'me',
+                firstName: 'f',
+                lastName: 'l',
+                imageUri: 'img',
+                dni: 'dni',
+                location: 'loc',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            }),
+          );
+          return;
+        }
+
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ detail: 'not found' }));
+      });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address() as AddressInfo;
+    upstreamBase = `http://127.0.0.1:${addr.port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [() => ({ UPSTREAM_URL: upstreamBase })],
+        }),
+        AuthModule,
+        ProfilesModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({ verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com' }) })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+  });
+
+  it('POST /api/user-profiles → POST /user-profiles con Authorization de Cloud Run', async () => {
+    received.length = 0;
+
+    await request(app.getHttpServer())
+      .post('/api/user-profiles')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .set('Content-Type', 'application/json')
+      .send({
+        username: 'u',
+        firstName: 'f',
+        lastName: 'l',
+        imageUri: 'img',
+        dni: 'dni',
+        location: 'loc',
+      })
+      .expect(201);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'POST',
+      url: '/user-profiles',
+      auth: 'Bearer e2e-id-token',
+      endUserId: 'u1',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-user-token');
+  });
+
+  it('GET /api/user-profiles/me → GET /user-profiles/me con X-End-User-Id y Authorization de Cloud Run', async () => {
+    received.length = 0;
+
+    await request(app.getHttpServer())
+      .get('/api/user-profiles/me')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/user-profiles/me',
+      auth: 'Bearer e2e-id-token',
+      endUserId: 'u1',
+    });
+  });
+
+  it('GET /api/user-profiles/:id → GET /user-profiles/:id con Authorization de Cloud Run', async () => {
+    received.length = 0;
+
+    await request(app.getHttpServer())
+      .get('/api/user-profiles/123')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/user-profiles/123',
+      auth: 'Bearer e2e-id-token',
+    });
+  });
+});
