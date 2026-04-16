@@ -8,6 +8,8 @@ __pycache__/
 
 # ========== Enviroment ========== #
 /.env
+/cloudrun.env.yaml
+/openapi.generated.json
 
 # ========== Integration Tests ========== #
 /integration-tests/logs/

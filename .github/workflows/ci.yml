@@ -35,21 +35,19 @@ jobs:
         cache: 'pip' 
         
     - name: Install dependencies & tools
-      run: |
-        pip install -r requirements.txt -r requirements-dev.txt
-        pip install ruff mypy
+      run: make install-requirements-dev
         
     - name: Check formatting (Ruff)
-      run: ruff format --check .
+      run: make check-formatting
       
     - name: Check linting (Ruff)
-      run: ruff check .
+      run: make check-linting
       
     - name: Check typing (Mypy)
-      run: mypy --install-types --non-interactive .
+      run: make check-typing
 
-  test:
-    name: Test
+  unit_test:
+    name: Unit Test
     runs-on: ubuntu-latest
     needs: [lint_and_typecheck, commitlint] 
 
@@ -86,7 +84,7 @@ jobs:
         cache: 'pip'
         
     - name: Install dependencies
-      run: pip install -r requirements.txt pytest-cov
+      run: make install-requirements-dev
       
     - name: Test with pytest
-      run: pytest --cov=app --cov-fail-under=70 --cov-report=term-missing
+      run: make test

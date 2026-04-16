@@ -1,0 +1,105 @@
+{
+	"info": {
+		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"name": "Bazaar Profile Service API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
+	},
+	"item": [
+		{
+			"name": "User Profile Management",
+			"item": [
+				{
+					"name": "Create User Profile - Success",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// 1. Validate Status Code",
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"// 2. Validate Response Structure and Types",
+									"pm.test(\"Response matches expected structure and types\", function () {",
+									"    var jsonData = pm.response.json();",
+									"",
+									"    // Check for the 'data' wrapper",
+									"    pm.expect(jsonData).to.have.property(\"data\");",
+									"",
+									"    var data = jsonData.data;",
+									"",
+									"    // Validate types and exact values",
+									"    pm.expect(data.id).to.be.a(\"number\");",
+									"    pm.expect(data.sellerId).to.eql(1);",
+									"    pm.expect(data.title).to.eql(\"Product 1\");",
+									"    pm.expect(data.description).to.eql(\"Description of product 1\");",
+									"    pm.expect(data.price).to.eql(9.99);",
+									"    pm.expect(data.createdAt).to.be.a(\"string\");",
+									"    pm.expect(data.updatedAt).to.be.a(\"string\");",
+									"});",
+									"",
+									"// 3. Save the ID for future requests in the flow",
+									"pm.test(\"Save productId to collection variables\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.id) {",
+									"        pm.collectionVariables.set(\"productId1\", jsonData.data.id);",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"username\": \"jperez\",\n\t\"firstName\": \"Juan\",\n\t\"lastName\": \"Perez\",\n\t\"imageUri\": \"http://example.com/image.jpg\",\n\t\"dni\": \"41234567\",\n\t\"location\": \"Buenos Aires\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/user-profiles",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "productId",
+			"value": ""
+		},
+		{
+			"key": "productId1",
+			"value": ""
+		},
+		{
+			"key": "productId2",
+			"value": ""
+		},
+		{
+			"key": "cartItemId1",
+			"value": ""
+		},
+		{
+			"key": "cartItemId2",
+			"value": ""
+		}
+	]
+}

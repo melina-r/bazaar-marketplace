@@ -1,10 +1,38 @@
-FROM python:3.12
+FROM python:3.13-slim
 
-WORKDIR /app
+ENV HOME=/opt/university
+ENV APP_UID=1001
+ENV APP_GID=100
+ENV PYTHONPATH=$HOME/app
 
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+# Prevent Python from writing .pyc files and buffering stdout/stderr
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 
 
-COPY . .
+WORKDIR $HOME/app/
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host ${HOST:-0.0.0.0} --port ${PORT:-8080}"]
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends make curl && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN useradd --uid $APP_UID --gid $APP_GID --home-dir $HOME --no-create-home --no-user-group app && \
+    mkdir -p $HOME/app/logs && \
+    chown -R app:users $HOME
+
+COPY ./requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+COPY ./Makefile .
+COPY ./app ./app
+COPY ./alembic.ini ./alembic.ini
+COPY ./alembic ./alembic
+
+USER app
+
+EXPOSE $PORT
+
+CMD ["sh", "-c", "alembic upgrade head && make run"]
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=1 \
+    CMD curl -s --fail http://localhost:$PORT/health-check | grep '"healthy":true' > /dev/null || exit 1
