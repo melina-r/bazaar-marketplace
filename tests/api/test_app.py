@@ -47,7 +47,11 @@ class TestCommerceApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post("/user-profiles", json=create_user_profile_request)
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers={"X-End-User-Id": "firebase_uid_123"},
+        )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles"
         assert response.status_code == status.HTTP_201_CREATED
@@ -80,7 +84,11 @@ class TestCommerceApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post("/user-profiles", json=create_user_profile_request)
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers={"X-End-User-Id": "firebase_uid_123"},
+        )
 
         user_profile_id = response.json()["data"]["id"]
 
@@ -105,3 +113,64 @@ class TestCommerceApplication:
         }
         assert response.json()["data"]["createdAt"] is not None
         assert response.json()["data"]["updatedAt"] is not None
+
+    def test_get_my_user_profile_successfully(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers={"X-End-User-Id": "firebase_uid_123"},
+        )
+
+        my_response = self._api_client().get(
+            "/user-profiles/me",
+            headers={"X-End-User-Id": "firebase_uid_123"},
+        )
+
+        assert my_response.url == f"{APPLICATION_URL}/user-profiles/me"
+        assert my_response.status_code == status.HTTP_200_OK
+        assert my_response.headers["Content-Type"] == "application/json"
+        assert my_response.json()["data"]["id"] == response.json()["data"]["id"]
+
+    def test_get_my_user_profile_missing_header_returns_422(self) -> None:
+        response = self._api_client().get("/user-profiles/me")
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    def test_get_my_user_profile_not_found_returns_404(self) -> None:
+        response = self._api_client().get(
+            "/user-profiles/me",
+            headers={"X-End-User-Id": "firebase_uid_missing"},
+        )
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_create_user_profile_duplicate_auth_user_id_returns_409(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        first = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers={"X-End-User-Id": "firebase_uid_123"},
+        )
+        assert first.status_code == status.HTTP_201_CREATED
+
+        second = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers={"X-End-User-Id": "firebase_uid_123"},
+        )
+        assert second.status_code == status.HTTP_409_CONFLICT

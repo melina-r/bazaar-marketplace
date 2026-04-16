@@ -46,6 +46,10 @@ run: ## Run the application in production mode
 		--host $(HOST) \
 		--port $(PORT)
 
+.PHONY: openapi
+openapi: ## Generate OpenAPI schema (openapi.generated.json)
+	ENV=local python -c "from app.main import app; import json; print(json.dumps(app.openapi(), indent=2, ensure_ascii=False))" > openapi.generated.json
+
 
 .PHONY: check-formatting
 check-formatting: ## Check code formatting using Ruff

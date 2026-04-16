@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.bdd.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
 
@@ -8,6 +8,7 @@ class UserProfile(Base):
 
     id: Mapped[IntPK]
 
+    auth_user_id: Mapped[Str] = mapped_column(unique=True, index=True)
     username: Mapped[Str]
     first_name: Mapped[Str]
     last_name: Mapped[Str]

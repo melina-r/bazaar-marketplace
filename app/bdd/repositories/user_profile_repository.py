@@ -14,6 +14,7 @@ class UserProfileRepository:
 
     def create_user_profile(self, user_profile_data: CreateUserProfileData) -> UserProfile:
         user_profile = UserProfile(
+            auth_user_id=user_profile_data.auth_user_id(),
             username=user_profile_data.username(),
             first_name=user_profile_data.first_name(),
             last_name=user_profile_data.last_name(),
@@ -30,3 +31,10 @@ class UserProfileRepository:
 
     def get_user_profile(self, user_profile_id: int) -> UserProfile | None:
         return self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
+
+    def get_user_profile_by_auth_user_id(self, auth_user_id: str) -> UserProfile | None:
+        return (
+            self._db_session.query(UserProfile)
+            .filter(UserProfile.auth_user_id == auth_user_id)
+            .first()
+        )

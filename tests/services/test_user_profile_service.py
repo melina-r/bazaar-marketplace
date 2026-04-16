@@ -21,6 +21,7 @@ class TestUserProfileService:
 
     def _create_user_profile_data(self) -> CreateUserProfileData:
         return CreateUserProfileData(
+            auth_user_id="firebase_uid_123",
             username="jperez",
             first_name="Juan",
             last_name="Perez",
