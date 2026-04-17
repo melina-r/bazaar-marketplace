@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.bdd.repositories.models.base_model import Base
+from app.bdd.models import Base
 from app.dependencies.database import get_db_session
 from app.main import app
 

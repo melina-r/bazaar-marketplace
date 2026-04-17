@@ -46,6 +46,7 @@ run: ## Run the application in production mode
 		--host $(HOST) \
 		--port $(PORT)
 
+
 .PHONY: openapi
 openapi: ## Generate OpenAPI schema (openapi.generated.json)
 	ENV=local python -c "from app.main import app; import json; print(json.dumps(app.openapi(), indent=2, ensure_ascii=False))" > openapi.generated.json
@@ -78,7 +79,6 @@ test: ## Run the test suite with coverage
 .PHONY: clean
 clean: ## Clean up logs, cache directories, and compiled files
 	@echo "Cleaning up directories..."
-	find . -type d -name 'logs' -exec rm -r {} +
 	find . -type d -name '.mypy_cache' -exec rm -r {} +
 	find . -type d -name '__pycache__' -exec rm -r {} +
 	find . -type d -name '.pytest_cache' -exec rm -r {} +
@@ -89,13 +89,16 @@ clean: ## Clean up logs, cache directories, and compiled files
 	find ./tests -type f -name '*.xml' -exec rm {} +
 
 
-# .PHONY: migration
-# migration: ## Create a new database migration (usage: make migration m="description")
-# 	docker compose exec api \
-# 		alembic revision --autogenerate -m "$(m)"
+.PHONY: db-migration
+db-migration: ## Create a new database migration (usage: make db-migration m="description")
+	alembic revision --autogenerate -m "$(m)"
 
 
-# .PHONY: rollback
-# rollback: ## Revert the last database migration
-# 	docker compose exec api \
-# 		alembic downgrade -1
+.PHONY: db-upgrade
+db-upgrade: ## Apply all pending database migrations
+	alembic upgrade head
+
+
+.PHONY: db-rollback
+db-rollback: ## Revert the last database migration
+	alembic downgrade -1

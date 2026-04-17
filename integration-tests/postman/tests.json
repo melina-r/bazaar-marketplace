@@ -7,45 +7,293 @@
 	},
 	"item": [
 		{
-			"name": "User Profile Management",
+			"name": "Health & Base",
 			"item": [
 				{
-					"name": "Create User Profile - Success",
+					"name": "Root Redirect",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
 								"exec": [
-									"// 1. Validate Status Code",
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is HTML (Swagger UI)\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Application is healthy\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.healthy).to.be.true;",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/health-check",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"health-check"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Perfiles - Flujo Feliz",
+			"item": [
+				{
+					"name": "Create User Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
 									"pm.test(\"Status code is 201 Created\", function () {",
 									"    pm.response.to.have.status(201);",
 									"});",
 									"",
-									"// 2. Validate Response Structure and Types",
-									"pm.test(\"Response matches expected structure and types\", function () {",
-									"    var jsonData = pm.response.json();",
+									"var jsonData = pm.response.json();",
 									"",
-									"    // Check for the 'data' wrapper",
-									"    pm.expect(jsonData).to.have.property(\"data\");",
-									"",
-									"    var data = jsonData.data;",
-									"",
-									"    // Validate types and exact values",
-									"    pm.expect(data.id).to.be.a(\"number\");",
-									"    pm.expect(data.sellerId).to.eql(1);",
-									"    pm.expect(data.title).to.eql(\"Product 1\");",
-									"    pm.expect(data.description).to.eql(\"Description of product 1\");",
-									"    pm.expect(data.price).to.eql(9.99);",
-									"    pm.expect(data.createdAt).to.be.a(\"string\");",
-									"    pm.expect(data.updatedAt).to.be.a(\"string\");",
+									"pm.test(\"Response contains ID and fields match\", function () {",
+									"    pm.expect(jsonData.data.id).to.be.a('number');",
+									"    pm.expect(jsonData.data.username).to.eql(\"jdoe_postman\");",
+									"    pm.expect(jsonData.data.location).to.eql(\"Buenos Aires\");",
 									"});",
 									"",
-									"// 3. Save the ID for future requests in the flow",
-									"pm.test(\"Save productId to collection variables\", function () {",
+									"// ¡Aquí está la magia! Guardamos el ID para las siguientes peticiones",
+									"if (jsonData.data && jsonData.data.id) {",
+									"    pm.collectionVariables.set(\"created_profile_id\", jsonData.data.id);",
+									"    console.log(\"Perfil creado con ID: \" + jsonData.data.id);",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"jdoe_postman\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"imageUri\": \"https://example.com/avatar.jpg\",\n    \"dni\": \"12345678\",\n    \"location\": \"Buenos Aires\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Created Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"The fetched profile matches the created one\", function () {",
 									"    var jsonData = pm.response.json();",
-									"    if (jsonData.data && jsonData.data.id) {",
-									"        pm.collectionVariables.set(\"productId1\", jsonData.data.id);",
-									"    }",
+									"    // Verificamos que el ID coincida con el que guardamos",
+									"    pm.expect(jsonData.data.id).to.eql(pm.collectionVariables.get(\"created_profile_id\"));",
+									"    pm.expect(jsonData.data.firstName).to.eql(\"John\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/{{created_profile_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"{{created_profile_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Profile (Partial)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Fields were updated correctly\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    // Validamos lo que cambió",
+									"    pm.expect(jsonData.data.location).to.eql(\"Córdoba\");",
+									"    pm.expect(jsonData.data.imageUri).to.eql(\"https://example.com/new_avatar.jpg\");",
+									"    // Validamos lo que se mantuvo intacto",
+									"    pm.expect(jsonData.data.username).to.eql(\"jdoe_postman\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"location\": \"Córdoba\",\n    \"imageUri\": \"https://example.com/new_avatar.jpg\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles/{{created_profile_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"{{created_profile_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Updated Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"The fetched profile reflects the PATCH changes\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.location).to.eql(\"Córdoba\");",
+									"    pm.expect(jsonData.data.dni).to.eql(\"12345678\"); // el DNI original sigue ahí",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/{{created_profile_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"{{created_profile_id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Escenarios de Error (Flujos Negativos)",
+			"item": [
+				{
+					"name": "Create Profile - Invalid Payload",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"var errorData = pm.response.json();",
+									"",
+									"pm.test(\"Error response matches standard structure\", function () {",
+									"    pm.expect(errorData.title).to.eql(\"Bad request error\");",
+									"    pm.expect(errorData.status).to.eql(400);",
+									"    pm.expect(errorData.instance).to.include(\"/user-profiles\");",
+									"});",
+									"",
+									"pm.test(\"Detail explains what fields are missing\", function () {",
+									"    // En FastAPI/Pydantic dirá algo como \"body -> firstName: Field required\"",
+									"    pm.expect(errorData.detail).to.include(\"firstName\");",
+									"    pm.expect(errorData.detail).to.include(\"location\");",
 									"});"
 								],
 								"type": "text/javascript",
@@ -58,7 +306,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n\t\"username\": \"jperez\",\n\t\"firstName\": \"Juan\",\n\t\"lastName\": \"Perez\",\n\t\"imageUri\": \"http://example.com/image.jpg\",\n\t\"dni\": \"41234567\",\n\t\"location\": \"Buenos Aires\"\n}",
+							"raw": "{\n    \"username\": \"rompo_todo\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -66,12 +314,101 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/user-profiles",
+							"raw": "{{base_url}}/user-profiles",
 							"host": [
-								"{{baseUrl}}"
+								"{{base_url}}"
 							],
 							"path": [
 								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Profile - Not Found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"var errorData = pm.response.json();",
+									"",
+									"pm.test(\"Error structure matches NotFoundError\", function () {",
+									"    pm.expect(errorData.title).to.eql(\"Item not found\");",
+									"    pm.expect(errorData.status).to.eql(404);",
+									"    pm.expect(errorData.detail).to.include(\"User profile 9999999 not found\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/9999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"9999999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Profile - Not Found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"var errorData = pm.response.json();",
+									"",
+									"pm.test(\"Error structure matches NotFoundError\", function () {",
+									"    pm.expect(errorData.title).to.eql(\"Item not found\");",
+									"    pm.expect(errorData.status).to.eql(404);",
+									"    pm.expect(errorData.detail).to.include(\"User profile 9999999 not found\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"location\": \"Córdoba\",\n    \"imageUri\": \"https://example.com/new_avatar.jpg\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles/9999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"9999999"
 							]
 						}
 					},
@@ -99,6 +436,10 @@
 		},
 		{
 			"key": "cartItemId2",
+			"value": ""
+		},
+		{
+			"key": "created_profile_id",
 			"value": ""
 		}
 	]
