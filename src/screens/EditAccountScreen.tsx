@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -107,12 +108,14 @@ export const EditAccountScreen = ({ navigation }: Props) => {
   const handleLogout = () => {
     Alert.alert('Log out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: async () => {
-        try {
-          await logout();
-        } catch (error) {
-          console.error('Error signing out:', error);
-        }
+      { text: 'Log out', style: 'destructive', onPress: () => {
+        InteractionManager.runAfterInteractions(async () => {
+          try {
+            await logout();
+          } catch (error) {
+            console.error('Error signing out:', error);
+          }
+        });
       }},
     ]);
   };
