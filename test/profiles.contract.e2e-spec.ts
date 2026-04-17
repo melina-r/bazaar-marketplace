@@ -232,6 +232,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       method: 'PUT',
       url: '/user-profiles/123',
       auth: 'Bearer e2e-id-token',
+      endUserId: 'u1',
       body: { firstName: 'Nuevo' },
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');

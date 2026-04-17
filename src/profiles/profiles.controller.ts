@@ -86,9 +86,10 @@ export class ProfilesController {
     type: ErrorResponseDto,
   })
   updateUserProfileById(
+    @Req() req: RequestWithUser,
     @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
     @Body() body: UpdateUserProfileRequestDto,
   ) {
-    return this.profiles.updateUserProfileById(user_profile_id, body);
+    return this.profiles.updateUserProfileById(req.user!.uid, user_profile_id, body);
   }
 }

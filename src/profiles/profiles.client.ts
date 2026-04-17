@@ -80,6 +80,7 @@ export class ProfilesClient {
   }
 
   async updateUserProfileById(
+    endUserId: string,
     user_profile_id: number,
     body: UpdateUserProfileRequestDto,
   ): Promise<SingleUserProfileResponseDto> {
@@ -95,6 +96,7 @@ export class ProfilesClient {
           headers: {
             Authorization: authorization,
             'Content-Type': 'application/json',
+            'X-End-User-Id': endUserId,
           },
         }),
       );
