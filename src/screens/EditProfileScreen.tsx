@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -13,7 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
 import { useProfileStore } from '../features/profile/store/useProfileStore';
-import { LoadingSpinner } from '../shared/components';
+import { LoadingSpinner, ImagePickerSheet } from '../shared/components';
+import { uploadProfileImage } from '../features/profile/services/localImageService';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditProfile'>;
@@ -26,6 +29,10 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   const [lastName, setLastName] = useState('');
   const [location, setLocation] = useState('');
   const [dni, setDni] = useState('');
+  const [localImageUri, setLocalImageUri] = useState<string | null>(null);
+  const [imageLoadError, setImageLoadError] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [showImagePicker, setShowImagePicker] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -39,12 +46,29 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   }, [profile]);
 
   const initials = [firstName[0], lastName[0]].filter(Boolean).join('').toUpperCase();
+  const displayImageUri = localImageUri ?? profile?.imageUri ?? null;
+  const showImage = !!displayImageUri && !imageLoadError;
+
+  const handleImageSelected = async (uri: string) => {
+    setIsUploadingImage(true);
+    setImageLoadError(false);
+    setSaveError(null);
+    try {
+      const downloadUrl = await uploadProfileImage(uri);
+      setLocalImageUri(downloadUrl);
+    } catch {
+      setSaveError('Could not upload photo. Please try again.');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
 
   const handleSave = async () => {
     setIsSaving(true);
     setSaveError(null);
     try {
-      await updateProfile({ firstName, lastName, location, dni });
+      const params = { firstName, lastName, location, dni, ...(localImageUri ? { imageUri: localImageUri } : {}) };
+      await updateProfile(params);
       navigation.goBack();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save changes.');
@@ -71,19 +95,39 @@ export const EditProfileScreen = ({ navigation }: Props) => {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {/* Avatar */}
         <View style={styles.avatarSection}>
-          <View style={styles.avatarCard}>
-            <View style={styles.avatarCircle}>
-              {initials ? (
-                <Text style={styles.avatarInitials}>{initials}</Text>
-              ) : (
-                <Ionicons name="person" size={40} color={colors.primary} />
-              )}
+          <TouchableOpacity
+            onPress={() => setShowImagePicker(true)}
+            activeOpacity={0.8}
+            disabled={isUploadingImage}
+          >
+            <View style={styles.avatarCard}>
+              <View style={styles.avatarCircle}>
+                {isUploadingImage ? (
+                  <ActivityIndicator size="large" color={colors.primary} />
+                ) : showImage ? (
+                  <Image
+                    source={{ uri: displayImageUri! }}
+                    style={styles.avatarImage}
+                    onError={() => setImageLoadError(true)}
+                  />
+                ) : initials ? (
+                  <Text style={styles.avatarInitials}>{initials}</Text>
+                ) : (
+                  <Ionicons name="person" size={40} color={colors.primary} />
+                )}
+              </View>
+              <View style={styles.avatarBadge}>
+                <Ionicons name="camera" size={13} color={colors.onPrimary} />
+              </View>
             </View>
-            <View style={styles.avatarBadge}>
-              <Ionicons name="camera" size={13} color={colors.onPrimary} />
-            </View>
-          </View>
+          </TouchableOpacity>
         </View>
+
+        <ImagePickerSheet
+          visible={showImagePicker}
+          onClose={() => setShowImagePicker(false)}
+          onImageSelected={handleImageSelected}
+        />
 
         {/* First Name */}
         <View style={styles.fieldCard}>
@@ -195,6 +239,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardBackground,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
   },
   avatarInitials: {
     ...typography.headlineMd,

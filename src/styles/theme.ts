@@ -51,9 +51,9 @@ export const colors = {
   outline: 'rgba(25, 28, 29, 0.15)',        // Ghost borders — accessibility only
   outlineVariant: 'rgba(25, 28, 29, 0.08)', // Ultra-subtle dividers
 
-  // ── Shadows ────────────────────────────────
-  // Use onSurface at 4% opacity — never pure black
-  shadowColor: 'rgba(25, 28, 29, 0.04)',
+  // ── Overlays & Shadows ─────────────────────
+  overlay: 'rgba(25, 28, 29, 0.4)',          // Modal/sheet backdrops
+  shadow: 'rgba(25, 28, 29, 0.04)',          // Elevation shadows — use via elevation.* objects
 } as const;
 
 export type Colors = typeof colors;
@@ -246,7 +246,7 @@ export const elevation = {
   },
   // Level 1 — cards, subtle lift
   sm: {
-    shadowColor: colors.shadowColor,
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -254,7 +254,7 @@ export const elevation = {
   },
   // Level 2 — floating elements (FAB, modals)
   md: {
-    shadowColor: colors.shadowColor,
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
     shadowRadius: 32,

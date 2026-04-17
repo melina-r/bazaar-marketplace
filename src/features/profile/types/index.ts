@@ -8,3 +8,13 @@ export type Profile = {
 };
 
 export type UpdateProfileParams = Partial<Profile>;
+
+export type ProfileData = Profile & {
+  id: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateProfileResponse = {
+  data: ProfileData;
+};

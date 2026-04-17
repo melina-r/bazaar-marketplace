@@ -10,6 +10,7 @@ import { useAuthStore } from '../store/useAuthStore';
 export const RootNavigator = () => {
   const user = useAuthStore((state) => state.user);
   const initializing = useAuthStore((state) => state.initializing);
+  const isRegistering = useAuthStore((state) => state.isRegistering);
   const setUser = useAuthStore((state) => state.setUser);
   const setInitializing = useAuthStore((state) => state.setInitializing);
 
@@ -27,7 +28,7 @@ export const RootNavigator = () => {
 
   return (
     <NavigationContainer>
-      {user ? <AppNavigator /> : <AuthNavigator />}
+      {user && !isRegistering ? <AppNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );
 };

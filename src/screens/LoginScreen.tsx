@@ -28,7 +28,7 @@ export const LoginScreen = ({ navigation }: Props) => {
 
   const handleSignIn = async () => {
     try {
-      await login(email, password);
+      await login(email, password, keepSignedIn);
     } catch (error: any) {
       console.error('Error in login:', error.code, error.message);
     }
@@ -107,11 +107,6 @@ export const LoginScreen = ({ navigation }: Props) => {
           </Text>
         </TouchableOpacity>
 
-        <View style={styles.footerLinks}>
-          <Text style={styles.footerLink}>Privacy</Text>
-          <Text style={styles.footerLink}>Terms</Text>
-          <Text style={styles.footerLink}>Support</Text>
-        </View>
 
       </ScrollView>
     </SafeAreaView>
@@ -220,14 +215,5 @@ const styles = StyleSheet.create({
   registerLink: {
     ...typography.bodyBoldLg,
     color: colors.tertiary,
-  },
-  footerLinks: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.lg,
-  },
-  footerLink: {
-    ...typography.labelSm,
-    color: colors.textVariant,
   },
 });

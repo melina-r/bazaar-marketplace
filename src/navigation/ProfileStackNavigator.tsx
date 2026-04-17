@@ -1,9 +1,9 @@
 import React from 'react';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ProfileScreen, SettingsScreen, EditProfileScreen, EditAccountScreen } from '../screens';
 import { ProfileStackParamList } from './types';
 
-const Stack = createStackNavigator<ProfileStackParamList>();
+const Stack = createNativeStackNavigator<ProfileStackParamList>();
 
 export const ProfileStackNavigator = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>

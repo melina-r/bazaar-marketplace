@@ -11,8 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, components } from '../styles/theme';
-import { GoogleButton } from '../shared/components';
+import { GoogleButton, TermsModal } from '../shared/components';
 import { useAuthStore } from '../store/useAuthStore';
+import { ApiError } from '../services/api';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Register'>;
@@ -26,14 +27,27 @@ export const RegisterScreen = ({ navigation }: Props) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [termsError, setTermsError] = useState(false);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
 
   const register = useAuthStore((state) => state.register);
 
   const handleJoin = async () => {
+    if (!agreedToTerms) {
+      setTermsError(true);
+      return;
+    }
+    setTermsError(false);
+    setUsernameError(null);
     try {
       await register(email, password, username);
     } catch (error: any) {
-      console.error('Error in registration:', error.code, error.message);
+      if (error instanceof ApiError && error.status === 500) {
+        setUsernameError('This username is already taken. Please choose a different one.');
+      } else {
+        console.error('Error in registration:', error.code, error.message);
+      }
     }
   };
 
@@ -52,9 +66,14 @@ export const RegisterScreen = ({ navigation }: Props) => {
             placeholderTextColor={colors.textHint}
             autoCapitalize="none"
             value={username}
-            onChangeText={setUsername}
+            onChangeText={(v) => { setUsername(v); setUsernameError(null); }}
           />
         </View>
+        {usernameError && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{usernameError}</Text>
+          </View>
+        )}
 
         {/* Email */}
         <Text style={[styles.label, styles.labelTop]}>Email Address</Text>
@@ -103,17 +122,26 @@ export const RegisterScreen = ({ navigation }: Props) => {
         </View>
 
         {/* Terms checkbox */}
-        <TouchableOpacity
-          style={styles.checkboxRow}
-          onPress={() => setAgreedToTerms((v) => !v)}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]} />
+        <View style={styles.checkboxRow}>
+          <TouchableOpacity onPress={() => { setAgreedToTerms((v) => !v); setTermsError(false); }} activeOpacity={0.7}>
+            <View style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]} />
+          </TouchableOpacity>
           <Text style={styles.checkboxLabel}>
             I agree to Bazaar's{' '}
-            <Text style={styles.termsLink}>Terms and Policy</Text>
+            <Text style={styles.termsLink} onPress={() => setShowTerms(true)}>
+              Terms and Policy
+            </Text>
           </Text>
-        </TouchableOpacity>
+        </View>
+        {termsError && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>
+              You must agree to the Terms and Policy to continue.
+            </Text>
+          </View>
+        )}
+
+        <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
 
         {/* Join button */}
         <TouchableOpacity

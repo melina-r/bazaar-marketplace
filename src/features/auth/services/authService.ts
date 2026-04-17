@@ -5,13 +5,18 @@ import {
   updatePassword,
   verifyBeforeUpdateEmail,
   reauthenticateWithCredential,
+  setPersistence,
+  inMemoryPersistence,
   EmailAuthProvider,
   User,
 } from 'firebase/auth';
 import { auth } from '../../../services/firebase';
-import { api } from '../../../services/api';
+import { useProfileStore } from '../../profile/store/useProfileStore';
 
-export const login = async (email: string, password: string): Promise<void> => {
+export const login = async (email: string, password: string, keepSignedIn: boolean): Promise<void> => {
+  if (!keepSignedIn) {
+    await setPersistence(auth, inMemoryPersistence);
+  }
   await signInWithEmailAndPassword(auth, email, password);
 };
 
@@ -21,12 +26,9 @@ export const register = async (email: string, password: string, username: string
 
   try {
     const token = await user.getIdToken();
-    await api.post('/user-profiles', { username }, {
-      authToken: token,
-      headers: { 'X-End-User-Id': user.uid },
-    });
+    await useProfileStore.getState().createProfile(username, token);
   } catch (error) {
-    await user.delete();
+    try { await user.delete(); } catch (deleteError) { console.error('[Auth] Failed to delete user from Firebase after profile creation error:', deleteError); }
     throw error;
   }
 };

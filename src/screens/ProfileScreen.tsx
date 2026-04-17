@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,6 +34,7 @@ const getInitials = (firstName: string, lastName: string) => {
 
 export const ProfileScreen = ({ navigation }: Props) => {
   const { profile, isLoading, error, fetchProfile } = useProfileStore();
+  const [imageLoadError, setImageLoadError] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -102,7 +104,15 @@ export const ProfileScreen = ({ navigation }: Props) => {
         <View style={styles.hero}>
           <View style={styles.avatarCard}>
             <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              {profile?.imageUri && !imageLoadError ? (
+                <Image
+                  source={{ uri: profile.imageUri }}
+                  style={styles.avatarImage}
+                  onError={() => setImageLoadError(true)}
+                />
+              ) : (
+                <Text style={styles.avatarInitials}>{initials}</Text>
+              )}
             </View>
           </View>
 
@@ -184,6 +194,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.onPrimary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
   },
   avatarInitials: {
     ...typography.headlineSm,

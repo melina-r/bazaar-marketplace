@@ -30,6 +30,6 @@ export default {
         projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
       },
     },
-    plugins: ['@react-native-firebase/app', 'expo-secure-store', 'expo-font'],
+    plugins: ['@react-native-firebase/app', 'expo-secure-store', 'expo-font', 'expo-image-picker'],
   },
 };
