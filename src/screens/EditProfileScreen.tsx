@@ -35,6 +35,7 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   const [showImagePicker, setShowImagePicker] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ firstName?: string; lastName?: string; dni?: string }>({});
 
   useEffect(() => {
     if (profile) {
@@ -63,7 +64,19 @@ export const EditProfileScreen = ({ navigation }: Props) => {
     }
   };
 
+  const validate = () => {
+    const errors: { firstName?: string; lastName?: string; dni?: string } = {};
+    const nameRegex = /^[a-zA-ZÀ-ÿ\s]+$/;
+    const dniRegex = /^[a-zA-Z0-9]+$/;
+    if (firstName && !nameRegex.test(firstName)) errors.firstName = 'Only letters and spaces allowed.';
+    if (lastName && !nameRegex.test(lastName)) errors.lastName = 'Only letters and spaces allowed.';
+    if (dni && !dniRegex.test(dni)) errors.dni = 'Only letters and numbers allowed.';
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSave = async () => {
+    if (!validate()) return;
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -135,11 +148,16 @@ export const EditProfileScreen = ({ navigation }: Props) => {
           <TextInput
             style={styles.fieldInput}
             value={firstName}
-            onChangeText={setFirstName}
+            onChangeText={(v) => { setFirstName(v); setFieldErrors((e) => ({ ...e, firstName: undefined })); }}
             placeholder="Your first name"
             placeholderTextColor={colors.textHint}
           />
         </View>
+        {fieldErrors.firstName && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{fieldErrors.firstName}</Text>
+          </View>
+        )}
 
         {/* Last Name */}
         <View style={styles.fieldCard}>
@@ -147,11 +165,16 @@ export const EditProfileScreen = ({ navigation }: Props) => {
           <TextInput
             style={styles.fieldInput}
             value={lastName}
-            onChangeText={setLastName}
+            onChangeText={(v) => { setLastName(v); setFieldErrors((e) => ({ ...e, lastName: undefined })); }}
             placeholder="Your last name"
             placeholderTextColor={colors.textHint}
           />
         </View>
+        {fieldErrors.lastName && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{fieldErrors.lastName}</Text>
+          </View>
+        )}
 
         {/* Location */}
         <View style={styles.fieldCard}>
@@ -171,14 +194,23 @@ export const EditProfileScreen = ({ navigation }: Props) => {
           <TextInput
             style={styles.fieldInput}
             value={dni}
-            onChangeText={setDni}
+            onChangeText={(v) => { setDni(v); setFieldErrors((e) => ({ ...e, dni: undefined })); }}
             placeholder="Passport or national ID"
             placeholderTextColor={colors.textHint}
           />
         </View>
+        {fieldErrors.dni && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{fieldErrors.dni}</Text>
+          </View>
+        )}
 
         {/* Save */}
-        {saveError && <Text style={styles.errorText}>{saveError}</Text>}
+        {saveError && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{saveError}</Text>
+          </View>
+        )}
         <TouchableOpacity
           style={[components.button.primaryYellow, styles.saveButton]}
           onPress={handleSave}
@@ -299,11 +331,5 @@ const styles = StyleSheet.create({
   // Save
   saveButton: {
     marginTop: spacing.xl,
-  },
-  errorText: {
-    ...typography.bodySm,
-    color: colors.textError,
-    textAlign: 'center',
-    marginTop: spacing.sm,
   },
 });

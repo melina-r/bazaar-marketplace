@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, components } from '../styles/theme';
-import { GoogleButton, TermsModal } from '../shared/components';
+import { GoogleButton, TermsModal, LoadingSpinner } from '../shared/components';
 import { useAuthStore } from '../store/useAuthStore';
 import { ApiError } from '../services/api';
 
@@ -30,6 +30,9 @@ export const RegisterScreen = ({ navigation }: Props) => {
   const [showTerms, setShowTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
   const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const register = useAuthStore((state) => state.register);
 
@@ -38,18 +41,39 @@ export const RegisterScreen = ({ navigation }: Props) => {
       setTermsError(true);
       return;
     }
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
+      setPasswordError('Password must be at least 8 characters, include a number and an uppercase letter.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setPasswordError('Passwords do not match.');
+      return;
+    }
     setTermsError(false);
     setUsernameError(null);
+    setEmailError(null);
+    setPasswordError(null);
+    setIsLoading(true);
     try {
       await register(email, password, username);
     } catch (error: any) {
       if (error instanceof ApiError && error.status === 500) {
         setUsernameError('This username is already taken. Please choose a different one.');
+      } else if (error?.code === 'auth/email-already-in-use') {
+        setEmailError('An account with this email already exists.');
+      } else if (error?.code === 'auth/invalid-email') {
+        setEmailError('Please enter a valid email address.');
+      } else if (error?.code === 'auth/weak-password') {
+        setPasswordError('Password must be at least 6 characters.');
       } else {
         console.error('Error in registration:', error.code, error.message);
       }
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  if (isLoading) return <LoadingSpinner />;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -85,9 +109,15 @@ export const RegisterScreen = ({ navigation }: Props) => {
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(v) => { setEmail(v); setEmailError(null); }}
           />
         </View>
+
+        {emailError && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{emailError}</Text>
+          </View>
+        )}
 
         {/* Password */}
         <Text style={[styles.label, styles.labelTop]}>Password</Text>
@@ -98,12 +128,17 @@ export const RegisterScreen = ({ navigation }: Props) => {
             placeholderTextColor={colors.textHint}
             secureTextEntry={!showPassword}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(v) => { setPassword(v); setPasswordError(null); }}
           />
           <TouchableOpacity onPress={() => setShowPassword((v) => !v)}>
             <Text style={styles.eyeToggle}>{showPassword ? 'Hide' : 'Show'}</Text>
           </TouchableOpacity>
         </View>
+        {passwordError && (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{passwordError}</Text>
+          </View>
+        )}
 
         {/* Confirm Password */}
         <Text style={[styles.label, styles.labelTop]}>Confirm Password</Text>
