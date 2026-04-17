@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation } from '../styles/theme';
 import { useAuthStore } from '../store/useAuthStore';
-import { useProfile } from '../features/profile/hooks/useProfile';
+import { useProfileStore } from '../features/profile/store/useProfileStore';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'Settings'>;
@@ -21,7 +21,7 @@ type Props = {
 export const SettingsScreen = ({ navigation }: Props) => {
   const user = useAuthStore((state) => state.user);
   const email = user?.email || null;
-  const { profile } = useProfile();
+  const profile = useProfileStore((state) => state.profile);
 
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || '—';
   const initials = [profile?.firstName?.[0], profile?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';

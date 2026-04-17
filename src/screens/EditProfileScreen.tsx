@@ -12,7 +12,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
-import { useProfile } from '../features/profile/hooks/useProfile';
+import { useProfileStore } from '../features/profile/store/useProfileStore';
 import { LoadingSpinner } from '../shared/components';
 
 type Props = {
@@ -20,24 +20,37 @@ type Props = {
 };
 
 export const EditProfileScreen = ({ navigation }: Props) => {
-  const { profile, isLoading } = useProfile();
+  const { profile, isLoading, updateProfile } = useProfileStore();
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [location, setLocation] = useState('');
+  const [dni, setDni] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile) {
       setFirstName(profile.firstName ?? '');
       setLastName(profile.lastName ?? '');
       setLocation(profile.location ?? '');
+      setDni(profile.dni ?? '');
     }
   }, [profile]);
 
   const initials = [firstName[0], lastName[0]].filter(Boolean).join('').toUpperCase();
 
-  const handleSave = () => {
-    navigation.goBack();
+  const handleSave = async () => {
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await updateProfile({ firstName, lastName, location, dni });
+      navigation.goBack();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save changes.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (isLoading) {
@@ -108,13 +121,27 @@ export const EditProfileScreen = ({ navigation }: Props) => {
           />
         </View>
 
+        {/* DNI */}
+        <View style={styles.fieldCard}>
+          <Text style={styles.fieldLabel}>ID / DNI</Text>
+          <TextInput
+            style={styles.fieldInput}
+            value={dni}
+            onChangeText={setDni}
+            placeholder="Passport or national ID"
+            placeholderTextColor={colors.textHint}
+          />
+        </View>
+
         {/* Save */}
+        {saveError && <Text style={styles.errorText}>{saveError}</Text>}
         <TouchableOpacity
           style={[components.button.primaryYellow, styles.saveButton]}
           onPress={handleSave}
           activeOpacity={0.85}
+          disabled={isSaving}
         >
-          <Text style={components.button.primaryText}>SAVE CHANGES</Text>
+          <Text style={components.button.primaryText}>{isSaving ? 'SAVING...' : 'SAVE CHANGES'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -223,5 +250,11 @@ const styles = StyleSheet.create({
   // Save
   saveButton: {
     marginTop: spacing.xl,
+  },
+  errorText: {
+    ...typography.bodySm,
+    color: colors.textError,
+    textAlign: 'center',
+    marginTop: spacing.sm,
   },
 });

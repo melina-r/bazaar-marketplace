@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
 import { ProfileStackParamList } from '../navigation/types';
-import { useProfile } from '../features/profile/hooks/useProfile';
+import { useProfileStore } from '../features/profile/store/useProfileStore';
 import { LoadingSpinner } from '../shared/components';
 
 type Props = {
@@ -32,7 +32,11 @@ const getInitials = (firstName: string, lastName: string) => {
 };
 
 export const ProfileScreen = ({ navigation }: Props) => {
-  const { profile, isLoading, error } = useProfile();
+  const { profile, isLoading, error, fetchProfile } = useProfileStore();
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
 
   if (isLoading) {
     return <LoadingSpinner />;
