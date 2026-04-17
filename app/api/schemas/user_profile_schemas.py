@@ -13,23 +13,23 @@ from app.bdd.models.user_profile import UserProfile
 class CreateUserProfileRequestSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-    username: str = Field(min_length=1)
-    first_name: str = Field(min_length=1)
-    last_name: str = Field(min_length=1)
-    image_uri: str = Field(min_length=1)
-    dni: str = Field(min_length=1)
-    location: str = Field(min_length=1)
+    username: str = Field(default="")
+    first_name: str = Field(default="")
+    last_name: str = Field(default="")
+    image_uri: str = Field(default="")
+    dni: str = Field(default="")
+    location: str = Field(default="")
 
 
 class UpdateUserProfileRequestSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-    username: str | None = Field(default=None, min_length=1)
-    first_name: str | None = Field(default=None, min_length=1)
-    last_name: str | None = Field(default=None, min_length=1)
-    image_uri: str | None = Field(default=None, min_length=1)
-    dni: str | None = Field(default=None, min_length=1)
-    location: str | None = Field(default=None, min_length=1)
+    username: str = Field(default="")
+    first_name: str = Field(default="")
+    last_name: str = Field(default="")
+    image_uri: str = Field(default="")
+    dni: str = Field(default="")
+    location: str = Field(default="")
 
 
 class UserProfileResponseSchema(BaseModel):
