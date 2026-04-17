@@ -23,14 +23,20 @@ export const LoginScreen = ({ navigation }: Props) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   const login = useAuthStore((state) => state.login);
 
   const handleSignIn = async () => {
+    setLoginError('');
     try {
       await login(email, password, keepSignedIn);
     } catch (error: any) {
-      console.error('Error in login:', error.code, error.message);
+      if (error?.code === 'auth/invalid-credential') {
+        setLoginError('Incorrect email or password. Please try again.');
+      } else {
+        console.error('Error in login:', error.code, error.message);
+      }
     }
   };
 
@@ -84,6 +90,13 @@ export const LoginScreen = ({ navigation }: Props) => {
           <View style={[styles.checkbox, keepSignedIn && styles.checkboxChecked]} />
           <Text style={styles.checkboxLabel}>Keep signed in</Text>
         </TouchableOpacity>
+
+        {/* Error banner */}
+        {loginError ? (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{loginError}</Text>
+          </View>
+        ) : null}
 
         {/* Sign in */}
         <TouchableOpacity
