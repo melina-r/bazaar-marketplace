@@ -45,6 +45,7 @@ export const colors = {
   text: '#191C1D',        // Primary text — never pure black
   textVariant: '#5F5E5A', // Secondary / muted text
   textHint: '#888780',    // Hints, placeholders
+  textError: '#B42318',   // Error messages
 
   // ── Borders ────────────────────────────────
   outline: 'rgba(25, 28, 29, 0.15)',        // Ghost borders — accessibility only
@@ -341,6 +342,19 @@ export const components = {
       borderRadius: radius.full,
       paddingVertical: spacing.xs,
       paddingHorizontal: spacing.sm,
+    },
+  },
+
+  error: {
+    banner: {
+      backgroundColor: colors.tertiaryContainer,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+    },
+    text: {
+      ...typography.bodyMd,
+      color: colors.textError,
+      textAlign: 'center' as const,
     },
   },
 };

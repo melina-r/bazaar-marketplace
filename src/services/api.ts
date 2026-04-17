@@ -69,17 +69,29 @@ const request = async <T>(path: string, options: RequestOptions = {}): Promise<T
     normalizedBody = body;
   }
 
+  const url = buildUrl(path);
+  console.log(`[API] ${rest.method ?? 'GET'} ${url}`);
+  console.log('[API] Request headers:', Object.fromEntries(requestHeaders.entries()));
+  if (normalizedBody) {
+    console.log('[API] Request body:', normalizedBody);
+  }
+
   try {
-    const response = await fetch(buildUrl(path), {
+    const response = await fetch(url, {
       ...rest,
       headers: requestHeaders,
       body: normalizedBody,
       signal: controller.signal,
     });
 
+    console.log(`[API] Response status: ${response.status} ${response.statusText}`);
+    console.log('[API] Response headers:', Object.fromEntries(response.headers.entries()));
+
     const data = await parseResponse(response);
+    console.log('[API] Response body:', data);
 
     if (!response.ok) {
+      console.error(`[API] Error ${response.status}:`, data);
       throw new ApiError(`Request failed with status ${response.status}`, response.status, data);
     }
 
@@ -90,9 +102,11 @@ const request = async <T>(path: string, options: RequestOptions = {}): Promise<T
     }
 
     if (error instanceof Error && error.name === 'AbortError') {
+      console.error(`[API] Timeout after ${timeoutMs}ms for ${rest.method ?? 'GET'} ${url}`);
       throw new Error(`Request timeout after ${timeoutMs}ms`);
     }
 
+    console.error('[API] Unexpected error:', error);
     throw error;
   } finally {
     clearTimeout(timeoutId);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { colors, typography, spacing, radius, elevation } from '../styles/theme';
+import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
 import { ProfileStackParamList } from '../navigation/types';
-import { auth } from '../services/firebase';
-import { signOut } from 'firebase/auth';
-import { api } from '../services/api';
+import { useProfile } from '../features/profile/hooks/useProfile';
 import { LoadingSpinner } from '../shared/components';
 
 type Props = {
@@ -29,72 +27,20 @@ type MenuItem = {
   onPress: () => void;
 };
 
-type ProfileData = {
-  name?: string;
-  username?: string;
-};
-
-const getInitials = (name: string) => {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
-
-  return initials || 'U';
+const getInitials = (firstName: string, lastName: string) => {
+  return [firstName[0], lastName[0]].filter(Boolean).join('').toUpperCase() || '?';
 };
 
 export const ProfileScreen = ({ navigation }: Props) => {
-  const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadProfile = async () => {
-      const currentUser = auth.currentUser;
-
-      if (!currentUser) {
-        if (isMounted) {
-          setErrorMessage('No se encontró una sesión activa.');
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      try {
-        const authToken = await currentUser.getIdToken();
-        const data = await api.get('/profile', { authToken });
-
-        console.log('Fetched profile data:', data); // Debug log to check the fetched profile data
-      } catch (error) {
-        if (isMounted) {
-          setErrorMessage(error instanceof Error ? error.message : 'No se pudo cargar el perfil.');
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    loadProfile();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const { profile, isLoading, error } = useProfile();
 
   if (isLoading) {
     return <LoadingSpinner />;
   }
 
-  const name = profile?.name?.trim() || 'Julianne Doe';
-  const handle = profile?.username?.trim() || 'julianne.doe';
-  const initials = getInitials(name);
+  const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ').trim() || 'Unknown User';
+  const handle = profile?.username?.trim() || '';
+  const initials = getInitials(profile?.firstName ?? '', profile?.lastName ?? '');
 
   const menuItems: MenuItem[] = [
     {
@@ -142,9 +88,9 @@ export const ProfileScreen = ({ navigation }: Props) => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
-        {errorMessage ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{errorMessage}</Text>
+        {error ? (
+          <View style={components.error.banner}>
+            <Text style={components.error.text}>{error}</Text>
           </View>
         ) : null}
 
@@ -157,10 +103,24 @@ export const ProfileScreen = ({ navigation }: Props) => {
           </View>
 
           <Text style={styles.heroName}>{name}</Text>
-          <Text style={styles.heroHandle}>@{handle}</Text>
+          {handle ? <Text style={styles.heroHandle}>@{handle}</Text> : null}
         </View>
 
         <View style={styles.content}>
+
+          {/* ── User info ── */}
+          {profile?.location ? (
+            <View style={styles.infoRow}>
+              <Ionicons name="location-outline" size={16} color={colors.textVariant} />
+              <Text style={styles.infoText}>{profile.location}</Text>
+            </View>
+          ) : null}
+          {profile?.dni ? (
+            <View style={styles.infoRow}>
+              <Ionicons name="card-outline" size={16} color={colors.textVariant} />
+              <Text style={styles.infoText}>DNI: {profile.dni}</Text>
+            </View>
+          ) : null}
 
           {/* ── Menu items ── */}
           {menuItems.map((item) => (
@@ -234,16 +194,22 @@ const styles = StyleSheet.create({
     ...typography.bodyMd,
     color: colors.primaryFixed,
   },
-
-  errorBanner: {
-    backgroundColor: '#FDECEC',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+  heroEmail: {
+    ...typography.bodySm,
+    color: colors.primaryFixed,
+    marginTop: spacing.xs,
+    opacity: 0.8,
   },
-  errorText: {
+
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  infoText: {
     ...typography.bodyMd,
-    color: '#B42318',
-    textAlign: 'center',
+    color: colors.textVariant,
   },
 
   // Content area (white)

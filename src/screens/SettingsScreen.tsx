@@ -11,18 +11,20 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation } from '../styles/theme';
-import { auth } from '../services/firebase';
-import { signOut } from 'firebase/auth';
+import { useAuthStore } from '../store/useAuthStore';
+import { useProfile } from '../features/profile/hooks/useProfile';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'Settings'>;
 };
 
-const DUMMY_NAME = 'Julianne Doe';
-const DUMMY_INITIALS = 'JD';
-
 export const SettingsScreen = ({ navigation }: Props) => {
-  const email = auth.currentUser?.email || null;
+  const user = useAuthStore((state) => state.user);
+  const email = user?.email || null;
+  const { profile } = useProfile();
+
+  const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || '—';
+  const initials = [profile?.firstName?.[0], profile?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -47,10 +49,10 @@ export const SettingsScreen = ({ navigation }: Props) => {
           <View style={styles.divider} />
           <View style={styles.profileRow}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarInitials}>{DUMMY_INITIALS}</Text>
+              <Text style={styles.avatarInitials}>{initials}</Text>
             </View>
             <Text style={styles.profileName} numberOfLines={1}>
-              {DUMMY_NAME}
+              {name}
             </Text>
           </View>
         </TouchableOpacity>

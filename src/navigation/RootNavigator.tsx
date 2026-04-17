@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { AuthNavigator } from './AuthNavigator';
 import { AppNavigator } from './AppNavigator';
 import { LoadingSpinner } from '../shared/components';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../services/firebase';
+import { useAuthStore } from '../store/useAuthStore';
 
 export const RootNavigator = () => {
-  const [initializing, setInitializing] = useState(true);
-  const [user, setUser] = useState<User | null>(null);
+  const user = useAuthStore((state) => state.user);
+  const initializing = useAuthStore((state) => state.initializing);
+  const setUser = useAuthStore((state) => state.setUser);
+  const setInitializing = useAuthStore((state) => state.setInitializing);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {

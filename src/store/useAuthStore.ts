@@ -1,0 +1,47 @@
+import { create } from 'zustand';
+import { User } from 'firebase/auth';
+import * as authService from '../features/auth/services/authService';
+
+interface AuthStore {
+  user: User | null;
+  initializing: boolean;
+  setUser: (user: User | null) => void;
+  setInitializing: (value: boolean) => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, username: string) => Promise<void>;
+  logout: () => Promise<void>;
+  changeEmail: (newEmail: string, currentPassword: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+}
+
+export const useAuthStore = create<AuthStore>((set, get) => ({
+  user: null,
+  initializing: true,
+
+  setUser: (user) => set({ user }),
+  setInitializing: (value) => set({ initializing: value }),
+
+  login: async (email, password) => {
+    await authService.login(email, password);
+  },
+
+  register: async (email, password, username) => {
+    await authService.register(email, password, username);
+  },
+
+  logout: async () => {
+    await authService.logout();
+  },
+
+  changeEmail: async (newEmail, currentPassword) => {
+    const user = get().user;
+    if (!user) throw new Error('No active session.');
+    await authService.changeEmail(user, newEmail, currentPassword);
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const user = get().user;
+    if (!user) throw new Error('No active session.');
+    await authService.changePassword(user, currentPassword, newPassword);
+  },
+}));

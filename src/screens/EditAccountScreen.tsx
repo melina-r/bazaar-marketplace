@@ -13,18 +13,23 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
-import { auth } from '../services/firebase';
-import { signOut } from 'firebase/auth';
+import { useAuthStore } from '../store/useAuthStore';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditAccount'>;
 };
 
 export const EditAccountScreen = ({ navigation }: Props) => {
-  const email = auth.currentUser?.email || null;
+  const user = useAuthStore((state) => state.user);
+  const email = user?.email || null;
 
-  const [newEmail, setNewEmail] = useState(email || '');
+  // Email change state
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [showEmailPassword, setShowEmailPassword] = useState(false);
 
+  // Password change state
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -33,19 +38,20 @@ export const EditAccountScreen = ({ navigation }: Props) => {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const emailChanged = newEmail != null && newEmail.trim() !== email && newEmail.trim() !== '';
-  const passwordFilled = currentPassword.length > 0 && newPassword.length > 0 && confirmPassword.length > 0;
-  const hasChanges = emailChanged || passwordFilled;
+  const emailReady = newEmail.trim() !== '' && newEmail.trim() !== email && emailPassword.length > 0;
+  const passwordReady = currentPassword.length > 0 && newPassword.length > 0 && confirmPassword.length > 0;
 
-  const handleSaveChanges = () => {
-    if (emailChanged) {
-      // Dummy — wire up to auth when ready
-    }
-    if (passwordFilled) {
+  const handleToggleEmail = () => {
+    if (isChangingEmail) {
+      setNewEmail('');
+      setEmailPassword('');
+      setIsChangingEmail(false);
+    } else {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setIsChangingPassword(false);
+      setIsChangingEmail(true);
     }
   };
 
@@ -54,8 +60,48 @@ export const EditAccountScreen = ({ navigation }: Props) => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setIsChangingPassword(false);
+    } else {
+      setNewEmail('');
+      setEmailPassword('');
+      setIsChangingEmail(false);
+      setIsChangingPassword(true);
     }
-    setIsChangingPassword((v) => !v);
+  };
+
+  const changeEmail = useAuthStore((state) => state.changeEmail);
+  const changePassword = useAuthStore((state) => state.changePassword);
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleSaveChanges = async () => {
+    if (emailReady) {
+      try {
+        await changeEmail(newEmail.trim(), emailPassword);
+        Alert.alert('Verify your email', `A verification link was sent to ${newEmail.trim()}. Your email will update after you click it.`);
+        setNewEmail('');
+        setEmailPassword('');
+        setIsChangingEmail(false);
+      } catch (error: any) {
+        Alert.alert('Error', error.message);
+      }
+    }
+
+    if (passwordReady) {
+      if (newPassword !== confirmPassword) {
+        Alert.alert('Error', 'New passwords do not match.');
+        return;
+      }
+      try {
+        await changePassword(currentPassword, newPassword);
+        Alert.alert('Success', 'Password updated successfully.');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setIsChangingPassword(false);
+      } catch (error: any) {
+        Alert.alert('Error', error.message);
+      }
+    }
   };
 
   const handleLogout = () => {
@@ -63,28 +109,15 @@ export const EditAccountScreen = ({ navigation }: Props) => {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Log out', style: 'destructive', onPress: async () => {
         try {
-          console.log('Signing out user: ', auth.currentUser?.email);
-          await signOut(auth);
-          console.log('User signed out');
+          await logout();
         } catch (error) {
-          console.error('Error signing out: ', error);
+          console.error('Error signing out:', error);
         }
       }},
     ]);
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete account',
-      'This action is permanent and cannot be undone. All your data will be lost.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {} },
-      ],
-    );
-  };
-
-  return (
+return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
@@ -98,17 +131,50 @@ export const EditAccountScreen = ({ navigation }: Props) => {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
         {/* ── Email ── */}
-        <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>EMAIL ADDRESS</Text>
-          <TextInput
-            style={styles.fieldInput}
-            value={newEmail}
-            onChangeText={setNewEmail}
-            placeholder="your@email.com"
-            placeholderTextColor={colors.textHint}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
+        <View style={styles.card}>
+          <TouchableOpacity style={styles.optionRow} onPress={handleToggleEmail} activeOpacity={0.7}>
+            <View style={styles.optionLeft}>
+              <Ionicons name="mail-outline" size={20} color={colors.primary} />
+              <Text style={styles.optionLabel}>Change Email</Text>
+            </View>
+            <Ionicons name={isChangingEmail ? 'chevron-up' : 'chevron-forward'} size={18} color={colors.textVariant} />
+          </TouchableOpacity>
+
+          {isChangingEmail && (
+            <View style={styles.passwordForm}>
+              <View style={styles.divider} />
+              <Text style={styles.fieldLabel}>CURRENT EMAIL</Text>
+              <Text style={styles.currentValue}>{email}</Text>
+
+              <Text style={[styles.fieldLabel, styles.fieldLabelSpaced]}>NEW EMAIL</Text>
+              <View style={styles.inputWrapper}>
+                <TextInput
+                  style={styles.input}
+                  value={newEmail}
+                  onChangeText={setNewEmail}
+                  placeholder="new@email.com"
+                  placeholderTextColor={colors.textHint}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+
+              <Text style={[styles.fieldLabel, styles.fieldLabelSpaced]}>CURRENT PASSWORD</Text>
+              <View style={styles.inputWrapper}>
+                <TextInput
+                  style={styles.input}
+                  value={emailPassword}
+                  onChangeText={setEmailPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={colors.textHint}
+                  secureTextEntry={!showEmailPassword}
+                />
+                <TouchableOpacity onPress={() => setShowEmailPassword((v) => !v)}>
+                  <Text style={styles.eyeToggle}>{showEmailPassword ? 'Hide' : 'Show'}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         </View>
 
         {/* ── Change Password ── */}
@@ -192,27 +258,16 @@ export const EditAccountScreen = ({ navigation }: Props) => {
           </TouchableOpacity>
         </View>
 
-        {/* ── Delete account ── */}
-        <View style={[styles.card, styles.dangerCard]}>
-          <TouchableOpacity style={styles.optionRow} onPress={handleDeleteAccount} activeOpacity={0.7}>
-            <View style={styles.optionLeft}>
-              <Ionicons name="trash-outline" size={20} color={colors.tertiary} />
-              <Text style={[styles.optionLabel, styles.dangerLabel]}>Delete Account</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.tertiary} />
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Save Changes ── */}
-        {hasChanges && (
+{/* ── Save Changes ── */}
+        {(isChangingEmail && emailReady) || (isChangingPassword && passwordReady) ? (
           <TouchableOpacity
             style={[components.button.primaryYellow, styles.saveButton]}
-            onPress={handleSaveChanges}
+            onPress={() => { handleSaveChanges(); }}
             activeOpacity={0.85}
           >
             <Text style={components.button.primaryText}>SAVE CHANGES</Text>
           </TouchableOpacity>
-        )}
+        ) : null}
 
       </ScrollView>
     </SafeAreaView>
@@ -271,6 +326,11 @@ const styles = StyleSheet.create({
   fieldLabelSpaced: {
     marginTop: spacing.lg,
   },
+  currentValue: {
+    ...typography.bodyMd,
+    color: colors.textVariant,
+    marginBottom: spacing.xs,
+  },
   fieldInput: {
     ...typography.bodyLg,
     color: colors.text,
@@ -288,10 +348,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     marginBottom: spacing.md,
   },
-  dangerCard: {
-    borderColor: colors.tertiaryContainer,
-    marginTop: spacing.lg,
-  },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -306,9 +362,6 @@ const styles = StyleSheet.create({
   optionLabel: {
     ...typography.bodyLg,
     color: colors.text,
-  },
-  dangerLabel: {
-    color: colors.tertiary,
   },
 
   // Password form

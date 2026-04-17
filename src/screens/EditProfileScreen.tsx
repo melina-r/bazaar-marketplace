@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,27 +12,37 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
+import { useProfile } from '../features/profile/hooks/useProfile';
+import { LoadingSpinner } from '../shared/components';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditProfile'>;
 };
 
 export const EditProfileScreen = ({ navigation }: Props) => {
-  const [fullName, setFullName] = useState('Julianne Doe');
-  const [phone, setPhone] = useState('');
-  const [location, setLocation] = useState('');
-  const [bio, setBio] = useState('');
+  const { profile, isLoading } = useProfile();
 
-  const initials = fullName
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [location, setLocation] = useState('');
+
+  useEffect(() => {
+    if (profile) {
+      setFirstName(profile.firstName ?? '');
+      setLastName(profile.lastName ?? '');
+      setLocation(profile.location ?? '');
+    }
+  }, [profile]);
+
+  const initials = [firstName[0], lastName[0]].filter(Boolean).join('').toUpperCase();
 
   const handleSave = () => {
     navigation.goBack();
   };
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -62,28 +72,27 @@ export const EditProfileScreen = ({ navigation }: Props) => {
           </View>
         </View>
 
-        {/* Full Name */}
+        {/* First Name */}
         <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>FULL NAME</Text>
+          <Text style={styles.fieldLabel}>FIRST NAME</Text>
           <TextInput
             style={styles.fieldInput}
-            value={fullName}
-            onChangeText={setFullName}
-            placeholder="Your full name"
+            value={firstName}
+            onChangeText={setFirstName}
+            placeholder="Your first name"
             placeholderTextColor={colors.textHint}
           />
         </View>
 
-        {/* Phone */}
+        {/* Last Name */}
         <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>PHONE NUMBER</Text>
+          <Text style={styles.fieldLabel}>LAST NAME</Text>
           <TextInput
             style={styles.fieldInput}
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="+1 (555) 000-0000"
+            value={lastName}
+            onChangeText={setLastName}
+            placeholder="Your last name"
             placeholderTextColor={colors.textHint}
-            keyboardType="phone-pad"
           />
         </View>
 
@@ -96,20 +105,6 @@ export const EditProfileScreen = ({ navigation }: Props) => {
             onChangeText={setLocation}
             placeholder="City, Country"
             placeholderTextColor={colors.textHint}
-          />
-        </View>
-
-        {/* Bio */}
-        <View style={[styles.fieldCard, styles.bioCard]}>
-          <Text style={styles.fieldLabel}>BIO</Text>
-          <TextInput
-            style={[styles.fieldInput, styles.bioInput]}
-            value={bio}
-            onChangeText={setBio}
-            placeholder="Tell the community about yourself..."
-            placeholderTextColor={colors.textHint}
-            multiline
-            textAlignVertical="top"
           />
         </View>
 
@@ -215,9 +210,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     marginBottom: spacing.md,
   },
-  bioCard: {
-    minHeight: 120,
-  },
   fieldLabel: {
     ...typography.labelSm,
     color: colors.textHint,
@@ -228,10 +220,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     padding: 0,
   },
-  bioInput: {
-    minHeight: 80,
-  },
-
   // Save
   saveButton: {
     marginTop: spacing.xl,

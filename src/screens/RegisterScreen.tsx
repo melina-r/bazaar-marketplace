@@ -12,9 +12,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, components } from '../styles/theme';
 import { GoogleButton } from '../shared/components';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../services/firebase';
-import { api } from '../services/api';
+import { useAuthStore } from '../store/useAuthStore';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Register'>;
@@ -29,31 +27,14 @@ export const RegisterScreen = ({ navigation }: Props) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
-  const register = async (email: string, password: string) => {
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      console.log("User created: ", userCredential.user.email);
-
-      try {
-        const token = await userCredential.user.getIdToken();
-        await api.post('/profile', { username }, { authToken: token });
-
-        console.log("User profile created successfully");
-
-      } catch (error) {
-        console.error("Error creating user profile: ", error);
-        console.log("Deleting user due to profile creation failure: ", userCredential.user.email);
-        await userCredential.user.delete();
-        throw error;
-      }
-      
-    } catch (error: any) {
-      console.error("Error in registration: ", error.code, error.message);
-    };
-  };
+  const register = useAuthStore((state) => state.register);
 
   const handleJoin = async () => {
-    await register(email, password);
+    try {
+      await register(email, password, username);
+    } catch (error: any) {
+      console.error('Error in registration:', error.code, error.message);
+    }
   };
 
   return (
