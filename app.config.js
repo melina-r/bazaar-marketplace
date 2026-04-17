@@ -1,10 +1,10 @@
 export default {
   expo: {
-    name: 'Bazaar',
+    name: '',
     slug: 'bazaar-mobile-app',
     version: '1.0.0',
     orientation: 'portrait',
-    icon: './assets/icon.png',
+    icon: './assets/tentative-logo.png',
     userInterfaceStyle: 'light',
     newArchEnabled: true,
     splash: {
