@@ -48,7 +48,7 @@ describe('bazaar-gateway (e2e)', () => {
     expect(res.body).toMatchObject({ openapi: '3.0.0', info: { title: 'Bazaar Gateway' } });
   });
 
-  it('GET /api/v1/profile returns 401 without Firebase token', async () => {
-    await request(app.getHttpServer()).get('/api/v1/profile').expect(401);
+  it('GET /api/user-profiles/me returns 401 without Firebase token', async () => {
+    await request(app.getHttpServer()).get('/api/user-profiles/me').expect(401);
   });
 });

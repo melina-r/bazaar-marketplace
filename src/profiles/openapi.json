@@ -145,6 +145,56 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Update a user profile by ID",
+        "operationId": "update_user_profile_user_profiles__user_profile_id__put",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfileRequestSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -193,6 +243,42 @@
           "location"
         ],
         "title": "CreateUserProfileRequestSchema"
+      },
+      "UpdateUserProfileRequestSchema": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "default": ""
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname",
+            "default": ""
+          },
+          "lastName": {
+            "type": "string",
+            "title": "Lastname",
+            "default": ""
+          },
+          "imageUri": {
+            "type": "string",
+            "title": "Imageuri",
+            "default": ""
+          },
+          "dni": {
+            "type": "string",
+            "title": "Dni",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "UpdateUserProfileRequestSchema"
       },
       "HTTPValidationError": {
         "properties": {

@@ -36,6 +36,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
         const isCreate = req.method === 'POST' && req.url === '/user-profiles';
         const isMe = req.method === 'GET' && req.url === '/user-profiles/me';
         const isGet = req.method === 'GET' && /^\/user-profiles\/\d+$/.test(req.url ?? '');
+        const isPut = req.method === 'PUT' && /^\/user-profiles\/\d+$/.test(req.url ?? '');
 
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
@@ -58,6 +59,26 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
         }
 
         if (isGet) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              data: {
+                id: 123,
+                username: 'u',
+                firstName: 'f',
+                lastName: 'l',
+                imageUri: 'img',
+                dni: 'dni',
+                location: 'loc',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            }),
+          );
+          return;
+        }
+
+        if (isPut) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(
             JSON.stringify({
@@ -194,5 +215,25 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       url: '/user-profiles/123',
       auth: 'Bearer e2e-id-token',
     });
+  });
+
+  it('PUT /api/user-profiles/:id → PUT /user-profiles/:id con Authorization de Cloud Run y body forwardeado', async () => {
+    received.length = 0;
+
+    await request(app.getHttpServer())
+      .put('/api/user-profiles/123')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .set('Content-Type', 'application/json')
+      .send({ firstName: 'Nuevo' })
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'PUT',
+      url: '/user-profiles/123',
+      auth: 'Bearer e2e-id-token',
+      body: { firstName: 'Nuevo' },
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });
 });

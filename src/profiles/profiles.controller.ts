@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -17,6 +27,7 @@ import {
   CreateUserProfileRequestDto,
   ErrorResponseDto,
   SingleUserProfileResponseDto,
+  UpdateUserProfileRequestDto,
 } from './dto';
 import { ProfilesClient } from './profiles.client';
 
@@ -32,7 +43,10 @@ export class ProfilesController {
   @ApiBody({ type: CreateUserProfileRequestDto })
   @ApiCreatedResponse({ type: SingleUserProfileResponseDto })
   @ApiConflictResponse({ description: 'User profile already exists', type: ErrorResponseDto })
-  @ApiUnprocessableEntityResponse({ description: 'Validation error (upstream)', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
   createUserProfile(@Req() req: RequestWithUser, @Body() body: CreateUserProfileRequestDto) {
     return this.profiles.createUserProfile(req.user!.uid, body);
   }
@@ -41,7 +55,10 @@ export class ProfilesController {
   @ApiOperation({ summary: 'Retrieve my user profile' })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
   @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
-  @ApiUnprocessableEntityResponse({ description: 'Validation error (upstream)', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
   getMyUserProfile(@Req() req: RequestWithUser) {
     return this.profiles.getMyUserProfile(req.user!.uid);
   }
@@ -51,8 +68,27 @@ export class ProfilesController {
   @ApiParam({ name: 'user_profile_id', type: Number })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
   @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
-  @ApiUnprocessableEntityResponse({ description: 'Validation error (upstream)', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
   getUserProfileById(@Param('user_profile_id', ParseIntPipe) user_profile_id: number) {
     return this.profiles.getUserProfileById(user_profile_id);
+  }
+
+  @Put('user-profiles/:user_profile_id')
+  @ApiOperation({ summary: 'Update a user profile by ID' })
+  @ApiParam({ name: 'user_profile_id', type: Number })
+  @ApiBody({ type: UpdateUserProfileRequestDto })
+  @ApiOkResponse({ type: SingleUserProfileResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  updateUserProfileById(
+    @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
+    @Body() body: UpdateUserProfileRequestDto,
+  ) {
+    return this.profiles.updateUserProfileById(user_profile_id, body);
   }
 }

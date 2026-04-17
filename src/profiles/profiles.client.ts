@@ -4,7 +4,11 @@ import { ConfigService } from '@nestjs/config';
 import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 import { GcpIdTokenService } from '../gcp/gcp-id-token.service';
-import type { CreateUserProfileRequestDto, SingleUserProfileResponseDto } from './dto';
+import type {
+  CreateUserProfileRequestDto,
+  SingleUserProfileResponseDto,
+  UpdateUserProfileRequestDto,
+} from './dto';
 import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 
 @Injectable()
@@ -67,6 +71,31 @@ export class ProfilesClient {
       const { data } = await firstValueFrom(
         this.http.get<SingleUserProfileResponseDto>(url, {
           headers: { Authorization: authorization },
+        }),
+      );
+      return data;
+    } catch (err) {
+      this.rethrowUpstreamHttp(err);
+    }
+  }
+
+  async updateUserProfileById(
+    user_profile_id: number,
+    body: UpdateUserProfileRequestDto,
+  ): Promise<SingleUserProfileResponseDto> {
+    const path = BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path.replace(
+      '{user_profile_id}',
+      String(user_profile_id),
+    );
+    const url = `${this.upstreamBase()}${path}`;
+    const authorization = await this.gcpIdToken.getAuthorizationHeader();
+    try {
+      const { data } = await firstValueFrom(
+        this.http.put<SingleUserProfileResponseDto>(url, body, {
+          headers: {
+            Authorization: authorization,
+            'Content-Type': 'application/json',
+          },
         }),
       );
       return data;

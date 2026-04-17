@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateUserProfileRequestDto {
   @ApiProperty({ minLength: 1 })
@@ -18,6 +18,26 @@ export class CreateUserProfileRequestDto {
 
   @ApiProperty({ minLength: 1 })
   location!: string;
+}
+
+export class UpdateUserProfileRequestDto {
+  @ApiPropertyOptional({ default: '' })
+  username?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  firstName?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  lastName?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  imageUri?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  dni?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  location?: string;
 }
 
 export class UserProfileResponseDto {

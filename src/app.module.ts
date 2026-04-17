@@ -7,14 +7,12 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { GcpModule } from './gcp/gcp.module';
-import { ProfileModule } from './profile/profile.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ProxyMiddleware } from './proxy/proxy.middleware';
 
 @Module({
   imports: [
     AuthModule,
-    ProfileModule,
     GcpModule,
     ProfilesModule,
     ConfigModule.forRoot({ isGlobal: true }),
