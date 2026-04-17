@@ -8,8 +8,8 @@ class UserProfile(Base):
 
     id: Mapped[IntPK]
 
-    user_id: Mapped[Str] = mapped_column( unique=True, nullable=False, index=True)
-    username: Mapped[Str] = mapped_column( unique=True, nullable=False)
+    user_id: Mapped[Str] = mapped_column(unique=True, nullable=False, index=True)
+    username: Mapped[Str] = mapped_column(unique=True, nullable=False)
     first_name: Mapped[Str]
     last_name: Mapped[Str]
     image_uri: Mapped[Str]
