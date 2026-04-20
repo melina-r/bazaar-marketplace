@@ -100,10 +100,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "HTTP error",
+            "title": "Unauthorized",
             "status": status.HTTP_401_UNAUTHORIZED,
             "detail": "Falta el header obligatorio: X-End-User-ID",
-            "instance": f"{APPLICATION_URL}/user-profiles",
+            "instance": "/user-profiles",
         }
 
     # # ====================== TESTS - UPDATE USER PROFILE ====================== #
@@ -190,10 +190,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Item not found",
+            "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
             "detail": "User profile '9999' not found",
-            "instance": f"{APPLICATION_URL}/user-profiles/9999",
+            "instance": "/user-profiles/9999",
         }
 
     def test_update_user_profile_not_belonging_to_user(self) -> None:
@@ -237,10 +237,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Item not found",
+            "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
             "detail": f"User profile '{user_profile_id}' not found",
-            "instance": f"{APPLICATION_URL}/user-profiles/{user_profile_id}",
+            "instance": f"/user-profiles/{user_profile_id}",
         }
 
     def test_update_user_profile_missing_user_id_header(self) -> None:
@@ -281,10 +281,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "HTTP error",
+            "title": "Unauthorized",
             "status": status.HTTP_401_UNAUTHORIZED,
             "detail": "Falta el header obligatorio: X-End-User-ID",
-            "instance": f"{APPLICATION_URL}/user-profiles/{user_profile_id}",
+            "instance": f"/user-profiles/{user_profile_id}",
         }
 
     # # ====================== TESTS - GET USER PROFILE ====================== #
@@ -349,10 +349,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Item not found",
+            "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
             "detail": "User profile '9999' not found",
-            "instance": f"{APPLICATION_URL}/user-profiles/9999",
+            "instance": "/user-profiles/9999",
         }
 
     def test_get_user_profile_by_user_profile_id_not_belonging_to_user(self) -> None:
@@ -386,10 +386,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Item not found",
+            "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
             "detail": f"User profile '{user_profile_id}' not found",
-            "instance": f"{APPLICATION_URL}/user-profiles/{user_profile_id}",
+            "instance": f"/user-profiles/{user_profile_id}",
         }
 
     def test_get_user_profile_by_user_profile_id_missing_user_id_header(self) -> None:
@@ -420,10 +420,10 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "HTTP error",
+            "title": "Unauthorized",
             "status": status.HTTP_401_UNAUTHORIZED,
             "detail": "Falta el header obligatorio: X-End-User-ID",
-            "instance": f"{APPLICATION_URL}/user-profiles/{user_profile_id}",
+            "instance": f"/user-profiles/{user_profile_id}",
         }
 
     def test_get_user_profile_by_user_id_successfully(self) -> None:
@@ -487,8 +487,8 @@ class TestApplication:
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Item not found",
+            "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
             "detail": f"User profile with user_id '{self._user_id()}' not found",
-            "instance": f"{APPLICATION_URL}/user-profiles/me",
+            "instance": "/user-profiles/me",
         }

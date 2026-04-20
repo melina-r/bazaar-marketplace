@@ -1,15 +1,15 @@
 from fastapi import APIRouter, status
 
+from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.header_parameter import UserIdDependency
 from app.api.schemas.user_profile_schemas import (
     CreateUserProfileRequestSchema,
     SingleUserProfileResponseSchema,
     UpdateUserProfileRequestSchema,
     UserProfileResponseSchema,
 )
-from app.dependencies.database import DBSessionDependency
-from app.dependencies.header_parameter import UserIdDependency
-from app.models.create_user_profile_data import CreateUserProfileData
-from app.models.update_user_profile_data import UpdateUserProfileData
+from app.services.models.create_user_profile_data import CreateUserProfileData
+from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.user_profile_service import UserProfileService
 
 router = APIRouter(tags=["User Profile"])

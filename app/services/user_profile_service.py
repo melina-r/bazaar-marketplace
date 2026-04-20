@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Session
 
-from app.bdd.models.user_profile import UserProfile
-from app.bdd.repositories.user_profile_repository import UserProfileRepository
-from app.models.create_user_profile_data import CreateUserProfileData
-from app.models.update_user_profile_data import UpdateUserProfileData
+from app.repositories.models.user_profile import UserProfile
+from app.repositories.user_profile_repository import UserProfileRepository
+from app.services.models.create_user_profile_data import CreateUserProfileData
+from app.services.models.update_user_profile_data import UpdateUserProfileData
 
 
 class UserProfileService:

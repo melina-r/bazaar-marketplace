@@ -1,4 +1,3 @@
-import os
 from collections.abc import Generator
 
 import pytest
@@ -6,29 +5,26 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.bdd.models import Base
-from app.dependencies.database import get_db_session
+from app.api.config.environment_configuration import environment_configuration
+from app.api.dependencies.database import get_db_session
 from app.main import app
+from app.repositories.models import Base
 
-DATABASE_URL_MAIN = (
-    f"postgresql://{os.environ['DATABASE_USER']}:{os.environ['DATABASE_PASSWORD']}"
-    f"@{os.environ['DATABASE_HOST']}:{os.environ['DATABASE_PORT']}"
-    f"/{os.environ['DATABASE_NAME']}"
-)
+pg_user = environment_configuration.pg_user
+pg_password = environment_configuration.pg_password
+pg_host = environment_configuration.pg_host
+pg_port = environment_configuration.pg_port
+pg_db = environment_configuration.pg_db
+pg_db_test = environment_configuration.pg_db_test
 
-DATABASE_URL_TEST = (
-    f"postgresql://{os.environ['DATABASE_USER']}:{os.environ['DATABASE_PASSWORD']}"
-    f"@{os.environ['DATABASE_HOST']}:{os.environ['DATABASE_PORT']}"
-    f"/{os.environ['DATABASE_NAME_TEST']}"
-)
+DATABASE_URL_MAIN = f"postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}"
+DATABASE_URL_TEST = f"postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{environment_configuration.pg_db_test}"
 
 engine_main = create_engine(DATABASE_URL_MAIN, isolation_level="AUTOCOMMIT")
 with engine_main.connect() as conn:
-    result = conn.execute(
-        text(f"SELECT 1 FROM pg_database WHERE datname = '{os.environ['DATABASE_NAME_TEST']}'")
-    )
+    result = conn.execute(text(f"SELECT 1 FROM pg_database WHERE datname = '{pg_db_test}'"))
     if not result.fetchone():
-        conn.execute(text(f"CREATE DATABASE {os.environ['DATABASE_NAME_TEST']}"))
+        conn.execute(text(f"CREATE DATABASE {pg_db_test}"))
 engine_main.dispose()
 
 engine_test = create_engine(DATABASE_URL_TEST)

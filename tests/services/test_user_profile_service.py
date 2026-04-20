@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.exceptions.not_found_error import NotFoundError
-from app.models.create_user_profile_data import CreateUserProfileData
-from app.models.update_user_profile_data import UpdateUserProfileData
+from app.services.models.create_user_profile_data import CreateUserProfileData
+from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.user_profile_service import UserProfileService
 
 
