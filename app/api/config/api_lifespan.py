@@ -18,7 +18,7 @@ async def _on_shutdown() -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator:
+async def api_lifespan(app: FastAPI) -> AsyncGenerator:
     try:
         application_logger.emit_info(f"Starting up {app.title}...")
         await _on_startup()

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.config.api_lifespan import lifespan
+from app.api.config.api_lifespan import api_lifespan
 from app.api.config.api_metadata import API_METADATA
 from app.api.config.environment_configuration import environment_configuration
 from app.api.middlewares.exception_handlers import register_exception_handlers
@@ -18,7 +18,7 @@ application_logger.emit_info(
     {"configuration": environment_configuration.model_dump(mode="json")},
 )
 
-app = FastAPI(**API_METADATA, lifespan=lifespan)
+app = FastAPI(**API_METADATA, lifespan=api_lifespan)
 
 application_logger.emit_info("Setting up Middlewares...")
 register_exception_handlers(app)
