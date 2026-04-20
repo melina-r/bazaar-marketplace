@@ -31,12 +31,21 @@ class TestApplication:
         assert response.url == f"{APPLICATION_URL}/docs"
         assert response.status_code == status.HTTP_200_OK
 
-    def test_health_check_endpoint(self) -> None:
-        response = self._api_client().get("/health-check")
+    # ====================== TESTS - HEALTH ====================== #
 
-        assert response.url == f"{APPLICATION_URL}/health-check"
+    def test_liveness(self) -> None:
+        response = self._api_client().get("/livez")
+
+        assert response.url == f"{APPLICATION_URL}/livez"
         assert response.status_code == status.HTTP_200_OK
-        assert response.json() == {"healthy": True}
+        assert response.json() == {"status": "alive"}
+
+    def test_readiness(self) -> None:
+        response = self._api_client().get("/readyz")
+
+        assert response.url == f"{APPLICATION_URL}/readyz"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {"status": "ready"}
 
     # ====================== TESTS - CREATE USER PROFILE ====================== #
 

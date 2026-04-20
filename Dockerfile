@@ -36,4 +36,4 @@ EXPOSE $PORT
 CMD ["sh", "-c", "make db-upgrade && make run"]
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=1 \
-    CMD curl -s --fail http://localhost:$PORT/health-check | grep '"healthy":true' > /dev/null || exit 1
+    CMD curl -s --fail http://localhost:$PORT/livez | grep '"healthy":true' > /dev/null || exit 1
