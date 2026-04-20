@@ -105,3 +105,8 @@ db-upgrade: ## Apply all pending database migrations
 .PHONY: db-rollback
 db-rollback: ## Revert the last database migration
 	alembic downgrade -1
+
+
+.PHONY: docs
+docs: ## Genera el archivo estático openapi.json a partir del código
+	PYTHONPATH=. python scripts/export_openapi.py
