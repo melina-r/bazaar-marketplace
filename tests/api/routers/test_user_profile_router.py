@@ -2,15 +2,13 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.models.user_roles import UserRole
 
 APPLICATION_URL = "http://application:8080"
 
 
 class TestApplication:
     # ====================== ACCESSING ====================== #
-
-    def _user_id(self) -> str:
-        return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
 
     def _api_client(self) -> TestClient:
         return TestClient(
@@ -19,39 +17,37 @@ class TestApplication:
             follow_redirects=True,
         )
 
-    # ====================== TESTS ====================== #
+    def _user_id(self) -> str:
+        return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
 
-    def test_redirect_root_path_to_docs_endpoint(self) -> None:
-        response = self._api_client().get("/")
+    def _role(self) -> UserRole:
+        return UserRole.CUSTOMER
 
-        redirectResponse = response.history[0]
-        assert redirectResponse.url == f"{APPLICATION_URL}/"
-        assert redirectResponse.status_code == status.HTTP_307_TEMPORARY_REDIRECT
+    def _customer_headers(self) -> dict:
+        return {
+            "X-User-ID": self._user_id(),
+            "X-User-Role": self._role(),
+        }
 
-        assert response.url == f"{APPLICATION_URL}/docs"
-        assert response.status_code == status.HTTP_200_OK
+    def _another_customer_headers(self) -> dict:
+        return {
+            "X-User-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
+            "X-User-Role": self._role(),
+        }
 
-    # ====================== TESTS - HEALTH ====================== #
+    def _customer_headers_without_user_id(self) -> dict:
+        headers = self._customer_headers()
+        del headers["X-User-ID"]
+        return headers
 
-    def test_liveness(self) -> None:
-        response = self._api_client().get("/livez")
-
-        assert response.url == f"{APPLICATION_URL}/livez"
-        assert response.status_code == status.HTTP_200_OK
-        assert response.json() == {"status": "alive"}
-
-    def test_readiness(self) -> None:
-        response = self._api_client().get("/readyz")
-
-        assert response.url == f"{APPLICATION_URL}/readyz"
-        assert response.status_code == status.HTTP_200_OK
-        assert response.json() == {"status": "ready"}
+    def _customer_headers_without_user_role(self) -> dict:
+        headers = self._customer_headers()
+        del headers["X-User-Role"]
+        return headers
 
     # ====================== TESTS - CREATE USER PROFILE ====================== #
 
     def test_create_user_profile_successfully(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -64,7 +60,7 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles"
@@ -101,25 +97,22 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
+            headers=self._customer_headers_without_user_id(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles"
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Unauthorized",
-            "status": status.HTTP_401_UNAUTHORIZED,
-            "detail": "Falta el header obligatorio: X-End-User-ID",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-ID: Field required",
             "instance": "/user-profiles",
         }
 
-    # # ====================== TESTS - UPDATE USER PROFILE ====================== #
-
-    def test_update_user_profile_successfully(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
+    def test_create_user_profile_missing_user_role_header(self) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -132,7 +125,37 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers_without_user_role(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles"
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-Role: Field required",
+            "instance": "/user-profiles",
+        }
+
+    # ====================== TESTS - UPDATE USER PROFILE ====================== #
+
+    def test_update_user_profile_successfully(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
@@ -151,7 +174,7 @@ class TestApplication:
         response = self._api_client().put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
@@ -175,8 +198,6 @@ class TestApplication:
         assert response.json()["data"]["updatedAt"] != updated_at
 
     def test_update_user_profile_not_found(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
         update_user_profile_request = {
             "username": "plopez",
             "firstName": "Pedro",
@@ -190,7 +211,7 @@ class TestApplication:
         response = self._api_client().put(
             f"/user-profiles/{non_existing_user_profile_id}",
             json=update_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/9999"
@@ -206,8 +227,6 @@ class TestApplication:
         }
 
     def test_update_user_profile_not_belonging_to_user(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -220,7 +239,7 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
@@ -237,7 +256,7 @@ class TestApplication:
         response = self._api_client().put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
-            headers={"X-End-User-Id": "another-user-id"},
+            headers=self._another_customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
@@ -265,7 +284,7 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers={"X-End-User-Id": self._user_id()},
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
@@ -282,25 +301,22 @@ class TestApplication:
         response = self._api_client().put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
+            headers=self._customer_headers_without_user_id(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Unauthorized",
-            "status": status.HTTP_401_UNAUTHORIZED,
-            "detail": "Falta el header obligatorio: X-End-User-ID",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-ID: Field required",
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    # # ====================== TESTS - GET USER PROFILE ====================== #
-
-    def test_get_user_profile_by_user_profile_id_successfully(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
+    def test_update_user_profile_missing_user_role_header(self) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -313,14 +329,61 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        update_user_profile_request = {
+            "username": "plopez",
+            "firstName": "Pedro",
+            "lastName": "Lopez",
+            "imageUri": "http://example.com.ar/image.jpg",
+            "dni": "41234567",
+            "location": "Mendoza",
+        }
+
+        response = self._api_client().put(
+            f"/user-profiles/{user_profile_id}",
+            json=update_user_profile_request,
+            headers=self._customer_headers_without_user_role(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-Role: Field required",
+            "instance": f"/user-profiles/{user_profile_id}",
+        }
+
+    # ====================== TESTS - GET USER PROFILE ====================== #
+
+    def test_get_user_profile_by_user_profile_id_successfully(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
 
         response = self._api_client().get(
             f"/user-profiles/{user_profile_id}",
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
@@ -344,12 +407,10 @@ class TestApplication:
         assert response.json()["data"]["updatedAt"] is not None
 
     def test_get_user_profile_by_user_profile_id_not_found(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
         non_existing_user_profile_id = 9999
         response = self._api_client().get(
             f"/user-profiles/{non_existing_user_profile_id}",
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/9999"
@@ -365,8 +426,6 @@ class TestApplication:
         }
 
     def test_get_user_profile_by_user_profile_id_not_belonging_to_user(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -379,14 +438,14 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
 
         response = self._api_client().get(
             f"/user-profiles/{user_profile_id}",
-            headers={"X-End-User-Id": "another-user-id"},
+            headers=self._another_customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
@@ -414,30 +473,29 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers={"X-End-User-Id": self._user_id()},
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
 
         response = self._api_client().get(
             f"/user-profiles/{user_profile_id}",
+            headers=self._customer_headers_without_user_id(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Unauthorized",
-            "status": status.HTTP_401_UNAUTHORIZED,
-            "detail": "Falta el header obligatorio: X-End-User-ID",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-ID: Field required",
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    def test_get_user_profile_by_user_id_successfully(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
+    def test_get_user_profile_by_user_profile_id_missing_user_role_header(self) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -450,7 +508,42 @@ class TestApplication:
         response = self._api_client().post(
             "/user-profiles",
             json=create_user_profile_request,
-            headers=headers,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        response = self._api_client().get(
+            f"/user-profiles/{user_profile_id}",
+            headers=self._customer_headers_without_user_role(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-Role: Field required",
+            "instance": f"/user-profiles/{user_profile_id}",
+        }
+
+    def test_get_user_profile_by_user_successfully(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
         )
 
         user_profile_id = response.json()["data"]["id"]
@@ -459,7 +552,7 @@ class TestApplication:
 
         response = self._api_client().get(
             "/user-profiles/me",
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/me"
@@ -482,12 +575,10 @@ class TestApplication:
         assert response.json()["data"]["createdAt"] == created_at
         assert response.json()["data"]["updatedAt"] == updated_at
 
-    def test_get_user_profile_by_user_id_not_found(self) -> None:
-        headers = {"X-End-User-Id": self._user_id()}
-
+    def test_get_user_profile_by_user_not_found(self) -> None:
         response = self._api_client().get(
             "/user-profiles/me",
-            headers=headers,
+            headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/me"
@@ -499,5 +590,71 @@ class TestApplication:
             "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
             "detail": f"User profile with user_id '{self._user_id()}' not found",
+            "instance": "/user-profiles/me",
+        }
+
+    def test_get_user_profile_by_user_missing_user_id_header(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        response = self._api_client().get(
+            "/user-profiles/me",
+            headers=self._customer_headers_without_user_id(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles/me"
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-ID: Field required",
+            "instance": "/user-profiles/me",
+        }
+
+    def test_get_user_profile_by_user_missing_user_role_header(self) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = self._api_client().post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        response = self._api_client().get(
+            "/user-profiles/me",
+            headers=self._customer_headers_without_user_role(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles/me"
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": "header -> X-User-Role: Field required",
             "instance": "/user-profiles/me",
         }
