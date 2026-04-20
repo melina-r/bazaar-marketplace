@@ -25,6 +25,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY ./Makefile .
 COPY ./app ./app
+COPY ./log_config.yml .
 COPY ./alembic.ini ./alembic.ini
 COPY ./alembic ./alembic
 
