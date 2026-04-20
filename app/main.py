@@ -1,26 +1,32 @@
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
 
-from app.api.routers.user_profile_router import router as user_profile_router
-from app.middlewares.exception_handlers import register_exception_handlers
-from app.middlewares.logging import IncomingHTTPRequestLoggerMiddleware, setup_logging
+from app.api.config.api_lifespan import lifespan
+from app.api.config.api_metadata import API_METADATA
+from app.api.config.environment_configuration import environment_configuration
+from app.api.middlewares.exception_handlers import register_exception_handlers
+from app.api.middlewares.incoming_http_request_logger_middleware import (
+    IncomingHTTPRequestLoggerMiddleware,
+)
+from app.api.routers.routes import register_routes
+from app.logger.application_logger import application_logger
 
-setup_logging()
+application_logger.emit_info(
+    "Obtaining configuration...",
+)
+application_logger.emit_info(
+    "Obtaining configuration... [DONE]",
+    {"configuration": environment_configuration.model_dump(mode="json")},
+)
 
-app = FastAPI(title="bazaar-profiles", version="1.0.0")
+app = FastAPI(**API_METADATA, lifespan=lifespan)
 
-# register_custom_openapi(app)
+application_logger.emit_info("Setting up Middlewares...")
 register_exception_handlers(app)
-app.add_middleware(IncomingHTTPRequestLoggerMiddleware)
-
-app.include_router(user_profile_router)
-
-
-@app.get("/", include_in_schema=False)
-def redirectRootPathToDocs() -> RedirectResponse:
-    return RedirectResponse(url="/docs")
+if environment_configuration.log_incoming_http_requests:
+    app.add_middleware(IncomingHTTPRequestLoggerMiddleware)
+application_logger.emit_info("Setting up Middlewares... [DONE]")
 
 
-@app.get("/health-check", include_in_schema=False)
-def health_check() -> dict[str, bool]:
-    return {"healthy": True}
+application_logger.emit_info("Setting up Routes...")
+register_routes(app)
+application_logger.emit_info("Setting up Routes... [DONE]")
