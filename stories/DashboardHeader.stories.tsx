@@ -1,0 +1,58 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, fn, userEvent, within } from 'storybook/test'
+
+import Box from '@mui/material/Box'
+
+import { DashboardHeader } from '@/app/components/DashboardHeader'
+
+const meta = {
+  title: 'Bazaar/DashboardHeader',
+  component: DashboardHeader,
+  parameters: {
+    layout: 'fullscreen',
+  },
+  args: {
+    onSearchChange: fn(),
+    onNotificationsClick: fn(),
+    onMarkAllNotificationsRead: fn(),
+    onViewAllNotifications: fn(),
+    onNotificationItemClick: fn(),
+    onProfileClick: fn(),
+    onSettingsClick: fn(),
+    onLogoutClick: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', p: 2 }}>
+        <Story />
+      </Box>
+    ),
+  ],
+} satisfies Meta<typeof DashboardHeader>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = within(canvasElement.ownerDocument.body)
+
+    await expect(canvas.getByPlaceholderText(/buscar productos/i)).toBeInTheDocument()
+    await expect(canvas.getByText('Curador Jefe')).toBeInTheDocument()
+
+    await userEvent.type(canvas.getByRole('textbox', { name: /buscar en el panel/i }), 'orden')
+    await expect(args.onSearchChange).toHaveBeenCalled()
+
+    await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
+    await expect(args.onNotificationsClick).toHaveBeenCalled()
+    await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(canvas.getByRole('button', { name: /menú de usuario/i }))
+    await expect(await doc.findByText('Mi Perfil')).toBeInTheDocument()
+    await userEvent.click(doc.getByRole('menuitem', { name: /cerrar sesión/i }))
+    await expect(args.onLogoutClick).toHaveBeenCalled()
+  },
+}

@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
-import { Button } from "./Button";
+import { Button } from '@/app/components/Button'
 
 const meta = {
-  title: "Example/Button",
+  title: "Bazaar/Button",
   component: Button,
   parameters: {
     layout: "centered",

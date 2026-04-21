@@ -15,7 +15,10 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/manrope": "^5.2.8",
     "@fontsource/roboto": "^5.2.10",
+    "@mui/icons-material": "^7.3.10",
     "@mui/material": "^7.3.9",
     "@mui/material-nextjs": "^7.3.9",
     "next": "16.2.2",
@@ -26,7 +29,6 @@
     "@chromatic-com/storybook": "^5.1.1",
     "@storybook/addon-a11y": "^10.3.4",
     "@storybook/addon-docs": "^10.3.4",
-    "@storybook/addon-onboarding": "^10.3.4",
     "@storybook/addon-vitest": "^10.3.4",
     "@storybook/nextjs-vite": "^10.3.4",
     "@tailwindcss/postcss": "^4",
