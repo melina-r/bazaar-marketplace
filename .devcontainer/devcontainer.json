@@ -10,16 +10,17 @@
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
 	"postCreateCommand": "make install-requirements-dev",
-    "postStartCommand": "make test; make clean",
+	"postStartCommand": "make test; make clean",
 	"customizations": {
 		"vscode": {
 			"settings": {
-				"mypy-type-checker.cwd": "${workspaceFolder}",
 				"editor.formatOnSave": true,
 				"editor.codeActionsOnSave": {
 					"source.organizeImports": "always"
 				},
-				"python.analysis.typeCheckingMode": "standard"
+				"mypy-type-checker.cwd": "${workspaceFolder}",
+				"python.analysis.typeCheckingMode": "standard",
+				"python.editor.defaultFormatter": "charliermarsh.ruff"
 			},
 			"extensions": [
 				"ms-python.mypy-type-checker",

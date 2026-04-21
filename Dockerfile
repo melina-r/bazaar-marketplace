@@ -14,13 +14,13 @@ WORKDIR $HOME/app/
 RUN set -eux; \
     apt-get update && \
     apt-get install -y --no-install-recommends make curl && \
-    rm -rf /var/lib/apt/lists/* \
+    rm -rf /var/lib/apt/lists/*; \
     true
 
 RUN set -eux; \
     useradd --uid $APP_UID --gid $APP_GID --home-dir $HOME --no-create-home --no-user-group app && \
     mkdir -p $HOME/app/logs && \
-    chown -R app:users $HOME \
+    chown -R app:users $HOME; \
     true
 
 COPY ./Makefile .
@@ -39,7 +39,7 @@ USER app
 
 EXPOSE $PORT
 
-CMD ["sh", "-c", "make db-upgrade && make run"]
+CMD ["sh", "-c", "make db-upgrade && exec make run"]
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=1 \
-    CMD curl -s --fail http://localhost:$PORT/livez | grep '"healthy":true' > /dev/null || exit 1
+    CMD curl -s --fail http://localhost:${PORT}/livez | grep '"status":"alive"' > /dev/null || exit 1
