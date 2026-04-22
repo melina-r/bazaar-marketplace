@@ -29,9 +29,7 @@ up: ## Run the API and DB for manual testing
 
 .PHONY: test
 test: ## Spin up API/DB, execute Postman tests, save logs, and tear down
-	@echo "1 & 2. Spinning up everything and running tests..."
-	@# Concatenamos TODO con ';' y '\' para que corra en la misma sesión de terminal.
-	@# No usamos el '-' inicial para que Make atrape el error al final de la ejecución.
+	echo "1 & 2. Spinning up everything and running tests..."; \
 	docker compose --file docker-compose.yml up \
 		--build \
 		--force-recreate \
