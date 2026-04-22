@@ -70,6 +70,10 @@ check-typing: ## Run static type checking using Mypy
 	mypy --install-types --non-interactive .
 
 
+.PHONY: check
+check: check-formatting check-linting check-typing ## Run all code quality checks
+
+
 .PHONY: test
 test: ## Run the test suite with coverage
 	pytest \
