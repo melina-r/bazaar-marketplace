@@ -55,3 +55,26 @@ class TestApplication:
 
         finally:
             app.dependency_overrides.clear()
+
+    # ====================== TESTS - EXCEPTION HANDLER ====================== #
+
+    def test_generic_exception_returns_formatted_500(
+        self, app: FastAPI, api_client: TestClient
+    ) -> None:
+        @app.get("/_test_boom")
+        def trigger_internal_error() -> None:
+            raise Exception("¡Explotó el servidor de forma inesperada!")
+
+        response = api_client.get("/_test_boom")
+
+        assert response.url == f"{APPLICATION_URL}/_test_boom"
+        assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+        assert response.headers.get("Content-Type") == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Internal Server Error",
+            "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "detail": "An unexpected error occurred",
+            "instance": "/_test_boom",
+        }

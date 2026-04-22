@@ -59,5 +59,10 @@ def app(db_session: Session) -> Generator[FastAPI, None, None]:
 
 @pytest.fixture(autouse=True)
 def api_client(app: FastAPI) -> Generator[TestClient, None, None]:
-    with TestClient(app, base_url=APPLICATION_URL, follow_redirects=True) as api_client:
+    with TestClient(
+        app,
+        base_url=APPLICATION_URL,
+        follow_redirects=True,
+        raise_server_exceptions=False,
+    ) as api_client:
         yield api_client
