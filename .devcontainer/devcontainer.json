@@ -19,8 +19,10 @@
 					"source.organizeImports": "always"
 				},
 				"mypy-type-checker.cwd": "${workspaceFolder}",
-				"python.analysis.typeCheckingMode": "standard",
-				"python.editor.defaultFormatter": "charliermarsh.ruff"
+				"[python]": {
+					"analisys.typeCheckingMode": "standard",
+					"editor.defaultFormatter": "charliermarsh.ruff"
+				}
 			},
 			"extensions": [
 				"ms-python.mypy-type-checker",
