@@ -32,11 +32,8 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def get_db_session() -> Generator[Session, None, None]:
-    db_session: Session = SessionLocal()
-    try:
+    with SessionLocal() as db_session:
         yield db_session
-    finally:
-        db_session.close()
 
 
 DBSessionDependency = Annotated[Session, Depends(get_db_session)]

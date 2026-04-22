@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import text
 
 from app.api.dependencies.database import DBSessionDependency
@@ -13,5 +13,11 @@ def liveness_probe() -> dict[str, str]:
 
 @router.get("/readyz", status_code=status.HTTP_200_OK)
 def readiness_probe(db: DBSessionDependency) -> dict[str, str]:
-    db.execute(text("SELECT 1"))
-    return {"status": "ready"}
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ready"}
+    except Exception as exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection failed",
+        ) from exception

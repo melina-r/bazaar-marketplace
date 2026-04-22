@@ -1,21 +1,12 @@
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.main import app
 from app.services.models.user_roles import UserRole
+from tests.conftest import APPLICATION_URL
 
-APPLICATION_URL = "http://application:8080"
 
-
-class TestApplication:
+class TestUserProfileRouter:
     # ====================== ACCESSING ====================== #
-
-    def _api_client(self) -> TestClient:
-        return TestClient(
-            app,
-            base_url=APPLICATION_URL,
-            follow_redirects=True,
-        )
 
     def _user_id(self) -> str:
         return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
@@ -47,7 +38,7 @@ class TestApplication:
 
     # ====================== TESTS - CREATE USER PROFILE ====================== #
 
-    def test_create_user_profile_successfully(self) -> None:
+    def test_create_user_profile_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -57,7 +48,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -84,7 +75,35 @@ class TestApplication:
         assert response.json()["data"]["createdAt"] is not None
         assert response.json()["data"]["updatedAt"] is not None
 
-    def test_create_user_profile_missing_user_id_header(self) -> None:
+    def test_create_user_profile_without_payload(self, api_client: TestClient) -> None:
+        response = api_client.post(
+            "/user-profiles",
+            json={},
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles"
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": {
+                "id": response.json()["data"]["id"],
+                "username": "",
+                "firstName": "",
+                "lastName": "",
+                "imageUri": "",
+                "dni": "",
+                "location": "",
+                "createdAt": response.json()["data"]["createdAt"],
+                "updatedAt": response.json()["data"]["updatedAt"],
+            }
+        }
+        assert response.json()["data"]["id"] is not None
+        assert response.json()["data"]["createdAt"] is not None
+        assert response.json()["data"]["updatedAt"] is not None
+
+    def test_create_user_profile_for_same_user_id_twice(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -94,7 +113,45 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles"
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.headers["Content-Type"] == "application/json"
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/user-profiles"
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Conflict",
+            "status": status.HTTP_409_CONFLICT,
+            "detail": f"User profile for user_id '{self._user_id()}' already exists",
+            "instance": "/user-profiles",
+        }
+
+    def test_create_user_profile_missing_user_id_header(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers_without_user_id(),
@@ -112,7 +169,7 @@ class TestApplication:
             "instance": "/user-profiles",
         }
 
-    def test_create_user_profile_missing_user_role_header(self) -> None:
+    def test_create_user_profile_missing_user_role_header(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -122,7 +179,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers_without_user_role(),
@@ -142,7 +199,7 @@ class TestApplication:
 
     # ====================== TESTS - UPDATE USER PROFILE ====================== #
 
-    def test_update_user_profile_successfully(self) -> None:
+    def test_update_user_profile_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -152,7 +209,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -171,7 +228,7 @@ class TestApplication:
             "location": "Mendoza",
         }
 
-        response = self._api_client().put(
+        response = api_client.put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
             headers=self._customer_headers(),
@@ -197,7 +254,7 @@ class TestApplication:
         assert response.json()["data"]["createdAt"] == created_at
         assert response.json()["data"]["updatedAt"] != updated_at
 
-    def test_update_user_profile_not_found(self) -> None:
+    def test_update_user_profile_not_found(self, api_client: TestClient) -> None:
         update_user_profile_request = {
             "username": "plopez",
             "firstName": "Pedro",
@@ -208,7 +265,7 @@ class TestApplication:
         }
 
         non_existing_user_profile_id = 9999
-        response = self._api_client().put(
+        response = api_client.put(
             f"/user-profiles/{non_existing_user_profile_id}",
             json=update_user_profile_request,
             headers=self._customer_headers(),
@@ -226,7 +283,7 @@ class TestApplication:
             "instance": "/user-profiles/9999",
         }
 
-    def test_update_user_profile_not_belonging_to_user(self) -> None:
+    def test_update_user_profile_not_belonging_to_user(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -236,7 +293,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -253,7 +310,7 @@ class TestApplication:
             "location": "Mendoza",
         }
 
-        response = self._api_client().put(
+        response = api_client.put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
             headers=self._another_customer_headers(),
@@ -271,7 +328,7 @@ class TestApplication:
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    def test_update_user_profile_missing_user_id_header(self) -> None:
+    def test_update_user_profile_missing_user_id_header(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -281,7 +338,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -298,7 +355,7 @@ class TestApplication:
             "location": "Mendoza",
         }
 
-        response = self._api_client().put(
+        response = api_client.put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
             headers=self._customer_headers_without_user_id(),
@@ -316,7 +373,7 @@ class TestApplication:
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    def test_update_user_profile_missing_user_role_header(self) -> None:
+    def test_update_user_profile_missing_user_role_header(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -326,7 +383,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -343,7 +400,7 @@ class TestApplication:
             "location": "Mendoza",
         }
 
-        response = self._api_client().put(
+        response = api_client.put(
             f"/user-profiles/{user_profile_id}",
             json=update_user_profile_request,
             headers=self._customer_headers_without_user_role(),
@@ -363,7 +420,7 @@ class TestApplication:
 
     # ====================== TESTS - GET USER PROFILE ====================== #
 
-    def test_get_user_profile_by_user_profile_id_successfully(self) -> None:
+    def test_get_user_profile_by_user_profile_id_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -373,7 +430,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -381,7 +438,7 @@ class TestApplication:
 
         user_profile_id = response.json()["data"]["id"]
 
-        response = self._api_client().get(
+        response = api_client.get(
             f"/user-profiles/{user_profile_id}",
             headers=self._customer_headers(),
         )
@@ -406,9 +463,9 @@ class TestApplication:
         assert response.json()["data"]["createdAt"] is not None
         assert response.json()["data"]["updatedAt"] is not None
 
-    def test_get_user_profile_by_user_profile_id_not_found(self) -> None:
+    def test_get_user_profile_by_user_profile_id_not_found(self, api_client: TestClient) -> None:
         non_existing_user_profile_id = 9999
-        response = self._api_client().get(
+        response = api_client.get(
             f"/user-profiles/{non_existing_user_profile_id}",
             headers=self._customer_headers(),
         )
@@ -425,7 +482,9 @@ class TestApplication:
             "instance": "/user-profiles/9999",
         }
 
-    def test_get_user_profile_by_user_profile_id_not_belonging_to_user(self) -> None:
+    def test_get_user_profile_by_user_profile_id_not_belonging_to_user(
+        self, api_client: TestClient
+    ) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -435,7 +494,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -443,7 +502,7 @@ class TestApplication:
 
         user_profile_id = response.json()["data"]["id"]
 
-        response = self._api_client().get(
+        response = api_client.get(
             f"/user-profiles/{user_profile_id}",
             headers=self._another_customer_headers(),
         )
@@ -460,7 +519,9 @@ class TestApplication:
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    def test_get_user_profile_by_user_profile_id_missing_user_id_header(self) -> None:
+    def test_get_user_profile_by_user_profile_id_missing_user_id_header(
+        self, api_client: TestClient
+    ) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -470,7 +531,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -478,7 +539,7 @@ class TestApplication:
 
         user_profile_id = response.json()["data"]["id"]
 
-        response = self._api_client().get(
+        response = api_client.get(
             f"/user-profiles/{user_profile_id}",
             headers=self._customer_headers_without_user_id(),
         )
@@ -495,7 +556,9 @@ class TestApplication:
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    def test_get_user_profile_by_user_profile_id_missing_user_role_header(self) -> None:
+    def test_get_user_profile_by_user_profile_id_missing_user_role_header(
+        self, api_client: TestClient
+    ) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -505,7 +568,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -513,7 +576,7 @@ class TestApplication:
 
         user_profile_id = response.json()["data"]["id"]
 
-        response = self._api_client().get(
+        response = api_client.get(
             f"/user-profiles/{user_profile_id}",
             headers=self._customer_headers_without_user_role(),
         )
@@ -530,7 +593,7 @@ class TestApplication:
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
-    def test_get_user_profile_by_user_successfully(self) -> None:
+    def test_get_user_profile_by_user_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -540,7 +603,7 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
@@ -550,7 +613,7 @@ class TestApplication:
         created_at = response.json()["data"]["createdAt"]
         updated_at = response.json()["data"]["updatedAt"]
 
-        response = self._api_client().get(
+        response = api_client.get(
             "/user-profiles/me",
             headers=self._customer_headers(),
         )
@@ -575,8 +638,8 @@ class TestApplication:
         assert response.json()["data"]["createdAt"] == created_at
         assert response.json()["data"]["updatedAt"] == updated_at
 
-    def test_get_user_profile_by_user_not_found(self) -> None:
-        response = self._api_client().get(
+    def test_get_user_profile_by_user_not_found(self, api_client: TestClient) -> None:
+        response = api_client.get(
             "/user-profiles/me",
             headers=self._customer_headers(),
         )
@@ -593,7 +656,7 @@ class TestApplication:
             "instance": "/user-profiles/me",
         }
 
-    def test_get_user_profile_by_user_missing_user_id_header(self) -> None:
+    def test_get_user_profile_by_user_missing_user_id_header(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -603,13 +666,13 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
         )
 
-        response = self._api_client().get(
+        response = api_client.get(
             "/user-profiles/me",
             headers=self._customer_headers_without_user_id(),
         )
@@ -626,7 +689,9 @@ class TestApplication:
             "instance": "/user-profiles/me",
         }
 
-    def test_get_user_profile_by_user_missing_user_role_header(self) -> None:
+    def test_get_user_profile_by_user_missing_user_role_header(
+        self, api_client: TestClient
+    ) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "firstName": "Juan",
@@ -636,13 +701,13 @@ class TestApplication:
             "location": "Buenos Aires",
         }
 
-        response = self._api_client().post(
+        response = api_client.post(
             "/user-profiles",
             json=create_user_profile_request,
             headers=self._customer_headers(),
         )
 
-        response = self._api_client().get(
+        response = api_client.get(
             "/user-profiles/me",
             headers=self._customer_headers_without_user_role(),
         )

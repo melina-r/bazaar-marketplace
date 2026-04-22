@@ -10,23 +10,29 @@ from app.api.middlewares.incoming_http_request_logger_middleware import (
 from app.api.routers.routes import register_routes
 from app.logger.application_logger import application_logger
 
-application_logger.emit_info(
-    "Obtaining configuration...",
-)
-application_logger.emit_info(
-    "Obtaining configuration... [DONE]",
-    {"configuration": environment_configuration.model_dump(mode="json")},
-)
 
-app = FastAPI(**API_METADATA, lifespan=api_lifespan)
+def create_app() -> FastAPI:
+    application_logger.emit_info(
+        "Obtaining configuration...",
+    )
+    application_logger.emit_info(
+        "Obtaining configuration... [DONE]",
+        {"configuration": environment_configuration.model_dump(mode="json")},
+    )
 
-application_logger.emit_info("Setting up Middlewares...")
-register_exception_handlers(app)
-if environment_configuration.log_incoming_http_requests:
-    app.add_middleware(IncomingHTTPRequestLoggerMiddleware)
-application_logger.emit_info("Setting up Middlewares... [DONE]")
+    app = FastAPI(**API_METADATA, lifespan=api_lifespan)
+
+    application_logger.emit_info("Setting up Middlewares...")
+    register_exception_handlers(app)
+    if environment_configuration.log_incoming_http_requests:
+        app.add_middleware(IncomingHTTPRequestLoggerMiddleware)
+    application_logger.emit_info("Setting up Middlewares... [DONE]")
+
+    application_logger.emit_info("Setting up Routes...")
+    register_routes(app)
+    application_logger.emit_info("Setting up Routes... [DONE]")
+
+    return app
 
 
-application_logger.emit_info("Setting up Routes...")
-register_routes(app)
-application_logger.emit_info("Setting up Routes... [DONE]")
+app = create_app()

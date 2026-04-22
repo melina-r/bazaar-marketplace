@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.schemas.error_response import ErrorResponse
-from app.exceptions.already_exists_error import AlreadyExistsError
+from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.logger.application_logger import application_logger
 
@@ -67,8 +67,8 @@ def register_exception_handlers(app: FastAPI) -> None:
             request.url.path,
         )
 
-    @app.exception_handler(AlreadyExistsError)
-    async def already_exists_handler(request: Request, exc: AlreadyExistsError) -> JSONResponse:
+    @app.exception_handler(ConflictError)
+    async def already_exists_handler(request: Request, exc: ConflictError) -> JSONResponse:
         error_class = type(exc).__name__
         detail = exc.detail
         application_logger.emit_warning(

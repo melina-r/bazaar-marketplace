@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.user_profile import UserProfile
 from app.services.models.create_user_profile_data import CreateUserProfileData
@@ -32,9 +33,15 @@ class UserProfileRepository:
             location=user_profile_data.location(),
         )
 
-        self._db_session.add(user_profile)
-        self._db_session.commit()
-        self._db_session.refresh(user_profile)
+        try:
+            self._db_session.add(user_profile)
+            self._db_session.commit()
+            self._db_session.refresh(user_profile)
+        except Exception as exception:
+            self._db_session.rollback()
+            raise ConflictError(
+                f"User profile for user_id '{user.user_id()}' already exists"
+            ) from exception
 
         return user_profile
 
