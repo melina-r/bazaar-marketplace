@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { delay, http, HttpResponse } from 'msw'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
-import { parseUsersGatewayResponse, parseUsersPayload, UsersTable } from '@/app/components/table/user-table/UsersTable'
-import { stitchListaUsersHandler } from '@/stories/msw/users-admin-stitch-list'
+import { parseUsersGatewayResponse, parseUsersPayload } from '@/app/components/table/user-table/UsersTable'
+import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
+import { stitchListaUsersHandler, stitchListaUsersResponse } from '@/stories/msw/users-admin-stitch-list'
 
 /** Payload mixto para `parseUsersPayload` (campos alternativos + basura). */
 const sampleUsersLegacy = [
@@ -28,7 +29,7 @@ const sampleUsersLegacy = [
 
 const meta = {
   title: 'Bazaar/UsersTable',
-  component: UsersTable,
+  component: UsersDirectory,
   parameters: {
     layout: 'padded',
   },
@@ -36,7 +37,7 @@ const meta = {
     onViewUser: fn(),
     onMoreActions: fn(),
   },
-} satisfies Meta<typeof UsersTable>
+} satisfies Meta<typeof UsersDirectory>
 
 export default meta
 type Story = StoryObj<typeof meta>
@@ -45,11 +46,16 @@ export const ListaStitch: Story = {
   name: 'Lista (mock Stitch)',
   parameters: {
     msw: {
-      handlers: [stitchListaUsersHandler],
+      handlers: [
+        http.get('/api/gateway/admin/users', async () => {
+          await delay(1200)
+          return HttpResponse.json(stitchListaUsersResponse)
+        }),
+      ],
     },
   },
   play: async ({ canvas }) => {
-    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i })
+    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i }, { timeout: 4000 })
     await expect(table).toBeInTheDocument()
     await expect(canvas.getByRole('columnheader', { name: /usuario/i })).toBeInTheDocument()
     await expect(canvas.getByRole('columnheader', { name: /rol asignado/i })).toBeInTheDocument()

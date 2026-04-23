@@ -6,8 +6,10 @@ import Box from '@mui/material/Box'
 import { AdminShell } from '@/app/components/AdminShell'
 import { DashboardHeader } from '@/app/components/DashboardHeader'
 import { Sidebar } from '@/app/components/Sidebar'
-import { UsersTable } from '@/app/components/table/user-table/UsersTable'
-import { stitchListaUsersHandler } from '@/stories/msw/users-admin-stitch-list'
+import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
+import { delay, http, HttpResponse } from 'msw'
+
+import { stitchListaUsersResponse } from '@/stories/msw/users-admin-stitch-list'
 
 function UsuariosPageComposition() {
   return (
@@ -42,7 +44,7 @@ function UsuariosPageComposition() {
           width: '100%',
         }}
       >
-        <UsersTable onViewUser={fn()} onMoreActions={fn()} />
+        <UsersDirectory onViewUser={fn()} onMoreActions={fn()} />
       </Box>
     </AdminShell>
   )
@@ -54,7 +56,12 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     msw: {
-      handlers: [stitchListaUsersHandler],
+      handlers: [
+        http.get('/api/gateway/admin/users', async () => {
+          await delay(1600)
+          return HttpResponse.json(stitchListaUsersResponse)
+        }),
+      ],
     },
   },
 } satisfies Meta<typeof UsuariosPageComposition>
@@ -78,11 +85,15 @@ export const Default: Story = {
     await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
 
+    await userEvent.click(canvas.getByRole('button', { name: /cambiar tema/i }))
+    await expect(await doc.findByRole('menu', { name: /selector de tema/i })).toBeInTheDocument()
+    await userEvent.click(doc.getByRole('menuitem', { name: /cozy light/i }))
+
     await userEvent.click(canvas.getByRole('button', { name: /menú de usuario/i }))
     await expect(await doc.findByText(/mi perfil/i)).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
 
-    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i })
+    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i }, { timeout: 4000 })
     await expect(table).toBeInTheDocument()
     await expect(canvas.getByText('Laura Mitre')).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: /^usuarios$/i, level: 2 })).toBeInTheDocument()

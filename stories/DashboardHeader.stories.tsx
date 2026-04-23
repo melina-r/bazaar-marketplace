@@ -50,6 +50,10 @@ export const Default: Story = {
 
     await userEvent.keyboard('{Escape}')
 
+    await userEvent.click(canvas.getByRole('button', { name: /cambiar tema/i }))
+    await expect(await doc.findByRole('menu', { name: /selector de tema/i })).toBeInTheDocument()
+    await userEvent.click(doc.getByRole('menuitem', { name: /slate dark/i }))
+
     await userEvent.click(canvas.getByRole('button', { name: /menú de usuario/i }))
     await expect(await doc.findByText('Mi Perfil')).toBeInTheDocument()
     await userEvent.click(doc.getByRole('menuitem', { name: /cerrar sesión/i }))

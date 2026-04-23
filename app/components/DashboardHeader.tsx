@@ -10,6 +10,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import type { NotificationListItem } from '@/app/components/notifications-types'
 import { NotificationsMenu } from '@/app/components/NotificationsMenu'
+import { ThemeMenu } from '@/app/components/ThemeMenu'
 import { UserMenu } from '@/app/components/UserMenu'
 
 export type DashboardHeaderProps = {
@@ -137,6 +138,8 @@ export function DashboardHeader({
             onViewAll={onViewAllNotifications}
             onItemClick={onNotificationItemClick}
           />
+
+          <ThemeMenu />
 
           <Divider orientation="vertical" flexItem sx={{ borderColor: nc.outline_variant, display: { xs: 'none', sm: 'block' } }} />
 

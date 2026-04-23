@@ -5,7 +5,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
-import theme from "./theme";
+import { ThemeControllerProvider, useThemeController } from "./theme-context";
 
 export default function MuiProviders({
   children,
@@ -14,10 +14,19 @@ export default function MuiProviders({
 }>) {
   return (
     <AppRouterCacheProvider options={{ enableCssLayer: false }}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
+      <ThemeControllerProvider>
+        <MuiThemeBridge>{children}</MuiThemeBridge>
+      </ThemeControllerProvider>
     </AppRouterCacheProvider>
+  );
+}
+
+function MuiThemeBridge({ children }: { children: ReactNode }) {
+  const { theme } = useThemeController();
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      {children}
+    </ThemeProvider>
   );
 }
