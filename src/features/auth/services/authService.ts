@@ -1,6 +1,7 @@
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   updatePassword,
   verifyBeforeUpdateEmail,
@@ -31,6 +32,10 @@ export const register = async (email: string, password: string, username: string
     try { await user.delete(); } catch (deleteError) { console.error('[Auth] Failed to delete user from Firebase after profile creation error:', deleteError); }
     throw error;
   }
+};
+
+export const resetPassword = async (email: string): Promise<void> => {
+  await sendPasswordResetEmail(auth, email);
 };
 
 export const logout = async (): Promise<void> => {

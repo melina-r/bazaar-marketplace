@@ -40,6 +40,10 @@ export const LoginScreen = ({ navigation }: Props) => {
     }
   };
 
+  const handleForgotPassword = () => {
+    navigation.navigate('ForgotPassword', { email: email.trim() || undefined });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -63,7 +67,7 @@ export const LoginScreen = ({ navigation }: Props) => {
         {/* Password */}
         <View style={styles.labelRow}>
           <Text style={styles.label}>Password</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={handleForgotPassword}>
             <Text style={styles.forgot}>Forgot?</Text>
           </TouchableOpacity>
         </View>

@@ -10,6 +10,7 @@ interface AuthStore {
   setInitializing: (value: boolean) => void;
   login: (email: string, password: string, keepSignedIn: boolean) => Promise<void>;
   register: (email: string, password: string, username: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   changeEmail: (newEmail: string, currentPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -34,6 +35,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     } finally {
       set({ isRegistering: false });
     }
+  },
+
+  resetPassword: async (email) => {
+    await authService.resetPassword(email);
   },
 
   logout: async () => {
