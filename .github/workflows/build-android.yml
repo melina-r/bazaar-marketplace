@@ -41,25 +41,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # 4. google-services.json is gitignored because it contains Firebase API keys.
-      #    We store its full JSON content as a GitHub secret (GOOGLE_SERVICES_JSON)
-      #    and write it back to disk here before the build reads it.
-      - name: Restore google-services.json
-        run: echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > google-services.json
-
-      # 5. Install the EAS CLI globally. This is Expo's build service tool.
+      # 4. Install the EAS CLI globally. This is Expo's build service tool.
       #    We install it here rather than as a dev dependency so the version
       #    is always fresh and consistent with the eas.json cli.version constraint.
       - name: Install EAS CLI
         run: npm install -g eas-cli
 
-      # 6. Run the EAS build for Android using the 'production' profile defined
+      # 5. Run the EAS build for Android using the 'production' profile defined
       #    in eas.json (buildType: apk)
       - name: Build Android APK
         run: eas build --platform android --profile production --non-interactive --no-wait
         env:
-          # EXPO_TOKEN authenticates the EAS CLI with your Expo account.
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          # These two are read by app.config.js at build time.
           EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
-          EXPO_PUBLIC_EAS_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_EAS_PROJECT_ID }}
