@@ -1,8 +1,7 @@
 export default {
   expo: {
-    name: '',
+    name: 'Bazaar',
     slug: 'bazaar-mobile-app',
-    version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/tentative-logo.png',
     userInterfaceStyle: 'light',
