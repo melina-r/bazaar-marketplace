@@ -21,12 +21,12 @@ export default {
         backgroundColor: '#ffffff',
       },
       package: 'com.bazaar.mobile',
-      googleServicesFile: './google-services.json'
+      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json'
     },
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL,
       eas: {
-        projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
+        projectId: 'f28e1134-0d42-44f7-91a4-6c88b1eaab53',
       },
     },
     plugins: ['@react-native-firebase/app', 'expo-secure-store', 'expo-font', 'expo-image-picker'],
