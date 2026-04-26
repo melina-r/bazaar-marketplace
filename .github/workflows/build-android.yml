@@ -1,11 +1,14 @@
 name: Build Android APK
 
-# Triggers only when code is pushed (or merged via PR) to the main branch.
+# Triggers only when code is pushed (or merged via PR) to main.
 # This means every merge to main automatically produces a fresh APK.
+# workflow_dispatch allows manually triggering this workflow from the Actions        
+# tab on any branch.   
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
