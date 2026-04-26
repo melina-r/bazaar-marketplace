@@ -16,7 +16,7 @@ import { ProfileStackParamList } from '../navigation/types';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
 import { useProfileStore } from '../features/profile/store/useProfileStore';
 import { LoadingSpinner, ImagePickerSheet } from '../shared/components';
-import { uploadProfileImage } from '../features/profile/services/localImageService';
+import { uploadProfileImage } from '../features/profile/services/profileImageService';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditProfile'>;
@@ -29,7 +29,7 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   const [lastName, setLastName] = useState('');
   const [location, setLocation] = useState('');
   const [dni, setDni] = useState('');
-  const [localImageUri, setLocalImageUri] = useState<string | null>(null);
+  const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [imageLoadError, setImageLoadError] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [showImagePicker, setShowImagePicker] = useState(false);
@@ -47,7 +47,7 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   }, [profile]);
 
   const initials = [firstName[0], lastName[0]].filter(Boolean).join('').toUpperCase();
-  const displayImageUri = localImageUri ?? profile?.imageUri ?? null;
+  const displayImageUri = selectedImageUri ?? profile?.imageUri ?? null;
   const showImage = !!displayImageUri && !imageLoadError;
 
   const handleImageSelected = async (uri: string) => {
@@ -55,9 +55,10 @@ export const EditProfileScreen = ({ navigation }: Props) => {
     setImageLoadError(false);
     setSaveError(null);
     try {
-      const downloadUrl = await uploadProfileImage(uri);
-      setLocalImageUri(downloadUrl);
-    } catch {
+      const uploadedUrl = await uploadProfileImage(uri);
+      setSelectedImageUri(uploadedUrl);
+    } catch (err) {
+      console.error('[Profile] image upload failed:', err);
       setSaveError('Could not upload photo. Please try again.');
     } finally {
       setIsUploadingImage(false);
@@ -80,7 +81,7 @@ export const EditProfileScreen = ({ navigation }: Props) => {
     setIsSaving(true);
     setSaveError(null);
     try {
-      const params = { firstName, lastName, location, dni, ...(localImageUri ? { imageUri: localImageUri } : {}) };
+      const params = { firstName, lastName, location, dni, ...(selectedImageUri ? { imageUri: selectedImageUri } : {}) };
       await updateProfile(params);
       navigation.goBack();
     } catch (err) {
