@@ -1,3 +1,12 @@
+jest.mock('../src/auth/firebase/firebase-admin', () => {
+  const getUser = jest.fn();
+  const setCustomUserClaims = jest.fn().mockResolvedValue(undefined);
+  return {
+    getFirebaseAuth: () => ({ getUser, setCustomUserClaims }),
+    __mock: { getUser, setCustomUserClaims },
+  };
+});
+
 import { HttpModule } from '@nestjs/axios';
 import { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -6,10 +15,18 @@ import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module';
+import { ROLE } from '../src/auth/roles';
 import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
 import { ProfilesModule } from '../src/profiles/profiles.module';
+
+const firebaseAdminMock = jest.requireMock('../src/auth/firebase/firebase-admin') as {
+  __mock: {
+    getUser: jest.Mock;
+    setCustomUserClaims: jest.Mock;
+  };
+};
 
 describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
   let app: INestApplication;
@@ -157,8 +174,15 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     });
   });
 
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('POST /api/user-profiles → POST /user-profiles con Authorization de Cloud Run', async () => {
     received.length = 0;
+    firebaseAdminMock.__mock.getUser.mockResolvedValueOnce({
+      customClaims: { role: ROLE.CUSTOMER },
+    });
 
     await request(app.getHttpServer())
       .post('/api/user-profiles')
@@ -182,6 +206,54 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       endUserId: 'u1',
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
+  });
+
+  it('POST /api/user-profiles → no toca el rol cuando el user ya tiene uno', async () => {
+    received.length = 0;
+    firebaseAdminMock.__mock.getUser.mockResolvedValueOnce({
+      customClaims: { role: ROLE.CUSTOMER },
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/user-profiles')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .set('Content-Type', 'application/json')
+      .send({
+        username: 'u',
+        firstName: 'f',
+        lastName: 'l',
+        imageUri: 'img',
+        dni: 'dni',
+        location: 'loc',
+      })
+      .expect(201);
+
+    expect(firebaseAdminMock.__mock.getUser).toHaveBeenCalledWith('u1');
+    expect(firebaseAdminMock.__mock.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/user-profiles → asigna rol customer cuando el user no tiene rol', async () => {
+    received.length = 0;
+    firebaseAdminMock.__mock.getUser.mockResolvedValueOnce({});
+
+    await request(app.getHttpServer())
+      .post('/api/user-profiles')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .set('Content-Type', 'application/json')
+      .send({
+        username: 'u',
+        firstName: 'f',
+        lastName: 'l',
+        imageUri: 'img',
+        dni: 'dni',
+        location: 'loc',
+      })
+      .expect(201);
+
+    expect(firebaseAdminMock.__mock.getUser).toHaveBeenCalledWith('u1');
+    expect(firebaseAdminMock.__mock.setCustomUserClaims).toHaveBeenCalledWith('u1', {
+      role: ROLE.CUSTOMER,
+    });
   });
 
   it('GET /api/user-profiles/me → GET /user-profiles/me con X-End-User-Id y Authorization de Cloud Run', async () => {

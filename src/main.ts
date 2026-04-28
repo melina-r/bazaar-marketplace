@@ -7,6 +7,15 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const host = process.env.HOST ?? '0.0.0.0';
   const port = Number.parseInt(process.env.PORT ?? '8080', 10);
+  app.enableCors({
+    origin: (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 600,
+  });
   app.useGlobalFilters(new HttpExceptionFilter());
   setupOpenApi(app);
   await app.listen(port, host);

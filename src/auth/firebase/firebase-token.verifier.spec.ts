@@ -32,6 +32,7 @@ describe('FirebaseTokenVerifier', () => {
     await expect(verifier.verifyIdToken('id-token')).resolves.toEqual({
       uid: 'user-1',
       email: 'user@example.com',
+      role: undefined,
     });
 
     expect(admin.initializeApp).toHaveBeenCalledTimes(1);
@@ -53,5 +54,45 @@ describe('FirebaseTokenVerifier', () => {
     verifyIdTokenMock().mockRejectedValueOnce(new Error('invalid token'));
 
     await expect(verifier.verifyIdToken('bad')).rejects.toThrow('invalid token');
+  });
+
+  it('extracts role custom claim when present', async () => {
+    verifyIdTokenMock().mockResolvedValueOnce({
+      uid: 'admin-1',
+      email: 'admin@example.com',
+      role: 'admin',
+    });
+
+    await expect(verifier.verifyIdToken('id-token')).resolves.toEqual({
+      uid: 'admin-1',
+      email: 'admin@example.com',
+      role: 'admin',
+    });
+  });
+
+  it('ignores non-string role values', async () => {
+    verifyIdTokenMock().mockResolvedValueOnce({
+      uid: 'u3',
+      role: 42,
+    });
+
+    await expect(verifier.verifyIdToken('id-token')).resolves.toEqual({
+      uid: 'u3',
+      email: undefined,
+      role: undefined,
+    });
+  });
+
+  it('ignores unknown role string values', async () => {
+    verifyIdTokenMock().mockResolvedValueOnce({
+      uid: 'u4',
+      role: 'hacker',
+    });
+
+    await expect(verifier.verifyIdToken('id-token')).resolves.toEqual({
+      uid: 'u4',
+      email: undefined,
+      role: undefined,
+    });
   });
 });

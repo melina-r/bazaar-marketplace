@@ -22,6 +22,8 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import { getFirebaseAuth } from '../auth/firebase/firebase-admin';
+import { ROLE } from '../auth/roles';
 import type { RequestWithUser } from '../auth/request-with-user';
 import {
   CreateUserProfileRequestDto,
@@ -47,8 +49,14 @@ export class ProfilesController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  createUserProfile(@Req() req: RequestWithUser, @Body() body: CreateUserProfileRequestDto) {
-    return this.profiles.createUserProfile(req.user!.uid, body);
+  async createUserProfile(@Req() req: RequestWithUser, @Body() body: CreateUserProfileRequestDto) {
+    const uid = req.user!.uid;
+    const auth = getFirebaseAuth();
+    const existing = await auth.getUser(uid);
+    if (!existing.customClaims?.role) {
+      await auth.setCustomUserClaims(uid, { role: ROLE.CUSTOMER });
+    }
+    return this.profiles.createUserProfile(uid, body);
   }
 
   @Get('user-profiles/me')
