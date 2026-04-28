@@ -21,9 +21,10 @@ export function AdminShell({ sidebar, children }: AdminShellProps) {
         display: 'flex',
         flexDirection: 'row',
         alignItems: 'stretch',
-        minHeight: '100vh',
+        height: '100vh',
         width: '100%',
         bgcolor: 'background.default',
+        overflow: 'hidden',
       }}
     >
       {sidebar}
@@ -36,6 +37,8 @@ export function AdminShell({ sidebar, children }: AdminShellProps) {
           flexDirection: 'column',
           borderLeft: '1px solid',
           borderColor: 'divider',
+          height: '100vh',
+          overflow: 'hidden',
         }}
       >
         {children}

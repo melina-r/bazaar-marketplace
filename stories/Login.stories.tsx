@@ -24,13 +24,13 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 2, name: /hola de nuevo/i })).toBeInTheDocument()
 
-    await userEvent.type(canvas.getByRole('textbox', { name: /^email$/i }), 'operador@ejemplo.test')
-    await userEvent.type(canvas.getByLabelText(/^contraseña$/i), 'secreto123')
+    await userEvent.type(canvas.getByRole('textbox', { name: /^email$/i }), 'admin@bazaar.com.ar')
+    await userEvent.type(canvas.getByLabelText(/^contraseña$/i), 'bazaar1234')
     await userEvent.click(canvas.getByRole('button', { name: /ingresar/i }))
 
     await expect(args.onSubmit).toHaveBeenCalledWith({
-      email: 'operador@ejemplo.test',
-      password: 'secreto123',
+      email: 'admin@bazaar.com.ar',
+      password: 'bazaar1234',
     })
   },
 }

@@ -3,6 +3,7 @@ import { StyledEngineProvider, ThemeProvider } from '@mui/material/styles'
 import { initialize, mswLoader } from 'msw-storybook-addon'
 import React from 'react'
 
+import { createAppTheme } from '../app/theme'
 import { ThemeControllerProvider, useThemeController } from '../app/theme-context'
 import '../app/globals.css'
 
@@ -12,16 +13,29 @@ initialize({
 
 const preview = {
   decorators: [
-    (Story) => (
-      <StyledEngineProvider injectFirst>
-        <ThemeControllerProvider>
-          <ThemeBridge>
-            <CssBaseline />
-            <Story />
-          </ThemeBridge>
-        </ThemeControllerProvider>
-      </StyledEngineProvider>
-    ),
+    (Story, context) => {
+      const skipThemeController = context.parameters.themeControllerProvider === false
+      if (skipThemeController) {
+        return (
+          <StyledEngineProvider injectFirst>
+            <ThemeProvider theme={createAppTheme('cozy-light')}>
+              <CssBaseline />
+              <Story />
+            </ThemeProvider>
+          </StyledEngineProvider>
+        )
+      }
+      return (
+        <StyledEngineProvider injectFirst>
+          <ThemeControllerProvider>
+            <ThemeBridge>
+              <CssBaseline />
+              <Story />
+            </ThemeBridge>
+          </ThemeControllerProvider>
+        </StyledEngineProvider>
+      )
+    },
   ],
   loaders: [mswLoader],
   parameters: {

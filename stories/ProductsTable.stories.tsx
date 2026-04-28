@@ -4,7 +4,14 @@ import { expect, fn, userEvent } from 'storybook/test'
 import Box from '@mui/material/Box'
 
 import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
-import { ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
+import {
+  ProductsDirectory,
+  type ProductsDirectoryStaticProps,
+} from '@/app/components/table/product-table/ProductsDirectory'
+
+function ProductsDirectoryStaticDemo(props: ProductsDirectoryStaticProps) {
+  return <ProductsDirectory {...props} />
+}
 
 const rows: AdminProductRow[] = [
   {
@@ -41,7 +48,7 @@ const rows: AdminProductRow[] = [
 
 const meta = {
   title: 'Bazaar/ProductsTable',
-  component: ProductsDirectory,
+  component: ProductsDirectoryStaticDemo,
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
@@ -58,7 +65,7 @@ const meta = {
     onSecondaryActionClick: fn(),
     simulateInitialLoadingMs: 1200,
   },
-} satisfies Meta<typeof ProductsDirectory>
+} satisfies Meta<typeof ProductsDirectoryStaticDemo>
 
 export default meta
 type Story = StoryObj<typeof meta>

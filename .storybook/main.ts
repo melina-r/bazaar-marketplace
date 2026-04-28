@@ -29,6 +29,11 @@ const config: StorybookConfig = {
         '@mui/material',
         '@mui/material/styles',
         '@mui/system',
+        '@mui/icons-material/Add',
+        '@mui/icons-material/ArrowBack',
+        '@mui/icons-material/Star',
+        '@mui/icons-material/EditOutlined',
+        '@mui/icons-material/EditOffOutlined',
       ]),
     ];
     return {

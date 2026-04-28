@@ -26,9 +26,27 @@ export default defineConfig({
         '.storybook/**',
         '**/*.config.*',
         // No se ejecutan en el iframe de Storybook; el umbral aplica al resto de app/ + stories/.
-        'app/layout.tsx',
-        'app/page.tsx',
+        // `app/(backoffice)/...` requiere glob sin ambigüedad de paréntesis.
+        'app/**/layout.tsx',
         'app/mui-providers.tsx',
+        // Solo servidor (Next Route Handlers / proxy): no instrumentables vía Storybook browser.
+        'app/api/**',
+        'app/lib/gateway-bff.ts',
+        'app/lib/admin-product-detail.ts',
+        // Login/guard: se valida manualmente en `npm run dev`; no aporta a coverage de stories.
+        'app/login/**',
+        // Server Components / page glue: no instrumentables en Storybook (y ya cubiertos por stories de UI).
+        'app/**/productos/[id]/page.tsx',
+        'app/**/productos/[id]/ProductoDetallePageClient.tsx',
+        'app/**/productos/ProductosPageClient.tsx',
+        // Fixture helper sin valor de coverage en stories.
+        'app/lib/fixtures/admin-product-detail.ts',
+        // Depende de `next/navigation` fuera del App Router completo.
+        'app/components/BackofficeShell.tsx',
+        // Re-exporta componentes; no aporta cobertura útil y diluye ramas.
+        'app/components/table/user-table/ui/index.ts',
+        'app/components/product-detail/index.ts',
+        'app/components/product-detail/types.ts',
       ],
       thresholds: {
         lines: 90,

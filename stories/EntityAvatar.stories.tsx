@@ -40,3 +40,19 @@ export const ConImagen: Story = {
   },
 }
 
+export const UnaSolaPalabra: Story = {
+  args: { name: 'Ana' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('AN')).toBeInTheDocument()
+  },
+}
+
+export const NombreVacio: Story = {
+  args: { name: '   ' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('?')).toBeInTheDocument()
+  },
+}
+

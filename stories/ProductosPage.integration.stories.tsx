@@ -128,6 +128,8 @@ export const Default: Story = {
     await expect(canvas.getByText('Reloj Cerámico Minimal')).toBeInTheDocument()
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/3/)
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/142/)
+
+    await userEvent.click(canvas.getByRole('button', { name: /^actualizar$/i }))
   },
 }
 

@@ -62,6 +62,10 @@ export const LeeLocalStorageInvalido: Story = {
 
 export const HookSinProviderUsaFallback: Story = {
   args: { preset: 'valid' },
+  parameters: {
+    /** Sin `ThemeControllerProvider` global: ejercita el fallback de `useThemeController`. */
+    themeControllerProvider: false,
+  },
   render: () => (
     <Box sx={{ bgcolor: 'background.default', p: 2 }}>
       <ThemeIdReader />

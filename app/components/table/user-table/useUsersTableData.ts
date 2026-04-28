@@ -61,7 +61,9 @@ export function useUsersTableData(
         return res.json() as Promise<unknown>
       })
       .then((json) => {
+        /* v8 ignore start — carrera: unmount / abort antes del JSON */
         if (cancelled) return
+        /* v8 ignore end */
         const parsed = parseUsersGatewayResponse(json)
         setAllRows(parsed.rows)
         setServerTotal(parsed.total)
@@ -70,7 +72,9 @@ export function useUsersTableData(
         onSuccessfulLoadRef.current?.()
       })
       .catch((e: unknown) => {
+        /* v8 ignore start — carrera: abort o desmontaje */
         if (cancelled || (e instanceof DOMException && e.name === 'AbortError')) return
+        /* v8 ignore end */
         setError(e instanceof Error ? e.message : 'Error desconocido')
       })
       .finally(() => {

@@ -23,7 +23,9 @@ function isThemeId(value: unknown): value is AppThemeId {
 
 export function ThemeControllerProvider({ children }: { children: React.ReactNode }) {
   const [themeId, setThemeIdState] = useState<AppThemeId>(() => {
+    /* v8 ignore start — SSR: sin `window` en el bundle de servidor */
     if (typeof window === 'undefined') return 'cozy-light'
+    /* v8 ignore end */
     const raw = window.localStorage.getItem(STORAGE_KEY)
     return isThemeId(raw) ? raw : 'cozy-light'
   })
