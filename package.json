@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=mock next dev",
+    "dev:firebase": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=firebase dotenv -e .env.firebase.local -- next dev",
     "build": "next build",
+    "build:firebase": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=firebase dotenv -e .env.firebase.local -- next build",
     "start": "next start",
     "lint": "eslint",
     "storybook": "storybook dev -p 6006",
@@ -15,6 +17,8 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@firebase/app": "^0.14.11",
+    "@firebase/auth": "^1.13.0",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/manrope": "^5.2.8",
     "@fontsource/roboto": "^5.2.10",
@@ -38,6 +42,7 @@
     "@vitest/browser-playwright": "^4.1.2",
     "@vitest/coverage-v8": "^4.1.2",
     "chromatic": "^16.1.0",
+    "dotenv-cli": "^8.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
     "eslint-plugin-storybook": "^10.3.4",

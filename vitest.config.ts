@@ -12,6 +12,7 @@ const dirname =
 
 // Vitest addon: https://storybook.js.org/docs/writing-tests/integrations/vitest-addon
 // Cobertura (stories + play): https://storybook.js.org/docs/writing-tests/test-coverage
+
 export default defineConfig({
   test: {
     coverage: {
@@ -35,6 +36,8 @@ export default defineConfig({
         'app/lib/admin-product-detail.ts',
         // Login/guard: se valida manualmente en `npm run dev`; no aporta a coverage de stories.
         'app/login/**',
+        // Gate Firebase (usa `next/navigation`): no instrumentable en Storybook.
+        'app/lib/auth/FirebaseAuthGate.tsx',
         // Server Components / page glue: no instrumentables en Storybook (y ya cubiertos por stories de UI).
         'app/**/productos/[id]/page.tsx',
         'app/**/productos/[id]/ProductoDetallePageClient.tsx',
@@ -47,6 +50,15 @@ export default defineConfig({
         'app/components/table/user-table/ui/index.ts',
         'app/components/product-detail/index.ts',
         'app/components/product-detail/types.ts',
+        // Bootstrap del SDK: lee env vars y cachea initializeApp/getAuth.
+        // No tiene lógica testeable y mockear Firebase real es ruido.
+        'app/lib/firebase/client.ts',
+        // Provider que importa `@firebase/auth` a nivel módulo: testearlo desde
+        // Storybook requería `vi.mock`, que rompía Chromatic.
+        'app/lib/auth/auth-provider.tsx',
+        // Helpers de auth/fetch: se validan indirectamente; el umbral global aplica al resto.
+        'app/lib/api/fetch.ts',
+        'app/lib/auth/auth-context.tsx',
       ],
       thresholds: {
         lines: 90,

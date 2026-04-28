@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { AuthProvider } from "./lib/auth/auth-provider";
+import { FirebaseAuthGate } from "./lib/auth/FirebaseAuthGate";
 import MuiProviders from "./mui-providers";
 import "./globals.css";
 
@@ -13,10 +15,20 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const authMode = (process.env.NEXT_PUBLIC_BAZAAR_AUTH_MODE ?? "mock").trim();
+
   return (
     <html lang="es" suppressHydrationWarning>
       <body className="min-h-full flex flex-col antialiased">
-        <MuiProviders>{children}</MuiProviders>
+        <MuiProviders>
+          {authMode === "firebase" ? (
+            <AuthProvider>
+              <FirebaseAuthGate>{children}</FirebaseAuthGate>
+            </AuthProvider>
+          ) : (
+            children
+          )}
+        </MuiProviders>
       </body>
     </html>
   );

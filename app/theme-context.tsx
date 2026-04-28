@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import type { Theme } from '@mui/material/styles'
 
@@ -22,13 +22,23 @@ function isThemeId(value: unknown): value is AppThemeId {
 }
 
 export function ThemeControllerProvider({ children }: { children: React.ReactNode }) {
-  const [themeId, setThemeIdState] = useState<AppThemeId>(() => {
-    /* v8 ignore start — SSR: sin `window` en el bundle de servidor */
-    if (typeof window === 'undefined') return 'cozy-light'
-    /* v8 ignore end */
+  const subscribe = useCallback((onStoreChange: () => void) => {
+    const handler = () => onStoreChange()
+    window.addEventListener('storage', handler)
+    window.addEventListener('bazaar-theme-change', handler as EventListener)
+    return () => {
+      window.removeEventListener('storage', handler)
+      window.removeEventListener('bazaar-theme-change', handler as EventListener)
+    }
+  }, [])
+
+  const getSnapshot = useCallback((): AppThemeId => {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    return isThemeId(raw) ? raw : 'cozy-light'
-  })
+    return isThemeId(raw) ? raw : ('cozy-light' as AppThemeId)
+  }, [])
+
+  // SSR + primer render deben ser determinísticos para evitar hydration mismatch.
+  const themeId = useSyncExternalStore(subscribe, getSnapshot, () => 'cozy-light' as AppThemeId)
 
   // Sincroniza el atributo para CSS externos/diagnóstico.
   useEffect(() => {
@@ -36,9 +46,8 @@ export function ThemeControllerProvider({ children }: { children: React.ReactNod
   }, [themeId])
 
   const setThemeId = useCallback((next: AppThemeId) => {
-    setThemeIdState(next)
     window.localStorage.setItem(STORAGE_KEY, next)
-    document.documentElement.dataset.theme = next
+    window.dispatchEvent(new Event('bazaar-theme-change'))
   }, [])
 
   const theme = useMemo(() => createAppTheme(themeId), [themeId])
