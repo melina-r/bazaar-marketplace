@@ -11,11 +11,13 @@ class EnvironmentConfiguration(BaseSettings):
 
     log_incoming_http_requests: bool = Field(default=False, alias="LOG_INCOMING_HTTP_REQUESTS")
 
-    pg_user: str = Field(alias="PG_USER")
-    pg_password: str = Field(alias="PG_PASSWORD")
-    pg_host: str = Field(alias="PG_HOST")
-    pg_port: int = Field(alias="PG_PORT")
-    pg_db: str = Field(alias="PG_DB")
+    # En Cloud Run estas variables suelen venir como env vars del servicio.
+    # Las hacemos opcionales para no impedir el arranque del contenedor si aún no fueron configuradas.
+    pg_user: str = Field(alias="PG_USER", default="")
+    pg_password: str = Field(alias="PG_PASSWORD", default="")
+    pg_host: str = Field(alias="PG_HOST", default="")
+    pg_port: int = Field(alias="PG_PORT", default=5432)
+    pg_db: str = Field(alias="PG_DB", default="")
     pg_db_test: str = Field(alias="PG_DB_TEST", default="db_test")
 
     # ====================== CONFIGURATION ====================== #

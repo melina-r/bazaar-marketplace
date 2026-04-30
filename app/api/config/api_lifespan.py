@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.concurrency import asynccontextmanager
 
 from app.api.config.environment_configuration import environment_configuration
-from app.api.dependencies.database import engine
+from app.api.dependencies.database import dispose_engine
 from app.logger.application_logger import application_logger
 
 
@@ -14,7 +14,7 @@ async def _on_startup() -> None:
 
 
 async def _on_shutdown() -> None:
-    engine.dispose()
+    dispose_engine()
 
 
 @asynccontextmanager

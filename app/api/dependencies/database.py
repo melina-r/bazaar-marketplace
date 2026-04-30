@@ -16,6 +16,11 @@ def database_url() -> str:
     pg_port = environment_configuration.pg_port
     pg_db = environment_configuration.pg_db
 
+    if not pg_user or not pg_password or not pg_host or not pg_db:
+        raise RuntimeError(
+            "Database configuration missing. Set PG_USER, PG_PASSWORD, PG_HOST, PG_PORT, PG_DB."
+        )
+
     pg_user_q = quote_plus(pg_user)
     pg_password_q = quote_plus(pg_password)
 
@@ -25,13 +30,34 @@ def database_url() -> str:
     return f"postgresql://{pg_user_q}:{pg_password_q}@{pg_host}:{pg_port}/{pg_db}"
 
 
-DATABASE_URL = database_url()
+_engine = None
+_SessionLocal = None
 
-engine = create_engine(DATABASE_URL)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        _engine = create_engine(database_url())
+    return _engine
+
+
+def _get_session_local():
+    global _SessionLocal
+    if _SessionLocal is None:
+        _SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=get_engine())
+    return _SessionLocal
+
+
+def dispose_engine() -> None:
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+    _SessionLocal = None
 
 
 def get_db_session() -> Generator[Session, None, None]:
+    SessionLocal = _get_session_local()
     with SessionLocal() as db_session:
         yield db_session
 
