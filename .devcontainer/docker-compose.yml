@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: is2
+      MONGO_INITDB_ROOT_PASSWORD: password
+    ports:
+      - "27017:27017"
+    networks:
+      - default
+
+  # ========================================================================
+  # Uncomment the following lines to include Mongo Express for DB browsing
+  # ========================================================================
+  # mongo-express:
+  #   image: mongo-express
+  #   depends_on:
+  #     - db
+  #   environment:
+  #     ME_CONFIG_MONGODB_ADMINUSERNAME: is2
+  #     ME_CONFIG_MONGODB_ADMINPASSWORD: password
+  #     ME_CONFIG_MONGODB_URL: mongodb://is2:password@db:27017/
+  #   ports:
+  #     - "8081:8081"
+
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/python:3.12
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    depends_on:
+      db:
+        condition: service_started
+    networks:
+      - default
+      - bazaar-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+networks:
+  default:
+  bazaar-net:
+    external: true
