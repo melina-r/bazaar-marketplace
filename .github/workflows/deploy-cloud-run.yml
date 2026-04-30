@@ -83,8 +83,18 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE="${DEPLOY_CLOUD_RUN_REGION}-docker.pkg.dev/${DEPLOY_CLOUD_RUN_PROJECT_ID}/${DEPLOY_CLOUD_RUN_ARTIFACT_REPO}/${DEPLOY_CLOUD_RUN_IMAGE_NAME}:${GITHUB_SHA}"
-          gcloud run services update "${DEPLOY_CLOUD_RUN_SERVICE_NAME}" \
+          # Solo backoffice y gateway: públicos. El resto: privados.
+          case "${DEPLOY_CLOUD_RUN_SERVICE_NAME}" in
+            bazaar-backoffice|bazaar-gateway)
+              AUTH_FLAG="--allow-unauthenticated"
+              ;;
+            *)
+              AUTH_FLAG="--no-allow-unauthenticated"
+              ;;
+          esac
+          gcloud run deploy "${DEPLOY_CLOUD_RUN_SERVICE_NAME}" \
             --project="${DEPLOY_CLOUD_RUN_PROJECT_ID}" \
             --region="${DEPLOY_CLOUD_RUN_REGION}" \
-            --image="$IMAGE"
+            --image="$IMAGE" \
+            $AUTH_FLAG
 
