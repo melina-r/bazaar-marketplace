@@ -1,13 +1,18 @@
-# Deploy usa la composite action en `2026-1c-grupo18/bazaar-gh-actions/deploy-cloud-run`.
-# Nota: las composite actions NO aceptan `secrets:` como los workflows reutilizables;
-# los secrets se consumen acá, en el paso de `google-github-actions/auth`.
+# - PRs desde fork: no se ejecuta ningún job (GitHub igual puede listar el workflow; todo queda skipped).
+# - Tests: cada push. En pull_request mismo-repo: solo opened/reopened/ready_for_review
+#   (en synchronize el `push` a la rama ya corrió tests → evita duplicar).
+# - Docker build: push a ramas != main; o PR mismo-repo a main en opened/reopened/ready_for_review (tras tests OK).
+# - Deploy (Cloud Run): solo push a main.
 #
 name: CI
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -16,6 +21,13 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'push' ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action)
+      )
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js
@@ -34,7 +46,21 @@ jobs:
   docker-build:
     runs-on: ubuntu-latest
     needs: test
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Si `test` se omite (p. ej. pull_request synchronize mismo-repo), el build va en el workflow del `push`.
+    if: >
+      always() &&
+      needs.test.result != 'failure' &&
+      needs.test.result != 'cancelled' &&
+      (
+        (github.event_name == 'push' && github.ref != 'refs/heads/main') ||
+        (
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.base_ref == 'main' &&
+          needs.test.result == 'success' &&
+          contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action)
+        )
+      )
     steps:
       - uses: actions/checkout@v4
       - name: Build Docker image (linux/amd64)
@@ -43,21 +69,7 @@ jobs:
   deploy:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
-
-      - uses: google-github-actions/setup-gcloud@v2
-
-      - uses: 2026-1c-grupo18/bazaar-gh-actions/deploy-cloud-run@main
-        with:
-          gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
-          gcp_region: ${{ vars.GCP_REGION }}
-          artifact_repo: ${{ vars.ARTIFACT_REPO }}
-          image_name: ${{ vars.IMAGE_NAME }}
-          cloud_run_service: ${{ vars.CLOUD_RUN_SERVICE }}
+    uses: 2026-1c-grupo18/bazaar-gh-actions/.github/workflows/deploy-cloud-run.yml@main
+    secrets:
+      workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
