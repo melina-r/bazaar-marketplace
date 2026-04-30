@@ -7,15 +7,17 @@ from sqlalchemy.orm import DeclarativeBase, mapped_column
 Str = Annotated[str, 255]
 SmallStr = Annotated[str, 50]
 LargeStr = Annotated[str, 1000]
+Int = Annotated[int, int]
 BigInt = Annotated[int, BigInteger]
+Float = Annotated[float, float]
 
 
 class Base(DeclarativeBase):
     type_annotation_map = {
-        BigInt: BigInteger(),
         Str: String(255),
         SmallStr: String(50),
         LargeStr: String(1000),
+        BigInt: BigInteger(),
     }
 
 

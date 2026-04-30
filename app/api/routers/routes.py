@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from app.api.routers.health_router import router as health_router
-from app.api.routers.user_profile_router import router as user_profile_router
+from app.api.routers.product_router import router as user_profile_router
 
 
 def register_routes(app: FastAPI) -> None:

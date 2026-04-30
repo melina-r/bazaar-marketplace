@@ -1,4 +1,4 @@
 from .base_model import Base
-from .user_profile import UserProfile
+from .product import Product
 
-__all__ = ["Base", "UserProfile"]
+__all__ = ["Base", "Product"]

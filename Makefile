@@ -77,7 +77,7 @@ check: check-formatting check-linting check-typing ## Run all code quality check
 .PHONY: test
 test: ## Run the test suite with coverage
 	pytest \
-		--verbose \
+		-vv \
 		--cov=app \
 		--cov-fail-under=70 \
 		--cov-report=term-missing

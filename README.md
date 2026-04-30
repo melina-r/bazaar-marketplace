@@ -1,4 +1,4 @@
-# Bazaar Profiles API
+# Bazaar Products API
 
 Este repositorio contiene el servicio backend de Bazaar Products. Se trata de una API REST diseñada para gestionar de forma integral los productos de la plataforma.
 

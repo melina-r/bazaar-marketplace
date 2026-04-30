@@ -1,0 +1,126 @@
+import json
+from datetime import datetime
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.repositories.models.base_model import AutoDateTime, Base, Float, Int, IntPK, LargeStr, Str
+from app.services.models.product_category import ProductCategory
+from app.services.models.product_status import ProductStatus
+from app.services.models.update_product_data import UpdateProductData
+
+
+class Product(Base):
+    __tablename__ = "products"
+
+    _id: Mapped[IntPK] = mapped_column("id")
+
+    _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False)
+    _category: Mapped[Str] = mapped_column("category", nullable=False)
+    _title: Mapped[Str] = mapped_column("title", nullable=False)
+    _description: Mapped[LargeStr] = mapped_column("description", nullable=False)
+    _image_uris: Mapped[Str] = mapped_column("image_uris", nullable=False)
+    _unit_price: Mapped[Float] = mapped_column("unit_price", nullable=False)
+    _stock: Mapped[Int] = mapped_column("stock", nullable=False)
+    _status: Mapped[Str] = mapped_column("status", nullable=False)
+
+    _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
+    _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
+
+    # ====================== PRIVATE - ENCODE/DECODE IMAGES ====================== #
+
+    def _encode_image_uris(self, image_uris: list[str]) -> str:
+        return json.dumps(image_uris)
+
+    def _decode_image_uris(self, image_uris_str: str) -> list[str]:
+        image_uris: list[str] = json.loads(image_uris_str)
+        return image_uris
+
+    # ====================== PRIVATE - INITIALIZE ====================== #
+
+    def __init__(
+        self,
+        id: int | None,
+        seller_id: str,
+        category: ProductCategory,
+        title: str,
+        description: str,
+        image_uris: list[str],
+        unit_price: float,
+        stock: int,
+        status: ProductStatus,
+        created_at: datetime,
+        updated_at: datetime,
+    ) -> None:
+        if category not in ProductCategory:
+            raise ValueError(f"Invalid product category: {category}")
+        if not title:
+            raise ValueError("Product title cannot be empty")
+        if not description:
+            raise ValueError("Product description cannot be empty")
+        if not image_uris:
+            raise ValueError("Product must have at least one image URI")
+        if unit_price <= 0:
+            raise ValueError("Product unit price must be greater than zero")
+        if stock < 0:
+            raise ValueError("Product stock must be greater than or equal to zero")
+        if status not in ProductStatus:
+            raise ValueError(f"Invalid product status: {status}")
+
+        self._id = id  # type: ignore
+        self._seller_id = seller_id
+        self._category = category
+        self._title = title
+        self._description = description
+        self._image_uris = self._encode_image_uris(image_uris)
+        self._unit_price = unit_price
+        self._stock = stock
+        self._status = status
+        self._created_at = created_at
+        self._updated_at = updated_at
+
+    # ====================== ACCESSING ====================== #
+
+    def id(self) -> int:
+        return self._id
+
+    def seller_id(self) -> str:
+        return self._seller_id
+
+    def category(self) -> str:
+        return self._category
+
+    def title(self) -> str:
+        return self._title
+
+    def description(self) -> str:
+        return self._description
+
+    def image_uris(self) -> list[str]:
+        return self._decode_image_uris(self._image_uris)
+
+    def unit_price(self) -> float:
+        return self._unit_price
+
+    def stock(self) -> int:
+        return self._stock
+
+    def status(self) -> str:
+        return self._status
+
+    def created_at(self) -> datetime:
+        return self._created_at
+
+    def updated_at(self) -> datetime:
+        return self._updated_at
+
+    # ====================== SYNC ====================== #
+
+    def syncronize_with(self, update_data: UpdateProductData) -> None:
+        self._category = update_data.category()
+        self._title = update_data.title()
+        self._description = update_data.description()
+        self._image_uris = self._encode_image_uris(update_data.image_uris())
+        self._unit_price = update_data.unit_price()
+        self._stock = update_data.stock()
+        self._status = update_data.status()
+        self._updated_at = datetime.now()

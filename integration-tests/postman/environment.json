@@ -1,6 +1,6 @@
 {
-	"id": "8502c1b0-41ec-4a40-bd9d-e4daf7320dc3",
-	"name": "Bazaar Profile Service - API Tests",
+	"id": "42a4ff76-10cf-40a5-b19a-defdab07193a",
+	"name": "Bazaar Product Service - API Tests",
 	"values": [
 		{
 			"key": "base_url",
@@ -19,15 +19,9 @@
 			"value": "customer",
 			"type": "default",
 			"enabled": true
-		},
-		{
-			"key": "saved_profile_id",
-			"value": "",
-			"type": "any",
-			"enabled": true
 		}
 	],
 	"_postman_variable_scope": "environment",
-	"_postman_exported_at": "2026-04-22T03:17:46.873Z",
+	"_postman_exported_at": "2026-04-29T03:21:43.194Z",
 	"_postman_exported_using": "Postman/10.24.27"
 }
