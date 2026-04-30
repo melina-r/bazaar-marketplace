@@ -37,7 +37,7 @@ npx playwright install chromium
 
 ## CI y calidad
 
-GitHub Actions (`.github/workflows/ci.yml`) ejecuta:
+GitHub Actions (`.github/workflows/ci.yml`) ejecuta en **pull requests** hacia `main`/`master`:
 
 - lint (ESLint)
 - build de Next.js
