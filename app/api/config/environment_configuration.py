@@ -12,7 +12,8 @@ class EnvironmentConfiguration(BaseSettings):
     log_incoming_http_requests: bool = Field(default=False, alias="LOG_INCOMING_HTTP_REQUESTS")
 
     # En Cloud Run estas variables suelen venir como env vars del servicio.
-    # Las hacemos opcionales para no impedir el arranque del contenedor si aún no fueron configuradas.
+    # Las hacemos opcionales para no impedir el arranque del contenedor
+    # si todavía no fueron configuradas.
     pg_user: str = Field(alias="PG_USER", default="")
     pg_password: str = Field(alias="PG_PASSWORD", default="")
     pg_host: str = Field(alias="PG_HOST", default="")
@@ -30,4 +31,4 @@ class EnvironmentConfiguration(BaseSettings):
     )
 
 
-environment_configuration = EnvironmentConfiguration()  # type: ignore
+environment_configuration = EnvironmentConfiguration()

@@ -4,7 +4,9 @@ from urllib.parse import quote_plus
 
 from fastapi import Depends
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm.session import sessionmaker as SessionMaker
 
 from app.api.config.environment_configuration import environment_configuration
 
@@ -34,14 +36,14 @@ _engine = None
 _SessionLocal = None
 
 
-def get_engine():
+def get_engine() -> Engine:
     global _engine
     if _engine is None:
         _engine = create_engine(database_url())
     return _engine
 
 
-def _get_session_local():
+def _get_session_local() -> SessionMaker:
     global _SessionLocal
     if _SessionLocal is None:
         _SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=get_engine())
