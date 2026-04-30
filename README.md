@@ -14,5 +14,6 @@ La idea es que puedas **consumir estas Actions desde otros repos** sin copiar sc
 
 Despliega a Cloud Run construyendo y publicando una imagen en Artifact Registry.
 
-Doc completa: [`deploy-cloud-run/README.md`](deploy-cloud-run/README.md).
+- Reusable workflow (recomendado): [`.github/workflows/deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml)
+- Doc de la composite action: [`deploy-cloud-run/README.md`](deploy-cloud-run/README.md)
 
