@@ -1,11 +1,10 @@
-import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
-import { GcpModule } from '../gcp/gcp.module';
+import { UpstreamModule } from '../common/upstream/upstream.module';
 import { ProfilesClient } from './profiles.client';
 import { ProfilesController } from './profiles.controller';
 
 @Module({
-  imports: [HttpModule, GcpModule],
+  imports: [UpstreamModule],
   controllers: [ProfilesController],
   providers: [ProfilesClient],
 })
