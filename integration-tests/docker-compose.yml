@@ -1,0 +1,44 @@
+name: integration-tests
+
+services:
+  db:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: is2
+      MONGO_INITDB_ROOT_PASSWORD: password
+
+  products-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
+  api:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_started
+      products-stub:
+        condition: service_started
+
+  newman:
+    image: postman/newman:6-ubuntu
+    working_dir: /etc/newman
+    volumes:
+      - type: bind
+        source: ./postman
+        target: /etc/newman
+        read_only: true
+    command: >
+      run tests.json
+      --environment environment.json
+    depends_on:
+      api:
+        condition: service_healthy

@@ -31,13 +31,14 @@ RUN set -eux; \
     true
 
 COPY ./app ./app
+COPY ./migrations ./migrations
 COPY ./log_config.yml .
 
 USER app
 
-EXPOSE $PORT
+EXPOSE 8080
 
-CMD ["sh", "-c", "exec make run"]
+CMD ["sh", "-c", "make migrate && exec make run"]
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=1 \
     CMD curl -s --fail http://localhost:${PORT}/livez | grep '"status":"alive"' > /dev/null || exit 1
