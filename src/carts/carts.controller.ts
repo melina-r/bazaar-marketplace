@@ -1,0 +1,112 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import { ROLE } from '../auth/roles';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import type { RequestWithUser } from '../auth/request-with-user';
+import { CartsClient } from './carts.client';
+import {
+  AddCartItemRequestDto,
+  CartItemsResponseDto,
+  ErrorResponseDto,
+  UpdateCartItemRequestDto,
+} from './dto';
+
+@ApiTags('Carts')
+@ApiBearerAuth('firebase')
+@Controller('api/carts')
+@UseGuards(FirebaseAuthGuard, RolesGuard)
+@Roles(ROLE.CUSTOMER)
+@ApiForbiddenResponse({ description: 'Solo usuarios con rol customer pueden operar el carrito.' })
+export class CartsController {
+  constructor(private readonly carts: CartsClient) {}
+
+  @Get('me')
+  @ApiOperation({ summary: 'Retrieve the cart of the authenticated user' })
+  @ApiOkResponse({ type: CartItemsResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  getMyCart(@Req() req: RequestWithUser) {
+    return this.carts.getMyCart(req.user!.uid);
+  }
+
+  @Delete('me')
+  @ApiOperation({ summary: "Empty the authenticated user's cart" })
+  @ApiOkResponse({ type: CartItemsResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  clearMyCart(@Req() req: RequestWithUser) {
+    return this.carts.clearMyCart(req.user!.uid);
+  }
+
+  @Post('me/items')
+  @ApiOperation({ summary: "Add an item to the authenticated user's cart" })
+  @ApiBody({ type: AddCartItemRequestDto })
+  @ApiCreatedResponse({ type: CartItemsResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  addItemToMyCart(@Req() req: RequestWithUser, @Body() body: AddCartItemRequestDto) {
+    return this.carts.addItemToMyCart(req.user!.uid, body);
+  }
+
+  @Put('me/items/:product_id')
+  @ApiOperation({
+    summary: "Update the quantity of an item in the authenticated user's cart",
+  })
+  @ApiParam({ name: 'product_id', type: String })
+  @ApiBody({ type: UpdateCartItemRequestDto })
+  @ApiOkResponse({ type: CartItemsResponseDto })
+  @ApiNotFoundResponse({ description: 'Item not found in cart', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  updateItemInMyCart(
+    @Req() req: RequestWithUser,
+    @Param('product_id') product_id: string,
+    @Body() body: UpdateCartItemRequestDto,
+  ) {
+    return this.carts.updateItemInMyCart(req.user!.uid, product_id, body);
+  }
+
+  @Delete('me/items/:product_id')
+  @ApiOperation({ summary: "Remove an item from the authenticated user's cart" })
+  @ApiParam({ name: 'product_id', type: String })
+  @ApiOkResponse({ type: CartItemsResponseDto })
+  @ApiNotFoundResponse({ description: 'Item not found in cart', type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  removeItemFromMyCart(@Req() req: RequestWithUser, @Param('product_id') product_id: string) {
+    return this.carts.removeItemFromMyCart(req.user!.uid, product_id);
+  }
+}

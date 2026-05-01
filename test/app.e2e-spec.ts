@@ -9,7 +9,8 @@ describe('bazaar-gateway (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    process.env.UPSTREAM_URL = process.env.UPSTREAM_URL ?? 'http://127.0.0.1:9';
+    process.env.PROFILES_UPSTREAM_URL = process.env.PROFILES_UPSTREAM_URL ?? 'http://127.0.0.1:9';
+    process.env.CARTS_UPSTREAM_URL = process.env.CARTS_UPSTREAM_URL ?? 'http://127.0.0.1:9';
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],

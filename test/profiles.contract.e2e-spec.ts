@@ -150,7 +150,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ UPSTREAM_URL: upstreamBase })],
+          load: [() => ({ PROFILES_UPSTREAM_URL: upstreamBase })],
         }),
         AuthModule,
         ProfilesModule,

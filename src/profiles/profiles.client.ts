@@ -3,6 +3,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
+import { resolveCloudRunAudience } from '../gcp/cloud-run-audience';
 import { GcpIdTokenService } from '../gcp/gcp-id-token.service';
 import type {
   CreateUserProfileRequestDto,
@@ -13,22 +14,29 @@ import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 
 @Injectable()
 export class ProfilesClient {
+  private readonly upstreamBase: string;
+  private readonly audience: string;
+
   constructor(
     private readonly http: HttpService,
-    private readonly config: ConfigService,
     private readonly gcpIdToken: GcpIdTokenService,
-  ) {}
+    config: ConfigService,
+  ) {
+    const upstream = config.getOrThrow<string>('PROFILES_UPSTREAM_URL');
+    this.upstreamBase = upstream.replace(/\/$/, '');
+    this.audience = resolveCloudRunAudience(upstream, config.get<string>('PROFILES_AUDIENCE'));
+  }
 
-  private upstreamBase(): string {
-    return this.config.getOrThrow<string>('UPSTREAM_URL').replace(/\/$/, '');
+  private authHeader(): Promise<string> {
+    return this.gcpIdToken.getAuthorizationHeader(this.audience);
   }
 
   async createUserProfile(
     endUserId: string,
     body: CreateUserProfileRequestDto,
   ): Promise<SingleUserProfileResponseDto> {
-    const url = `${this.upstreamBase()}${BAZAAR_PROFILES_UPSTREAM.createUserProfile.path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
+    const url = `${this.upstreamBase}${BAZAAR_PROFILES_UPSTREAM.createUserProfile.path}`;
+    const authorization = await this.authHeader();
     try {
       const { data } = await firstValueFrom(
         this.http.post<SingleUserProfileResponseDto>(url, body, {
@@ -46,8 +54,8 @@ export class ProfilesClient {
   }
 
   async getMyUserProfile(endUserId: string): Promise<SingleUserProfileResponseDto> {
-    const url = `${this.upstreamBase()}${BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
+    const url = `${this.upstreamBase}${BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path}`;
+    const authorization = await this.authHeader();
     try {
       const { data } = await firstValueFrom(
         this.http.get<SingleUserProfileResponseDto>(url, {
@@ -65,8 +73,8 @@ export class ProfilesClient {
       '{user_profile_id}',
       String(user_profile_id),
     );
-    const url = `${this.upstreamBase()}${path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
+    const url = `${this.upstreamBase}${path}`;
+    const authorization = await this.authHeader();
     try {
       const { data } = await firstValueFrom(
         this.http.get<SingleUserProfileResponseDto>(url, {
@@ -88,8 +96,8 @@ export class ProfilesClient {
       '{user_profile_id}',
       String(user_profile_id),
     );
-    const url = `${this.upstreamBase()}${path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
+    const url = `${this.upstreamBase}${path}`;
+    const authorization = await this.authHeader();
     try {
       const { data } = await firstValueFrom(
         this.http.put<SingleUserProfileResponseDto>(url, body, {

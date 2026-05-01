@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { type AuthClient, Compute, GoogleAuth } from 'google-auth-library';
-import { resolveCloudRunAudience } from './cloud-run-audience';
 
 type IdTokenClientInstance = Awaited<ReturnType<GoogleAuth<AuthClient>['getIdTokenClient']>>;
 
@@ -11,29 +9,24 @@ function isGoogleMetadataWorkload(): boolean {
 }
 
 /**
- * Obtiene y reutiliza un cliente de ID token.
+ * Firma headers Authorization con ID tokens de Google para una audience dada.
  * En Cloud Run usa la identidad del metadata server (`default` = SA del servicio), aunque exista `GOOGLE_APPLICATION_CREDENTIALS` para Firebase.
- * Fuera de GCP sigue usando ADC habitual (incl. archivo de credenciales locales).
+ * Fuera de GCP usa ADC (incl. archivo de credenciales locales).
  */
 @Injectable()
 export class GcpIdTokenService {
-  private readonly audience: string;
   private readonly googleAuth: GoogleAuth<AuthClient>;
-  private idTokenClientPromise?: Promise<IdTokenClientInstance>;
+  private readonly clients = new Map<string, Promise<IdTokenClientInstance>>();
 
-  constructor(config: ConfigService) {
-    const upstream = config.getOrThrow<string>('UPSTREAM_URL');
-    const explicit = config.get<string>('CLOUDRUN_AUDIENCE');
-    this.audience = resolveCloudRunAudience(upstream, explicit);
+  constructor() {
     this.googleAuth = isGoogleMetadataWorkload()
       ? new GoogleAuth({ authClient: new Compute({ serviceAccountEmail: 'default' }) })
       : new GoogleAuth();
   }
 
-  /** Valor completo del header, p. ej. `Bearer eyJ...`. */
-  async getAuthorizationHeader(): Promise<string> {
-    const client = await this.getIdTokenClient();
-    const headers = (await client.getRequestHeaders(this.audience)) as Record<
+  async getAuthorizationHeader(audience: string): Promise<string> {
+    const client = await this.getIdTokenClient(audience);
+    const headers = (await client.getRequestHeaders(audience)) as Record<
       string,
       string | undefined
     >;
@@ -44,10 +37,12 @@ export class GcpIdTokenService {
     return value;
   }
 
-  private getIdTokenClient(): Promise<IdTokenClientInstance> {
-    if (!this.idTokenClientPromise) {
-      this.idTokenClientPromise = this.googleAuth.getIdTokenClient(this.audience);
+  private getIdTokenClient(audience: string): Promise<IdTokenClientInstance> {
+    let promise = this.clients.get(audience);
+    if (!promise) {
+      promise = this.googleAuth.getIdTokenClient(audience);
+      this.clients.set(audience, promise);
     }
-    return this.idTokenClientPromise;
+    return promise;
   }
 }
