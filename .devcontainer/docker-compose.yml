@@ -34,12 +34,8 @@ services:
         condition: service_started
     networks:
       - default
-      - bazaar-net
     dns:
       - 8.8.8.8
       - 1.1.1.1
-
-networks:
-  default:
-  bazaar-net:
-    external: true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
