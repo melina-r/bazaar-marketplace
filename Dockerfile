@@ -11,20 +11,27 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR $HOME/app/
 
-RUN apt-get update && \
+RUN set -eux; \
+    apt-get update && \
     apt-get install -y --no-install-recommends make curl && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/*; \
+    true
 
-RUN useradd --uid $APP_UID --gid $APP_GID --home-dir $HOME --no-create-home --no-user-group app && \
+RUN set -eux; \
+    useradd --uid $APP_UID --gid $APP_GID --home-dir $HOME --no-create-home --no-user-group app && \
     mkdir -p $HOME/app/logs && \
-    chown -R app:users $HOME
-
-COPY ./requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    chown -R app:users $HOME; \
+    true
 
 COPY ./Makefile .
+COPY ./requirements.txt .
+
+RUN set -eux; \
+    make install-requirements; \
+    true
+
 COPY ./app ./app
+COPY ./log_config.yml .
 COPY ./alembic.ini ./alembic.ini
 COPY ./alembic ./alembic
 
@@ -32,7 +39,7 @@ USER app
 
 EXPOSE $PORT
 
-CMD ["sh", "-c", "make db-upgrade && make run"]
+CMD ["sh", "-c", "make db-upgrade && exec make run"]
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=1 \
-    CMD curl -s --fail http://localhost:$PORT/health-check | grep '"healthy":true' > /dev/null || exit 1
+    CMD curl -s --fail http://localhost:${PORT}/livez | grep '"status":"alive"' > /dev/null || exit 1
