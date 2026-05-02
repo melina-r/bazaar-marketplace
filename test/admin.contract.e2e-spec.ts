@@ -18,13 +18,13 @@ import { ROLE, type Role } from '../src/auth/roles';
 import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
 
-const firebaseAdminMock = jest.requireMock('../src/auth/firebase/firebase-admin') as {
+const firebaseAdminMock: {
   __mock: {
     getUser: jest.Mock;
     setCustomUserClaims: jest.Mock;
     revokeRefreshTokens: jest.Mock;
   };
-};
+} = jest.requireMock('../src/auth/firebase/firebase-admin');
 
 describe('bazaar-gateway → /api/admin (e2e contrato)', () => {
   let app: INestApplication;

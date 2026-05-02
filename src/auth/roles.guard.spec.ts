@@ -12,9 +12,9 @@ import type { RequestWithUser } from './request-with-user';
 import { RolesGuard } from './roles.guard';
 import type { Role } from './roles';
 
-const firebaseAdminMock = jest.requireMock('./firebase/firebase-admin') as {
+const firebaseAdminMock: {
   __mock: { revokeRefreshTokens: jest.Mock };
-};
+} = jest.requireMock('./firebase/firebase-admin');
 
 function createHttpContext(req: Partial<RequestWithUser>): ExecutionContext {
   return {

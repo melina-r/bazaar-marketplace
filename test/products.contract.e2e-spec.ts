@@ -98,7 +98,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
           load: [
             () => ({
               PRODUCTS_UPSTREAM_URL: upstreamBase,
-              UPSTREAM_URL: 'http://unused-profiles-upstream',
+              PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
             }),
           ],
         }),
