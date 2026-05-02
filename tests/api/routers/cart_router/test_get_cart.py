@@ -24,7 +24,7 @@ class TestGetCart(CartRouterTestBase):
         assert response.headers["Content-Type"] == "application/json"
         items = response.json()["data"]
         assert len(items) == 1
-        assert items[0]["userId"] == self._user_id()
+        assert items[0]["userProfileId"] == self._user_profile_id()
         assert items[0]["title"] == "Title product-1"
         assert items[0]["unitPrice"] == 10.0
         assert items[0]["imageUris"] == ["http://img/product-1.jpg"]
@@ -128,8 +128,10 @@ class TestGetCart(CartRouterTestBase):
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["data"] == []
 
-    def test_get_my_cart_missing_user_id_header(self, api_client: TestClient) -> None:
-        response = api_client.get("/carts/me", headers=self._customer_headers_without_user_id())
+    def test_get_my_cart_missing_user_profile_id_header(self, api_client: TestClient) -> None:
+        response = api_client.get(
+            "/carts/me", headers=self._customer_headers_without_user_profile_id()
+        )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert response.json()["detail"] == "header -> X-User-ID: Field required"
+        assert response.json()["detail"] == "header -> X-User-Profile-ID: Field required"

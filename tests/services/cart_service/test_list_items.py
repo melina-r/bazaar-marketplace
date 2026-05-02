@@ -11,7 +11,7 @@ class TestListItems(CartServiceTestBase):
         items = self._cart_service.list_items(self._user())
 
         assert len(items) == 1
-        assert items[0].user_id == self._user_id()
+        assert items[0].user_profile_id == self._user_profile_id()
         assert items[0].title == "Title product-1"
         assert items[0].unit_price == 10.0
         assert items[0].image_uris == ["http://img/product-1.jpg"]

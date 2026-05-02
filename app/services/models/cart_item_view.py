@@ -5,7 +5,7 @@ from datetime import datetime
 @dataclass(frozen=True)
 class CartItemView:
     id: str
-    user_id: str
+    user_profile_id: str
     product_id: str
     quantity: int
     title: str

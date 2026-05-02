@@ -43,7 +43,7 @@ class CartService:
         if self._cart_items_repository.find_item(user, product_id) is None:
             raise NotFoundError(
                 f"Item with product_id '{product_id}' not found in cart "
-                f"for user_id '{user.user_id()}'"
+                f"for user_profile_id '{user.user_profile_id()}'"
             )
 
         self._assert_product_available(product_id, item_data.quantity())
@@ -91,7 +91,7 @@ class CartService:
             views.append(
                 CartItemView(
                     id=item.id,
-                    user_id=item.user_id,
+                    user_profile_id=item.user_profile_id,
                     product_id=item.product_id,
                     quantity=item.quantity,
                     title=product.title,

@@ -6,7 +6,7 @@ import pytest
 from pytest_httpx import HTTPXMock
 
 from app.api.config.environment_configuration import environment_configuration
-from app.services.models.user_roles import UserRole
+from app.services.models.user_role import UserRole
 
 
 class CartRouterTestBase:
@@ -33,7 +33,7 @@ class CartRouterTestBase:
         )
         yield
 
-    def _user_id(self) -> str:
+    def _user_profile_id(self) -> str:
         return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
 
     def _role(self) -> UserRole:
@@ -41,19 +41,19 @@ class CartRouterTestBase:
 
     def _customer_headers(self) -> dict:
         return {
-            "X-User-ID": self._user_id(),
+            "X-User-Profile-ID": self._user_profile_id(),
             "X-User-Role": self._role(),
         }
 
     def _another_customer_headers(self) -> dict:
         return {
-            "X-User-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
+            "X-User-Profile-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
             "X-User-Role": self._role(),
         }
 
-    def _customer_headers_without_user_id(self) -> dict:
+    def _customer_headers_without_user_profile_id(self) -> dict:
         headers = self._customer_headers()
-        del headers["X-User-ID"]
+        del headers["X-User-Profile-ID"]
         return headers
 
     def _customer_headers_without_user_role(self) -> dict:

@@ -25,20 +25,22 @@ class CartItemsRepository:
     # ====================== QUERYING ====================== #
 
     def list_items_by_user(self, user: User) -> list[CartItem]:
-        cursor = self._collection.find({"user_id": user.user_id()})
+        cursor = self._collection.find({"user_profile_id": user.user_profile_id()})
         return [CartItem.from_document(document) for document in cursor]
 
     def find_item(self, user: User, product_id: str) -> CartItem | None:
-        document = self._collection.find_one({"user_id": user.user_id(), "product_id": product_id})
+        document = self._collection.find_one(
+            {"user_profile_id": user.user_profile_id(), "product_id": product_id}
+        )
         return CartItem.from_document(document) if document else None
 
     # ====================== MANAGING ====================== #
 
     def add_item(self, user: User, item_data: AddCartItemData) -> list[CartItem]:
         self._upsert_with_timestamps(
-            {"user_id": user.user_id(), "product_id": item_data.product_id()},
+            {"user_profile_id": user.user_profile_id(), "product_id": item_data.product_id()},
             {
-                "user_id": user.user_id(),
+                "user_profile_id": user.user_profile_id(),
                 "product_id": item_data.product_id(),
                 "quantity": {
                     "$add": [{"$ifNull": ["$quantity", 0]}, item_data.quantity()],
@@ -54,29 +56,29 @@ class CartItemsRepository:
         item_data: UpdateCartItemData,
     ) -> list[CartItem]:
         updated = self._update_with_timestamp(
-            {"user_id": user.user_id(), "product_id": product_id},
+            {"user_profile_id": user.user_profile_id(), "product_id": product_id},
             {"quantity": item_data.quantity()},
         )
         if updated is None:
             raise NotFoundError(
                 f"Item with product_id '{product_id}' not found in cart "
-                f"for user_id '{user.user_id()}'"
+                f"for user_profile_id '{user.user_profile_id()}'"
             )
         return self.list_items_by_user(user)
 
     def remove_item(self, user: User, product_id: str) -> list[CartItem]:
         result = self._collection.delete_one(
-            {"user_id": user.user_id(), "product_id": product_id},
+            {"user_profile_id": user.user_profile_id(), "product_id": product_id},
         )
         if result.deleted_count == 0:
             raise NotFoundError(
                 f"Item with product_id '{product_id}' not found in cart "
-                f"for user_id '{user.user_id()}'"
+                f"for user_profile_id '{user.user_profile_id()}'"
             )
         return self.list_items_by_user(user)
 
     def clear_cart(self, user: User) -> list[CartItem]:
-        self._collection.delete_many({"user_id": user.user_id()})
+        self._collection.delete_many({"user_profile_id": user.user_profile_id()})
         return []
 
     # ====================== PRIVATE - WRITES ====================== #

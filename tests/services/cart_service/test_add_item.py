@@ -12,7 +12,7 @@ class TestAddItem(CartServiceTestBase):
 
         assert len(items) == 1
         assert items[0].id is not None
-        assert items[0].user_id == self._user_id()
+        assert items[0].user_profile_id == self._user_profile_id()
         assert items[0].product_id == "product-1"
         assert items[0].quantity == 1
         assert items[0].title == "Title product-1"
