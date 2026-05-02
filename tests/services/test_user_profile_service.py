@@ -4,10 +4,8 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.exceptions.not_found_error import NotFoundError
-from app.services.models.create_user_profile_data import CreateUserProfileData
-from app.services.models.update_user_profile_data import UpdateUserProfileData
-from app.services.models.user import User
-from app.services.models.user_roles import UserRole
+from app.models.create_user_profile_data import CreateUserProfileData
+from app.models.update_user_profile_data import UpdateUserProfileData
 from app.services.user_profile_service import UserProfileService
 
 
@@ -26,15 +24,6 @@ class TestUserProfileService:
     def _user_id(self) -> str:
         return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
 
-    def _role(self) -> UserRole:
-        return UserRole.CUSTOMER
-
-    def _user(self) -> User:
-        return User(self._user_id(), self._role())
-
-    def _another_user(self) -> User:
-        return User("another_user_id", self._role())
-
     def _create_user_profile_data(self) -> CreateUserProfileData:
         return CreateUserProfileData(
             username="jperez",
@@ -51,7 +40,7 @@ class TestUserProfileService:
         user_profile_data = self._create_user_profile_data()
 
         created_user_profile = self._user_profile_service.create_user_profile(
-            self._user(),
+            self._user_id(),
             user_profile_data,
         )
 
@@ -71,7 +60,7 @@ class TestUserProfileService:
         user_profile_data = self._create_user_profile_data()
 
         created_user_profile = self._user_profile_service.create_user_profile(
-            self._user(),
+            self._user_id(),
             user_profile_data,
         )
         user_profile_id = created_user_profile.id
@@ -88,7 +77,7 @@ class TestUserProfileService:
         )
 
         updated_user_profile = self._user_profile_service.update_user_profile(
-            self._user(),
+            self._user_id(),
             created_user_profile.id,
             update_user_profile_data,
         )
@@ -115,7 +104,7 @@ class TestUserProfileService:
 
         with pytest.raises(NotFoundError, match="User profile '9999' not found"):
             self._user_profile_service.update_user_profile(
-                self._user(),
+                self._user_id(),
                 9999,
                 update_user_profile_data,
             )
@@ -124,7 +113,7 @@ class TestUserProfileService:
         user_profile_data = self._create_user_profile_data()
 
         created_user_profile = self._user_profile_service.create_user_profile(
-            self._user(),
+            self._user_id(),
             user_profile_data,
         )
         user_profile_id = created_user_profile.id
@@ -140,7 +129,7 @@ class TestUserProfileService:
 
         with pytest.raises(NotFoundError, match=f"User profile '{user_profile_id}' not found"):
             self._user_profile_service.update_user_profile(
-                self._another_user(),
+                "different_user_id",
                 user_profile_id,
                 update_user_profile_data,
             )
@@ -151,13 +140,13 @@ class TestUserProfileService:
         user_profile_data = self._create_user_profile_data()
 
         created_user_profile = self._user_profile_service.create_user_profile(
-            self._user(),
+            self._user_id(),
             user_profile_data,
         )
         user_profile_id = created_user_profile.id
 
         retrieved_user_profile = self._user_profile_service.get_user_profile_by_user_profile_id(
-            self._user(),
+            self._user_id(),
             user_profile_id,
         )
 
@@ -173,20 +162,20 @@ class TestUserProfileService:
 
     def test_get_user_profile_by_user_profile_id_not_found(self) -> None:
         with pytest.raises(NotFoundError, match="User profile '9999' not found"):
-            self._user_profile_service.get_user_profile_by_user_profile_id(self._user(), 9999)
+            self._user_profile_service.get_user_profile_by_user_profile_id(self._user_id(), 9999)
 
     def test_get_user_profile_by_user_profile_id_not_belonging_to_user(self) -> None:
         user_profile_data = self._create_user_profile_data()
 
         created_user_profile = self._user_profile_service.create_user_profile(
-            self._user(),
+            self._user_id(),
             user_profile_data,
         )
         user_profile_id = created_user_profile.id
 
         with pytest.raises(NotFoundError, match=f"User profile '{user_profile_id}' not found"):
             self._user_profile_service.get_user_profile_by_user_profile_id(
-                self._another_user(),
+                "different_user_id",
                 user_profile_id,
             )
 
@@ -194,12 +183,12 @@ class TestUserProfileService:
         user_profile_data = self._create_user_profile_data()
 
         created_user_profile = self._user_profile_service.create_user_profile(
-            self._user(),
+            self._user_id(),
             user_profile_data,
         )
 
         retrieved_user_profile = self._user_profile_service.get_user_profile_by_user_id(
-            self._user()
+            self._user_id()
         )
 
         assert retrieved_user_profile.id == created_user_profile.id
@@ -214,7 +203,6 @@ class TestUserProfileService:
 
     def test_get_user_profile_by_user_id_not_found(self) -> None:
         with pytest.raises(
-            NotFoundError,
-            match="User profile with user_id 'v4xpr8hLrLR3W5VUTN2zZ3XXKrF3' not found",
+            NotFoundError, match="User profile with user_id 'nonexistent_user_id' not found"
         ):
-            self._user_profile_service.get_user_profile_by_user_id(self._user())
+            self._user_profile_service.get_user_profile_by_user_id("nonexistent_user_id")

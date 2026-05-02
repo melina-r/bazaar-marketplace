@@ -1,15 +1,15 @@
 from fastapi import APIRouter, status
 
-from app.api.dependencies.database import DBSessionDependency
-from app.api.dependencies.user import UserDependency
 from app.api.schemas.user_profile_schemas import (
     CreateUserProfileRequestSchema,
     SingleUserProfileResponseSchema,
     UpdateUserProfileRequestSchema,
     UserProfileResponseSchema,
 )
-from app.services.models.create_user_profile_data import CreateUserProfileData
-from app.services.models.update_user_profile_data import UpdateUserProfileData
+from app.dependencies.database import DBSessionDependency
+from app.dependencies.header_parameter import UserIdDependency
+from app.models.create_user_profile_data import CreateUserProfileData
+from app.models.update_user_profile_data import UpdateUserProfileData
 from app.services.user_profile_service import UserProfileService
 
 router = APIRouter(tags=["User Profile"])
@@ -22,11 +22,11 @@ router = APIRouter(tags=["User Profile"])
 )
 def create_user_profile(
     db_session: DBSessionDependency,
-    user: UserDependency,
+    user_id: UserIdDependency,
     user_profile_data: CreateUserProfileRequestSchema,
 ) -> SingleUserProfileResponseSchema:
     user_profile = UserProfileService(db_session).create_user_profile(
-        user,
+        user_id,
         CreateUserProfileData(
             username=user_profile_data.username,
             first_name=user_profile_data.first_name,
@@ -48,12 +48,12 @@ def create_user_profile(
 )
 def update_user_profile(
     db_session: DBSessionDependency,
-    user: UserDependency,
+    user_id: UserIdDependency,
     user_profile_id: int,
     user_profile_data: UpdateUserProfileRequestSchema,
 ) -> SingleUserProfileResponseSchema:
     user_profile = UserProfileService(db_session).update_user_profile(
-        user,
+        user_id,
         user_profile_id,
         UpdateUserProfileData(
             username=user_profile_data.username,
@@ -76,7 +76,7 @@ def update_user_profile(
 )
 def get_user_profile_by_user_id(
     db_session: DBSessionDependency,
-    user_id: UserDependency,
+    user_id: UserIdDependency,
 ) -> SingleUserProfileResponseSchema:
     user_profile = UserProfileService(db_session).get_user_profile_by_user_id(user_id)
     return SingleUserProfileResponseSchema(
@@ -91,7 +91,7 @@ def get_user_profile_by_user_id(
 )
 def get_user_profile_by_user_profile_id(
     db_session: DBSessionDependency,
-    user_id: UserDependency,
+    user_id: UserIdDependency,
     user_profile_id: int,
 ) -> SingleUserProfileResponseSchema:
     user_profile = UserProfileService(db_session).get_user_profile_by_user_profile_id(

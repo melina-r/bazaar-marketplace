@@ -1,7 +1,7 @@
 services:
   db:
     ports:
-      - "9000:${PG_PORT}"
+      - "9000:${DATABASE_PORT}"
       
   api:
     ports:
