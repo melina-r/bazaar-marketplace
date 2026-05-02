@@ -1,5 +1,6 @@
 """Rename cart_items.user_id to user_profile_id (field, validator, unique index)."""
 
+from pymongo.collection import Collection
 from pymongo.database import Database
 
 name = "0002_rename_user_id_to_user_profile_id"
@@ -38,7 +39,7 @@ NEW_VALIDATOR = {
 }
 
 
-def _index_names(collection) -> set[str]:
+def _index_names(collection: Collection) -> set[str]:
     return {index["name"] for index in collection.list_indexes()}
 
 
