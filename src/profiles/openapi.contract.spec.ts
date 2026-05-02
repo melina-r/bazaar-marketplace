@@ -1,4 +1,4 @@
-import contract from './openapi.json';
+import contract from './profile-service-openapi.json';
 import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 
 type Contract = {

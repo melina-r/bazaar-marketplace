@@ -1,4 +1,4 @@
-import contract from './openapi.json';
+import contract from './products-service-openapi.json';
 import { BAZAAR_PRODUCTS_UPSTREAM } from './products.openapi';
 
 type Contract = {
