@@ -1,4 +1,4 @@
-from app.services.models.user_roles import UserRole
+from app.services.models.user_role import UserRole
 
 
 class User:

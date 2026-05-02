@@ -1,7 +1,7 @@
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.services.models.user_roles import UserRole
+from app.services.models.user_role import UserRole
 from tests.conftest import APPLICATION_URL
 
 

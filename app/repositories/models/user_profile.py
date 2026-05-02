@@ -15,5 +15,6 @@ class UserProfile(Base):
     image_uri: Mapped[Str]
     dni: Mapped[Str]
     location: Mapped[Str]
+
     created_at: Mapped[AutoDateTime]
     updated_at: Mapped[AutoDateTime]
