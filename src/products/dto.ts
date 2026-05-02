@@ -65,6 +65,54 @@ export class UpdateProductRequestDto {
   status!: ProductStatus;
 }
 
+export class CatalogItemResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  sellerId!: string;
+
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  unitPrice!: number;
+
+  @ApiProperty()
+  imageUri!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+}
+
+export class PaginationResponseDto {
+  @ApiProperty()
+  page!: number;
+
+  @ApiProperty()
+  pageSize!: number;
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty()
+  totalPages!: number;
+
+  @ApiProperty()
+  hasMore!: boolean;
+}
+
+export class CatalogResponseDto {
+  @ApiProperty({ type: [CatalogItemResponseDto] })
+  data!: CatalogItemResponseDto[];
+
+  @ApiProperty({ type: PaginationResponseDto })
+  pagination!: PaginationResponseDto;
+}
+
 export class ProductDetailResponseDto {
   @ApiProperty()
   id!: number;

@@ -5,6 +5,27 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/catalog": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Browse the catalog with filters, search and pagination",
+        "operationId": "get_catalog_catalog_get",
+        "parameters": [
+          { "name": "page",       "in": "query", "required": false, "schema": { "type": "integer" } },
+          { "name": "pageSize",   "in": "query", "required": false, "schema": { "type": "integer" } },
+          { "name": "q",          "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "categories", "in": "query", "required": false, "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ProductCategory" } } },
+          { "name": "minPrice",   "in": "query", "required": false, "schema": { "type": "number" } },
+          { "name": "maxPrice",   "in": "query", "required": false, "schema": { "type": "number" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CatalogResponse" } } }
+          }
+        }
+      }
+    },
     "/products": {
       "post": {
         "tags": ["Products"],
@@ -116,6 +137,41 @@
           "status":      { "$ref": "#/components/schemas/ProductStatus" }
         },
         "title": "UpdateProductRequest"
+      },
+      "CatalogItem": {
+        "type": "object",
+        "required": ["id", "sellerId", "category", "title", "unitPrice", "imageUri", "createdAt"],
+        "properties": {
+          "id":        { "type": "integer" },
+          "sellerId":  { "type": "string" },
+          "category":  { "$ref": "#/components/schemas/ProductCategory" },
+          "title":     { "type": "string" },
+          "unitPrice": { "type": "number" },
+          "imageUri":  { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "title": "CatalogItem"
+      },
+      "Pagination": {
+        "type": "object",
+        "required": ["page", "pageSize", "total", "totalPages", "hasMore"],
+        "properties": {
+          "page":       { "type": "integer" },
+          "pageSize":   { "type": "integer" },
+          "total":      { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "hasMore":    { "type": "boolean" }
+        },
+        "title": "Pagination"
+      },
+      "CatalogResponse": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data":       { "type": "array", "items": { "$ref": "#/components/schemas/CatalogItem" } },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        },
+        "title": "CatalogResponse"
       },
       "ProductDetail": {
         "type": "object",

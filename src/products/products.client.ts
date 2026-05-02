@@ -3,10 +3,20 @@ import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-h
 import type { Role } from '../auth/roles';
 import { BAZAAR_PRODUCTS_UPSTREAM } from './products.openapi';
 import type {
+  CatalogResponseDto,
   CreateProductRequestDto,
   ProductDetailResponseDto,
   UpdateProductRequestDto,
 } from './dto';
+
+export type CatalogQuery = {
+  page?: string | string[];
+  pageSize?: string | string[];
+  q?: string | string[];
+  categories?: string | string[];
+  minPrice?: string | string[];
+  maxPrice?: string | string[];
+};
 
 @Injectable()
 export class ProductsClient {
@@ -25,6 +35,23 @@ export class ProductsClient {
       headers['X-User-Role'] = role;
     }
     return headers;
+  }
+
+  getCatalog(query: CatalogQuery): Promise<CatalogResponseDto> {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined) continue;
+      if (Array.isArray(value)) {
+        for (const v of value) search.append(key, v);
+      } else {
+        search.append(key, value);
+      }
+    }
+    const qs = search.toString();
+    const path = qs
+      ? `${BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path}?${qs}`
+      : BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path;
+    return this.upstream.get<CatalogResponseDto>(path);
   }
 
   getProduct(productId: number): Promise<ProductDetailResponseDto> {
