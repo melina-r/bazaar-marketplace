@@ -1,14 +1,10 @@
-import os
 from logging.config import fileConfig
-from urllib.parse import quote_plus
 
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
 from alembic import context
-from app.bdd.models import Base
-
-load_dotenv()
+from app.api.dependencies.database import database_url
+from app.repositories.models import Base
 
 config = context.config
 fileConfig(str(config.config_file_name))
@@ -16,30 +12,14 @@ fileConfig(str(config.config_file_name))
 target_metadata = Base.metadata
 
 
-def get_url() -> str:
-    user = os.environ["DATABASE_USER"]
-    password = os.environ["DATABASE_PASSWORD"]
-    host = os.environ["DATABASE_HOST"]
-    db_name = os.environ["DATABASE_NAME"]
-
-    user_q = quote_plus(user)
-    password_q = quote_plus(password)
-
-    if host.startswith("/cloudsql/"):
-        return f"postgresql://{user_q}:{password_q}@/{db_name}?host={quote_plus(host)}"
-
-    port = os.environ["DATABASE_PORT"]
-    return f"postgresql://{user_q}:{password_q}@{host}:{port}/{db_name}"
-
-
 def run_migrations_offline() -> None:
-    context.configure(url=get_url(), target_metadata=target_metadata, literal_binds=True)
+    context.configure(url=database_url(), target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
 def run_migrations_online() -> None:
-    connectable = create_engine(get_url())
+    connectable = create_engine(database_url())
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():

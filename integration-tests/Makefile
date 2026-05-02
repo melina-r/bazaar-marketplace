@@ -5,6 +5,7 @@ ifneq (,$(wildcard .env))
     # but not the environment variables
 endif
 
+
 .PHONY: help
 help: ## Show this help message
 	@echo "======================================================================"
@@ -28,19 +29,18 @@ up: ## Run the API and DB for manual testing
 
 .PHONY: test
 test: ## Spin up API/DB, execute Postman tests, save logs, and tear down
-	@echo "1. Starting API and Database in the background..."
+	echo "1 & 2. Spinning up everything and running tests..."; \
 	docker compose --file docker-compose.yml up \
 		--build \
 		--force-recreate \
 		--remove-orphans \
-		--detach \
-		db api
-	@echo "2. Running Postman tests with Newman..."
-	-docker compose --file docker-compose.yml up newman
-	EXIT_CODE=$$?
-	@echo "3. Saving API logs..."
-	mkdir -p logs
-	docker compose logs --no-log-prefix --no-color api > logs/api-container.logs
-	@echo "4. Tearing down containers..."
-	docker compose down --remove-orphans --timeout 10
+		--abort-on-container-exit \
+		--exit-code-from newman; \
+	EXIT_CODE=$$?; \
+	echo "3. Saving API logs..."; \
+	mkdir -p logs; \
+	docker compose logs --no-log-prefix --no-color api > logs/api-container.logs; \
+	echo "4. Tearing down containers..."; \
+	docker compose down --remove-orphans --timeout 10; \
+	echo "5. Exit code from Newman: $$EXIT_CODE"; \
 	exit $$EXIT_CODE
