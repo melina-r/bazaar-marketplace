@@ -1,0 +1,140 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "bazaar-products",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/products": {
+      "post": {
+        "tags": ["Products"],
+        "summary": "Create a new product",
+        "operationId": "create_product_products_post",
+        "parameters": [
+          { "name": "X-User-ID",         "in": "header", "required": true,  "schema": { "type": "string" } },
+          { "name": "X-User-Profile-ID", "in": "header", "required": true,  "schema": { "type": "integer" } },
+          { "name": "X-User-Role",       "in": "header", "required": true,  "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateProductRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductDetail" } } }
+          },
+          "422": { "description": "Validation Error" }
+        }
+      }
+    },
+    "/products/{product_id}": {
+      "get": {
+        "tags": ["Products"],
+        "summary": "Get a product by id",
+        "operationId": "get_product_products__product_id__get",
+        "parameters": [
+          { "name": "product_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductDetail" } } }
+          },
+          "404": { "description": "Product not found" }
+        }
+      },
+      "put": {
+        "tags": ["Products"],
+        "summary": "Update an existing product",
+        "operationId": "update_product_products__product_id__put",
+        "parameters": [
+          { "name": "product_id",        "in": "path",   "required": true, "schema": { "type": "integer" } },
+          { "name": "X-User-ID",         "in": "header", "required": true, "schema": { "type": "string" } },
+          { "name": "X-User-Profile-ID", "in": "header", "required": true, "schema": { "type": "integer" } },
+          { "name": "X-User-Role",       "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProductRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductDetail" } } }
+          },
+          "404": { "description": "Product not found" },
+          "422": { "description": "Validation Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ProductStatus": {
+        "type": "string",
+        "enum": ["active", "paused", "blocked", "deleted"],
+        "title": "ProductStatus"
+      },
+      "ProductCategory": {
+        "type": "string",
+        "enum": ["electronics", "fashion", "home", "books", "toys", "sports", "beauty", "automotive", "other"],
+        "title": "ProductCategory"
+      },
+      "CreateProductRequest": {
+        "type": "object",
+        "required": ["category", "title", "description", "imageUris", "unitPrice", "initialStock"],
+        "properties": {
+          "category":     { "$ref": "#/components/schemas/ProductCategory" },
+          "title":        { "type": "string", "minLength": 3, "maxLength": 120 },
+          "description":  { "type": "string", "maxLength": 1000 },
+          "imageUris":    { "type": "array", "items": { "type": "string" } },
+          "unitPrice":    { "type": "number", "minimum": 0.01 },
+          "initialStock": { "type": "integer", "minimum": 1 },
+          "status":       { "$ref": "#/components/schemas/ProductStatus" }
+        },
+        "title": "CreateProductRequest"
+      },
+      "UpdateProductRequest": {
+        "type": "object",
+        "required": ["category", "title", "description", "imageUris", "unitPrice", "stock", "status"],
+        "properties": {
+          "category":    { "$ref": "#/components/schemas/ProductCategory" },
+          "title":       { "type": "string", "minLength": 3, "maxLength": 120 },
+          "description": { "type": "string", "maxLength": 1000 },
+          "imageUris":   { "type": "array", "items": { "type": "string" } },
+          "unitPrice":   { "type": "number", "minimum": 0.01 },
+          "stock":       { "type": "integer", "minimum": 0 },
+          "status":      { "$ref": "#/components/schemas/ProductStatus" }
+        },
+        "title": "UpdateProductRequest"
+      },
+      "ProductDetail": {
+        "type": "object",
+        "required": ["id", "sellerId", "category", "title", "description", "imageUris", "unitPrice", "stock", "status", "createdAt", "updatedAt"],
+        "properties": {
+          "id":          { "type": "integer" },
+          "sellerId":    { "type": "string" },
+          "category":    { "$ref": "#/components/schemas/ProductCategory" },
+          "title":       { "type": "string" },
+          "description": { "type": "string" },
+          "imageUris":   { "type": "array", "items": { "type": "string" } },
+          "unitPrice":   { "type": "number" },
+          "stock":       { "type": "integer" },
+          "status":      { "$ref": "#/components/schemas/ProductStatus" },
+          "createdAt":   { "type": "string", "format": "date-time" },
+          "updatedAt":   { "type": "string", "format": "date-time" }
+        },
+        "title": "ProductDetail"
+      }
+    }
+  }
+}
