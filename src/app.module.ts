@@ -9,6 +9,7 @@ import { AppService } from './app.service';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { GcpModule } from './gcp/gcp.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { ProductsModule } from './products/products.module';
 import { ProxyMiddleware } from './proxy/proxy.middleware';
 
 @Module({
@@ -17,6 +18,7 @@ import { ProxyMiddleware } from './proxy/proxy.middleware';
     AuthModule,
     GcpModule,
     ProfilesModule,
+    ProductsModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
