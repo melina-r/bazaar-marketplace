@@ -38,6 +38,8 @@ export const Dashboard: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: /^panel$/i })).toBeInTheDocument()
+    await expect(canvas.getByText(/microservicios/i)).toBeInTheDocument()
+    await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
   },
 }
 
@@ -87,6 +89,7 @@ export const Metricas: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/métricas:/i)).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /exportar csv/i })).toBeInTheDocument()
+    await expect(canvas.getByText(/evolución de usuarios/i)).toBeInTheDocument()
   },
 }
