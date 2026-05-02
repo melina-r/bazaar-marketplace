@@ -7,6 +7,7 @@ endif
 
 HOST ?= 0.0.0.0
 PORT ?= 8080
+LOG_CONFIG := log_config.yml
 APP_MODULE := app.main:app
 
 .PHONY: help
@@ -35,6 +36,7 @@ install-requirements: ## Install production dependencies
 .PHONY: run-dev
 run-dev: ## Run the application in development mode with auto-reload
 	uvicorn $(APP_MODULE) \
+		--log-config $(LOG_CONFIG) \
 		--host $(HOST) \
 		--port $(PORT) \
 		--reload 
@@ -43,6 +45,7 @@ run-dev: ## Run the application in development mode with auto-reload
 .PHONY: run
 run: ## Run the application in production mode
 	uvicorn $(APP_MODULE) \
+		--log-config $(LOG_CONFIG) \
 		--host $(HOST) \
 		--port $(PORT)
 
@@ -65,6 +68,10 @@ check-linting: ## Check for code style and bugs using Ruff
 .PHONY: check-typing
 check-typing: ## Run static type checking using Mypy
 	mypy --install-types --non-interactive .
+
+
+.PHONY: check
+check: check-formatting check-linting check-typing ## Run all code quality checks
 
 
 .PHONY: test
@@ -102,3 +109,8 @@ db-upgrade: ## Apply all pending database migrations
 .PHONY: db-rollback
 db-rollback: ## Revert the last database migration
 	alembic downgrade -1
+
+
+.PHONY: docs
+docs: ## Genera el archivo estático openapi.json a partir del código
+	PYTHONPATH=. python scripts/export_openapi.py
