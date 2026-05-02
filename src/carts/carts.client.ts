@@ -12,38 +12,38 @@ export class CartsClient {
     this.upstream = factory.forUpstream('CARTS_UPSTREAM_URL', 'CARTS_AUDIENCE');
   }
 
-  private identity(userId: string, role: Role): Record<string, string> {
-    return { 'X-User-ID': userId, 'X-User-Role': role };
+  private identity(profileId: number, role: Role): Record<string, string> {
+    return { 'X-User-Profile-ID': String(profileId), 'X-User-Role': role };
   }
 
-  getMyCart(userId: string, role: Role): Promise<CartItemsResponseDto> {
+  getMyCart(profileId: number, role: Role): Promise<CartItemsResponseDto> {
     return this.upstream.get<CartItemsResponseDto>(
       BAZAAR_CARTS_UPSTREAM.getMyCart.path,
-      this.identity(userId, role),
+      this.identity(profileId, role),
     );
   }
 
-  clearMyCart(userId: string, role: Role): Promise<CartItemsResponseDto> {
+  clearMyCart(profileId: number, role: Role): Promise<CartItemsResponseDto> {
     return this.upstream.delete<CartItemsResponseDto>(
       BAZAAR_CARTS_UPSTREAM.clearMyCart.path,
-      this.identity(userId, role),
+      this.identity(profileId, role),
     );
   }
 
   addItemToMyCart(
-    userId: string,
+    profileId: number,
     role: Role,
     body: AddCartItemRequestDto,
   ): Promise<CartItemsResponseDto> {
     return this.upstream.post<CartItemsResponseDto>(
       BAZAAR_CARTS_UPSTREAM.addItemToMyCart.path,
       body,
-      this.identity(userId, role),
+      this.identity(profileId, role),
     );
   }
 
   updateItemInMyCart(
-    userId: string,
+    profileId: number,
     role: Role,
     productId: string,
     body: UpdateCartItemRequestDto,
@@ -51,17 +51,17 @@ export class CartsClient {
     const path = this.upstream.buildPath(BAZAAR_CARTS_UPSTREAM.updateItemInMyCart.path, {
       product_id: productId,
     });
-    return this.upstream.put<CartItemsResponseDto>(path, body, this.identity(userId, role));
+    return this.upstream.put<CartItemsResponseDto>(path, body, this.identity(profileId, role));
   }
 
   removeItemFromMyCart(
-    userId: string,
+    profileId: number,
     role: Role,
     productId: string,
   ): Promise<CartItemsResponseDto> {
     const path = this.upstream.buildPath(BAZAAR_CARTS_UPSTREAM.removeItemFromMyCart.path, {
       product_id: productId,
     });
-    return this.upstream.delete<CartItemsResponseDto>(path, this.identity(userId, role));
+    return this.upstream.delete<CartItemsResponseDto>(path, this.identity(profileId, role));
   }
 }
