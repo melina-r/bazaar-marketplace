@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Put,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -25,7 +15,7 @@ import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-import type { RequestWithUser } from '../auth/request-with-user';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { CartsClient } from './carts.client';
 import {
   AddCartItemRequestDto,
@@ -50,8 +40,8 @@ export class CartsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  getMyCart(@Req() req: RequestWithUser) {
-    return this.carts.getMyCart(req.user!.uid);
+  getMyCart(@Req() req: AuthenticatedRequest) {
+    return this.carts.getMyCart(req.user.uid, req.user.role);
   }
 
   @Delete('me')
@@ -61,8 +51,8 @@ export class CartsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  clearMyCart(@Req() req: RequestWithUser) {
-    return this.carts.clearMyCart(req.user!.uid);
+  clearMyCart(@Req() req: AuthenticatedRequest) {
+    return this.carts.clearMyCart(req.user.uid, req.user.role);
   }
 
   @Post('me/items')
@@ -73,8 +63,8 @@ export class CartsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  addItemToMyCart(@Req() req: RequestWithUser, @Body() body: AddCartItemRequestDto) {
-    return this.carts.addItemToMyCart(req.user!.uid, body);
+  addItemToMyCart(@Req() req: AuthenticatedRequest, @Body() body: AddCartItemRequestDto) {
+    return this.carts.addItemToMyCart(req.user.uid, req.user.role, body);
   }
 
   @Put('me/items/:product_id')
@@ -90,11 +80,11 @@ export class CartsController {
     type: ErrorResponseDto,
   })
   updateItemInMyCart(
-    @Req() req: RequestWithUser,
+    @Req() req: AuthenticatedRequest,
     @Param('product_id') product_id: string,
     @Body() body: UpdateCartItemRequestDto,
   ) {
-    return this.carts.updateItemInMyCart(req.user!.uid, product_id, body);
+    return this.carts.updateItemInMyCart(req.user.uid, req.user.role, product_id, body);
   }
 
   @Delete('me/items/:product_id')
@@ -106,7 +96,7 @@ export class CartsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  removeItemFromMyCart(@Req() req: RequestWithUser, @Param('product_id') product_id: string) {
-    return this.carts.removeItemFromMyCart(req.user!.uid, product_id);
+  removeItemFromMyCart(@Req() req: AuthenticatedRequest, @Param('product_id') product_id: string) {
+    return this.carts.removeItemFromMyCart(req.user.uid, req.user.role, product_id);
   }
 }

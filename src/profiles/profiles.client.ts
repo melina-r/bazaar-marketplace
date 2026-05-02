@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
+import type { Role } from '../auth/roles';
 import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 import type {
   CreateUserProfileRequestDto,
@@ -15,51 +16,49 @@ export class ProfilesClient {
     this.upstream = factory.forUpstream('PROFILES_UPSTREAM_URL', 'PROFILES_AUDIENCE');
   }
 
-  createUserProfile(
-    endUserId: string,
-    body: CreateUserProfileRequestDto,
-  ): Promise<SingleUserProfileResponseDto> {
-    return this.upstream.request<SingleUserProfileResponseDto>({
-      method: 'POST',
-      path: BAZAAR_PROFILES_UPSTREAM.createUserProfile.path,
-      headers: { 'X-End-User-Id': endUserId },
-      body,
-    });
+  private identity(userId: string, role?: Role): Record<string, string> {
+    const headers: Record<string, string> = { 'X-User-ID': userId };
+    if (role) {
+      headers['X-User-Role'] = role;
+    }
+    return headers;
   }
 
-  getMyUserProfile(endUserId: string): Promise<SingleUserProfileResponseDto> {
-    return this.upstream.request<SingleUserProfileResponseDto>({
-      method: 'GET',
-      path: BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path,
-      headers: { 'X-End-User-Id': endUserId },
-    });
+  createUserProfile(
+    userId: string,
+    role: Role | undefined,
+    body: CreateUserProfileRequestDto,
+  ): Promise<SingleUserProfileResponseDto> {
+    return this.upstream.post<SingleUserProfileResponseDto>(
+      BAZAAR_PROFILES_UPSTREAM.createUserProfile.path,
+      body,
+      this.identity(userId, role),
+    );
+  }
+
+  getMyUserProfile(userId: string, role: Role | undefined): Promise<SingleUserProfileResponseDto> {
+    return this.upstream.get<SingleUserProfileResponseDto>(
+      BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path,
+      this.identity(userId, role),
+    );
   }
 
   getUserProfileById(user_profile_id: number): Promise<SingleUserProfileResponseDto> {
-    const path = BAZAAR_PROFILES_UPSTREAM.getUserProfileById.path.replace(
-      '{user_profile_id}',
-      String(user_profile_id),
-    );
-    return this.upstream.request<SingleUserProfileResponseDto>({
-      method: 'GET',
-      path,
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.getUserProfileById.path, {
+      user_profile_id,
     });
+    return this.upstream.get<SingleUserProfileResponseDto>(path);
   }
 
   updateUserProfileById(
-    endUserId: string,
+    userId: string,
+    role: Role | undefined,
     user_profile_id: number,
     body: UpdateUserProfileRequestDto,
   ): Promise<SingleUserProfileResponseDto> {
-    const path = BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path.replace(
-      '{user_profile_id}',
-      String(user_profile_id),
-    );
-    return this.upstream.request<SingleUserProfileResponseDto>({
-      method: 'PUT',
-      path,
-      headers: { 'X-End-User-Id': endUserId },
-      body,
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path, {
+      user_profile_id,
     });
+    return this.upstream.put<SingleUserProfileResponseDto>(path, body, this.identity(userId, role));
   }
 }

@@ -43,6 +43,32 @@ export class UpstreamHttp {
     }
   }
 
+  get<T>(path: string, headers?: Record<string, string>): Promise<T> {
+    return this.request<T>({ method: 'GET', path, headers });
+  }
+
+  post<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
+    return this.request<T>({ method: 'POST', path, body, headers });
+  }
+
+  put<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
+    return this.request<T>({ method: 'PUT', path, body, headers });
+  }
+
+  delete<T>(path: string, headers?: Record<string, string>): Promise<T> {
+    return this.request<T>({ method: 'DELETE', path, headers });
+  }
+
+  buildPath(template: string, params: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (_, key: string) => {
+      const value = params[key];
+      if (value === undefined) {
+        throw new Error(`Missing path param "${key}" for template "${template}"`);
+      }
+      return encodeURIComponent(String(value));
+    });
+  }
+
   private rethrow(error: unknown): never {
     if (!isAxiosError(error) || error.response === undefined) {
       throw error;

@@ -38,7 +38,10 @@ export class AdminController {
   @Get('authenticate')
   @HttpCode(204)
   @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
-  @ApiOperation({ summary: 'Verifica que el usuario autenticado puede acceder al backoffice (provisional, ver TODO).' })
+  @ApiOperation({
+    summary:
+      'Verifica que el usuario autenticado puede acceder al backoffice (provisional, ver TODO).',
+  })
   @ApiNoContentResponse({ description: 'Sesión válida para el backoffice.' })
   @ApiForbiddenResponse({ description: 'Usuario sin rol admin/superadmin; sesión revocada.' })
   checkSession(): void {

@@ -4,7 +4,7 @@ import { GcpModule } from '../../gcp/gcp.module';
 import { UpstreamHttpFactory } from './upstream-http.service';
 
 @Module({
-  imports: [HttpModule, GcpModule],
+  imports: [HttpModule.register({ timeout: 10_000, maxRedirects: 0 }), GcpModule],
   providers: [UpstreamHttpFactory],
   exports: [UpstreamHttpFactory],
 })

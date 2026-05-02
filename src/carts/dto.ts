@@ -59,19 +59,4 @@ export class CartItemsResponseDto {
   total!: number;
 }
 
-export class ErrorResponseDto {
-  @ApiProperty({ default: 'about:blank', enum: ['about:blank'] })
-  type!: 'about:blank';
-
-  @ApiProperty()
-  title!: string;
-
-  @ApiProperty()
-  status!: number;
-
-  @ApiProperty()
-  detail!: string;
-
-  @ApiProperty()
-  instance!: string;
-}
+export { ErrorResponseDto } from '../common/dto/error-response.dto';

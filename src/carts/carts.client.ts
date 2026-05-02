@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
+import type { Role } from '../auth/roles';
 import { BAZAAR_CARTS_UPSTREAM } from './carts.openapi';
 import type { AddCartItemRequestDto, CartItemsResponseDto, UpdateCartItemRequestDto } from './dto';
-
-const UPSTREAM_ROLE = 'customer';
 
 @Injectable()
 export class CartsClient {
@@ -13,61 +12,56 @@ export class CartsClient {
     this.upstream = factory.forUpstream('CARTS_UPSTREAM_URL', 'CARTS_AUDIENCE');
   }
 
-  private identity(userId: string): Record<string, string> {
-    return { 'X-User-ID': userId, 'X-User-Role': UPSTREAM_ROLE };
+  private identity(userId: string, role: Role): Record<string, string> {
+    return { 'X-User-ID': userId, 'X-User-Role': role };
   }
 
-  getMyCart(userId: string): Promise<CartItemsResponseDto> {
-    return this.upstream.request<CartItemsResponseDto>({
-      method: 'GET',
-      path: BAZAAR_CARTS_UPSTREAM.getMyCart.path,
-      headers: this.identity(userId),
-    });
+  getMyCart(userId: string, role: Role): Promise<CartItemsResponseDto> {
+    return this.upstream.get<CartItemsResponseDto>(
+      BAZAAR_CARTS_UPSTREAM.getMyCart.path,
+      this.identity(userId, role),
+    );
   }
 
-  clearMyCart(userId: string): Promise<CartItemsResponseDto> {
-    return this.upstream.request<CartItemsResponseDto>({
-      method: 'DELETE',
-      path: BAZAAR_CARTS_UPSTREAM.clearMyCart.path,
-      headers: this.identity(userId),
-    });
+  clearMyCart(userId: string, role: Role): Promise<CartItemsResponseDto> {
+    return this.upstream.delete<CartItemsResponseDto>(
+      BAZAAR_CARTS_UPSTREAM.clearMyCart.path,
+      this.identity(userId, role),
+    );
   }
 
-  addItemToMyCart(userId: string, body: AddCartItemRequestDto): Promise<CartItemsResponseDto> {
-    return this.upstream.request<CartItemsResponseDto>({
-      method: 'POST',
-      path: BAZAAR_CARTS_UPSTREAM.addItemToMyCart.path,
-      headers: this.identity(userId),
+  addItemToMyCart(
+    userId: string,
+    role: Role,
+    body: AddCartItemRequestDto,
+  ): Promise<CartItemsResponseDto> {
+    return this.upstream.post<CartItemsResponseDto>(
+      BAZAAR_CARTS_UPSTREAM.addItemToMyCart.path,
       body,
-    });
+      this.identity(userId, role),
+    );
   }
 
   updateItemInMyCart(
     userId: string,
+    role: Role,
     productId: string,
     body: UpdateCartItemRequestDto,
   ): Promise<CartItemsResponseDto> {
-    const path = BAZAAR_CARTS_UPSTREAM.updateItemInMyCart.path.replace(
-      '{product_id}',
-      encodeURIComponent(productId),
-    );
-    return this.upstream.request<CartItemsResponseDto>({
-      method: 'PUT',
-      path,
-      headers: this.identity(userId),
-      body,
+    const path = this.upstream.buildPath(BAZAAR_CARTS_UPSTREAM.updateItemInMyCart.path, {
+      product_id: productId,
     });
+    return this.upstream.put<CartItemsResponseDto>(path, body, this.identity(userId, role));
   }
 
-  removeItemFromMyCart(userId: string, productId: string): Promise<CartItemsResponseDto> {
-    const path = BAZAAR_CARTS_UPSTREAM.removeItemFromMyCart.path.replace(
-      '{product_id}',
-      encodeURIComponent(productId),
-    );
-    return this.upstream.request<CartItemsResponseDto>({
-      method: 'DELETE',
-      path,
-      headers: this.identity(userId),
+  removeItemFromMyCart(
+    userId: string,
+    role: Role,
+    productId: string,
+  ): Promise<CartItemsResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_CARTS_UPSTREAM.removeItemFromMyCart.path, {
+      product_id: productId,
     });
+    return this.upstream.delete<CartItemsResponseDto>(path, this.identity(userId, role));
   }
 }

@@ -21,12 +21,9 @@ import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
 import { ProfilesModule } from '../src/profiles/profiles.module';
 
-const firebaseAdminMock = jest.requireMock('../src/auth/firebase/firebase-admin') as {
-  __mock: {
-    getUser: jest.Mock;
-    setCustomUserClaims: jest.Mock;
-  };
-};
+const firebaseAdminMock: {
+  __mock: { getUser: jest.Mock; setCustomUserClaims: jest.Mock };
+} = jest.requireMock('../src/auth/firebase/firebase-admin');
 
 describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
   let app: INestApplication;
@@ -36,7 +33,8 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     method: string;
     url: string;
     auth?: string;
-    endUserId?: string;
+    userId?: string;
+    userRole?: string;
     body?: unknown;
   }> = [];
 
@@ -46,9 +44,17 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       req.on('data', (c) => (raw += String(c)));
       req.on('end', () => {
         const auth = req.headers.authorization;
-        const endUserId = req.headers['x-end-user-id'] as string | undefined;
+        const userId = req.headers['x-user-id'] as string | undefined;
+        const userRole = req.headers['x-user-role'] as string | undefined;
         const body = raw ? (JSON.parse(raw) as unknown) : undefined;
-        received.push({ method: req.method ?? '', url: req.url ?? '', auth, endUserId, body });
+        received.push({
+          method: req.method ?? '',
+          url: req.url ?? '',
+          auth,
+          userId,
+          userRole,
+          body,
+        });
 
         const isCreate = req.method === 'POST' && req.url === '/user-profiles';
         const isMe = req.method === 'GET' && req.url === '/user-profiles/me';
@@ -203,7 +209,8 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       method: 'POST',
       url: '/user-profiles',
       auth: 'Bearer e2e-id-token',
-      endUserId: 'u1',
+      userId: 'u1',
+      userRole: ROLE.CUSTOMER,
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });
@@ -256,7 +263,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     });
   });
 
-  it('GET /api/user-profiles/me → GET /user-profiles/me con X-End-User-Id y Authorization de Cloud Run', async () => {
+  it('GET /api/user-profiles/me → GET /user-profiles/me con X-User-ID y Authorization de Cloud Run', async () => {
     received.length = 0;
 
     await request(app.getHttpServer())
@@ -269,7 +276,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       method: 'GET',
       url: '/user-profiles/me',
       auth: 'Bearer e2e-id-token',
-      endUserId: 'u1',
+      userId: 'u1',
     });
   });
 
@@ -304,7 +311,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       method: 'PUT',
       url: '/user-profiles/123',
       auth: 'Bearer e2e-id-token',
-      endUserId: 'u1',
+      userId: 'u1',
       body: { firstName: 'Nuevo' },
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
