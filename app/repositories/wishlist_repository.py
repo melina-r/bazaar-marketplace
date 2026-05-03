@@ -21,10 +21,14 @@ class WishlistRepository:
         user: User,
         wishlist_item_data: AddWishlistItemData,
     ) -> WishlistItem:
-        existing_wishlist_item = self._db_session.query(WishlistItem).filter(
-            WishlistItem.user_id == user.user_id(),
-            WishlistItem.product_id == wishlist_item_data.product_id(),
-        ).first()
+        existing_wishlist_item = (
+            self._db_session.query(WishlistItem)
+            .filter(
+                WishlistItem.user_id == user.user_id(),
+                WishlistItem.product_id == wishlist_item_data.product_id(),
+            )
+            .first()
+        )
 
         if existing_wishlist_item is not None:
             return existing_wishlist_item
@@ -45,10 +49,14 @@ class WishlistRepository:
         return wishlist_item
 
     def delete_wishlist_item(self, user: User, product_id: str) -> None:
-        wishlist_item = self._db_session.query(WishlistItem).filter(
-            WishlistItem.user_id == user.user_id(),
-            WishlistItem.product_id == product_id,
-        ).first()
+        wishlist_item = (
+            self._db_session.query(WishlistItem)
+            .filter(
+                WishlistItem.user_id == user.user_id(),
+                WishlistItem.product_id == product_id,
+            )
+            .first()
+        )
 
         if wishlist_item is None:
             raise NotFoundError(f"Wishlist item for product '{product_id}' not found")
@@ -59,6 +67,8 @@ class WishlistRepository:
     # ====================== QUERYING ====================== #
 
     def list_items_by_user(self, user: User) -> list[WishlistItem]:
-        return self._db_session.query(WishlistItem).filter(
-            WishlistItem.user_id == user.user_id()
-        ).all()
+        return (
+            self._db_session.query(WishlistItem)
+            .filter(WishlistItem.user_id == user.user_id())
+            .all()
+        )

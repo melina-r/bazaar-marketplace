@@ -23,12 +23,12 @@ class WishlistItemResponseSchema(_CamelModel):
 
     @classmethod
     def from_wishlist(cls, wishlist_item: WishlistItem) -> "WishlistItemResponseSchema":
-        return cls(
-            id=wishlist_item.id,
-            user_id=wishlist_item.user_id,
-            product_id=wishlist_item.product_id,
-            created_at=wishlist_item.created_at,
-            updated_at=wishlist_item.updated_at,
+        return WishlistItemResponseSchema(
+            id=int(wishlist_item.id),
+            user_id=wishlist_item.user_id.__str__(),
+            product_id=wishlist_item.product_id.__str__(),
+            created_at=wishlist_item.created_at.isoformat(),
+            updated_at=wishlist_item.updated_at.isoformat(),
         )
 
 
@@ -37,6 +37,4 @@ class WishlistItemsResponseSchema(_CamelModel):
 
     @classmethod
     def from_wishlist_items(cls, items: list[WishlistItem]) -> "WishlistItemsResponseSchema":
-        return cls(
-            data=[WishlistItemResponseSchema.from_wishlist(item) for item in items]
-        )
+        return cls(data=[WishlistItemResponseSchema.from_wishlist(item) for item in items])

@@ -11,6 +11,11 @@ class EnvironmentConfiguration(BaseSettings):
 
     log_incoming_http_requests: bool = Field(default=False, alias="LOG_INCOMING_HTTP_REQUESTS")
 
+    products_service_url: str = Field(alias="PRODUCTS_SERVICE_URL", default="")
+    products_service_timeout_seconds: float = Field(
+        alias="PRODUCTS_SERVICE_TIMEOUT_SECONDS", default=5.0
+    )
+
     # PostgreSQL configuration
     postgres_user: str = Field(alias="PG_USER", default="")
     postgres_password: str = Field(alias="PG_PASSWORD", default="")
@@ -29,4 +34,4 @@ class EnvironmentConfiguration(BaseSettings):
     )
 
 
-environment_configuration = EnvironmentConfiguration()  # type: ignore
+environment_configuration = EnvironmentConfiguration()

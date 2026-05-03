@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
-from app.api.routers.wishlist_router import router as wishlist_router
 from app.api.routers.health_router import router as health_router
+from app.api.routers.wishlist_router import router as wishlist_router
 
 
 def register_routes(app: FastAPI) -> None:

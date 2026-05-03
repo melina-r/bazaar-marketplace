@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
 
-from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.wishlist_item import WishlistItem
 from app.repositories.wishlist_repository import WishlistRepository
 from app.services.models.add_wishlist_item_data import AddWishlistItemData

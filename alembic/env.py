@@ -2,7 +2,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import create_engine
 
-from alembic import context
+from alembic import context  # type: ignore[attr-defined]
 from app.api.dependencies.database import database_url
 from app.repositories.models import Base
 

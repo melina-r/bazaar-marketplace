@@ -1,10 +1,8 @@
-from http import HTTPStatus
 from typing import Any
 
 import httpx
 
 from app.clients.models.product import Product
-from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
 
 

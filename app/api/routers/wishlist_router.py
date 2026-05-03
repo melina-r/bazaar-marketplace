@@ -4,13 +4,12 @@ from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.wishlist_schemas import (
     AddWishlistItemRequestSchema,
-    WishlistItemResponseSchema,
     WishlistItemsResponseSchema,
 )
 from app.services.models.add_wishlist_item_data import AddWishlistItemData
 from app.services.wishlist_service import WishlistService
 
-router = APIRouter(tags=["Wishlist"])
+router: APIRouter = APIRouter(tags=["Wishlist"])
 
 
 def _to_response(items: list) -> WishlistItemsResponseSchema:
@@ -40,11 +39,9 @@ def add_wishlist_item(
     user: UserDependency,
     product_data: AddWishlistItemRequestSchema,
 ) -> WishlistItemsResponseSchema:
-    wishlist_item = WishlistService(db_session).add_item(
+    _ = WishlistService(db_session).add_item(
         user,
-        AddWishlistItemData(
-            product_id=product_data.product_id
-        ),
+        AddWishlistItemData(product_id=product_data.product_id),
     )
     wishlist_items = WishlistService(db_session).list_items(user)
     return _to_response(wishlist_items)
@@ -54,6 +51,7 @@ def add_wishlist_item(
     "/wishlist/me/items/{product_id}",
     status_code=status.HTTP_200_OK,
     summary="Remove an item from the wishlist",
+    response_model=WishlistItemsResponseSchema,
 )
 def remove_wishlist_item(
     db_session: DBSessionDependency,
@@ -62,4 +60,3 @@ def remove_wishlist_item(
 ) -> WishlistItemsResponseSchema:
     wishlist_items = WishlistService(db_session).remove_item(user, product_id)
     return _to_response(wishlist_items)
-    
