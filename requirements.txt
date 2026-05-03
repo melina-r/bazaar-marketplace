@@ -8,5 +8,9 @@ pymongo==4.10.1
 pymongo-migrate==1.0.0
 psycopg2-binary==2.9.10
 
+# ========== Code generation ========== #
+alembic
+SQLAlchemy
+
 # ========== HTTP Client ========== #
 httpx==0.28.1

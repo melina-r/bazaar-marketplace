@@ -9,8 +9,8 @@
 	// "features": {},
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
-	"postCreateCommand": "make install-requirements-dev && make migrate",
-	"postStartCommand": "make migrate && make test; make clean",
+	"postCreateCommand": "make install-requirements-dev && make db-upgrade",
+	"postStartCommand": "make db-upgrade && make test; make clean",
 	"customizations": {
 		"vscode": {
 			"settings": {
