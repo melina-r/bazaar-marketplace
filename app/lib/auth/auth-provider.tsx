@@ -54,7 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await apiFetch(adminAuthenticateUrl).catch(() => null)
       if (cancelled) return
 
-      const ok = Boolean(res && res.status >= 200 && res.status < 300)
+      // `res.ok` cubre 2xx estándar; el BFF normaliza 204 del gateway a 200 + JSON.
+      const ok = Boolean(res && res.ok)
       if (ok) {
         setSignInError(null)
         setState({
