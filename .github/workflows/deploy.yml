@@ -12,12 +12,73 @@ concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  # Mismo nombre que el repositorio de GitHub (debe coincidir con el servicio en Cloud Run).
+  SERVICE: ${{ github.event.repository.name }}
+  REPOSITORY: ${{ vars.ARTIFACT_REPO }}
+
 jobs:
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: 2026-1c-grupo18/bazaar-gh-actions/.github/workflows/deploy-cloud-run.yml@main
-    with:
-      dockerfile_path: Dockerfile
-    secrets:
-      workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-      service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar variables de repositorio
+        run: |
+          test -n "$PROJECT_ID" || { echo "::error::Definí la variable GCP_PROJECT_ID"; exit 1; }
+          test -n "$REGION" || { echo "::error::Definí la variable GCP_REGION"; exit 1; }
+          test -n "$REPOSITORY" || { echo "::error::Definí la variable ARTIFACT_REPO"; exit 1; }
+
+      - name: Comprobar secretos (Firebase + gateway)
+        run: |
+          test -n "$NEXT_PUBLIC_FIREBASE_API_KEY" || { echo "::error::Falta secret NEXT_PUBLIC_FIREBASE_API_KEY"; exit 1; }
+          test -n "$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN" || { echo "::error::Falta secret NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"; exit 1; }
+          test -n "$NEXT_PUBLIC_FIREBASE_PROJECT_ID" || { echo "::error::Falta secret NEXT_PUBLIC_FIREBASE_PROJECT_ID"; exit 1; }
+          test -n "$NEXT_PUBLIC_FIREBASE_APP_ID" || { echo "::error::Falta secret NEXT_PUBLIC_FIREBASE_APP_ID"; exit 1; }
+          test -n "$BAZAAR_GATEWAY_BASE_URL" || { echo "::error::Falta secret BAZAAR_GATEWAY_BASE_URL"; exit 1; }
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          BAZAAR_GATEWAY_BASE_URL: ${{ secrets.BAZAAR_GATEWAY_BASE_URL }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Configurar Docker para Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Construir y publicar imagen
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/backoffice:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_BAZAAR_AUTH_MODE=firebase
+            NEXT_PUBLIC_API_URL=
+            NEXT_PUBLIC_FIREBASE_API_KEY=${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID=${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+            NEXT_PUBLIC_FIREBASE_APP_ID=${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+
+      - name: Desplegar en Cloud Run
+        env:
+          BAZAAR_GATEWAY_BASE_URL: ${{ secrets.BAZAAR_GATEWAY_BASE_URL }}
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/backoffice:${GITHUB_SHA}"
+          gcloud run deploy "${SERVICE}" \
+            --image="${IMAGE}" \
+            --region="${REGION}" \
+            --project="${PROJECT_ID}" \
+            --set-env-vars="BAZAAR_GATEWAY_BASE_URL=${BAZAAR_GATEWAY_BASE_URL}"
