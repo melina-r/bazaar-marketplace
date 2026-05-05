@@ -82,6 +82,524 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 2: Products",
+			"item": [
+				{
+					"name": "2.1 POST /products (setup product 1 - electronics)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Response has product id\", function () {",
+									"    pm.expect(jsonData.data.id).to.be.a(\"number\");",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"productId1\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
+							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
+							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Smartphone Premium\",\n  \"description\": \"E2E premium smartphone with quantumkeyword features.\",\n  \"imageUris\": [\"http://example.com/phone.jpg\"],\n  \"unitPrice\": 499.99,\n  \"initialStock\": 100\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 POST /products (setup product 2 - fashion)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"productId2\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
+							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
+							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"category\": \"fashion\",\n  \"title\": \"E2E Cotton T-Shirt\",\n  \"description\": \"E2E comfortable t-shirt.\",\n  \"imageUris\": [\"http://example.com/tshirt.jpg\"],\n  \"unitPrice\": 19.99,\n  \"initialStock\": 50\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 GET /products/{id} returns the product",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Returned product matches requested id\", function () {",
+									"    pm.expect(jsonData.data.id).to.eql(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});",
+									"pm.test(\"Returned product fields\", function () {",
+									"    pm.expect(jsonData.data.category).to.eql(\"electronics\");",
+									"    pm.expect(jsonData.data.title).to.eql(\"E2E Smartphone Premium\");",
+									"    pm.expect(jsonData.data.status).to.eql(\"active\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/{{productId1}}",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products", "{{productId1}}" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 GET /products/{id} returns 404 for unknown id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"Response is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/9999999",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products", "9999999" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 GET /products?ids returns active products by ids",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; }).sort();",
+									"var expected = [",
+									"    parseInt(pm.collectionVariables.get(\"productId1\"), 10),",
+									"    parseInt(pm.collectionVariables.get(\"productId2\"), 10)",
+									"].sort();",
+									"",
+									"pm.test(\"Returns both requested products\", function () {",
+									"    pm.expect(ids).to.eql(expected);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products?ids={{productId1}}&ids={{productId2}}",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products" ],
+							"query": [
+								{ "key": "ids", "value": "{{productId1}}" },
+								{ "key": "ids", "value": "{{productId2}}" }
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GET /products?ids skips ids that don't exist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Returns only the existing product\", function () {",
+									"    pm.expect(jsonData.data.length).to.eql(1);",
+									"    pm.expect(jsonData.data[0].id).to.eql(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products?ids={{productId1}}&ids=9999999",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products" ],
+							"query": [
+								{ "key": "ids", "value": "{{productId1}}" },
+								{ "key": "ids", "value": "9999999" }
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 GET /products without ids returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"Validation error mentions ids\", function () {",
+									"    pm.expect(pm.response.json().detail).to.include(\"ids\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products" ]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 3: Catalog",
+			"item": [
+				{
+					"name": "3.1 GET /catalog lists active products with stock",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Catalog includes both seeded products\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});",
+									"pm.test(\"Pagination payload is present\", function () {",
+									"    pm.expect(jsonData.pagination).to.have.property(\"page\");",
+									"    pm.expect(jsonData.pagination).to.have.property(\"pageSize\");",
+									"    pm.expect(jsonData.pagination).to.have.property(\"total\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [ "{{base_url}}" ],
+							"path": [ "catalog" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 GET /catalog?categories filters by category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Only electronics returned\", function () {",
+									"    jsonData.data.forEach(function (p) {",
+									"        pm.expect(p.category).to.eql(\"electronics\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog?categories=electronics",
+							"host": [ "{{base_url}}" ],
+							"path": [ "catalog" ],
+							"query": [
+								{ "key": "categories", "value": "electronics" }
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 GET /catalog?searchTerm searches by title/description",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Search returns the matching product\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog?searchTerm=quantumkeyword",
+							"host": [ "{{base_url}}" ],
+							"path": [ "catalog" ],
+							"query": [
+								{ "key": "searchTerm", "value": "quantumkeyword" }
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 GET /catalog?page=0 returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog?page=0",
+							"host": [ "{{base_url}}" ],
+							"path": [ "catalog" ],
+							"query": [
+								{ "key": "page", "value": "0" }
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.5 PUT /products/{id} pause product 2 (setup for next checks)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
+							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
+							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"category\": \"fashion\",\n  \"title\": \"E2E Cotton T-Shirt\",\n  \"description\": \"E2E comfortable t-shirt.\",\n  \"imageUris\": [\"http://example.com/tshirt.jpg\"],\n  \"unitPrice\": 19.99,\n  \"stock\": 50,\n  \"status\": \"paused\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/products/{{productId2}}",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products", "{{productId2}}" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.6 GET /catalog excludes paused products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Paused product is not in catalog\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.not.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [ "{{base_url}}" ],
+							"path": [ "catalog" ]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.7 GET /products?ids returns products regardless of status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Both products are returned regardless of status\", function () {",
+									"    pm.expect(jsonData.data.length).to.eql(2);",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products?ids={{productId1}}&ids={{productId2}}",
+							"host": [ "{{base_url}}" ],
+							"path": [ "products" ],
+							"query": [
+								{ "key": "ids", "value": "{{productId1}}" },
+								{ "key": "ids", "value": "{{productId2}}" }
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.exceptions.not_allowed_error import NotAllowedError
 from app.exceptions.not_found_error import NotFoundError
+from app.repositories.models.product import Product
 from app.services.models.create_product_data import CreateProductData
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
@@ -289,3 +290,254 @@ class TestProductService:
                 product_id,
                 update_product_data,
             )
+
+    # ====================== TESTS - GET PRODUCT BY ID ====================== #
+
+    def test_get_product_by_id(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        fetched_product = self._product_service.get_product_by_id(created_product.id())
+
+        assert fetched_product.id() == created_product.id()
+        assert fetched_product.seller_id() == created_product.seller_id()
+        assert fetched_product.category() == created_product.category()
+        assert fetched_product.title() == created_product.title()
+        assert fetched_product.description() == created_product.description()
+        assert fetched_product.image_uris() == created_product.image_uris()
+        assert fetched_product.unit_price() == created_product.unit_price()
+        assert fetched_product.stock() == created_product.stock()
+        assert fetched_product.status() == created_product.status()
+        assert fetched_product.created_at() == created_product.created_at()
+        assert fetched_product.updated_at() == created_product.updated_at()
+
+    def test_get_nonexistent_product_by_id(self) -> None:
+        non_existent_product_id = 9999
+
+        with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
+            self._product_service.get_product_by_id(non_existent_product_id)
+
+    # ====================== TESTS - GET PRODUCTS BY IDS ====================== #
+
+    def test_get_products_by_ids(self) -> None:
+        first_product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+        second_product = self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._another_product_category(),
+                title=self._another_product_title(),
+                description=self._another_product_description(),
+                image_uris=self._another_product_image_uris(),
+                unit_price=self._another_product_unit_price(),
+                initial_stock=self._another_product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+
+        products = self._product_service.get_products_by_ids(
+            [first_product.id(), second_product.id()],
+        )
+
+        returned_ids = sorted(product.id() for product in products)
+        assert returned_ids == sorted([first_product.id(), second_product.id()])
+
+    def test_get_products_by_ids_with_empty_list(self) -> None:
+        self._product_service.create_product(self._user(), self._create_product_data())
+
+        products = self._product_service.get_products_by_ids([])
+
+        assert products == []
+
+    def test_get_products_by_ids_with_partial_match(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+
+        products = self._product_service.get_products_by_ids([created_product.id(), 9999])
+
+        returned_ids = [product.id() for product in products]
+        assert returned_ids == [created_product.id()]
+
+    def test_get_products_by_ids_includes_non_active_products(self) -> None:
+        active_product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+        paused_product = self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._another_product_category(),
+                title=self._another_product_title(),
+                description=self._another_product_description(),
+                image_uris=self._another_product_image_uris(),
+                unit_price=self._another_product_unit_price(),
+                initial_stock=self._another_product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+        self._product_service.update_product(
+            self._user(),
+            paused_product.id(),
+            UpdateProductData(
+                category=ProductCategory(paused_product.category()),
+                title=paused_product.title(),
+                description=paused_product.description(),
+                image_uris=paused_product.image_uris(),
+                unit_price=paused_product.unit_price(),
+                stock=paused_product.stock(),
+                status=ProductStatus.PAUSED,
+            ),
+        )
+
+        products = self._product_service.get_products_by_ids(
+            [active_product.id(), paused_product.id()],
+        )
+
+        returned_ids = sorted(product.id() for product in products)
+        assert returned_ids == sorted([active_product.id(), paused_product.id()])
+
+    # ====================== TESTS - GET CATALOG ====================== #
+
+    def _create_catalog_product(
+        self,
+        category: ProductCategory = ProductCategory.ELECTRONICS,
+        title: str = "Smartphone",
+        description: str = "A brand new smartphone with amazing features.",
+        unit_price: float = 499.99,
+        initial_stock: int = 100,
+        product_status: ProductStatus = ProductStatus.ACTIVE,
+    ) -> Product:
+        return self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=category,
+                title=title,
+                description=description,
+                image_uris=self._product_image_uris(),
+                unit_price=unit_price,
+                initial_stock=initial_stock,
+                status=product_status,
+            ),
+        )
+
+    def test_get_catalog_returns_active_products_with_stock(self) -> None:
+        active = self._create_catalog_product(title="Active product")
+        paused = self._create_catalog_product(title="Paused product")
+        self._product_service.update_product(
+            self._user(),
+            paused.id(),
+            UpdateProductData(
+                category=ProductCategory(paused.category()),
+                title=paused.title(),
+                description=paused.description(),
+                image_uris=paused.image_uris(),
+                unit_price=paused.unit_price(),
+                stock=paused.stock(),
+                status=ProductStatus.PAUSED,
+            ),
+        )
+
+        products, total = self._product_service.get_catalog(page=1, page_size=20)
+
+        assert total == 1
+        assert [p.id() for p in products] == [active.id()]
+
+    def test_get_catalog_excludes_products_without_stock(self) -> None:
+        with_stock = self._create_catalog_product(title="With stock")
+        no_stock = self._create_catalog_product(title="No stock")
+        self._product_service.update_product(
+            self._user(),
+            no_stock.id(),
+            UpdateProductData(
+                category=ProductCategory(no_stock.category()),
+                title=no_stock.title(),
+                description=no_stock.description(),
+                image_uris=no_stock.image_uris(),
+                unit_price=no_stock.unit_price(),
+                stock=0,
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+
+        products, total = self._product_service.get_catalog(page=1, page_size=20)
+
+        assert total == 1
+        assert [p.id() for p in products] == [with_stock.id()]
+
+    def test_get_catalog_orders_by_created_at_desc(self) -> None:
+        first = self._create_catalog_product(title="First")
+        second = self._create_catalog_product(title="Second")
+        third = self._create_catalog_product(title="Third")
+
+        products, _ = self._product_service.get_catalog(page=1, page_size=20)
+
+        assert [p.id() for p in products] == [third.id(), second.id(), first.id()]
+
+    def test_get_catalog_filters_by_categories(self) -> None:
+        electronics = self._create_catalog_product(
+            category=ProductCategory.ELECTRONICS,
+            title="Phone",
+        )
+        self._create_catalog_product(
+            category=ProductCategory.FASHION,
+            title="Shirt",
+        )
+
+        products, total = self._product_service.get_catalog(
+            page=1,
+            page_size=20,
+            categories=[ProductCategory.ELECTRONICS],
+        )
+
+        assert total == 1
+        assert [p.id() for p in products] == [electronics.id()]
+
+    def test_get_catalog_filters_by_price_range(self) -> None:
+        self._create_catalog_product(title="Cheap", unit_price=10.0)
+        mid = self._create_catalog_product(title="Mid", unit_price=100.0)
+        self._create_catalog_product(title="Expensive", unit_price=500.0)
+
+        products, total = self._product_service.get_catalog(
+            page=1,
+            page_size=20,
+            min_price=50,
+            max_price=200,
+        )
+
+        assert total == 1
+        assert [p.id() for p in products] == [mid.id()]
+
+    def test_get_catalog_searches_by_title_or_description(self) -> None:
+        title_match = self._create_catalog_product(title="Wireless headphones")
+        desc_match = self._create_catalog_product(
+            title="Generic name",
+            description="Includes the word headphones somewhere here",
+        )
+        self._create_catalog_product(title="T-Shirt", description="Cotton fabric")
+
+        products, total = self._product_service.get_catalog(
+            page=1,
+            page_size=20,
+            search_term="headphones",
+        )
+
+        assert total == 2
+        ids = sorted(p.id() for p in products)
+        assert ids == sorted([title_match.id(), desc_match.id()])
+
+    def test_get_catalog_pagination(self) -> None:
+        created = [self._create_catalog_product(title=f"Product {i}") for i in range(5)]
+
+        page_1, total = self._product_service.get_catalog(page=1, page_size=2)
+        page_2, _ = self._product_service.get_catalog(page=2, page_size=2)
+        page_3, _ = self._product_service.get_catalog(page=3, page_size=2)
+
+        assert total == 5
+        assert [p.id() for p in page_1] == [created[4].id(), created[3].id()]
+        assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
+        assert [p.id() for p in page_3] == [created[0].id()]

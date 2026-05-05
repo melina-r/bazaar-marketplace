@@ -1,10 +1,13 @@
 from datetime import datetime
 
-from sqlalchemy.orm import Session
+from sqlalchemy import or_
+from sqlalchemy.orm import Query, Session
 
 from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.product import Product
 from app.services.models.create_product_data import CreateProductData
+from app.services.models.product_category import ProductCategory
+from app.services.models.product_status import ProductStatus
 from app.services.models.update_product_data import UpdateProductData
 from app.services.models.user import User
 
@@ -57,15 +60,8 @@ class ProductRepository:
 
         return product
 
-    # ====================== QUERYING ====================== #
+        # def get_user_profile_by_user_profile_id(
 
-    def get_product_by_id(self, product_id: int) -> Product:
-        product = self._db_session.query(Product).filter(Product._id == product_id).first()
-        if product is None:
-            raise NotFoundError(f"Product '{product_id}' not found")
-        return product
-
-    # def get_user_profile_by_user_profile_id(
     #     self,
     #     user: User,
     #     user_profile_id: int,
@@ -88,3 +84,52 @@ class ProductRepository:
     #     if user_profile is None:
     #         raise NotFoundError(f"User profile with user_id '{user.user_id()}' not found")
     #     return user_profile
+
+    # ====================== QUERYING ====================== #
+
+    def get_product_by_id(self, product_id: int) -> Product:
+        product = self._db_session.query(Product).filter(Product._id == product_id).first()
+        if product is None:
+            raise NotFoundError(f"Product '{product_id}' not found")
+        return product
+
+    def get_products_by_ids(self, product_ids: list[int]) -> list[Product]:
+        if not product_ids:
+            return []
+        return self._db_session.query(Product).filter(Product._id.in_(product_ids)).all()
+
+    def get_catalog(
+        self,
+        page: int,
+        page_size: int,
+        search_term: str | None = None,
+        categories: list[ProductCategory] | None = None,
+        min_price: float | None = None,
+        max_price: float | None = None,
+    ) -> tuple[list[Product], int]:
+        query: Query[Product] = (
+            self._db_session.query(Product)
+            .filter(Product._status == ProductStatus.ACTIVE)
+            .filter(Product._stock > 0)
+        )
+
+        if categories:
+            query = query.filter(Product._category.in_(categories))
+        if min_price is not None:
+            query = query.filter(Product._unit_price >= min_price)
+        if max_price is not None:
+            query = query.filter(Product._unit_price <= max_price)
+        if search_term:
+            term = f"%{search_term}%"
+            query = query.filter(
+                or_(Product._title.ilike(term), Product._description.ilike(term)),
+            )
+
+        total = query.count()
+        items = (
+            query.order_by(Product._created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+            .all()
+        )
+        return items, total

@@ -55,30 +55,113 @@
         }
       }
     },
-    "/user-profiles": {
-      "post": {
+    "/products/{product_id}": {
+      "get": {
         "tags": [
-          "User Profile"
+          "Products"
         ],
-        "summary": "Create a new user profile",
-        "operationId": "create_user_profile_user_profiles_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserProfileRequestSchema"
-              }
+        "summary": "Get a product by id",
+        "operationId": "get_product_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                  "$ref": "#/components/schemas/SingleProductResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Update an existing product",
+        "operationId": "update_product_products__product_id__put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductRequestSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleProductResponseSchema"
                 }
               }
             }
@@ -96,22 +179,45 @@
         }
       }
     },
-    "/user-profiles/{user_profile_id}": {
-      "put": {
+    "/products": {
+      "post": {
         "tags": [
-          "User Profile"
+          "Products"
         ],
-        "summary": "Update a user profile by ID",
-        "operationId": "update_user_profile_user_profiles__user_profile_id__put",
+        "summary": "Create a new product",
+        "operationId": "create_product_products_post",
         "parameters": [
           {
-            "name": "user_profile_id",
-            "in": "path",
+            "name": "X-User-ID",
+            "in": "header",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "User Profile Id"
-            }
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
           }
         ],
         "requestBody": {
@@ -119,18 +225,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateUserProfileRequestSchema"
+                "$ref": "#/components/schemas/CreateProductRequestSchema"
               }
             }
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                  "$ref": "#/components/schemas/SingleProductResponseSchema"
                 }
               }
             }
@@ -149,18 +255,23 @@
       },
       "get": {
         "tags": [
-          "User Profile"
+          "Products"
         ],
-        "summary": "Retrieve a user profile by ID",
-        "operationId": "get_user_profile_by_user_profile_id_user_profiles__user_profile_id__get",
+        "summary": "Bulk-fetch products by id",
+        "description": "Returns the products matching the requested IDs. Only products in ACTIVE status are returned \u2014 paused or otherwise non-active products are silently omitted, as are IDs that do not exist. At least one `ids` value is required.",
+        "operationId": "get_products_products_get",
         "parameters": [
           {
-            "name": "user_profile_id",
-            "in": "path",
+            "name": "ids",
+            "in": "query",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "User Profile Id"
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 1,
+              "title": "Ids"
             }
           }
         ],
@@ -170,7 +281,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                  "$ref": "#/components/schemas/MultipleProductsResponseSchema"
                 }
               }
             }
@@ -188,20 +299,126 @@
         }
       }
     },
-    "/user-profiles/me": {
+    "/catalog": {
       "get": {
         "tags": [
-          "User Profile"
+          "Catalog"
         ],
-        "summary": "Retrieve the user profile of the authenticated user",
-        "operationId": "get_user_profile_by_user_id_user_profiles_me_get",
+        "summary": "Browse the catalog with filters, search and pagination",
+        "operationId": "get_catalog_catalog_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Searchterm"
+            }
+          },
+          {
+            "name": "categories",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCategory"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categories"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Minprice"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Maxprice"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                  "$ref": "#/components/schemas/CatalogResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -212,41 +429,117 @@
   },
   "components": {
     "schemas": {
-      "CreateUserProfileRequestSchema": {
+      "CatalogItemResponseSchema": {
         "properties": {
-          "username": {
-            "type": "string",
-            "title": "Username",
-            "default": ""
+          "id": {
+            "type": "integer",
+            "title": "Id"
           },
-          "firstName": {
+          "category": {
             "type": "string",
-            "title": "Firstname",
-            "default": ""
+            "title": "Category"
           },
-          "lastName": {
+          "title": {
             "type": "string",
-            "title": "Lastname",
-            "default": ""
+            "title": "Title"
+          },
+          "unitPrice": {
+            "type": "number",
+            "title": "Unitprice"
           },
           "imageUri": {
             "type": "string",
-            "title": "Imageuri",
-            "default": ""
+            "title": "Imageuri"
           },
-          "dni": {
+          "createdAt": {
             "type": "string",
-            "title": "Dni",
-            "default": ""
-          },
-          "location": {
-            "type": "string",
-            "title": "Location",
-            "default": ""
+            "format": "date-time",
+            "title": "Createdat"
           }
         },
         "type": "object",
-        "title": "CreateUserProfileRequestSchema"
+        "required": [
+          "id",
+          "category",
+          "title",
+          "unitPrice",
+          "imageUri",
+          "createdAt"
+        ],
+        "title": "CatalogItemResponseSchema"
+      },
+      "CatalogResponseSchema": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemResponseSchema"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationResponseSchema"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "CatalogResponseSchema"
+      },
+      "CreateProductRequestSchema": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description"
+          },
+          "imageUris": {
+            "items": {
+              "type": "string",
+              "maxLength": 2083,
+              "minLength": 1,
+              "format": "uri"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Imageuris"
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0.01,
+            "title": "Unitprice"
+          },
+          "initialStock": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Initialstock"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus",
+            "default": "active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "title",
+          "description",
+          "unitPrice",
+          "initialStock"
+        ],
+        "title": "CreateProductRequestSchema"
       },
       "HTTPValidationError": {
         "properties": {
@@ -261,83 +554,110 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "SingleUserProfileResponseSchema": {
+      "MultipleProductsResponseSchema": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/UserProfileResponseSchema"
+            "items": {
+              "$ref": "#/components/schemas/ProductResponseSchema"
+            },
+            "type": "array",
+            "title": "Data"
           }
         },
         "type": "object",
         "required": [
           "data"
         ],
-        "title": "SingleUserProfileResponseSchema"
+        "title": "MultipleProductsResponseSchema"
       },
-      "UpdateUserProfileRequestSchema": {
+      "PaginationResponseSchema": {
         "properties": {
-          "username": {
-            "type": "string",
-            "title": "Username",
-            "default": ""
+          "page": {
+            "type": "integer",
+            "title": "Page"
           },
-          "firstName": {
-            "type": "string",
-            "title": "Firstname",
-            "default": ""
+          "pageSize": {
+            "type": "integer",
+            "title": "Pagesize"
           },
-          "lastName": {
-            "type": "string",
-            "title": "Lastname",
-            "default": ""
+          "total": {
+            "type": "integer",
+            "title": "Total"
           },
-          "imageUri": {
-            "type": "string",
-            "title": "Imageuri",
-            "default": ""
+          "totalPages": {
+            "type": "integer",
+            "title": "Totalpages"
           },
-          "dni": {
-            "type": "string",
-            "title": "Dni",
-            "default": ""
-          },
-          "location": {
-            "type": "string",
-            "title": "Location",
-            "default": ""
+          "hasMore": {
+            "type": "boolean",
+            "title": "Hasmore"
           }
         },
         "type": "object",
-        "title": "UpdateUserProfileRequestSchema"
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "totalPages",
+          "hasMore"
+        ],
+        "title": "PaginationResponseSchema"
       },
-      "UserProfileResponseSchema": {
+      "ProductCategory": {
+        "type": "string",
+        "enum": [
+          "electronics",
+          "fashion",
+          "home",
+          "books",
+          "toys",
+          "sports",
+          "beauty",
+          "automotive",
+          "other"
+        ],
+        "title": "ProductCategory"
+      },
+      "ProductResponseSchema": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
           },
-          "username": {
+          "sellerId": {
             "type": "string",
-            "title": "Username"
+            "title": "Sellerid"
           },
-          "firstName": {
+          "category": {
             "type": "string",
-            "title": "Firstname"
+            "title": "Category"
           },
-          "lastName": {
+          "title": {
             "type": "string",
-            "title": "Lastname"
+            "title": "Title"
           },
-          "imageUri": {
+          "description": {
             "type": "string",
-            "title": "Imageuri"
+            "title": "Description"
           },
-          "dni": {
-            "type": "string",
-            "title": "Dni"
+          "imageUris": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Imageuris"
           },
-          "location": {
+          "unitPrice": {
+            "type": "number",
+            "title": "Unitprice"
+          },
+          "stock": {
+            "type": "integer",
+            "title": "Stock"
+          },
+          "status": {
             "type": "string",
-            "title": "Location"
+            "title": "Status"
           },
           "createdAt": {
             "type": "string",
@@ -353,16 +673,101 @@
         "type": "object",
         "required": [
           "id",
-          "username",
-          "firstName",
-          "lastName",
-          "imageUri",
-          "dni",
-          "location",
+          "sellerId",
+          "category",
+          "title",
+          "description",
+          "imageUris",
+          "unitPrice",
+          "stock",
+          "status",
           "createdAt",
           "updatedAt"
         ],
-        "title": "UserProfileResponseSchema"
+        "title": "ProductResponseSchema"
+      },
+      "ProductStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "paused",
+          "blocked",
+          "deleted"
+        ],
+        "title": "ProductStatus"
+      },
+      "SingleProductResponseSchema": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProductResponseSchema"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SingleProductResponseSchema"
+      },
+      "UpdateProductRequestSchema": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description"
+          },
+          "imageUris": {
+            "items": {
+              "type": "string",
+              "maxLength": 2083,
+              "minLength": 1,
+              "format": "uri"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Imageuris"
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0.01,
+            "title": "Unitprice"
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stock"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "title",
+          "description",
+          "unitPrice",
+          "stock",
+          "status"
+        ],
+        "title": "UpdateProductRequestSchema"
+      },
+      "UserRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "customer"
+        ],
+        "title": "UserRole"
       },
       "ValidationError": {
         "properties": {

@@ -1,0 +1,54 @@
+from math import ceil
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
+
+from app.api.dependencies.database import DBSessionDependency
+from app.api.schemas.product_schemas import (
+    CatalogItemResponseSchema,
+    CatalogResponseSchema,
+    PaginationResponseSchema,
+)
+from app.services.models.product_category import ProductCategory
+from app.services.product_service import ProductService
+
+router = APIRouter(tags=["Catalog"])
+
+
+@router.get(
+    "/catalog",
+    status_code=status.HTTP_200_OK,
+    summary="Browse the catalog with filters, search and pagination",
+)
+def get_catalog(
+    db_session: DBSessionDependency,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+    search_term: Annotated[
+        str | None,
+        Query(min_length=1, max_length=120, alias="searchTerm"),
+    ] = None,
+    categories: Annotated[list[ProductCategory] | None, Query()] = None,
+    min_price: Annotated[float | None, Query(ge=0, alias="minPrice")] = None,
+    max_price: Annotated[float | None, Query(ge=0, alias="maxPrice")] = None,
+) -> CatalogResponseSchema:
+    products, total = ProductService(db_session).get_catalog(
+        page=page,
+        page_size=page_size,
+        search_term=search_term,
+        categories=categories,
+        min_price=min_price,
+        max_price=max_price,
+    )
+
+    total_pages = ceil(total / page_size) if total > 0 else 0
+    return CatalogResponseSchema(
+        data=[CatalogItemResponseSchema.from_product(product) for product in products],
+        pagination=PaginationResponseSchema(
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+            has_more=page < total_pages,
+        ),
+    )

@@ -1,9 +1,12 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.product_schemas import (
     CreateProductRequestSchema,
+    MultipleProductsResponseSchema,
     ProductResponseSchema,
     SingleProductResponseSchema,
     UpdateProductRequestSchema,
@@ -13,6 +16,19 @@ from app.services.models.update_product_data import UpdateProductData
 from app.services.product_service import ProductService
 
 router = APIRouter(tags=["Products"])
+
+
+@router.get(
+    "/products/{product_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Get a product by id",
+)
+def get_product(
+    db_session: DBSessionDependency,
+    product_id: int,
+) -> SingleProductResponseSchema:
+    product = ProductService(db_session).get_product_by_id(product_id)
+    return SingleProductResponseSchema(data=ProductResponseSchema.from_product(product))
 
 
 @router.post(
@@ -65,3 +81,23 @@ def update_product(
         ),
     )
     return SingleProductResponseSchema(data=ProductResponseSchema.from_product(product))
+
+
+@router.get(
+    "/products",
+    status_code=status.HTTP_200_OK,
+    summary="Bulk-fetch products by id",
+    description=(
+        "Returns the products matching the requested IDs, regardless of status. "
+        "IDs that do not exist are silently omitted. "
+        "At least one `ids` value is required."
+    ),
+)
+def get_products(
+    db_session: DBSessionDependency,
+    ids: Annotated[list[int], Query(min_length=1)],
+) -> MultipleProductsResponseSchema:
+    products = ProductService(db_session).get_products_by_ids(ids)
+    return MultipleProductsResponseSchema(
+        data=[ProductResponseSchema.from_product(product) for product in products],
+    )

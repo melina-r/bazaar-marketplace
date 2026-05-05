@@ -903,3 +903,281 @@ class TestUserProfileRouter:
             "detail": f"Not allowed to update product '{product_id}'",
             "instance": f"/products/{product_id}",
         }
+
+    # ====================== TESTS - GET PRODUCT BY ID ====================== #
+
+    def test_get_product_by_id_successfully(self, api_client: TestClient) -> None:
+        create_product_request = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "imageUris": self._product_image_uris(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+
+        create_response = api_client.post(
+            "/products",
+            json=create_product_request,
+            headers=self._customer_headers(),
+        )
+
+        product_id = create_response.json()["data"]["id"]
+        product_created_at = create_response.json()["data"]["createdAt"]
+        product_updated_at = create_response.json()["data"]["updatedAt"]
+
+        response = api_client.get(f"/products/{product_id}")
+
+        assert response.url == f"{APPLICATION_URL}/products/{product_id}"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": {
+                "id": product_id,
+                "sellerId": self._user_profile_id(),
+                "category": str(self._product_category()),
+                "title": self._product_title(),
+                "description": self._product_description(),
+                "imageUris": self._product_image_uris(),
+                "unitPrice": self._product_unit_price(),
+                "stock": self._product_stock(),
+                "status": str(ProductStatus.ACTIVE),
+                "createdAt": product_created_at,
+                "updatedAt": product_updated_at,
+            }
+        }
+
+    def test_get_nonexistent_product(self, api_client: TestClient) -> None:
+        response = api_client.get("/products/9999")
+
+        assert response.url == f"{APPLICATION_URL}/products/9999"
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": "Product '9999' not found",
+            "instance": "/products/9999",
+        }
+
+    def test_get_product_with_invalid_id(self, api_client: TestClient) -> None:
+        response = api_client.get("/products/not-an-int")
+
+        assert response.url == f"{APPLICATION_URL}/products/not-an-int"
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": (
+                "path -> product_id: Input should be a valid integer, "
+                "unable to parse string as an integer"
+            ),
+            "instance": "/products/not-an-int",
+        }
+
+    # ====================== TESTS - GET PRODUCTS BY IDS ====================== #
+
+    def test_get_products_by_ids_successfully(self, api_client: TestClient) -> None:
+        first_create_request = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "imageUris": self._product_image_uris(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        second_create_request = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "imageUris": self._another_product_image_uris(),
+            "unitPrice": self._another_product_unit_price(),
+            "initialStock": self._another_product_stock(),
+        }
+
+        first_response = api_client.post(
+            "/products",
+            json=first_create_request,
+            headers=self._customer_headers(),
+        )
+        second_response = api_client.post(
+            "/products",
+            json=second_create_request,
+            headers=self._customer_headers(),
+        )
+
+        first_product_id = first_response.json()["data"]["id"]
+        second_product_id = second_response.json()["data"]["id"]
+
+        response = api_client.get(
+            "/products",
+            params=[("ids", first_product_id), ("ids", second_product_id)],
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        returned_ids = sorted(item["id"] for item in response.json()["data"])
+        assert returned_ids == sorted([first_product_id, second_product_id])
+        assert len(response.json()["data"]) == 2
+
+    def test_get_products_by_ids_with_single_id(self, api_client: TestClient) -> None:
+        create_product_request = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "imageUris": self._product_image_uris(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+
+        create_response = api_client.post(
+            "/products",
+            json=create_product_request,
+            headers=self._customer_headers(),
+        )
+
+        product_id = create_response.json()["data"]["id"]
+        product_created_at = create_response.json()["data"]["createdAt"]
+        product_updated_at = create_response.json()["data"]["updatedAt"]
+
+        response = api_client.get("/products", params={"ids": product_id})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": [
+                {
+                    "id": product_id,
+                    "sellerId": self._user_profile_id(),
+                    "category": str(self._product_category()),
+                    "title": self._product_title(),
+                    "description": self._product_description(),
+                    "imageUris": self._product_image_uris(),
+                    "unitPrice": self._product_unit_price(),
+                    "stock": self._product_stock(),
+                    "status": str(ProductStatus.ACTIVE),
+                    "createdAt": product_created_at,
+                    "updatedAt": product_updated_at,
+                }
+            ]
+        }
+
+    def test_get_products_by_ids_with_partial_match(self, api_client: TestClient) -> None:
+        create_product_request = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "imageUris": self._product_image_uris(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+
+        create_response = api_client.post(
+            "/products",
+            json=create_product_request,
+            headers=self._customer_headers(),
+        )
+
+        product_id = create_response.json()["data"]["id"]
+
+        response = api_client.get(
+            "/products",
+            params=[("ids", product_id), ("ids", 9999)],
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        returned_ids = [item["id"] for item in response.json()["data"]]
+        assert returned_ids == [product_id]
+
+    def test_get_products_by_ids_without_ids_param(self, api_client: TestClient) -> None:
+        response = api_client.get("/products")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert "ids" in response.json()["detail"]
+
+    def test_get_products_by_ids_includes_non_active_products(
+        self,
+        api_client: TestClient,
+    ) -> None:
+        active_request = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "imageUris": self._product_image_uris(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        paused_request = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "imageUris": self._another_product_image_uris(),
+            "unitPrice": self._another_product_unit_price(),
+            "initialStock": self._another_product_stock(),
+        }
+
+        active_response = api_client.post(
+            "/products",
+            json=active_request,
+            headers=self._customer_headers(),
+        )
+        paused_response = api_client.post(
+            "/products",
+            json=paused_request,
+            headers=self._customer_headers(),
+        )
+
+        active_id = active_response.json()["data"]["id"]
+        paused_id = paused_response.json()["data"]["id"]
+
+        update_paused_response = api_client.put(
+            f"/products/{paused_id}",
+            json={
+                "category": paused_request["category"],
+                "title": paused_request["title"],
+                "description": paused_request["description"],
+                "imageUris": paused_request["imageUris"],
+                "unitPrice": paused_request["unitPrice"],
+                "stock": paused_request["initialStock"],
+                "status": ProductStatus.PAUSED,
+            },
+            headers=self._customer_headers(),
+        )
+        assert update_paused_response.status_code == status.HTTP_200_OK
+
+        response = api_client.get(
+            "/products",
+            params=[("ids", active_id), ("ids", paused_id)],
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        returned_ids = sorted(item["id"] for item in response.json()["data"])
+        assert returned_ids == sorted([active_id, paused_id])
+
+    def test_get_products_by_ids_with_invalid_id(self, api_client: TestClient) -> None:
+        response = api_client.get("/products", params={"ids": "not-an-int"})
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": (
+                "query -> ids -> 0: Input should be a valid integer, "
+                "unable to parse string as an integer"
+            ),
+            "instance": "/products",
+        }
