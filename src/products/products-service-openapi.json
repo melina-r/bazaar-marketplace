@@ -13,7 +13,7 @@
         "parameters": [
           { "name": "page",       "in": "query", "required": false, "schema": { "type": "integer" } },
           { "name": "pageSize",   "in": "query", "required": false, "schema": { "type": "integer" } },
-          { "name": "q",          "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "searchTerm", "in": "query", "required": false, "schema": { "type": "string" } },
           { "name": "categories", "in": "query", "required": false, "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ProductCategory" } } },
           { "name": "minPrice",   "in": "query", "required": false, "schema": { "type": "number" } },
           { "name": "maxPrice",   "in": "query", "required": false, "schema": { "type": "number" } }

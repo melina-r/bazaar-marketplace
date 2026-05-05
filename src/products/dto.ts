@@ -69,9 +69,6 @@ export class CatalogItemResponseDto {
   @ApiProperty()
   id!: number;
 
-  @ApiProperty()
-  sellerId!: string;
-
   @ApiProperty({ enum: ProductCategory })
   category!: ProductCategory;
 

@@ -21,7 +21,8 @@ export class PublicProductsController {
   @ApiOperation({ summary: 'Browse the catalog with filters, search and pagination' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number })
-  @ApiQuery({ name: 'q', required: false, type: String })
+  // searchTerm filtra el catálogo por coincidencia en title o description del producto.
+  @ApiQuery({ name: 'searchTerm', required: false, type: String })
   @ApiQuery({ name: 'categories', required: false, isArray: true, enum: ProductCategory })
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })

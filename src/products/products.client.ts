@@ -12,7 +12,7 @@ import type {
 export type CatalogQuery = {
   page?: string | string[];
   pageSize?: string | string[];
-  q?: string | string[];
+  searchTerm?: string | string[];
   categories?: string | string[];
   minPrice?: string | string[];
   maxPrice?: string | string[];
@@ -37,7 +37,7 @@ export class ProductsClient {
     return headers;
   }
 
-  getCatalog(query: CatalogQuery): Promise<CatalogResponseDto> {
+  async getCatalog(query: CatalogQuery): Promise<CatalogResponseDto> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined) continue;
@@ -51,7 +51,13 @@ export class ProductsClient {
     const path = qs
       ? `${BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path}?${qs}`
       : BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path;
-    return this.upstream.get<CatalogResponseDto>(path);
+    type UpstreamCatalogItem = CatalogResponseDto['data'][number] & { sellerId?: string };
+    type UpstreamCatalogResponse = Omit<CatalogResponseDto, 'data'> & { data: UpstreamCatalogItem[] };
+    const response = await this.upstream.get<UpstreamCatalogResponse>(path);
+    return {
+      ...response,
+      data: response.data.map(({ sellerId: _sellerId, ...item }) => item),
+    };
   }
 
   getProduct(productId: number): Promise<ProductDetailResponseDto> {
