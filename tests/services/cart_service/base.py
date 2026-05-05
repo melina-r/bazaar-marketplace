@@ -8,7 +8,7 @@ from app.exceptions.not_found_error import NotFoundError
 from app.services.cart_service import CartService
 from app.services.models.add_cart_item_data import AddCartItemData
 from app.services.models.user import User
-from app.services.models.user_roles import UserRole
+from app.services.models.user_role import UserRole
 
 
 class FakeProductsService:
@@ -56,17 +56,17 @@ class CartServiceTestBase:
 
         yield
 
-    def _user_id(self) -> str:
+    def _user_profile_id(self) -> str:
         return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
 
     def _role(self) -> UserRole:
         return UserRole.CUSTOMER
 
     def _user(self) -> User:
-        return User(self._user_id(), self._role())
+        return User(self._user_profile_id(), self._role())
 
     def _another_user(self) -> User:
-        return User("another_user_id", self._role())
+        return User("another_user_profile_id", self._role())
 
     def _add_item_data(
         self,

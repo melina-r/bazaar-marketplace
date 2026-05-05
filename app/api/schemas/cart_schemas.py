@@ -21,7 +21,7 @@ class UpdateCartItemRequestSchema(_CamelModel):
 
 class CartItemResponseSchema(_CamelModel):
     id: str
-    user_id: str
+    user_profile_id: str
     product_id: str
     quantity: int
     title: str
@@ -37,7 +37,7 @@ class CartItemResponseSchema(_CamelModel):
     def from_view(cls, view: CartItemView) -> "CartItemResponseSchema":
         return cls(
             id=view.id,
-            user_id=view.user_id,
+            user_profile_id=view.user_profile_id,
             product_id=view.product_id,
             quantity=view.quantity,
             title=view.title,

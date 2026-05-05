@@ -25,7 +25,7 @@ class TestAddItem(CartRouterTestBase):
         items = response.json()["data"]
         assert len(items) == 1
         assert items[0]["id"] is not None
-        assert items[0]["userId"] == self._user_id()
+        assert items[0]["userProfileId"] == self._user_profile_id()
         assert items[0]["productId"] == "product-1"
         assert items[0]["quantity"] == 1
         assert items[0]["title"] == "Title product-1"
@@ -175,11 +175,11 @@ class TestAddItem(CartRouterTestBase):
         assert response.headers["Content-Type"] == "application/problem+json"
         assert "productId" in response.json()["detail"]
 
-    def test_add_item_missing_user_id_header(self, api_client: TestClient) -> None:
+    def test_add_item_missing_user_profile_id_header(self, api_client: TestClient) -> None:
         response = api_client.post(
             "/carts/me/items",
             json=self._item_payload(),
-            headers=self._customer_headers_without_user_id(),
+            headers=self._customer_headers_without_user_profile_id(),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -189,7 +189,7 @@ class TestAddItem(CartRouterTestBase):
             "type": "about:blank",
             "title": "Bad Request",
             "status": status.HTTP_400_BAD_REQUEST,
-            "detail": "header -> X-User-ID: Field required",
+            "detail": "header -> X-User-Profile-ID: Field required",
             "instance": "/carts/me/items",
         }
 
