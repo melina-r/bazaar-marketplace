@@ -6,17 +6,20 @@ import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { CartsModule } from './carts/carts.module';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { GcpModule } from './gcp/gcp.module';
 import { ProfilesModule } from './profiles/profiles.module';
-import { ProxyMiddleware } from './proxy/proxy.middleware';
+import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
     AdminModule,
     AuthModule,
+    CartsModule,
     GcpModule,
     ProfilesModule,
+    ProductsModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
@@ -33,7 +36,6 @@ import { ProxyMiddleware } from './proxy/proxy.middleware';
   providers: [
     AppService,
     LoggerMiddleware,
-    ProxyMiddleware,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
@@ -43,6 +45,5 @@ import { ProxyMiddleware } from './proxy/proxy.middleware';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(LoggerMiddleware).forRoutes('*');
-    consumer.apply(ProxyMiddleware).forRoutes('*');
   }
 }

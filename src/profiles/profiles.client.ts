@@ -1,119 +1,64 @@
-import { HttpService } from '@nestjs/axios';
-import { HttpException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { isAxiosError } from 'axios';
-import { firstValueFrom } from 'rxjs';
-import { GcpIdTokenService } from '../gcp/gcp-id-token.service';
+import { Injectable } from '@nestjs/common';
+import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
+import type { Role } from '../auth/roles';
+import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 import type {
   CreateUserProfileRequestDto,
   SingleUserProfileResponseDto,
   UpdateUserProfileRequestDto,
 } from './dto';
-import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 
 @Injectable()
 export class ProfilesClient {
-  constructor(
-    private readonly http: HttpService,
-    private readonly config: ConfigService,
-    private readonly gcpIdToken: GcpIdTokenService,
-  ) {}
+  private readonly upstream: UpstreamHttp;
 
-  private upstreamBase(): string {
-    return this.config.getOrThrow<string>('UPSTREAM_URL').replace(/\/$/, '');
+  constructor(factory: UpstreamHttpFactory) {
+    this.upstream = factory.forUpstream('PROFILES_UPSTREAM_URL', 'PROFILES_AUDIENCE');
   }
 
-  async createUserProfile(
-    endUserId: string,
+  private identity(userId: string, role?: Role): Record<string, string> {
+    const headers: Record<string, string> = { 'X-User-ID': userId };
+    if (role) {
+      headers['X-User-Role'] = role;
+    }
+    return headers;
+  }
+
+  createUserProfile(
+    userId: string,
+    role: Role | undefined,
     body: CreateUserProfileRequestDto,
   ): Promise<SingleUserProfileResponseDto> {
-    const url = `${this.upstreamBase()}${BAZAAR_PROFILES_UPSTREAM.createUserProfile.path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
-    try {
-      const { data } = await firstValueFrom(
-        this.http.post<SingleUserProfileResponseDto>(url, body, {
-          headers: {
-            Authorization: authorization,
-            'Content-Type': 'application/json',
-            'X-End-User-Id': endUserId,
-          },
-        }),
-      );
-      return data;
-    } catch (err) {
-      this.rethrowUpstreamHttp(err);
-    }
-  }
-
-  async getMyUserProfile(endUserId: string): Promise<SingleUserProfileResponseDto> {
-    const url = `${this.upstreamBase()}${BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
-    try {
-      const { data } = await firstValueFrom(
-        this.http.get<SingleUserProfileResponseDto>(url, {
-          headers: { Authorization: authorization, 'X-End-User-Id': endUserId },
-        }),
-      );
-      return data;
-    } catch (err) {
-      this.rethrowUpstreamHttp(err);
-    }
-  }
-
-  async getUserProfileById(user_profile_id: number): Promise<SingleUserProfileResponseDto> {
-    const path = BAZAAR_PROFILES_UPSTREAM.getUserProfileById.path.replace(
-      '{user_profile_id}',
-      String(user_profile_id),
+    return this.upstream.post<SingleUserProfileResponseDto>(
+      BAZAAR_PROFILES_UPSTREAM.createUserProfile.path,
+      body,
+      this.identity(userId, role),
     );
-    const url = `${this.upstreamBase()}${path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
-    try {
-      const { data } = await firstValueFrom(
-        this.http.get<SingleUserProfileResponseDto>(url, {
-          headers: { Authorization: authorization },
-        }),
-      );
-      return data;
-    } catch (err) {
-      this.rethrowUpstreamHttp(err);
-    }
   }
 
-  async updateUserProfileById(
-    endUserId: string,
+  getMyUserProfile(userId: string, role?: Role): Promise<SingleUserProfileResponseDto> {
+    return this.upstream.get<SingleUserProfileResponseDto>(
+      BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path,
+      this.identity(userId, role),
+    );
+  }
+
+  getUserProfileById(user_profile_id: number): Promise<SingleUserProfileResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.getUserProfileById.path, {
+      user_profile_id,
+    });
+    return this.upstream.get<SingleUserProfileResponseDto>(path);
+  }
+
+  updateUserProfileById(
+    userId: string,
+    role: Role | undefined,
     user_profile_id: number,
     body: UpdateUserProfileRequestDto,
   ): Promise<SingleUserProfileResponseDto> {
-    const path = BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path.replace(
-      '{user_profile_id}',
-      String(user_profile_id),
-    );
-    const url = `${this.upstreamBase()}${path}`;
-    const authorization = await this.gcpIdToken.getAuthorizationHeader();
-    try {
-      const { data } = await firstValueFrom(
-        this.http.put<SingleUserProfileResponseDto>(url, body, {
-          headers: {
-            Authorization: authorization,
-            'Content-Type': 'application/json',
-            'X-End-User-Id': endUserId,
-          },
-        }),
-      );
-      return data;
-    } catch (err) {
-      this.rethrowUpstreamHttp(err);
-    }
-  }
-
-  private rethrowUpstreamHttp(error: unknown): never {
-    if (!isAxiosError(error) || error.response === undefined) {
-      throw error;
-    }
-    const res = error.response;
-    const status = res.status;
-    const data = res.data as unknown;
-    const body = data == null ? { detail: error.message } : data;
-    throw new HttpException(body as string | Record<string, unknown>, status);
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path, {
+      user_profile_id,
+    });
+    return this.upstream.put<SingleUserProfileResponseDto>(path, body, this.identity(userId, role));
   }
 }

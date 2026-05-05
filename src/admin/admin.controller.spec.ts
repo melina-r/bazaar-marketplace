@@ -10,9 +10,9 @@ jest.mock('../auth/firebase/firebase-admin', () => {
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 
-const firebaseAdminMock = jest.requireMock('../auth/firebase/firebase-admin') as {
+const firebaseAdminMock: {
   __mock: { getUser: jest.Mock; setCustomUserClaims: jest.Mock };
-};
+} = jest.requireMock('../auth/firebase/firebase-admin');
 
 describe('AdminController.createAdminUser', () => {
   let controller: AdminController;

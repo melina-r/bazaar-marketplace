@@ -1,0 +1,146 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export enum ProductStatus {
+  ACTIVE = 'active',
+  PAUSED = 'paused',
+  BLOCKED = 'blocked',
+  DELETED = 'deleted',
+}
+
+export enum ProductCategory {
+  ELECTRONICS = 'electronics',
+  FASHION = 'fashion',
+  HOME = 'home',
+  BOOKS = 'books',
+  TOYS = 'toys',
+  SPORTS = 'sports',
+  BEAUTY = 'beauty',
+  AUTOMOTIVE = 'automotive',
+  OTHER = 'other',
+}
+
+export class CreateProductRequestDto {
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty({ minLength: 3, maxLength: 120 })
+  title!: string;
+
+  @ApiProperty({ maxLength: 1000 })
+  description!: string;
+
+  @ApiProperty({ type: [String] })
+  imageUris!: string[];
+
+  @ApiProperty({ minimum: 0.01 })
+  unitPrice!: number;
+
+  @ApiProperty({ minimum: 1 })
+  initialStock!: number;
+
+  @ApiPropertyOptional({ enum: ProductStatus, default: ProductStatus.ACTIVE })
+  status?: ProductStatus;
+}
+
+export class UpdateProductRequestDto {
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty({ minLength: 3, maxLength: 120 })
+  title!: string;
+
+  @ApiProperty({ maxLength: 1000 })
+  description!: string;
+
+  @ApiProperty({ type: [String] })
+  imageUris!: string[];
+
+  @ApiProperty({ minimum: 0.01 })
+  unitPrice!: number;
+
+  @ApiProperty({ minimum: 0 })
+  stock!: number;
+
+  @ApiProperty({ enum: ProductStatus })
+  status!: ProductStatus;
+}
+
+export class CatalogItemResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  unitPrice!: number;
+
+  @ApiProperty()
+  imageUri!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+}
+
+export class PaginationResponseDto {
+  @ApiProperty()
+  page!: number;
+
+  @ApiProperty()
+  pageSize!: number;
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty()
+  totalPages!: number;
+
+  @ApiProperty()
+  hasMore!: boolean;
+}
+
+export class CatalogResponseDto {
+  @ApiProperty({ type: [CatalogItemResponseDto] })
+  data!: CatalogItemResponseDto[];
+
+  @ApiProperty({ type: PaginationResponseDto })
+  pagination!: PaginationResponseDto;
+}
+
+export class ProductDetailResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  sellerId!: string;
+
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  description!: string;
+
+  @ApiProperty({ type: [String] })
+  imageUris!: string[];
+
+  @ApiProperty()
+  unitPrice!: number;
+
+  @ApiProperty()
+  stock!: number;
+
+  @ApiProperty({ enum: ProductStatus })
+  status!: ProductStatus;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}

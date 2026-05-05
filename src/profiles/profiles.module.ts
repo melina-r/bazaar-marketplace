@@ -1,16 +1,14 @@
-import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
+import { UpstreamModule } from '../common/upstream/upstream.module';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
-import { GcpModule } from '../gcp/gcp.module';
 import { ProfilesClient } from './profiles.client';
 import { ProfilesController } from './profiles.controller';
 import { ProfileResolverGuard } from './profile-resolver.guard';
 
 @Module({
   imports: [
-    HttpModule,
-    GcpModule,
+    UpstreamModule,
     CacheModule.registerAsync({
       useFactory: (config: ConfigService) => ({
         max: config.get<number>('PROFILE_CACHE_MAX', 500),
@@ -20,6 +18,6 @@ import { ProfileResolverGuard } from './profile-resolver.guard';
   ],
   controllers: [ProfilesController],
   providers: [ProfilesClient, ProfileResolverGuard],
-  exports: [ProfileResolverGuard],
+  exports: [CacheModule, ProfilesClient, ProfileResolverGuard],
 })
 export class ProfilesModule {}

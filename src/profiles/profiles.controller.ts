@@ -56,7 +56,9 @@ export class ProfilesController {
     if (!existing.customClaims?.role) {
       await auth.setCustomUserClaims(uid, { role: ROLE.CUSTOMER });
     }
-    return this.profiles.createUserProfile(uid, body);
+    // El role efectivo después de este paso es siempre customer (existente o recién asignado);
+    // se lo pasamos al upstream para no depender del refresh del custom claim en el cliente.
+    return this.profiles.createUserProfile(uid, ROLE.CUSTOMER, body);
   }
 
   @Get('user-profiles/me')
@@ -68,7 +70,7 @@ export class ProfilesController {
     type: ErrorResponseDto,
   })
   getMyUserProfile(@Req() req: RequestWithUser) {
-    return this.profiles.getMyUserProfile(req.user!.uid);
+    return this.profiles.getMyUserProfile(req.user!.uid, req.user!.role);
   }
 
   @Get('user-profiles/:user_profile_id')
@@ -98,6 +100,11 @@ export class ProfilesController {
     @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
     @Body() body: UpdateUserProfileRequestDto,
   ) {
-    return this.profiles.updateUserProfileById(req.user!.uid, user_profile_id, body);
+    return this.profiles.updateUserProfileById(
+      req.user!.uid,
+      req.user!.role,
+      user_profile_id,
+      body,
+    );
   }
 }

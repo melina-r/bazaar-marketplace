@@ -1,0 +1,239 @@
+jest.mock('../src/auth/firebase/firebase-admin', () => ({
+  getFirebaseAuth: () => ({}),
+}));
+
+import { HttpModule } from '@nestjs/axios';
+import { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import { createServer, type Server } from 'http';
+import type { AddressInfo } from 'net';
+import request from 'supertest';
+import { AuthModule } from '../src/auth/auth.module';
+import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
+import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
+import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
+import { ProfileResolverGuard } from '../src/profiles/profile-resolver.guard';
+import { ProductsModule } from '../src/products/products.module';
+
+const PROFILE_ID = 42;
+
+const PRODUCT_FIXTURE = {
+  id: 1,
+  sellerId: 'u1',
+  category: 'electronics',
+  title: 'Test Product',
+  description: 'A test product',
+  imageUris: ['http://img.com/1.jpg'],
+  unitPrice: 99.99,
+  stock: 10,
+  status: 'active',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+};
+
+describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
+  let app: INestApplication;
+  let server: Server;
+  let upstreamBase: string;
+  const received: Array<{
+    method: string;
+    url: string;
+    auth?: string;
+    userId?: string;
+    profileId?: string;
+    role?: string;
+    body?: unknown;
+  }> = [];
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => (raw += String(c)));
+      req.on('end', () => {
+        const auth = req.headers.authorization;
+        const userId = req.headers['x-user-id'] as string | undefined;
+        const profileId = req.headers['x-user-profile-id'] as string | undefined;
+        const role = req.headers['x-user-role'] as string | undefined;
+        const body = raw ? (JSON.parse(raw) as unknown) : undefined;
+        received.push({ method: req.method ?? '', url: req.url ?? '', auth, userId, profileId, role, body });
+
+        const isGet = req.method === 'GET' && /^\/products\/\d+$/.test(req.url ?? '');
+        const isCreate = req.method === 'POST' && req.url === '/products';
+        const isUpdate = req.method === 'PUT' && /^\/products\/\d+$/.test(req.url ?? '');
+
+        if (isGet) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          return;
+        }
+
+        if (isCreate) {
+          res.writeHead(201, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          return;
+        }
+
+        if (isUpdate) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          return;
+        }
+
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ detail: 'not found' }));
+      });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address() as AddressInfo;
+    upstreamBase = `http://127.0.0.1:${addr.port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({
+              PRODUCTS_UPSTREAM_URL: upstreamBase,
+              PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
+            }),
+          ],
+        }),
+        AuthModule,
+        ProductsModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({
+        verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'seller' }),
+      })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .overrideGuard(ProfileResolverGuard)
+      .useValue({
+        canActivate: (ctx: any) => {
+          ctx.switchToHttp().getRequest().profileId = PROFILE_ID;
+          return true;
+        },
+      })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+  });
+
+  beforeEach(() => {
+    received.length = 0;
+    jest.clearAllMocks();
+  });
+
+  it('GET /api/products/:id → GET /products/:id con Authorization de Cloud Run', async () => {
+    await request(app.getHttpServer()).get('/api/products/1').expect(200).expect(PRODUCT_FIXTURE);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/products/1',
+      auth: 'Bearer e2e-id-token',
+    });
+  });
+
+  it('GET /api/products/:id → no requiere token de Firebase', async () => {
+    await request(app.getHttpServer()).get('/api/products/1').expect(200);
+  });
+
+  it('POST /api/products → POST /products con X-User-ID, X-User-Profile-ID y X-User-Role', async () => {
+    await request(app.getHttpServer())
+      .post('/api/products')
+      .set('Authorization', 'Bearer firebase-token')
+      .set('Content-Type', 'application/json')
+      .send({
+        category: 'electronics',
+        title: 'Test Product',
+        description: 'A test product',
+        imageUris: ['http://img.com/1.jpg'],
+        unitPrice: 99.99,
+        initialStock: 10,
+      })
+      .expect(201);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'POST',
+      url: '/products',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'seller',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-token');
+  });
+
+  it('POST /api/products → 401 sin token de Firebase', async () => {
+    await request(app.getHttpServer())
+      .post('/api/products')
+      .set('Content-Type', 'application/json')
+      .send({ category: 'electronics', title: 'x', description: 'x', imageUris: [], unitPrice: 1, initialStock: 1 })
+      .expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+
+  it('PUT /api/products/:id → PUT /products/:id con identity headers y body forwardeado', async () => {
+    await request(app.getHttpServer())
+      .put('/api/products/1')
+      .set('Authorization', 'Bearer firebase-token')
+      .set('Content-Type', 'application/json')
+      .send({
+        category: 'electronics',
+        title: 'Updated Product',
+        description: 'Updated description',
+        imageUris: ['http://img.com/2.jpg'],
+        unitPrice: 49.99,
+        stock: 5,
+        status: 'active',
+      })
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'PUT',
+      url: '/products/1',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'seller',
+      body: {
+        category: 'electronics',
+        title: 'Updated Product',
+        description: 'Updated description',
+        imageUris: ['http://img.com/2.jpg'],
+        unitPrice: 49.99,
+        stock: 5,
+        status: 'active',
+      },
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-token');
+  });
+
+  it('PUT /api/products/:id → 401 sin token de Firebase', async () => {
+    await request(app.getHttpServer())
+      .put('/api/products/1')
+      .set('Content-Type', 'application/json')
+      .send({ category: 'electronics', title: 'x', description: 'x', imageUris: [], unitPrice: 1, stock: 1, status: 'active' })
+      .expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+});
