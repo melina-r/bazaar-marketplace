@@ -186,7 +186,7 @@ class TestAdminRouter:
 
         response = api_client.get(
             "/admin/user-profiles?page=1&pageSize=1",
-            headers=self._customer_headers(),
+            headers=self._admin_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/admin/user-profiles?page=1&pageSize=1"
