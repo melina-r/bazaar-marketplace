@@ -1,0 +1,255 @@
+from fastapi import status
+from fastapi.testclient import TestClient
+
+from app.services.models.user_role import UserRole
+from tests.conftest import APPLICATION_URL
+
+
+class TestAdminRouter:
+    # ====================== ACCESSING ====================== #
+
+    def _user_id(self) -> str:
+        return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
+
+    def _role(self) -> UserRole:
+        return UserRole.CUSTOMER
+
+    def _customer_headers(self) -> dict:
+        return {
+            "X-User-ID": self._user_id(),
+            "X-User-Role": self._role(),
+        }
+
+    def _another_customer_headers(self) -> dict:
+        return {
+            "X-User-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
+            "X-User-Role": self._role(),
+        }
+
+    def _admin_headers(self) -> dict:
+        return {
+            "X-User-ID": "admin_user_id",
+            "X-User-Role": UserRole.ADMIN,
+        }
+
+    def _customer_headers_without_user_id(self) -> dict:
+        headers = self._customer_headers()
+        del headers["X-User-ID"]
+        return headers
+
+    def _customer_headers_without_user_role(self) -> dict:
+        headers = self._customer_headers()
+        del headers["X-User-Role"]
+        return headers
+
+    # ====================== TESTS - ADMIN GET USER PROFILES ====================== #
+
+    def test_admin_get_user_profiles_without_user_profiles(self, api_client: TestClient) -> None:
+        response = api_client.get(
+            "/admin/user-profiles?page=1&pageSize=10",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles?page=1&pageSize=10"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {"data": []}
+
+    def test_admin_get_user_profiles_with_user_profiles(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+        created_at = response.json()["data"]["createdAt"]
+        updated_at = response.json()["data"]["updatedAt"]
+
+        response = api_client.get(
+            "/admin/user-profiles?page=1&pageSize=10",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles?page=1&pageSize=10"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": [
+                {
+                    "id": user_profile_id,
+                    "username": "jperez",
+                    "firstName": "Juan",
+                    "lastName": "Perez",
+                    "imageUri": "http://example.com/image.jpg",
+                    "dni": "41234567",
+                    "location": "Buenos Aires",
+                    "createdAt": created_at,
+                    "updatedAt": updated_at,
+                }
+            ]
+        }
+
+    def test_admin_get_user_profiles_with_no_query_params(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+        created_at = response.json()["data"]["createdAt"]
+        updated_at = response.json()["data"]["updatedAt"]
+
+        response = api_client.get(
+            "/admin/user-profiles",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": [
+                {
+                    "id": user_profile_id,
+                    "username": "jperez",
+                    "firstName": "Juan",
+                    "lastName": "Perez",
+                    "imageUri": "http://example.com/image.jpg",
+                    "dni": "41234567",
+                    "location": "Buenos Aires",
+                    "createdAt": created_at,
+                    "updatedAt": updated_at,
+                }
+            ]
+        }
+
+    def test_admin_get_user_profles_with_pagination(self, api_client: TestClient) -> None:
+        user_profile_data_1 = {
+            "username": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+        user_profile_data_2 = {
+            "username": "plopez",
+            "firstName": "Pedro",
+            "lastName": "Lopez",
+            "imageUri": "http://example.com.ar/image.jpg",
+            "dni": "41234568",
+            "location": "Mendoza",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=user_profile_data_1,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id_1 = response.json()["data"]["id"]
+        created_at_1 = response.json()["data"]["createdAt"]
+        updated_at_1 = response.json()["data"]["updatedAt"]
+
+        response = api_client.post(
+            "/user-profiles",
+            json=user_profile_data_2,
+            headers=self._another_customer_headers(),
+        )
+
+        user_profile_id_2 = response.json()["data"]["id"]
+        created_at_2 = response.json()["data"]["createdAt"]
+        updated_at_2 = response.json()["data"]["updatedAt"]
+
+        response = api_client.get(
+            "/admin/user-profiles?page=1&pageSize=1",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles?page=1&pageSize=1"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": [
+                {
+                    "id": user_profile_id_2,
+                    "username": user_profile_data_2["username"],
+                    "firstName": user_profile_data_2["firstName"],
+                    "lastName": user_profile_data_2["lastName"],
+                    "imageUri": user_profile_data_2["imageUri"],
+                    "dni": user_profile_data_2["dni"],
+                    "location": user_profile_data_2["location"],
+                    "createdAt": created_at_2,
+                    "updatedAt": updated_at_2,
+                }
+            ]
+        }
+
+        response = api_client.get(
+            "/admin/user-profiles?page=2&pageSize=1",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles?page=2&pageSize=1"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": [
+                {
+                    "id": user_profile_id_1,
+                    "username": user_profile_data_1["username"],
+                    "firstName": user_profile_data_1["firstName"],
+                    "lastName": user_profile_data_1["lastName"],
+                    "imageUri": user_profile_data_1["imageUri"],
+                    "dni": user_profile_data_1["dni"],
+                    "location": user_profile_data_1["location"],
+                    "createdAt": created_at_1,
+                    "updatedAt": updated_at_1,
+                }
+            ]
+        }
+
+    def test_admin_get_user_profiles_forbidden_with_non_admin_user(
+        self, api_client: TestClient
+    ) -> None:
+        response = api_client.get(
+            "/admin/user-profiles",
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles"
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": "You do not have permission to access this resource",
+            "instance": "/admin/user-profiles",
+        }

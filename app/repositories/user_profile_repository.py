@@ -91,3 +91,16 @@ class UserProfileRepository:
         if user_profile is None:
             raise NotFoundError(f"User profile with user_id '{user.user_id()}' not found")
         return user_profile
+
+    # ====================== QUERYING - ADMIN ====================== #
+
+    def admin_get_user_profiles(self, user: User, page: int, page_size: int) -> list[UserProfile]:
+        offset = (page - 1) * page_size
+        user_profiles = (
+            self._db_session.query(UserProfile)
+            .order_by(UserProfile.created_at.desc())
+            .offset(offset)
+            .limit(page_size)
+            .all()
+        )
+        return user_profiles

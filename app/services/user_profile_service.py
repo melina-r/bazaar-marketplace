@@ -51,3 +51,8 @@ class UserProfileService:
 
     def get_user_profile_by_user_id(self, user: User) -> UserProfile:
         return self._user_profile_repository.get_user_profile_by_user(user)
+
+    # ====================== QUERYING - ADMIN ====================== #
+
+    def admin_get_user_profiles(self, user: User, page: int, page_size: int) -> list[UserProfile]:
+        return self._user_profile_repository.admin_get_user_profiles(user, page, page_size)

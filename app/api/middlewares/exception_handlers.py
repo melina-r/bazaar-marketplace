@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.api.schemas.error_response import ErrorResponse
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.permissions_error import PermissionsError
 from app.logger.application_logger import application_logger
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
@@ -49,6 +50,20 @@ def register_exception_handlers(app: FastAPI) -> None:
 
         return _build_json_error_response(
             status.HTTP_400_BAD_REQUEST,
+            detail,
+            request.url.path,
+        )
+
+    @app.exception_handler(PermissionsError)
+    async def permissions_handler(request: Request, exc: PermissionsError) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_warning(
+            f"Permissions error occurred: '[{error_class}] {detail}'",
+        )
+
+        return _build_json_error_response(
+            status.HTTP_403_FORBIDDEN,
             detail,
             request.url.path,
         )

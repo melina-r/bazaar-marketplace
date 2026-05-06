@@ -1,0 +1,42 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
+
+from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.user import UserDependency
+from app.api.schemas.user_profile_schemas import (
+    MultipleUserProfilesResponseSchema,
+    UserProfileResponseSchema,
+)
+from app.exceptions.permissions_error import PermissionsError
+from app.services.models.user_role import UserRole
+from app.services.user_profile_service import UserProfileService
+
+router = APIRouter(tags=["Admin"])
+
+
+@router.get(
+    "/admin/user-profiles",
+    status_code=status.HTTP_200_OK,
+    summary="Get a paginated list of user profiles (Admin only)",
+)
+def admin_get_user_profiles(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+) -> MultipleUserProfilesResponseSchema:
+    if user.role() != UserRole.ADMIN:
+        raise PermissionsError("You do not have permission to access this resource")
+
+    user_profiles = UserProfileService(db_session).admin_get_user_profiles(
+        user,
+        page,
+        page_size,
+    )
+    return MultipleUserProfilesResponseSchema(
+        data=[
+            UserProfileResponseSchema.from_user_profile(user_profile)
+            for user_profile in user_profiles
+        ]
+    )
