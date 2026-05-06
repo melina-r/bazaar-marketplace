@@ -35,6 +35,9 @@ class TestUserProfileService:
     def _another_user(self) -> User:
         return User("another_user_id", self._role())
 
+    def _admin_user(self) -> User:
+        return User("admin_user_id", UserRole.ADMIN)
+
     def _create_user_profile_data(self) -> CreateUserProfileData:
         return CreateUserProfileData(
             username="jperez",
@@ -43,6 +46,16 @@ class TestUserProfileService:
             image_uri="http://example.com/image.jpg",
             dni="41234567",
             location="Buenos Aires",
+        )
+
+    def _another_create_user_profile_data(self) -> CreateUserProfileData:
+        return CreateUserProfileData(
+            username="jlopez",
+            first_name="Juan",
+            last_name="Lopez",
+            image_uri="http://example.com.ar/image.jpg",
+            dni="41234568",
+            location="Mendoza",
         )
 
     # ====================== TESTS - CREATE USER PROFILE ====================== #
@@ -218,3 +231,104 @@ class TestUserProfileService:
             match="User profile with user_id 'v4xpr8hLrLR3W5VUTN2zZ3XXKrF3' not found",
         ):
             self._user_profile_service.get_user_profile_by_user_id(self._user())
+
+    # ====================== TESTS - ADMIN - GET USER PROFILES ====================== #
+
+    def test_admin_get_user_profiles_when_no_user_profiles(self) -> None:
+        user_profiles = self._user_profile_service.admin_get_user_profiles(
+            self._user(),
+            page=1,
+            page_size=10,
+        )
+
+        assert user_profiles == []
+
+    def test_admin_get_user_profiles_with_user_profiles(self) -> None:
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        created_user_profile_1 = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+        created_user_profile_2 = self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        user_profiles = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=10,
+        )
+
+        assert len(user_profiles) == 2
+
+        assert user_profiles[0].id == created_user_profile_2.id
+        assert user_profiles[0].username == user_profile_data_2.username()
+        assert user_profiles[0].first_name == user_profile_data_2.first_name()
+        assert user_profiles[0].last_name == user_profile_data_2.last_name()
+        assert user_profiles[0].image_uri == user_profile_data_2.image_uri()
+        assert user_profiles[0].dni == user_profile_data_2.dni()
+        assert user_profiles[0].location == user_profile_data_2.location()
+        assert user_profiles[0].created_at == created_user_profile_2.created_at
+        assert user_profiles[0].updated_at == created_user_profile_2.updated_at
+
+        assert user_profiles[1].id == created_user_profile_1.id
+        assert user_profiles[1].username == user_profile_data_1.username()
+        assert user_profiles[1].first_name == user_profile_data_1.first_name()
+        assert user_profiles[1].last_name == user_profile_data_1.last_name()
+        assert user_profiles[1].image_uri == user_profile_data_1.image_uri()
+        assert user_profiles[1].dni == user_profile_data_1.dni()
+        assert user_profiles[1].location == user_profile_data_1.location()
+        assert user_profiles[1].created_at == created_user_profile_1.created_at
+        assert user_profiles[1].updated_at == created_user_profile_1.updated_at
+
+    def test_admin_get_user_profiles_with_pagination(self) -> None:
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        created_user_profile_1 = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+        created_user_profile_2 = self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        user_profiles_page_1 = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=1,
+        )
+
+        assert len(user_profiles_page_1) == 1
+
+        assert user_profiles_page_1[0].id == created_user_profile_2.id
+        assert user_profiles_page_1[0].username == user_profile_data_2.username()
+        assert user_profiles_page_1[0].first_name == user_profile_data_2.first_name()
+        assert user_profiles_page_1[0].last_name == user_profile_data_2.last_name()
+        assert user_profiles_page_1[0].image_uri == user_profile_data_2.image_uri()
+        assert user_profiles_page_1[0].dni == user_profile_data_2.dni()
+        assert user_profiles_page_1[0].location == user_profile_data_2.location()
+        assert user_profiles_page_1[0].created_at == created_user_profile_2.created_at
+        assert user_profiles_page_1[0].updated_at == created_user_profile_2.updated_at
+
+        user_profiles_page_2 = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=2,
+            page_size=1,
+        )
+
+        assert len(user_profiles_page_2) == 1
+
+        assert user_profiles_page_2[0].id == created_user_profile_1.id
+        assert user_profiles_page_2[0].username == user_profile_data_1.username()
+        assert user_profiles_page_2[0].first_name == user_profile_data_1.first_name()
+        assert user_profiles_page_2[0].last_name == user_profile_data_1.last_name()
+        assert user_profiles_page_2[0].image_uri == user_profile_data_1.image_uri()
+        assert user_profiles_page_2[0].dni == user_profile_data_1.dni()
+        assert user_profiles_page_2[0].location == user_profile_data_1.location()
+        assert user_profiles_page_2[0].created_at == created_user_profile_1.created_at
+        assert user_profiles_page_2[0].updated_at == created_user_profile_1.updated_at

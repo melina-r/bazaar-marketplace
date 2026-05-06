@@ -62,3 +62,7 @@ class UserProfileResponseSchema(BaseModel):
 
 class SingleUserProfileResponseSchema(BaseModel):
     data: UserProfileResponseSchema
+
+
+class MultipleUserProfilesResponseSchema(BaseModel):
+    data: list[UserProfileResponseSchema]
