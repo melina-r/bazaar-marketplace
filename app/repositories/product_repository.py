@@ -60,43 +60,34 @@ class ProductRepository:
 
         return product
 
-        # def get_user_profile_by_user_profile_id(
+    # ====================== QUERYING - PRODUCTS ====================== #
 
-    #     self,
-    #     user: User,
-    #     user_profile_id: int,
-    # ) -> UserProfile:
-    #     user_profile = (
-    #         self._db_session.query(UserProfile)
-    #         .filter(UserProfile.id == user_profile_id, UserProfile.user_id == user.user_id())
-    #         .first()
-    #     )
-    #     if user_profile is None:
-    #         raise NotFoundError(f"User profile '{user_profile_id}' not found")
-    #     return user_profile
+    def get_products_of_user(self, user: User) -> list[Product]:
+        return (
+            self._db_session.query(Product)
+            .filter(Product._seller_id == user.user_profile_id())
+            .all()
+        )
 
-    # def get_user_profile_by_user(self, user: User) -> UserProfile:
-    #     user_profile = (
-    #         self._db_session.query(UserProfile)
-    #         .filter(UserProfile.user_id == user.user_id())
-    #         .first()
-    #     )
-    #     if user_profile is None:
-    #         raise NotFoundError(f"User profile with user_id '{user.user_id()}' not found")
-    #     return user_profile
-
-    # ====================== QUERYING ====================== #
-
-    def get_product_by_id(self, product_id: int) -> Product:
+    def get_product_by_product_id(self, user: User, product_id: int) -> Product:
         product = self._db_session.query(Product).filter(Product._id == product_id).first()
         if product is None:
             raise NotFoundError(f"Product '{product_id}' not found")
         return product
 
-    def get_products_by_ids(self, product_ids: list[int]) -> list[Product]:
-        if not product_ids:
-            return []
-        return self._db_session.query(Product).filter(Product._id.in_(product_ids)).all()
+    def get_products(
+        self,
+        user: User,
+        optional_product_ids: list[int] | None,
+    ) -> list[Product]:
+        if optional_product_ids is not None:
+            return (
+                self._db_session.query(Product).filter(Product._id.in_(optional_product_ids)).all()
+            )
+        else:
+            return self._db_session.query(Product).all()
+
+    # ====================== QUERYING - CATALOG ====================== #
 
     def get_catalog(
         self,

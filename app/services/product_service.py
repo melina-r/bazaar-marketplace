@@ -33,7 +33,7 @@ class ProductService:
         product_id: int,
         product_data: UpdateProductData,
     ) -> Product:
-        product = self._product_repository.get_product_by_id(product_id)
+        product = self._product_repository.get_product_by_product_id(user, product_id)
         if product.seller_id() != user.user_profile_id():
             raise NotAllowedError(f"Not allowed to update product '{product_id}'")
 
@@ -43,13 +43,18 @@ class ProductService:
             product_data,
         )
 
-    # ====================== QUERYING ====================== #
+    # ====================== QUERYING - PRODUCTS ====================== #
 
-    def get_product_by_id(self, product_id: int) -> Product:
-        return self._product_repository.get_product_by_id(product_id)
+    def get_products_of_user(self, user: User) -> list[Product]:
+        return self._product_repository.get_products_of_user(user)
 
-    def get_products_by_ids(self, product_ids: list[int]) -> list[Product]:
-        return self._product_repository.get_products_by_ids(product_ids)
+    def get_product_by_product_id(self, user: User, product_id: int) -> Product:
+        return self._product_repository.get_product_by_product_id(user, product_id)
+
+    def get_products(self, user: User, optional_product_ids: list[int] | None) -> list[Product]:
+        return self._product_repository.get_products(user, optional_product_ids)
+
+    # ====================== QUERYING - CATALOG ====================== #
 
     def get_catalog(
         self,

@@ -18,19 +18,6 @@ from app.services.product_service import ProductService
 router = APIRouter(tags=["Products"])
 
 
-@router.get(
-    "/products/{product_id}",
-    status_code=status.HTTP_200_OK,
-    summary="Get a product by id",
-)
-def get_product(
-    db_session: DBSessionDependency,
-    product_id: int,
-) -> SingleProductResponseSchema:
-    product = ProductService(db_session).get_product_by_id(product_id)
-    return SingleProductResponseSchema(data=ProductResponseSchema.from_product(product))
-
-
 @router.post(
     "/products",
     status_code=status.HTTP_201_CREATED,
@@ -84,6 +71,35 @@ def update_product(
 
 
 @router.get(
+    "/products/me",
+    status_code=status.HTTP_200_OK,
+    summary="Get products of the authenticated user",
+)
+def get_products_of_user(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+) -> MultipleProductsResponseSchema:
+    products = ProductService(db_session).get_products_of_user(user)
+    return MultipleProductsResponseSchema(
+        data=[ProductResponseSchema.from_product(product) for product in products],
+    )
+
+
+@router.get(
+    "/products/{product_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Get a product by id",
+)
+def get_product(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    product_id: int,
+) -> SingleProductResponseSchema:
+    product = ProductService(db_session).get_product_by_product_id(user, product_id)
+    return SingleProductResponseSchema(data=ProductResponseSchema.from_product(product))
+
+
+@router.get(
     "/products",
     status_code=status.HTTP_200_OK,
     summary="Bulk-fetch products by id",
@@ -95,9 +111,10 @@ def update_product(
 )
 def get_products(
     db_session: DBSessionDependency,
-    ids: Annotated[list[int], Query(min_length=1)],
+    user: UserDependency,
+    ids: Annotated[list[int] | None, Query(min_length=1)] = None,
 ) -> MultipleProductsResponseSchema:
-    products = ProductService(db_session).get_products_by_ids(ids)
+    products = ProductService(db_session).get_products(user, ids)
     return MultipleProductsResponseSchema(
         data=[ProductResponseSchema.from_product(product) for product in products],
     )

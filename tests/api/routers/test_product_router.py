@@ -79,7 +79,7 @@ class TestUserProfileRouter:
     def _another_product_stock(self) -> int:
         return 200
 
-    # ====================== TESTS - CREATE USER PROFILE ====================== #
+    # ====================== TESTS - CREATE PRODUCT ====================== #
 
     def test_create_new_product_successfully(self, api_client: TestClient) -> None:
         create_product_request = {
@@ -397,7 +397,7 @@ class TestUserProfileRouter:
             "instance": "/products",
         }
 
-    # ====================== TESTS - UPDATE USER PROFILE ====================== #
+    # ====================== TESTS - UPDATE PRODUCT ====================== #
 
     def test_update_product_successfully(self, api_client: TestClient) -> None:
         create_product_request = {
@@ -904,6 +904,52 @@ class TestUserProfileRouter:
             "instance": f"/products/{product_id}",
         }
 
+    # ====================== TESTS - GET PRODUCT OF USER ====================== #
+
+    def test_get_products_of_user_successfully(self, api_client: TestClient) -> None:
+        create_product_request = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "imageUris": self._product_image_uris(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+
+        create_response = api_client.post(
+            "/products",
+            json=create_product_request,
+            headers=self._customer_headers(),
+        )
+
+        product_id = create_response.json()["data"]["id"]
+        product_created_at = create_response.json()["data"]["createdAt"]
+        product_updated_at = create_response.json()["data"]["updatedAt"]
+
+        response = api_client.get("/products/me", headers=self._customer_headers())
+
+        assert response.url == f"{APPLICATION_URL}/products/me"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {
+            "data": [
+                {
+                    "id": product_id,
+                    "sellerId": self._user_profile_id(),
+                    "category": str(self._product_category()),
+                    "title": self._product_title(),
+                    "description": self._product_description(),
+                    "imageUris": self._product_image_uris(),
+                    "unitPrice": self._product_unit_price(),
+                    "stock": self._product_stock(),
+                    "status": str(ProductStatus.ACTIVE),
+                    "createdAt": product_created_at,
+                    "updatedAt": product_updated_at,
+                }
+            ]
+        }
+
     # ====================== TESTS - GET PRODUCT BY ID ====================== #
 
     def test_get_product_by_id_successfully(self, api_client: TestClient) -> None:
@@ -926,7 +972,10 @@ class TestUserProfileRouter:
         product_created_at = create_response.json()["data"]["createdAt"]
         product_updated_at = create_response.json()["data"]["updatedAt"]
 
-        response = api_client.get(f"/products/{product_id}")
+        response = api_client.get(
+            f"/products/{product_id}",
+            headers=self._customer_headers(),
+        )
 
         assert response.url == f"{APPLICATION_URL}/products/{product_id}"
         assert response.status_code == status.HTTP_200_OK
@@ -949,7 +998,10 @@ class TestUserProfileRouter:
         }
 
     def test_get_nonexistent_product(self, api_client: TestClient) -> None:
-        response = api_client.get("/products/9999")
+        response = api_client.get(
+            "/products/9999",
+            headers=self._customer_headers(),
+        )
 
         assert response.url == f"{APPLICATION_URL}/products/9999"
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -964,7 +1016,10 @@ class TestUserProfileRouter:
         }
 
     def test_get_product_with_invalid_id(self, api_client: TestClient) -> None:
-        response = api_client.get("/products/not-an-int")
+        response = api_client.get(
+            "/products/not-an-int",
+            headers=self._customer_headers(),
+        )
 
         assert response.url == f"{APPLICATION_URL}/products/not-an-int"
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -1018,6 +1073,7 @@ class TestUserProfileRouter:
         response = api_client.get(
             "/products",
             params=[("ids", first_product_id), ("ids", second_product_id)],
+            headers=self._customer_headers(),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -1047,7 +1103,11 @@ class TestUserProfileRouter:
         product_created_at = create_response.json()["data"]["createdAt"]
         product_updated_at = create_response.json()["data"]["updatedAt"]
 
-        response = api_client.get("/products", params={"ids": product_id})
+        response = api_client.get(
+            "/products",
+            params={"ids": product_id},
+            headers=self._customer_headers(),
+        )
 
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
@@ -1091,6 +1151,7 @@ class TestUserProfileRouter:
         response = api_client.get(
             "/products",
             params=[("ids", product_id), ("ids", 9999)],
+            headers=self._customer_headers(),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -1100,11 +1161,15 @@ class TestUserProfileRouter:
         assert returned_ids == [product_id]
 
     def test_get_products_by_ids_without_ids_param(self, api_client: TestClient) -> None:
-        response = api_client.get("/products")
+        response = api_client.get(
+            "/products",
+            headers=self._customer_headers(),
+        )
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert response.headers["Content-Type"] == "application/problem+json"
-        assert "ids" in response.json()["detail"]
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {"data": []}
 
     def test_get_products_by_ids_includes_non_active_products(
         self,
@@ -1159,6 +1224,7 @@ class TestUserProfileRouter:
         response = api_client.get(
             "/products",
             params=[("ids", active_id), ("ids", paused_id)],
+            headers=self._customer_headers(),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -1166,7 +1232,11 @@ class TestUserProfileRouter:
         assert returned_ids == sorted([active_id, paused_id])
 
     def test_get_products_by_ids_with_invalid_id(self, api_client: TestClient) -> None:
-        response = api_client.get("/products", params={"ids": "not-an-int"})
+        response = api_client.get(
+            "/products",
+            params={"ids": "not-an-int"},
+            headers=self._customer_headers(),
+        )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"

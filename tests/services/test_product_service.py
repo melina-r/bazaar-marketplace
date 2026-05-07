@@ -101,7 +101,7 @@ class TestProductService:
             status=ProductStatus.ACTIVE,
         )
 
-    # ====================== TESTS - CREATE USER PROFILE ====================== #
+    # ====================== TESTS - CREATE PRODUCT ====================== #
 
     def test_create_product(self) -> None:
         product_data = self._create_product_data()
@@ -182,7 +182,7 @@ class TestProductService:
         assert created_product.id() is not None
         assert created_product.stock() == 10**8
 
-    # ====================== TESTS - UPDATE USER PROFILE ====================== #
+    # ====================== TESTS - UPDATE PRODUCT ====================== #
 
     def test_update_product(self) -> None:
         product_data = self._create_product_data()
@@ -291,6 +291,94 @@ class TestProductService:
                 update_product_data,
             )
 
+    # ====================== TESTS - GET PRODUCT OF USER ====================== #
+
+    def test_get_products_of_user_with_no_products(self) -> None:
+        fetched_products = self._product_service.get_products_of_user(
+            self._user(),
+        )
+
+        assert len(fetched_products) == 0
+
+    def test_get_products_of_user_with_one_product(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        fetched_products = self._product_service.get_products_of_user(
+            self._user(),
+        )
+
+        assert len(fetched_products) == 1
+        fetched_product = fetched_products[0]
+        assert fetched_product.id() == created_product.id()
+        assert fetched_product.seller_id() == created_product.seller_id()
+        assert fetched_product.category() == created_product.category()
+        assert fetched_product.title() == created_product.title()
+        assert fetched_product.description() == created_product.description()
+        assert fetched_product.image_uris() == created_product.image_uris()
+        assert fetched_product.unit_price() == created_product.unit_price()
+        assert fetched_product.stock() == created_product.stock()
+        assert fetched_product.status() == created_product.status()
+        assert fetched_product.created_at() == created_product.created_at()
+        assert fetched_product.updated_at() == created_product.updated_at()
+
+    def test_get_products_of_user_with_multiple_products(self) -> None:
+        first_product_data = self._create_product_data()
+
+        first_created_product = self._product_service.create_product(
+            self._user(), first_product_data
+        )
+
+        second_product_data = CreateProductData(
+            category=self._another_product_category(),
+            title=self._another_product_title(),
+            description=self._another_product_description(),
+            image_uris=self._another_product_image_uris(),
+            unit_price=self._another_product_unit_price(),
+            initial_stock=self._another_product_stock(),
+            status=ProductStatus.ACTIVE,
+        )
+
+        second_created_product = self._product_service.create_product(
+            self._user(),
+            second_product_data,
+        )
+
+        fetched_products = self._product_service.get_products_of_user(
+            self._user(),
+        )
+
+        assert len(fetched_products) == 2
+
+        fetched_first_product = next(
+            p for p in fetched_products if p.id() == first_created_product.id()
+        )
+        assert fetched_first_product.seller_id() == first_created_product.seller_id()
+        assert fetched_first_product.category() == first_created_product.category()
+        assert fetched_first_product.title() == first_created_product.title()
+        assert fetched_first_product.description() == first_created_product.description()
+        assert fetched_first_product.image_uris() == first_created_product.image_uris()
+        assert fetched_first_product.unit_price() == first_created_product.unit_price()
+        assert fetched_first_product.stock() == first_created_product.stock()
+        assert fetched_first_product.status() == first_created_product.status()
+        assert fetched_first_product.created_at() == first_created_product.created_at()
+        assert fetched_first_product.updated_at() == first_created_product.updated_at()
+
+        fetched_second_product = next(
+            p for p in fetched_products if p.id() == second_created_product.id()
+        )
+        assert fetched_second_product.seller_id() == second_created_product.seller_id()
+        assert fetched_second_product.category() == second_created_product.category()
+        assert fetched_second_product.title() == second_created_product.title()
+        assert fetched_second_product.description() == second_created_product.description()
+        assert fetched_second_product.image_uris() == second_created_product.image_uris()
+        assert fetched_second_product.unit_price() == second_created_product.unit_price()
+        assert fetched_second_product.stock() == second_created_product.stock()
+        assert fetched_second_product.status() == second_created_product.status()
+        assert fetched_second_product.created_at() == second_created_product.created_at()
+        assert fetched_second_product.updated_at() == second_created_product.updated_at()
+
     # ====================== TESTS - GET PRODUCT BY ID ====================== #
 
     def test_get_product_by_id(self) -> None:
@@ -298,7 +386,9 @@ class TestProductService:
 
         created_product = self._product_service.create_product(self._user(), product_data)
 
-        fetched_product = self._product_service.get_product_by_id(created_product.id())
+        fetched_product = self._product_service.get_product_by_product_id(
+            self._user(), created_product.id()
+        )
 
         assert fetched_product.id() == created_product.id()
         assert fetched_product.seller_id() == created_product.seller_id()
@@ -316,7 +406,7 @@ class TestProductService:
         non_existent_product_id = 9999
 
         with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
-            self._product_service.get_product_by_id(non_existent_product_id)
+            self._product_service.get_product_by_product_id(self._user(), non_existent_product_id)
 
     # ====================== TESTS - GET PRODUCTS BY IDS ====================== #
 
@@ -338,7 +428,8 @@ class TestProductService:
             ),
         )
 
-        products = self._product_service.get_products_by_ids(
+        products = self._product_service.get_products(
+            self._user(),
             [first_product.id(), second_product.id()],
         )
 
@@ -348,7 +439,7 @@ class TestProductService:
     def test_get_products_by_ids_with_empty_list(self) -> None:
         self._product_service.create_product(self._user(), self._create_product_data())
 
-        products = self._product_service.get_products_by_ids([])
+        products = self._product_service.get_products(self._user(), [])
 
         assert products == []
 
@@ -358,7 +449,7 @@ class TestProductService:
             self._create_product_data(),
         )
 
-        products = self._product_service.get_products_by_ids([created_product.id(), 9999])
+        products = self._product_service.get_products(self._user(), [created_product.id(), 9999])
 
         returned_ids = [product.id() for product in products]
         assert returned_ids == [created_product.id()]
@@ -394,7 +485,8 @@ class TestProductService:
             ),
         )
 
-        products = self._product_service.get_products_by_ids(
+        products = self._product_service.get_products(
+            self._user(),
             [active_product.id(), paused_product.id()],
         )
 
