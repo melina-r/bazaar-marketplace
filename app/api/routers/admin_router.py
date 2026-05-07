@@ -38,5 +38,6 @@ def admin_get_user_profiles(
         data=[
             UserProfileResponseSchema.from_user_profile(user_profile)
             for user_profile in user_profiles
-        ]
+        ],
+        count=len(user_profiles),
     )

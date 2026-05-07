@@ -66,3 +66,4 @@ class SingleUserProfileResponseSchema(BaseModel):
 
 class MultipleUserProfilesResponseSchema(BaseModel):
     data: list[UserProfileResponseSchema]
+    count: int
