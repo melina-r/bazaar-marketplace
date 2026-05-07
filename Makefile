@@ -25,6 +25,11 @@ help: ## Show this help message
 .PHONY: install-requirements-dev
 install-requirements-dev: install-requirements ## Install development and production dependencies
 	pip install -r requirements-dev.txt
+	@if [ -d .git ]; then \
+		echo "Installing git hooks (pre-commit)..."; \
+		pre-commit install; \
+		pre-commit install --hook-type commit-msg; \
+	fi
 
 
 .PHONY: install-requirements
