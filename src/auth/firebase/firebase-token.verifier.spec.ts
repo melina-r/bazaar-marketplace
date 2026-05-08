@@ -1,10 +1,11 @@
 jest.mock('firebase-admin', () => {
   const apps: unknown[] = [];
   const verifyIdToken = jest.fn();
+  const getUser = jest.fn();
   const initializeApp = jest.fn(() => {
     apps.push({});
   });
-  const auth = jest.fn(() => ({ verifyIdToken }));
+  const auth = jest.fn(() => ({ verifyIdToken, getUser }));
   return { apps, initializeApp, auth };
 });
 
@@ -16,6 +17,7 @@ describe('FirebaseTokenVerifier', () => {
 
   const verifyIdTokenMock = () =>
     (admin.auth() as unknown as { verifyIdToken: jest.Mock }).verifyIdToken;
+  const getUserMock = () => (admin.auth() as unknown as { getUser: jest.Mock }).getUser;
 
   beforeEach(() => {
     (admin.apps as unknown[]).length = 0;
@@ -68,6 +70,21 @@ describe('FirebaseTokenVerifier', () => {
       email: 'admin@example.com',
       role: 'admin',
     });
+  });
+
+  it('falls back to user record customClaims when token has no role yet', async () => {
+    verifyIdTokenMock().mockResolvedValueOnce({
+      uid: 'u5',
+      email: 'u5@example.com',
+    });
+    getUserMock().mockResolvedValueOnce({ customClaims: { role: 'admin' } });
+
+    await expect(verifier.verifyIdToken('id-token')).resolves.toEqual({
+      uid: 'u5',
+      email: 'u5@example.com',
+      role: 'admin',
+    });
+    expect(getUserMock()).toHaveBeenCalledWith('u5');
   });
 
   it('ignores non-string role values', async () => {
