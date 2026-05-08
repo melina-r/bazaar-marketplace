@@ -40,7 +40,7 @@ USER app
 
 EXPOSE 8080
 
-CMD ["sh", "-c", "if [ \"${RUN_DB_MIGRATIONS:-}\" = \"1\" ]; then make db-upgrade; fi; exec uvicorn app.main:app --log-config log_config.yml --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "make db-upgrade && exec make run"]
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=1 \
     CMD curl -s --fail http://localhost:${PORT}/livez | grep '"status":"alive"' > /dev/null || exit 1
