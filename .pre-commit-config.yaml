@@ -10,15 +10,6 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.10
-    hooks:
-      - id: ruff-format
-        stages: [pre-commit]
-      - id: ruff
-        args: [--fix]
-        stages: [pre-commit]
-
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
     rev: v9.22.0
     hooks:
@@ -27,4 +18,3 @@ repos:
         args: [--config, commitlint.config.mjs]
         additional_dependencies:
           - "@commitlint/config-conventional"
-
