@@ -1,4 +1,4 @@
-import { Body, Controller, Param, ParseIntPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -15,7 +15,12 @@ import { ApiProductsIdentityHeaders } from '../auth/products-identity-headers.sw
 import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
 import type { RequestWithProfile } from '../profiles/request-with-profile';
 import { ErrorResponseDto } from '../profiles/dto';
-import { CreateProductRequestDto, ProductDetailResponseDto, UpdateProductRequestDto } from './dto';
+import {
+  CreateProductRequestDto,
+  MultipleProductsResponseDto,
+  ProductDetailResponseDto,
+  UpdateProductRequestDto,
+} from './dto';
 import { ProductsClient } from './products.client';
 
 @ApiTags('Products')
@@ -24,6 +29,14 @@ import { ProductsClient } from './products.client';
 @UseGuards(FirebaseAuthGuard, ProfileResolverGuard)
 export class SellerProductsController {
   constructor(private readonly products: ProductsClient) {}
+
+  @Get('products/me')
+  @ApiProductsIdentityHeaders()
+  @ApiOperation({ summary: 'Get products of the authenticated user' })
+  @ApiOkResponse({ type: MultipleProductsResponseDto })
+  getMyProducts(@Req() req: RequestWithProfile) {
+    return this.products.getMyProducts(req.user!.uid, req.profileId, req.user!.role);
+  }
 
   @Post('products')
   @ApiProductsIdentityHeaders()

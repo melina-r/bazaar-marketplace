@@ -7,7 +7,7 @@ import { SellerProductsController } from './seller-products.controller';
 
 @Module({
   imports: [UpstreamModule, ProfilesModule],
-  controllers: [PublicProductsController, SellerProductsController],
+  controllers: [SellerProductsController, PublicProductsController],
   providers: [ProductsClient],
 })
 export class ProductsModule {}

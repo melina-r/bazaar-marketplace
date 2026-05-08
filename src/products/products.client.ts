@@ -5,6 +5,7 @@ import { BAZAAR_PRODUCTS_UPSTREAM } from './products.openapi';
 import type {
   CatalogResponseDto,
   CreateProductRequestDto,
+  MultipleProductsResponseDto,
   ProductDetailResponseDto,
   UpdateProductRequestDto,
 } from './dto';
@@ -64,6 +65,17 @@ export class ProductsClient {
       ...response,
       data: response.data.map(({ sellerId: _sellerId, ...item }) => item),
     };
+  }
+
+  getMyProducts(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+  ): Promise<MultipleProductsResponseDto> {
+    return this.upstream.get<MultipleProductsResponseDto>(
+      BAZAAR_PRODUCTS_UPSTREAM.getMyProducts.path,
+      this.identity(userId, profileId, role),
+    );
   }
 
   getProduct(productId: number): Promise<ProductDetailResponseDto> {

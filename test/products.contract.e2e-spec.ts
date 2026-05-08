@@ -66,9 +66,16 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
           body,
         });
 
+        const isGetMe = req.method === 'GET' && req.url === '/products/me';
         const isGet = req.method === 'GET' && /^\/products\/\d+$/.test(req.url ?? '');
         const isCreate = req.method === 'POST' && req.url === '/products';
         const isUpdate = req.method === 'PUT' && /^\/products\/\d+$/.test(req.url ?? '');
+
+        if (isGetMe) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ data: [PRODUCT_FIXTURE] }));
+          return;
+        }
 
         if (isGet) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -258,5 +265,95 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       .expect(401);
 
     expect(received).toHaveLength(0);
+  });
+
+  it('GET /api/products/me → GET /products/me con identity headers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/products/me')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(res.body).toEqual({ data: [PRODUCT_FIXTURE] });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/products/me',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'seller',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-token');
+  });
+
+  it('GET /api/products/me → 401 sin token de Firebase', async () => {
+    await request(app.getHttpServer()).get('/api/products/me').expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+});
+
+describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
+  let app: INestApplication;
+  let productsServer: Server;
+  let profilesServer: Server;
+
+  beforeAll(async () => {
+    productsServer = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: [] }));
+    });
+    await new Promise<void>((resolve) => productsServer.listen(0, '127.0.0.1', resolve));
+    const productsBase = `http://127.0.0.1:${(productsServer.address() as AddressInfo).port}`;
+
+    profilesServer = createServer((_req, res) => {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ detail: 'profile not found' }));
+    });
+    await new Promise<void>((resolve) => profilesServer.listen(0, '127.0.0.1', resolve));
+    const profilesBase = `http://127.0.0.1:${(profilesServer.address() as AddressInfo).port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [() => ({ PRODUCTS_UPSTREAM_URL: productsBase, PROFILES_UPSTREAM_URL: profilesBase })],
+        }),
+        AuthModule,
+        ProductsModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({
+        verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'seller' }),
+      })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await Promise.all([
+      new Promise<void>((resolve, reject) =>
+        productsServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+      new Promise<void>((resolve, reject) =>
+        profilesServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+    ]);
+  });
+
+  it('GET /api/products/me → 404 cuando el usuario no tiene perfil', async () => {
+    await request(app.getHttpServer())
+      .get('/api/products/me')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(404);
   });
 });
