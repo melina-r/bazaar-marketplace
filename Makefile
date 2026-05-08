@@ -25,11 +25,10 @@ help: ## Show this help message
 .PHONY: install-requirements-dev
 install-requirements-dev: install-requirements ## Install development and production dependencies
 	pip install -r requirements-dev.txt
-	@if [ -d .git ]; then \
-		echo "Installing git hooks (pre-commit)..."; \
-		pre-commit install; \
-		pre-commit install --hook-type commit-msg; \
-	fi
+	
+	pre-commit install
+	pre-commit install --hook-type commit-msg
+	pre-commit install-hooks
 
 
 .PHONY: install-requirements
@@ -53,11 +52,6 @@ run: ## Run the application in production mode
 		--log-config $(LOG_CONFIG) \
 		--host $(HOST) \
 		--port $(PORT)
-
-
-.PHONY: openapi
-openapi: ## Generate OpenAPI schema (openapi.generated.json)
-	ENV=local python -c "from app.main import app; import json; print(json.dumps(app.openapi(), indent=2, ensure_ascii=False))" > openapi.generated.json
 
 
 .PHONY: check-formatting
