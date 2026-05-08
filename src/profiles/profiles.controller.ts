@@ -92,8 +92,11 @@ export class ProfilesController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  getUserProfileById(@Param('user_profile_id', ParseIntPipe) user_profile_id: number) {
-    return this.profiles.getUserProfileById(user_profile_id);
+  getUserProfileById(
+    @Req() req: RequestWithUser,
+    @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
+  ) {
+    return this.profiles.getUserProfileById(req.user!.uid, req.user!.role, user_profile_id);
   }
 
   @Put('user-profiles/:user_profile_id')

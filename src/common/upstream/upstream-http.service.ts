@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { HttpException, Injectable } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
@@ -14,6 +14,8 @@ export type UpstreamRequest = {
 };
 
 export class UpstreamHttp {
+  private readonly logger = new Logger(UpstreamHttp.name);
+
   constructor(
     private readonly http: HttpService,
     private readonly gcpIdToken: GcpIdTokenService,
@@ -28,6 +30,12 @@ export class UpstreamHttp {
       ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...opts.headers,
     };
+
+    const role = opts.headers?.['X-User-Role'];
+    if (role) {
+      this.logger.log(`[Upstream] ${opts.method} ${this.base}${opts.path} X-User-Role=${role}`);
+    }
+
     try {
       const { data } = await firstValueFrom(
         this.http.request<T>({

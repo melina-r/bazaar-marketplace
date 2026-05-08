@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
 import type { Role } from '../auth/roles';
+import { ROLE } from '../auth/roles';
 import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 import type {
   CreateUserProfileRequestDto,
@@ -20,7 +21,8 @@ export class ProfilesClient {
   private identity(userId: string, role?: Role): Record<string, string> {
     const headers: Record<string, string> = { 'X-User-ID': userId };
     if (role) {
-      headers['X-User-Role'] = role;
+      // Profiles service only supports admin|customer.
+      headers['X-User-Role'] = role === ROLE.SUPERADMIN ? ROLE.ADMIN : role;
     }
     return headers;
   }
@@ -44,11 +46,15 @@ export class ProfilesClient {
     );
   }
 
-  getUserProfileById(user_profile_id: number): Promise<SingleUserProfileResponseDto> {
+  getUserProfileById(
+    userId: string,
+    role: Role | undefined,
+    user_profile_id: number,
+  ): Promise<SingleUserProfileResponseDto> {
     const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.getUserProfileById.path, {
       user_profile_id,
     });
-    return this.upstream.get<SingleUserProfileResponseDto>(path);
+    return this.upstream.get<SingleUserProfileResponseDto>(path, this.identity(userId, role));
   }
 
   updateUserProfileById(
