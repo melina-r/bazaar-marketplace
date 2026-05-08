@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -10,17 +10,16 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
 import { UsersTable } from '@/app/components/table/user-table/UsersTable'
-import { UsersTableSkeleton, UsersTableToolbar, type UserListFilter } from '@/app/components/table/user-table/ui'
-import { useUsersTableData } from '@/app/components/table/user-table/useUsersTableData'
+import { UsersTableSkeleton, UsersTableToolbar } from '@/app/components/table/user-table/ui'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
-import type { AdminUserRow } from '@/app/lib/users-gateway-response'
+import { BFF_ADMIN_USER_PROFILES_LIST } from '@/app/lib/query/bff-paths'
+import { useUserProfiles } from '@/app/lib/query/use-admin-user-profiles-directory'
+import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 export type UsersDirectoryProps = {
-  onViewUser?: (user: AdminUserRow) => void
-  onMoreActions?: (user: AdminUserRow) => void
+  onViewUser?: (user: AdminUserProfileRow) => void
+  onMoreActions?: (user: AdminUserProfileRow) => void
 }
-
-const USERS_ENDPOINT = '/api/gateway/admin/users'
 
 const USERS_LIST_ERROR_DESCRIPTION =
   'No pudimos cargar la lista de usuarios en este momento. Por favor, verificá tu conexión a internet o intentá nuevamente.'
@@ -34,7 +33,7 @@ const eyebrowSx = {
   color: 'primary.main',
 }
 
-type DirectoryBodyKind = 'error' | 'loading' | 'empty' | 'emptyFilter' | 'table'
+type DirectoryBodyKind = 'error' | 'loading' | 'empty' | 'table'
 
 /**
  * Pantalla/sección “Usuarios” (directorio): header + toolbar (filtros + actualizar) + tabla con paginado.
@@ -44,43 +43,28 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
   const theme = useTheme()
   const nc = theme.stitch.namedColors
 
-  const [filter, setFilter] = useState<UserListFilter>('all')
   const [page, setPage] = useState(1)
+  const pageSizeParam = 4
 
-  const resetPagination = useCallback(() => {
-    setPage(1)
-  }, [])
-
-  const directory = useUsersTableData(USERS_ENDPOINT, { onSuccessfulLoad: resetPagination })
-
-  const filteredRows = useMemo(() => {
-    if (filter === 'active') return directory.allRows.filter((u) => !u.blocked)
-    if (filter === 'blocked') return directory.allRows.filter((u) => u.blocked)
-    return directory.allRows
-  }, [directory.allRows, filter])
+  const endpoint = useMemo(
+    () => `${BFF_ADMIN_USER_PROFILES_LIST}?page=${page}&pageSize=${pageSizeParam}`,
+    [page, pageSizeParam],
+  )
+  const directory = useUserProfiles(endpoint)
 
   const pageSize = directory.serverPageSize
-  const totalFiltered = filteredRows.length
-  const pageCount = Math.max(1, Math.ceil(totalFiltered / pageSize))
+  const pageCount = Math.max(1, Math.ceil(Math.max(directory.serverTotal, directory.allRows.length) / pageSize))
   const viewPage = Math.min(Math.max(1, page), pageCount)
 
-  const paginatedRows = useMemo(() => {
-    const start = (viewPage - 1) * pageSize
-    return filteredRows.slice(start, start + pageSize)
-  }, [filteredRows, viewPage, pageSize])
-
-  const denominator =
-    filter === 'all' && directory.serverTotal > 0
-      ? directory.serverTotal
-      : Math.max(totalFiltered, paginatedRows.length)
+  const paginatedRows = directory.allRows
+  const denominator = Math.max(directory.serverTotal, directory.allRows.length)
 
   const bodyKind = useMemo((): DirectoryBodyKind => {
     if (directory.error) return 'error'
     if (!directory.loaded) return 'loading'
     if (directory.allRows.length === 0) return 'empty'
-    if (paginatedRows.length === 0) return 'emptyFilter'
     return 'table'
-  }, [directory.error, directory.loaded, directory.allRows.length, paginatedRows.length])
+  }, [directory.error, directory.loaded, directory.allRows.length])
 
   const alertSx = {
     borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
@@ -123,7 +107,7 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
         Usuarios
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-        Altas, bloqueos y accesos al panel de curaduría.
+        Perfiles de usuario registrados en la plataforma.
       </Typography>
     </Stack>
   )
@@ -132,11 +116,6 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
     <UsersTableToolbar
       loaded={directory.loaded}
       fetching={directory.fetching}
-      filter={filter}
-      onFilter={(next) => {
-        setFilter(next)
-        setPage(1)
-      }}
       onRefresh={directory.refresh}
       nc={nc}
     />
@@ -169,13 +148,6 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
       body = (
         <Alert severity="info" role="status" sx={alertSx} variant="outlined">
           No hay usuarios para mostrar.
-        </Alert>
-      )
-      break
-    case 'emptyFilter':
-      body = (
-        <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          No hay usuarios en este filtro.
         </Alert>
       )
       break

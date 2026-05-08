@@ -57,7 +57,7 @@ const meta = {
     layout: 'fullscreen',
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/users', async () => {
+        http.get('/api/gateway/admin/user-profiles', async () => {
           await delay(1600)
           return HttpResponse.json(stitchListaUsersResponse)
         }),

@@ -30,6 +30,7 @@ export default defineConfig({
         // `app/(backoffice)/...` requiere glob sin ambigüedad de paréntesis.
         'app/**/layout.tsx',
         'app/mui-providers.tsx',
+        'app/lib/query/query-provider.tsx',
         // Solo servidor (Next Route Handlers / proxy): no instrumentables vía Storybook browser.
         'app/api/**',
         'app/lib/gateway-bff.ts',

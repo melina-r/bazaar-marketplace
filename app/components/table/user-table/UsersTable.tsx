@@ -7,19 +7,16 @@ import {
   UsersTableData,
 } from '@/app/components/table/user-table/ui'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
-import type { AdminUserRow } from '@/app/lib/users-gateway-response'
-
-export type { AdminUserRow, ParsedUsersGateway } from '@/app/lib/users-gateway-response'
-export { parseUsersGatewayResponse, parseUsersPayload } from '@/app/lib/users-gateway-response'
+import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 export type UsersTableProps = {
-  rows: AdminUserRow[]
+  rows: AdminUserProfileRow[]
   pageCount: number
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
-  onViewUser?: (user: AdminUserRow) => void
-  onMoreActions?: (user: AdminUserRow) => void
+  onViewUser?: (user: AdminUserProfileRow) => void
+  onMoreActions?: (user: AdminUserProfileRow) => void
 }
 
 /**

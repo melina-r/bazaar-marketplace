@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { expect, fn, within } from 'storybook/test'
 
 import {
-  apiFetch,
+  bffFetch,
   setTokenProvider,
   setUnauthorizedHandler,
   type UnauthorizedReason,
@@ -16,17 +16,16 @@ type HarnessProps = {
 }
 
 /**
- * Sondea `apiFetch` y publica el status devuelto + cualquier reason que dispare
- * el handler de no-autorizado, para que el play pueda chequearlos.
+ * Ejercita `bffFetch` y expone status + llamadas al handler de 401/403 para el `play`.
  */
-function ApiFetchHarness({ url, onUnauthorized }: HarnessProps) {
+function BffFetchHarness({ url, onUnauthorized }: HarnessProps) {
   const [status, setStatus] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     setTokenProvider(async () => null)
     setUnauthorizedHandler(onUnauthorized ?? null)
-    apiFetch(url)
+    bffFetch(url)
       .then((res) => setStatus(res.status))
       .catch((err) => setError(String(err)))
     return () => {
@@ -44,10 +43,10 @@ function ApiFetchHarness({ url, onUnauthorized }: HarnessProps) {
 }
 
 const meta = {
-  title: 'Bazaar/Auth/apiFetch',
-  component: ApiFetchHarness,
+  title: 'Bazaar/Auth/bffFetch',
+  component: BffFetchHarness,
   parameters: { layout: 'fullscreen' },
-} satisfies Meta<typeof ApiFetchHarness>
+} satisfies Meta<typeof BffFetchHarness>
 
 export default meta
 type Story = StoryObj<typeof meta>

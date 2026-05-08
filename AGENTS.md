@@ -1,7 +1,9 @@
 <!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+ 
+# Next.js: ALWAYS read docs before coding
+ 
+Before any Next.js work, find and read the relevant doc in `node_modules/next/dist/docs/`. Your training data is outdated — the docs are the source of truth.
+ 
 <!-- END:nextjs-agent-rules -->
 
 ## Material UI y estilos (obligatorio para UI nueva)
@@ -32,3 +34,29 @@ This version has breaking changes — APIs, conventions, and file structure may 
 **Excepciones** (no exigir `play` + MSW como primer entregable): copy o estilos sin comportamiento nuevo, refactors sin cambio de contrato, tooling/config.
 
 **Documentación detallada para personas:** [CONTRIBUTING.md](./CONTRIBUTING.md) — plantillas, revisión, MUI + Tailwind y límites del flujo.
+
+## Datos remotos: TanStack Query y Zod
+
+### TanStack Query (`@tanstack/react-query`)
+
+- **Provider:** `AppQueryProvider` en `app/layout.tsx` (dentro de `MuiProviders`). Storybook usa `QueryClientProvider` en `.storybook/preview.tsx` con `makeStorybookQueryClient()` (`retry: false` en queries para plays deterministas).
+- **Cliente HTTP al BFF (mismo origen):** `bffFetch` / `bffJson` en `app/lib/api/` — adjuntan Bearer Firebase cuando hay sesión y centralizan 401/403.
+- **Listados (tablas directorio):** hooks finos (`useProducts`, `useUsers`) en `app/lib/query/use-admin-*-directory.ts` que delegan en `useAdminBffDirectoryListQuery` (`admin-bff-directory-list-query.ts`). Ahí vive el patrón común: `queryKey` (`adminQueryKeys` en `query-keys.ts`), `parse` del JSON, estado de tabla homogéneo.
+- **Claves:** definir rutas BFF reutilizables en `app/lib/query/bff-paths.ts` y `adminQueryKeys` por recurso; **`queryKey` estable** (incluye path del endpoint si varía).
+- **Mutaciones (cuando existan):** `useMutation` con `mutationFn` que use `bffFetch`/`bffJson`; tras éxito, **`queryClient.invalidateQueries`** con las mismas claves que el listado o detalle afectado (evitar estado duplicado a mano).
+
+### Zod (`zod`)
+
+- **JSON del gateway / BFF:** validar en runtime con Zod; **no** encadenar `typeof` campo a campo en parsers públicos.
+- **Contrato estable (productos, usuarios):** `z.object({ ... })` con **un solo nombre por campo** en el JSON del gateway + `safeParse` y mapeo a tipos de dominio — ver `app/lib/products-gateway-response.ts` y `app/lib/users-gateway-response.ts`. Si el backend renombra algo, se actualiza el esquema (no se acumulan aliases).
+- **Listados paginados:** tipo común `BffPaginatedList<TRow>` y `parseBffPaginatedList` en `app/lib/gateway/bff-paginated-list.ts` — envelope con **una sola clave de lista** (`listPropertyKey`: `users`, `products`, …) y metadatos **`total` / `page` / `pageSize`** (camelCase). El parse de cada **fila** es donde va Zod.
+- **Strings opcionales normalizados:** `optionalTrimmed` en `app/lib/gateway/optional-string.ts` cuando haga falta pasar de `""` a `undefined`.
+- **OpenAPI (source of truth):** generar types desde Swagger con `npm run codegen:openapi`. Output: `app/lib/gateway/openapi-types.ts` (archivo generado, **no editar a mano**).
+
+### Resumen
+
+| Capa | Qué usar |
+|------|-----------|
+| Fetch al Next `/api/...` | `bffFetch` / `bffJson` |
+| Cache + estado async en cliente | TanStack Query (`useQuery` / `useMutation` + `queryKey`) |
+| JSON entrante desconocido | Zod (`safeParse`) + tipos de dominio en `*-gateway-response.ts` |

@@ -17,10 +17,9 @@ import type { Theme } from '@mui/material/styles'
 import type { SxProps } from '@mui/system'
 
 import { EntityAvatar } from '@/app/components/EntityAvatar'
-import { StatusChip } from '@/app/components/StatusChip'
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
 import { UsersTableHeadRow } from '@/app/components/table/user-table/ui/UsersTableHeadRow'
-import type { AdminUserRow } from '@/app/lib/users-gateway-response'
+import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
@@ -32,13 +31,13 @@ function formatRegistered(iso: string, locale = 'es-AR'): string {
 }
 
 export type UsersTableDataProps = {
-  rows: AdminUserRow[]
+  rows: AdminUserProfileRow[]
   pageCount: number
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
-  onViewUser?: (user: AdminUserRow) => void
-  onMoreActions?: (user: AdminUserRow) => void
+  onViewUser?: (user: AdminUserProfileRow) => void
+  onMoreActions?: (user: AdminUserProfileRow) => void
   theme: Theme
   nc: StitchNamedColors
   tablePaperSx: SxProps<Theme>
@@ -76,7 +75,7 @@ export function UsersTableData({
             >
               <TableCell>
                 <Stack direction="row" spacing={1.5} alignItems="center">
-                  <EntityAvatar src={u.avatarUrl} name={u.fullName} dotColor={u.blocked ? nc.error : nc.tertiary} />
+                  <EntityAvatar src={u.imageUri} name={`${u.firstName} ${u.lastName}`} dotColor={nc.tertiary} />
                   <Stack spacing={0.25} minWidth={0}>
                     <Typography
                       sx={{
@@ -85,29 +84,31 @@ export function UsersTableData({
                         letterSpacing: '-0.02em',
                       }}
                     >
-                      {u.fullName}
+                      {u.firstName} {u.lastName}
                     </Typography>
                     <Typography
                       variant="body2"
                       color="text.secondary"
                       sx={{ fontSize: '0.8rem', wordBreak: 'break-word' }}
                     >
-                      {u.email}
+                      @{u.username}
                     </Typography>
                   </Stack>
                 </Stack>
               </TableCell>
               <TableCell>
-                <Typography variant="body2" sx={{ wordBreak: 'break-word', fontWeight: 600 }}>
-                  {u.subtitle}
+                <Typography variant="body2" sx={{ wordBreak: 'break-word', fontWeight: 700 }}>
+                  {u.dni}
                 </Typography>
               </TableCell>
               <TableCell>
-                <StatusChip blocked={u.blocked} />
+                <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                  {u.location}
+                </Typography>
               </TableCell>
               <TableCell>
                 <Typography variant="body2" color="text.secondary">
-                  {formatRegistered(u.registeredAt)}
+                  {formatRegistered(u.createdAt)}
                 </Typography>
               </TableCell>
               <TableCell align="right">
@@ -130,7 +131,7 @@ export function UsersTableData({
                   </Button>
                   <IconButton
                     size="small"
-                    aria-label={`Más acciones para ${u.fullName}`}
+                    aria-label={`Más acciones para ${u.firstName} ${u.lastName}`}
                     onClick={() => onMoreActions?.(u)}
                     sx={{ color: nc.on_surface_variant }}
                   >
@@ -145,7 +146,7 @@ export function UsersTableData({
       <TablePaginationFooter
         shownCount={rows.length}
         totalCount={denominator}
-        itemLabel="usuarios"
+        itemLabel="perfiles"
         pageCount={pageCount}
         page={viewPage}
         onPageChange={onPageChange}

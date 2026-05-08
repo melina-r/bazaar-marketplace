@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AuthProvider } from "./lib/auth/auth-provider";
 import { FirebaseAuthGate } from "./lib/auth/FirebaseAuthGate";
+import { AppQueryProvider } from "./lib/query/query-provider";
 import MuiProviders from "./mui-providers";
 import "./globals.css";
 
@@ -21,13 +22,15 @@ export default function RootLayout({
     <html lang="es" suppressHydrationWarning>
       <body className="min-h-full flex flex-col antialiased">
         <MuiProviders>
-          {authMode === "firebase" ? (
-            <AuthProvider>
-              <FirebaseAuthGate>{children}</FirebaseAuthGate>
-            </AuthProvider>
-          ) : (
-            children
-          )}
+          <AppQueryProvider>
+            {authMode === "firebase" ? (
+              <AuthProvider>
+                <FirebaseAuthGate>{children}</FirebaseAuthGate>
+              </AuthProvider>
+            ) : (
+              children
+            )}
+          </AppQueryProvider>
         </MuiProviders>
       </body>
     </html>

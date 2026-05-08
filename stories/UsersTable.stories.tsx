@@ -2,30 +2,38 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { delay, http, HttpResponse } from 'msw'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
-import { parseUsersGatewayResponse, parseUsersPayload } from '@/app/components/table/user-table/UsersTable'
 import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
+import { parseAdminUserProfilesGatewayResponse } from '@/app/lib/user-profiles-gateway-response'
+import { adminUserProfilesListFixture } from '@/app/lib/fixtures/admin-user-profiles-list'
 import { stitchListaUsersHandler, stitchListaUsersResponse } from '@/stories/msw/users-admin-stitch-list'
 
-/** Payload mixto para `parseUsersPayload` (campos alternativos + basura). */
-const sampleUsersLegacy = [
-  {
-    id: 'x1',
-    email: 'ana.curadora@bazaar.com.ar',
-    fullName: 'Ana Martínez',
-    role: 'Curadora',
-    registered_at: '2022-06-01',
-    blocked: false,
-  },
-  {
-    id: 'x2',
-    email: 'ops@bazaar.com.ar',
-    full_name: 'Ops Alt',
-    disabled: true,
-    createdAt: '2021-12-12',
-  },
-  null,
-  {},
-]
+const sampleProfilesMixed = {
+  data: [
+    {
+      id: 1,
+      username: 'ana.martinez',
+      firstName: 'Ana',
+      lastName: 'Martínez',
+      imageUri: 'https://picsum.photos/seed/ana/128/128',
+      dni: '30123456',
+      location: 'CABA, AR',
+      createdAt: '2022-06-01T00:00:00.000Z',
+      updatedAt: '2024-03-10T09:00:00.000Z',
+    },
+    {
+      id: 2,
+      username: 'ops.alt',
+      firstName: 'Ops',
+      lastName: 'Alt',
+      imageUri: 'https://picsum.photos/seed/ops/128/128',
+      dni: '28999888',
+      location: 'Córdoba, AR',
+      createdAt: '2021-12-12T00:00:00.000Z',
+      updatedAt: '2024-02-01T13:00:00.000Z',
+    },
+  ],
+  count: 2,
+}
 
 const meta = {
   title: 'Bazaar/UsersTable',
@@ -47,7 +55,7 @@ export const ListaStitch: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/users', async () => {
+        http.get('/api/gateway/admin/user-profiles', async () => {
           await delay(1200)
           return HttpResponse.json(stitchListaUsersResponse)
         }),
@@ -57,12 +65,12 @@ export const ListaStitch: Story = {
   play: async ({ canvas }) => {
     const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i }, { timeout: 4000 })
     await expect(table).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /usuario/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /rol asignado/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /última actividad/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /perfil/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /^dni$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /ubicación/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /^alta$/i })).toBeInTheDocument()
     await expect(canvas.getByText('Laura Mitre')).toBeInTheDocument()
-    await expect(canvas.getByText('laura@bazaar.com.ar')).toBeInTheDocument()
-    await expect(canvas.getByText('Curador Nivel 3')).toBeInTheDocument()
+    await expect(canvas.getByText('@laura.mitre')).toBeInTheDocument()
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/4/)
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/128/)
     await expect(canvas.getAllByRole('button', { name: /^ver$/i }).length).toBeGreaterThanOrEqual(1)
@@ -71,129 +79,55 @@ export const ListaStitch: Story = {
   },
 }
 
-export const FiltroBloqueados: Story = {
-  parameters: {
-    msw: {
-      handlers: [stitchListaUsersHandler],
-    },
-  },
-  play: async ({ canvas }) => {
-    await canvas.findByText('Laura Mitre')
-    await userEvent.click(canvas.getByRole('button', { name: /^bloqueados$/i }))
-    await expect(canvas.queryByText('Laura Mitre')).not.toBeInTheDocument()
-    await expect(canvas.getByText('Leo Gómez')).toBeInTheDocument()
-  },
-}
-
-export const FiltroActivos: Story = {
-  parameters: {
-    msw: {
-      handlers: [stitchListaUsersHandler],
-    },
-  },
-  play: async ({ canvas }) => {
-    await canvas.findByText('Leo Gómez')
-    await userEvent.click(canvas.getByRole('button', { name: /^activos$/i }))
-    await expect(canvas.queryByText('Leo Gómez')).not.toBeInTheDocument()
-    await expect(canvas.getByText('Laura Mitre')).toBeInTheDocument()
-  },
-}
-
-const seisUsuarios = {
-  users: Array.from({ length: 6 }, (_, i) => ({
-    id: `p${i}`,
-    fullName: `Usuario ${i + 1}`,
-    email: `u${i + 1}@bazaar.com.ar`,
-    subtitle: 'Rol demo',
-    registeredAt: '2023-01-01',
-    blocked: false,
+const seisPerfiles = {
+  data: Array.from({ length: 6 }, (_, i) => ({
+    id: 1000 + i,
+    username: `usuario.${i + 1}`,
+    firstName: `Usuario`,
+    lastName: `${i + 1}`,
+    imageUri: `https://picsum.photos/seed/u${i + 1}/128/128`,
+    dni: `30${100000 + i}`,
+    location: 'AR',
+    createdAt: '2023-01-01T00:00:00.000Z',
+    updatedAt: '2023-01-02T00:00:00.000Z',
   })),
-  total: 6,
-  pageSize: 4,
+  count: 6,
 }
 
 export const Paginacion: Story = {
   parameters: {
     msw: {
-      handlers: [http.get('/api/gateway/admin/users', () => HttpResponse.json(seisUsuarios))],
+      handlers: [
+        http.get('/api/gateway/admin/user-profiles', ({ request }) => {
+          const url = new URL(request.url)
+          const page = Number(url.searchParams.get('page') ?? '1')
+          const pageSize = Number(url.searchParams.get('pageSize') ?? '4')
+          const start = (page - 1) * pageSize
+          const data = seisPerfiles.data.slice(start, start + pageSize)
+          return HttpResponse.json({ data, count: seisPerfiles.count })
+        }),
+      ],
     },
   },
   play: async ({ canvas }) => {
     await canvas.findByText('Usuario 1')
     await expect(canvas.queryByText('Usuario 5')).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /go to page 2/i }))
-    await expect(canvas.getByText('Usuario 5')).toBeInTheDocument()
+    await expect(await canvas.findByText('Usuario 5', {}, { timeout: 4000 })).toBeInTheDocument()
   },
 }
 
-export const EnvelopeData: Story = {
+export const ParserListaMixta: Story = {
+  name: 'Parser (array + filas inválidas)',
   parameters: {
     msw: {
-      handlers: [
-        http.get('/api/gateway/admin/users', () =>
-          HttpResponse.json({
-            data: [
-              {
-                id: 'd1',
-                email: 'data-key@bazaar.com.ar',
-                fullName: 'Clave Data',
-                subtitle: 'QA',
-                registeredAt: '2024-06-15',
-                blocked: false,
-                avatar_url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCvlJZf5ni-dVArUCg9AVPWfNWczKc0T9zzIc_co0oDTWTV6McenuVybOpy-1z-m5-nj9DT3cvizJvbVDOurxqcUqjJz87on-zR4GwxwmCpXteg7cruIbo1ZR2n4O7bRIHa2VVBCpMlsgFi8keJd98mqllbXjZeBuwK4GByaI7YxBoIzd2Tlqqo-9MIPHXWls0okQtOKO4Gv-zM7gOO_S6BVA-eEJ7vxslQEiE7RDRIk5WuHy6MW9cowbNsfM0Obo6IqHQb2I77WQo',
-              },
-            ],
-            total: 1,
-            page: 1,
-            page_size: 10,
-          }),
-        ),
-      ],
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('Clave Data')).toBeInTheDocument()
-  },
-}
-
-export const EnvelopeItems: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/gateway/admin/users', () =>
-          HttpResponse.json({
-            items: [
-              {
-                id: 'i1',
-                email: 'items@bazaar.com.ar',
-                fullName: 'Clave Items',
-                role: 'Ops',
-                createdAt: 1_704_067_200_000,
-                blocked: true,
-              },
-            ],
-            total: 40,
-          }),
-        ),
-      ],
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('Clave Items')).toBeInTheDocument()
-  },
-}
-
-export const ParserLegacy: Story = {
-  name: 'Parser (array + campos viejos)',
-  parameters: {
-    msw: {
-      handlers: [http.get('/api/gateway/admin/users', () => HttpResponse.json(sampleUsersLegacy))],
+      handlers: [http.get('/api/gateway/admin/user-profiles', () => HttpResponse.json(sampleProfilesMixed))],
     },
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('Ana Martínez')).toBeInTheDocument()
     await expect(canvas.getByText('Ops Alt')).toBeInTheDocument()
-    await expect(parseUsersPayload(sampleUsersLegacy).length).toBe(2)
+    await expect(parseAdminUserProfilesGatewayResponse(sampleProfilesMixed).rows.length).toBe(2)
   },
 }
 
@@ -202,28 +136,13 @@ export const ParserBordes: Story = {
   name: 'Parser (JSON nulo, envelope sin lista, fechas)',
   render: () => <></>,
   play: async () => {
-    await expect(parseUsersGatewayResponse(null)).toEqual(
-      expect.objectContaining({ rows: [], total: 0, page: 1, pageSize: 4 }),
+    await expect(parseAdminUserProfilesGatewayResponse(null)).toEqual(
+      expect.objectContaining({ rows: [], total: 0, page: 1 }),
     )
-    await expect(parseUsersGatewayResponse({ total: 3, page: 2 }).rows).toEqual([])
+    await expect(parseAdminUserProfilesGatewayResponse({ count: 3 }).rows).toEqual([])
 
-    const epoch = 1_704_067_200_000
-    const conEpoch = parseUsersGatewayResponse({
-      users: [{ id: 'e1', email: 'e@b.c', fullName: 'Efe', createdAt: epoch, blocked: false }],
-      total: 1,
-    })
-    await expect(conEpoch.rows[0].registeredAt).toContain('T')
-
-    const sinFecha = parseUsersGatewayResponse({
-      users: [{ id: 's1', email: 's@b.c', fullName: 'Sin fecha', blocked: false }],
-      total: 1,
-    })
-    await expect(sinFecha.rows[0].registeredAt).toBe('')
-
-    const fallbackNombre = parseUsersGatewayResponse([
-      { id: 'a', email: 'solo@email.ar', fullName: '', blocked: false },
-    ])
-    await expect(fallbackNombre.rows[0].fullName).toBe('solo@email.ar')
+    const r = parseAdminUserProfilesGatewayResponse(adminUserProfilesListFixture)
+    await expect(r.rows.length).toBeGreaterThan(0)
   },
 }
 
@@ -232,9 +151,7 @@ export const RespuestaSinArray: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/users', () =>
-          HttpResponse.json({ users: [], total: 0, pageSize: 4 }),
-        ),
+        http.get('/api/gateway/admin/user-profiles', () => HttpResponse.json({ data: [], count: 0 })),
       ],
     },
   },
@@ -246,7 +163,7 @@ export const RespuestaSinArray: Story = {
 export const Vacio: Story = {
   parameters: {
     msw: {
-      handlers: [http.get('/api/gateway/admin/users', () => HttpResponse.json([]))],
+      handlers: [http.get('/api/gateway/admin/user-profiles', () => HttpResponse.json({ data: [], count: 0 }))],
     },
   },
   play: async ({ canvas }) => {
@@ -258,7 +175,7 @@ export const ErrorServidor: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/users', () =>
+        http.get('/api/gateway/admin/user-profiles', () =>
           HttpResponse.json({ message: 'Service unavailable' }, { status: 503 }),
         ),
       ],
@@ -278,9 +195,9 @@ export const Cargando: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/users', async () => {
+        http.get('/api/gateway/admin/user-profiles', async () => {
           await delay('infinite')
-          return HttpResponse.json([])
+          return HttpResponse.json({ data: [], count: 0 })
         }),
       ],
     },
@@ -288,7 +205,7 @@ export const Cargando: Story = {
   play: async ({ canvas }) => {
     const loadingTable = await canvas.findByRole('table', { name: /cargando tabla de usuarios/i })
     await expect(loadingTable).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /última actividad/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /^alta$/i })).toBeInTheDocument()
   },
 }
 

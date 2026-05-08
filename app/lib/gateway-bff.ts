@@ -4,18 +4,24 @@ import type { NextRequest } from 'next/server'
 export const GATEWAY_ADMIN_AUTHENTICATE_PATH = '/api/admin/authenticate' as const
 
 /**
- * GET hacia el gateway upstream. Si `BAZAAR_GATEWAY_BASE_URL` no está definido, devuelve `null`
- * y el Route Handler sirve fixtures locales.
+ * Proxy hacia el gateway upstream. Si `BAZAAR_GATEWAY_BASE_URL` no está definido, devuelve `null`
+ * y el Route Handler puede servir fixtures locales.
  *
- * `upstreamPath` debe ser el path del recurso en el gateway (ej. `/admin/users`), sin el prefijo `/api/gateway` de Next.
+ * `upstreamPath` debe ser el path del recurso en el gateway (ej. `/api/admin/users`),
+ * sin el prefijo `/api/gateway` de Next.
  */
-export async function proxyGatewayGet(upstreamPath: string, incoming: NextRequest): Promise<Response | null> {
+export async function proxyGateway(
+  upstreamPath: string,
+  incoming: NextRequest,
+  init: { method: string; body?: string; contentType?: string } = { method: 'GET' },
+): Promise<Response | null> {
   const raw = process.env.BAZAAR_GATEWAY_BASE_URL?.trim()
   if (!raw) return null
 
   const normalizedBase = raw.replace(/\/$/, '')
   const path = upstreamPath.startsWith('/') ? upstreamPath : `/${upstreamPath}`
-  const url = `${normalizedBase}${path}`
+  const search = incoming.nextUrl.search
+  const url = `${normalizedBase}${path}${search}`
 
   const headers = new Headers()
   const auth = incoming.headers.get('authorization')
@@ -23,5 +29,11 @@ export async function proxyGatewayGet(upstreamPath: string, incoming: NextReques
   const cookie = incoming.headers.get('cookie')
   if (cookie) headers.set('cookie', cookie)
 
-  return fetch(url, { method: 'GET', headers, cache: 'no-store' })
+  if (init.contentType) headers.set('content-type', init.contentType)
+
+  return fetch(url, { method: init.method, headers, body: init.body, cache: 'no-store' })
+}
+
+export async function proxyGatewayGet(upstreamPath: string, incoming: NextRequest): Promise<Response | null> {
+  return proxyGateway(upstreamPath, incoming, { method: 'GET' })
 }

@@ -1,46 +1,44 @@
 'use client'
 
 /**
- * Wrapper de `fetch` para llamadas al gateway: adjunta el bearer token de
- * Firebase y notifica al `AuthProvider` cuando la respuesta es 401/403 para
- * que expulse la sesión.
+ * Cliente HTTP del backoffice hacia **el mismo origen** (rutas `/api/...` de Next).
+ *
+ * - Añade `Authorization: Bearer …` cuando hay sesión Firebase (`getFirebaseIdTokenForBff`).
+ * - En 401/403 dispara el handler registrado por `AuthProvider` (cerrar sesión / mensaje).
+ *
+ * Para respuestas JSON del BFF preferí `bffJson` desde los hooks en lugar de repetir `res.ok` + `json()`.
  */
 
-import { getFirebaseAuth } from '@/app/lib/firebase/client'
+import { getFirebaseIdTokenForBff } from '@/app/lib/firebase/id-token-for-bff'
 
 export type UnauthorizedReason = 'unauthenticated' | 'forbidden'
 type UnauthorizedHandler = (reason: UnauthorizedReason) => void
 type TokenProvider = () => Promise<string | null>
 
-let handler: UnauthorizedHandler | null = null
+let unauthorizedHandler: UnauthorizedHandler | null = null
 
-const defaultTokenProvider: TokenProvider = async () => {
-  const user = getFirebaseAuth().currentUser
-  return user ? await user.getIdToken() : null
-}
+const defaultTokenProvider: TokenProvider = () => getFirebaseIdTokenForBff()
 
 let tokenProvider: TokenProvider = defaultTokenProvider
 
 export function setUnauthorizedHandler(next: UnauthorizedHandler | null): void {
-  handler = next
+  unauthorizedHandler = next
 }
 
+/** Tests o entornos sin Firebase pueden inyectar otro proveedor de token. */
 export function setTokenProvider(next: TokenProvider | null): void {
   tokenProvider = next ?? defaultTokenProvider
 }
 
-export async function apiFetch(
-  input: RequestInfo | URL,
-  init: RequestInit = {},
-): Promise<Response> {
+export async function bffFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   const token = await tokenProvider()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(input, { ...init, headers })
 
-  if (res.status === 401) handler?.('unauthenticated')
-  else if (res.status === 403) handler?.('forbidden')
+  if (res.status === 401) unauthorizedHandler?.('unauthenticated')
+  else if (res.status === 403) unauthorizedHandler?.('forbidden')
 
   return res
 }

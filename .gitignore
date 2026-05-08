@@ -46,4 +46,6 @@ next-env.d.ts
 storybook-static
 
 # cursor
-.cursor/
+# Track `.cursor/` config in-repo, but ignore MCP connection file(s).
+mcp.json
+.cursor/**/mcp.json

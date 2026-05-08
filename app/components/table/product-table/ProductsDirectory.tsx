@@ -13,10 +13,11 @@ import type { AdminProductRow } from '@/app/components/table/product-table/ui/Pr
 import { ProductsTable } from '@/app/components/table/product-table/ProductsTable'
 import { ProductsTableSkeleton } from '@/app/components/table/product-table/ui/ProductsTableSkeleton'
 import { ProductsTableToolbar, type ProductListFilter } from '@/app/components/table/product-table/ui/ProductsTableToolbar'
-import { useProductsTableData } from '@/app/components/table/product-table/useProductsTableData'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { BFF_ADMIN_PRODUCTS_LIST } from '@/app/lib/query/bff-paths'
+import { useProducts } from '@/app/lib/query/use-admin-products-directory'
 
-export const PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT = '/api/gateway/admin/products'
+export const PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT = BFF_ADMIN_PRODUCTS_LIST
 
 const PRODUCTS_LIST_ERROR_DESCRIPTION =
   'No pudimos cargar el catálogo en este momento. Verificá tu conexión o intentá nuevamente.'
@@ -70,7 +71,7 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
     setPage(1)
   }, [])
 
-  const directory = useProductsTableData(isRemote ? props.listEndpoint : '', {
+  const directory = useProducts(isRemote ? props.listEndpoint : '', {
     enabled: isRemote,
     onSuccessfulLoad: resetPagination,
   })

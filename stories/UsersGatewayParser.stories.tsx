@@ -27,7 +27,7 @@ export const FechaDesdeMillis: Story = {
           id: 'u1',
           email: 'a@b.com',
           fullName: 'A',
-          createdAt: 1_704_000_000_000,
+          registeredAt: 1_704_000_000_000,
         },
       ],
       total: 1,

@@ -12,7 +12,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:storybook": "vitest run --project storybook",
-    "test:storybook:coverage": "vitest run --project storybook --coverage"
+    "test:storybook:coverage": "vitest run --project storybook --coverage",
+    "codegen:openapi": "openapi-typescript \"https://bazaar-gateway-728352765350.southamerica-east1.run.app/docs/json\" -o app/lib/gateway/openapi-types.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -26,9 +27,11 @@
     "@mui/material": "^7.3.9",
     "@mui/material-nextjs": "^7.3.9",
     "@mui/x-charts": "^9.0.4",
+    "@tanstack/react-query": "^5.100.9",
     "next": "16.2.2",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.1.1",
@@ -49,6 +52,7 @@
     "eslint-plugin-storybook": "^10.3.4",
     "msw": "^2.12.14",
     "msw-storybook-addon": "^2.0.6",
+    "openapi-typescript": "^7.13.0",
     "playwright": "^1.59.1",
     "storybook": "^10.3.4",
     "tailwindcss": "^4",

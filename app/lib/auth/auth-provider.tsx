@@ -7,7 +7,7 @@ import {
 } from '@firebase/auth'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { apiFetch, setUnauthorizedHandler } from '@/app/lib/api/fetch'
+import { bffFetch, setUnauthorizedHandler } from '@/app/lib/api/fetch'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
 
 import { AuthContext, type AuthContextValue, type AuthState } from './auth-context'
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setState({ status: 'loading' })
 
-      const res = await apiFetch(adminAuthenticateUrl).catch(() => null)
+      const res = await bffFetch(adminAuthenticateUrl).catch(() => null)
       if (cancelled) return
 
       // `res.ok` cubre 2xx estándar; el BFF normaliza 204 del gateway a 200 + JSON.

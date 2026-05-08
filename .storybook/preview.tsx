@@ -1,8 +1,10 @@
 import CssBaseline from '@mui/material/CssBaseline'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { StyledEngineProvider, ThemeProvider } from '@mui/material/styles'
 import { initialize, mswLoader } from 'msw-storybook-addon'
-import React from 'react'
+import React, { useState } from 'react'
 
+import { makeStorybookQueryClient } from '../app/lib/query/query-provider'
 import { createAppTheme } from '../app/theme'
 import { ThemeControllerProvider, useThemeController } from '../app/theme-context'
 import '../app/globals.css'
@@ -17,23 +19,27 @@ const preview = {
       const skipThemeController = context.parameters.themeControllerProvider === false
       if (skipThemeController) {
         return (
-          <StyledEngineProvider injectFirst>
-            <ThemeProvider theme={createAppTheme('cozy-light')}>
-              <CssBaseline />
-              <Story />
-            </ThemeProvider>
-          </StyledEngineProvider>
+          <StorybookQueryProvider>
+            <StyledEngineProvider injectFirst>
+              <ThemeProvider theme={createAppTheme('cozy-light')}>
+                <CssBaseline />
+                <Story />
+              </ThemeProvider>
+            </StyledEngineProvider>
+          </StorybookQueryProvider>
         )
       }
       return (
-        <StyledEngineProvider injectFirst>
-          <ThemeControllerProvider>
-            <ThemeBridge>
-              <CssBaseline />
-              <Story />
-            </ThemeBridge>
-          </ThemeControllerProvider>
-        </StyledEngineProvider>
+        <StorybookQueryProvider>
+          <StyledEngineProvider injectFirst>
+            <ThemeControllerProvider>
+              <ThemeBridge>
+                <CssBaseline />
+                <Story />
+              </ThemeBridge>
+            </ThemeControllerProvider>
+          </StyledEngineProvider>
+        </StorybookQueryProvider>
       )
     },
   ],
@@ -57,4 +63,9 @@ export default preview
 function ThemeBridge({ children }: { children: React.ReactNode }) {
   const { theme: controlledTheme } = useThemeController()
   return <ThemeProvider theme={controlledTheme}>{children}</ThemeProvider>
+}
+
+function StorybookQueryProvider({ children }: { children: React.ReactNode }) {
+  const [client] = useState(() => makeStorybookQueryClient())
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }

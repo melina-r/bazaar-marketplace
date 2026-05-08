@@ -5,7 +5,7 @@ import { adminProductsListFixture } from '@/app/lib/fixtures/admin-products-list
 import { proxyGatewayGet } from '@/app/lib/gateway-bff'
 
 export async function GET(req: NextRequest) {
-  const upstream = await proxyGatewayGet('/admin/products', req)
+  const upstream = await proxyGatewayGet('/api/admin/products', req)
   if (upstream) {
     const body = await upstream.text()
     return new NextResponse(body, {

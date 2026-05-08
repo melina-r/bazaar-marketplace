@@ -1,37 +1,20 @@
 /**
- * Normaliza respuestas heterogéneas del gateway de productos (array raíz o envelope con products/data/items).
+ * Normaliza respuestas del gateway de productos (array raíz u envelope `{ products, total, … }`).
+ *
+ * Validación en runtime con [Zod](https://zod.dev/) — patrón habitual en proyectos Next/TypeScript
+ * para JSON externo: esquema declarativo en lugar de `typeof` manuales en cada campo.
  */
 
 import type { AdminProductRow, ProductRowSecondaryAction, ProductRowStatus } from '@/app/components/table/product-table/ui/ProductRow'
+import {
+  type BffPaginatedList,
+  parseBffPaginatedList,
+} from '@/app/lib/gateway/bff-paginated-list'
+import { optionalTrimmed } from '@/app/lib/gateway/optional-string'
+import { z } from 'zod'
 
-export type ParsedProductsGateway = {
-  rows: AdminProductRow[]
-  total: number
-  page: number
-  pageSize: number
-}
-
-type JsonObject = Record<string, unknown>
-
-function isJsonObject(value: unknown): value is JsonObject {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-function firstNonEmptyString(record: JsonObject, keys: readonly string[]): string {
-  for (const key of keys) {
-    const v = record[key]
-    if (typeof v === 'string' && v.trim() !== '') return v
-  }
-  return ''
-}
-
-function firstFiniteNumber(record: JsonObject, keys: readonly string[]): number | undefined {
-  for (const key of keys) {
-    const v = record[key]
-    if (typeof v === 'number' && Number.isFinite(v)) return v
-  }
-  return undefined
-}
+/** Listado de productos admin tal como lo consume el directorio (tabla + totales). */
+export type AdminProductListPage = BffPaginatedList<AdminProductRow>
 
 const STATUS_ALIASES: Record<string, ProductRowStatus> = {
   active: 'active',
@@ -53,81 +36,47 @@ function parseSecondary(raw: string): ProductRowSecondaryAction | undefined {
   return undefined
 }
 
-function parseAdminProductRow(item: unknown): AdminProductRow | null {
-  if (!isJsonObject(item)) return null
+/** Contrato provisional del ítem en JSON (ajustar cuando el gateway quede fijo). */
+const gatewayProductRowSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  status: z.string().optional(),
+  secondaryAction: z.string().optional(),
+  category: z.string().optional(),
+  sellerName: z.string().optional(),
+  currency: z.string().optional(),
+  imageUrl: z.string().optional(),
+  priceCents: z.number().optional(),
+})
 
-  const id = firstNonEmptyString(item, ['id', 'productId', 'product_id'])
-  const name = firstNonEmptyString(item, ['name', 'title', 'productName', 'product_name'])
-  if (id === '' || name === '') return null
+type GatewayProductRowRaw = z.infer<typeof gatewayProductRowSchema>
 
-  const statusRaw = firstNonEmptyString(item, ['status', 'state'])
-  const status = statusRaw === '' ? 'active' : parseStatus(statusRaw)
-
-  const secRaw = firstNonEmptyString(item, ['secondaryAction', 'secondary_action', 'action'])
-  const secondaryAction = secRaw === '' ? undefined : parseSecondary(secRaw)
-
-  const category = firstNonEmptyString(item, ['category', 'categoryName', 'category_name'])
-  const sellerName = firstNonEmptyString(item, ['sellerName', 'seller_name', 'seller', 'vendorName'])
-  const currency = firstNonEmptyString(item, ['currency', 'currencyCode']) || 'ARS'
-  const imageUrl = firstNonEmptyString(item, ['imageUrl', 'image_url', 'thumbnail', 'photoUrl'])
-
-  const priceCents =
-    firstFiniteNumber(item, ['priceCents', 'price_cents']) ??
-    (typeof item.price === 'number' ? Math.round(item.price * 100) : undefined)
-
+function gatewayRawToAdminRow(raw: GatewayProductRowRaw): AdminProductRow {
   return {
-    id,
-    name,
-    category: category === '' ? undefined : category,
-    sellerName: sellerName === '' ? undefined : sellerName,
-    priceCents,
-    currency: currency === '' ? undefined : currency,
-    status,
-    secondaryAction,
-    imageUrl: imageUrl === '' ? undefined : imageUrl,
+    id: raw.id.trim(),
+    name: raw.name.trim(),
+    status: raw.status ? parseStatus(raw.status) : 'active',
+    secondaryAction: raw.secondaryAction ? parseSecondary(raw.secondaryAction) : undefined,
+    category: optionalTrimmed(raw.category),
+    sellerName: optionalTrimmed(raw.sellerName),
+    currency: optionalTrimmed(raw.currency),
+    imageUrl: optionalTrimmed(raw.imageUrl),
+    priceCents: raw.priceCents,
   }
 }
 
-function mapToAdminRows(items: unknown[]): AdminProductRow[] {
-  const rows: AdminProductRow[] = []
-  for (const item of items) {
-    const row = parseAdminProductRow(item)
-    if (row !== null) rows.push(row)
-  }
-  return rows
+function parseAdminProductRow(item: unknown): AdminProductRow | null {
+  const parsed = gatewayProductRowSchema.safeParse(item)
+  if (!parsed.success) return null
+  return gatewayRawToAdminRow(parsed.data)
 }
 
-const DEFAULT_PAGE_SIZE = 3
+const PRODUCTS_LIST_DEFAULT_PAGE_SIZE = 3
 
-function parseRootArray(json: unknown[]): ParsedProductsGateway {
-  const rows = mapToAdminRows(json)
-  const total = rows.length
-  const pageSize = Math.max(rows.length || 1, 1)
-  return { rows, total, page: 1, pageSize }
-}
-
-function parseEnvelope(record: JsonObject): ParsedProductsGateway {
-  const listCandidate = record.products ?? record.data ?? record.items
-  const rows = Array.isArray(listCandidate) ? mapToAdminRows(listCandidate) : []
-
-  const totalFromServer = firstFiniteNumber(record, ['total'])
-  let total = totalFromServer ?? rows.length
-
-  const pageFromServer = firstFiniteNumber(record, ['page'])
-  const page = pageFromServer !== undefined ? Math.max(1, pageFromServer) : 1
-
-  const pageSizeFromServer =
-    firstFiniteNumber(record, ['pageSize']) ?? firstFiniteNumber(record, ['page_size'])
-  const pageSize =
-    pageSizeFromServer !== undefined ? Math.max(1, pageSizeFromServer) : DEFAULT_PAGE_SIZE
-
-  if (total === 0) total = rows.length
-
-  return { rows, total, page, pageSize }
-}
-
-export function parseProductsGatewayResponse(json: unknown): ParsedProductsGateway {
-  if (Array.isArray(json)) return parseRootArray(json)
-  if (isJsonObject(json)) return parseEnvelope(json)
-  return { rows: [], total: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE }
+export function parseProductsGatewayResponse(json: unknown): AdminProductListPage {
+  return parseBffPaginatedList(json, {
+    listPropertyKey: 'products',
+    defaultPageSize: PRODUCTS_LIST_DEFAULT_PAGE_SIZE,
+    parseRow: parseAdminProductRow,
+  })
 }

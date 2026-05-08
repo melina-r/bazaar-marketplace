@@ -17,7 +17,7 @@ export function UsersTableHeadRow({ headCellSx }: UsersTableHeadRowProps) {
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 240 }}>
         <Stack spacing={0.35}>
           <Typography component="span" sx={{ font: 'inherit', color: 'inherit' }}>
-            Usuario
+            Perfil
           </Typography>
           <Typography
             component="span"
@@ -30,18 +30,18 @@ export function UsersTableHeadRow({ headCellSx }: UsersTableHeadRowProps) {
               opacity: 0.9,
             }}
           >
-            & detalle
+            & usuario
           </Typography>
         </Stack>
       </TableCell>
-      <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 140 }}>
-        Rol asignado
-      </TableCell>
-      <TableCell component="th" scope="col" sx={{ ...headCellSx, width: 120 }}>
-        Estado
-      </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 120 }}>
-        Última actividad
+        DNI
+      </TableCell>
+      <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 160 }}>
+        Ubicación
+      </TableCell>
+      <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 140 }}>
+        Alta
       </TableCell>
       <TableCell component="th" scope="col" align="right" sx={{ ...headCellSx, width: 120 }}>
         Acciones
