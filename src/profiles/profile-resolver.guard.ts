@@ -25,7 +25,7 @@ export class ProfileResolverGuard implements CanActivate {
     }
 
     // On cache miss, fetch from Profiles service and cache it for future use
-    const { data } = await this.profiles.getMyUserProfile(uid);
+    const { data } = await this.profiles.getMyUserProfile(uid, req.user?.role);
     (req as RequestWithProfile).profileId = data.id;
     await this.cache.set(uid, data.id);
     return true;
