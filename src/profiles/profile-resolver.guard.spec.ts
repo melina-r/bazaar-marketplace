@@ -48,7 +48,7 @@ describe('ProfileResolverGuard', () => {
     profiles.getMyUserProfile.mockResolvedValue({ data: { id: 7 } } as any);
     const req: Partial<RequestWithUser> = { user: { uid: 'firebase-uid' } };
     await expect(guard.canActivate(createHttpContext(req))).resolves.toBe(true);
-    expect(profiles.getMyUserProfile).toHaveBeenCalledWith('firebase-uid');
+    expect(profiles.getMyUserProfile).toHaveBeenCalledWith('firebase-uid', undefined);
     expect(cache.set).toHaveBeenCalledWith('firebase-uid', 7);
     expect((req as RequestWithProfile).profileId).toBe(7);
   });
