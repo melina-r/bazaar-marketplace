@@ -21,7 +21,7 @@ class WishlistRepository:
         user: User,
         wishlist_item_data: AddWishlistItemData,
     ) -> WishlistItem:
-        existing_wishlist_item = (
+        existing_wishlist_item: WishlistItem | None = (
             self._db_session.query(WishlistItem)
             .filter(
                 WishlistItem.user_id == user.user_id(),

@@ -1,14 +1,13 @@
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Column, DateTime, Integer, String
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import declarative_base
+
+Base: Any = declarative_base()
 
 
-class Base(DeclarativeBase):
-    pass
-
-
-class WishlistItem(DeclarativeBase):
+class WishlistItem(Base):
     __tablename__ = "wishlist_items"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
