@@ -74,4 +74,12 @@ export class SingleUserProfileResponseDto {
   data!: UserProfileResponseDto;
 }
 
+export class MultipleUserProfilesResponseDto {
+  @ApiProperty({ type: [UserProfileResponseDto] })
+  data!: UserProfileResponseDto[];
+
+  @ApiProperty()
+  count!: number;
+}
+
 export { ErrorResponseDto } from '../common/dto/error-response.dto';

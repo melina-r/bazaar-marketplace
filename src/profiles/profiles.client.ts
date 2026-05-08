@@ -4,6 +4,7 @@ import type { Role } from '../auth/roles';
 import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 import type {
   CreateUserProfileRequestDto,
+  MultipleUserProfilesResponseDto,
   SingleUserProfileResponseDto,
   UpdateUserProfileRequestDto,
 } from './dto';
@@ -60,5 +61,17 @@ export class ProfilesClient {
       user_profile_id,
     });
     return this.upstream.put<SingleUserProfileResponseDto>(path, body, this.identity(userId, role));
+  }
+
+  adminGetUserProfiles(
+    userId: string,
+    role: Role | undefined,
+    page = 1,
+    pageSize = 20,
+  ): Promise<MultipleUserProfilesResponseDto> {
+    const path = `${BAZAAR_PROFILES_UPSTREAM.adminGetUserProfiles.path}?page=${encodeURIComponent(
+      String(page),
+    )}&pageSize=${encodeURIComponent(String(pageSize))}`;
+    return this.upstream.get<MultipleUserProfilesResponseDto>(path, this.identity(userId, role));
   }
 }

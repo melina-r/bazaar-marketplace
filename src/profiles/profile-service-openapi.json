@@ -196,6 +196,45 @@
           }
         }
       }
+    },
+    "/admin/user-profiles": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get a paginated list of user profiles (Admin only)",
+        "operationId": "admin_get_user_profiles_admin_user_profiles_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      }
     }
   },
   "components": {

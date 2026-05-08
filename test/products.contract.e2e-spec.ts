@@ -56,7 +56,15 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
         const profileId = req.headers['x-user-profile-id'] as string | undefined;
         const role = req.headers['x-user-role'] as string | undefined;
         const body = raw ? (JSON.parse(raw) as unknown) : undefined;
-        received.push({ method: req.method ?? '', url: req.url ?? '', auth, userId, profileId, role, body });
+        received.push({
+          method: req.method ?? '',
+          url: req.url ?? '',
+          auth,
+          userId,
+          profileId,
+          role,
+          body,
+        });
 
         const isGet = req.method === 'GET' && /^\/products\/\d+$/.test(req.url ?? '');
         const isCreate = req.method === 'POST' && req.url === '/products';
@@ -184,7 +192,14 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     await request(app.getHttpServer())
       .post('/api/products')
       .set('Content-Type', 'application/json')
-      .send({ category: 'electronics', title: 'x', description: 'x', imageUris: [], unitPrice: 1, initialStock: 1 })
+      .send({
+        category: 'electronics',
+        title: 'x',
+        description: 'x',
+        imageUris: [],
+        unitPrice: 1,
+        initialStock: 1,
+      })
       .expect(401);
 
     expect(received).toHaveLength(0);
@@ -231,7 +246,15 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     await request(app.getHttpServer())
       .put('/api/products/1')
       .set('Content-Type', 'application/json')
-      .send({ category: 'electronics', title: 'x', description: 'x', imageUris: [], unitPrice: 1, stock: 1, status: 'active' })
+      .send({
+        category: 'electronics',
+        title: 'x',
+        description: 'x',
+        imageUris: [],
+        unitPrice: 1,
+        stock: 1,
+        status: 'active',
+      })
       .expect(401);
 
     expect(received).toHaveLength(0);

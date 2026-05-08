@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Get,
   Param,
   ParseIntPipe,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -24,10 +26,14 @@ import {
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
 import { getFirebaseAuth } from '../auth/firebase/firebase-admin';
 import { ROLE } from '../auth/roles';
+import { ApiIdentityHeaders } from '../auth/identity-headers.swagger';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import type { RequestWithUser } from '../auth/request-with-user';
 import {
   CreateUserProfileRequestDto,
   ErrorResponseDto,
+  MultipleUserProfilesResponseDto,
   SingleUserProfileResponseDto,
   UpdateUserProfileRequestDto,
 } from './dto';
@@ -41,6 +47,7 @@ export class ProfilesController {
   constructor(private readonly profiles: ProfilesClient) {}
 
   @Post('user-profiles')
+  @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Create a new user profile' })
   @ApiBody({ type: CreateUserProfileRequestDto })
   @ApiCreatedResponse({ type: SingleUserProfileResponseDto })
@@ -62,6 +69,7 @@ export class ProfilesController {
   }
 
   @Get('user-profiles/me')
+  @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Retrieve my user profile' })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
   @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
@@ -74,6 +82,7 @@ export class ProfilesController {
   }
 
   @Get('user-profiles/:user_profile_id')
+  @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Retrieve a user profile by ID' })
   @ApiParam({ name: 'user_profile_id', type: Number })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
@@ -87,6 +96,7 @@ export class ProfilesController {
   }
 
   @Put('user-profiles/:user_profile_id')
+  @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Update a user profile by ID' })
   @ApiParam({ name: 'user_profile_id', type: Number })
   @ApiBody({ type: UpdateUserProfileRequestDto })
@@ -105,6 +115,26 @@ export class ProfilesController {
       req.user!.role,
       user_profile_id,
       body,
+    );
+  }
+
+  @Get('admin/user-profiles')
+  @UseGuards(RolesGuard)
+  @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
+  @ApiIdentityHeaders()
+  @ApiOperation({ summary: 'Get a paginated list of user profiles (Admin only)' })
+  adminGetUserProfiles(
+    @Req() req: RequestWithUser,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('pageSize', new DefaultValuePipe(20), ParseIntPipe) pageSize: number,
+  ): Promise<MultipleUserProfilesResponseDto> {
+    const clampedPage = page >= 1 ? page : 1;
+    const clampedPageSize = pageSize >= 1 && pageSize <= 50 ? pageSize : 20;
+    return this.profiles.adminGetUserProfiles(
+      req.user!.uid,
+      req.user!.role,
+      clampedPage,
+      clampedPageSize,
     );
   }
 }

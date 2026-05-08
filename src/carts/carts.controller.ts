@@ -12,6 +12,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import { ApiCartIdentityHeaders } from '../auth/cart-identity-headers.swagger';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,6 +36,7 @@ export class CartsController {
   constructor(private readonly carts: CartsClient) {}
 
   @Get('me')
+  @ApiCartIdentityHeaders()
   @ApiOperation({ summary: 'Retrieve the cart of the authenticated user' })
   @ApiOkResponse({ type: CartItemsResponseDto })
   @ApiUnprocessableEntityResponse({
@@ -46,6 +48,7 @@ export class CartsController {
   }
 
   @Delete('me')
+  @ApiCartIdentityHeaders()
   @ApiOperation({ summary: "Empty the authenticated user's cart" })
   @ApiOkResponse({ type: CartItemsResponseDto })
   @ApiUnprocessableEntityResponse({
@@ -57,6 +60,7 @@ export class CartsController {
   }
 
   @Post('me/items')
+  @ApiCartIdentityHeaders()
   @ApiOperation({ summary: "Add an item to the authenticated user's cart" })
   @ApiBody({ type: AddCartItemRequestDto })
   @ApiCreatedResponse({ type: CartItemsResponseDto })
@@ -69,6 +73,7 @@ export class CartsController {
   }
 
   @Put('me/items/:product_id')
+  @ApiCartIdentityHeaders()
   @ApiOperation({
     summary: "Update the quantity of an item in the authenticated user's cart",
   })
@@ -89,6 +94,7 @@ export class CartsController {
   }
 
   @Delete('me/items/:product_id')
+  @ApiCartIdentityHeaders()
   @ApiOperation({ summary: "Remove an item from the authenticated user's cart" })
   @ApiParam({ name: 'product_id', type: String })
   @ApiOkResponse({ type: CartItemsResponseDto })

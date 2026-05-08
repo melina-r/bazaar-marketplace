@@ -29,6 +29,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
   let app: INestApplication;
   let server: Server;
   let upstreamBase: string;
+  const tokenVerifier = { verifyIdToken: jest.fn() };
   const received: Array<{
     method: string;
     url: string;
@@ -60,6 +61,8 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
         const isMe = req.method === 'GET' && req.url === '/user-profiles/me';
         const isGet = req.method === 'GET' && /^\/user-profiles\/\d+$/.test(req.url ?? '');
         const isPut = req.method === 'PUT' && /^\/user-profiles\/\d+$/.test(req.url ?? '');
+        const isAdminList =
+          req.method === 'GET' && (req.url ?? '').startsWith('/admin/user-profiles');
 
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
@@ -141,6 +144,29 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
           return;
         }
 
+        if (isAdminList) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              data: [
+                {
+                  id: 1,
+                  username: 'u',
+                  firstName: 'f',
+                  lastName: 'l',
+                  imageUri: 'img',
+                  dni: 'dni',
+                  location: 'loc',
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                },
+              ],
+              count: 1,
+            }),
+          );
+          return;
+        }
+
         res.writeHead(404, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ detail: 'not found' }));
       });
@@ -163,7 +189,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       ],
     })
       .overrideProvider(TOKEN_VERIFIER)
-      .useValue({ verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com' }) })
+      .useValue(tokenVerifier)
       .overrideProvider(GcpIdTokenService)
       .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
       .compile();
@@ -182,6 +208,11 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    tokenVerifier.verifyIdToken.mockResolvedValue({
+      uid: 'u1',
+      email: 'e@e.com',
+      role: ROLE.CUSTOMER,
+    });
   });
 
   it('POST /api/user-profiles → POST /user-profiles con Authorization de Cloud Run', async () => {
@@ -315,5 +346,28 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       body: { firstName: 'Nuevo' },
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
+  });
+
+  it('GET /api/admin/user-profiles → GET /admin/user-profiles con query + identidad + Authorization de Cloud Run', async () => {
+    received.length = 0;
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'u1',
+      email: 'e@e.com',
+      role: ROLE.ADMIN,
+    });
+
+    await request(app.getHttpServer())
+      .get('/api/admin/user-profiles?page=1&pageSize=20')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/admin/user-profiles?page=1&pageSize=20',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      userRole: ROLE.ADMIN,
+    });
   });
 });

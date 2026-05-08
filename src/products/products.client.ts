@@ -26,7 +26,11 @@ export class ProductsClient {
     this.upstream = factory.forUpstream('PRODUCTS_UPSTREAM_URL', 'PRODUCTS_AUDIENCE');
   }
 
-  private identity(userId: string, profileId: number, role: Role | undefined): Record<string, string> {
+  private identity(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+  ): Record<string, string> {
     const headers: Record<string, string> = {
       'X-User-ID': userId,
       'X-User-Profile-ID': String(profileId),
@@ -52,7 +56,9 @@ export class ProductsClient {
       ? `${BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path}?${qs}`
       : BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path;
     type UpstreamCatalogItem = CatalogResponseDto['data'][number] & { sellerId?: string };
-    type UpstreamCatalogResponse = Omit<CatalogResponseDto, 'data'> & { data: UpstreamCatalogItem[] };
+    type UpstreamCatalogResponse = Omit<CatalogResponseDto, 'data'> & {
+      data: UpstreamCatalogItem[];
+    };
     const response = await this.upstream.get<UpstreamCatalogResponse>(path);
     return {
       ...response,
@@ -61,7 +67,9 @@ export class ProductsClient {
   }
 
   getProduct(productId: number): Promise<ProductDetailResponseDto> {
-    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.getProduct.path, { product_id: productId });
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.getProduct.path, {
+      product_id: productId,
+    });
     return this.upstream.get<ProductDetailResponseDto>(path);
   }
 
@@ -85,7 +93,13 @@ export class ProductsClient {
     productId: number,
     body: UpdateProductRequestDto,
   ): Promise<ProductDetailResponseDto> {
-    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.updateProduct.path, { product_id: productId });
-    return this.upstream.put<ProductDetailResponseDto>(path, body, this.identity(userId, profileId, role));
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.updateProduct.path, {
+      product_id: productId,
+    });
+    return this.upstream.put<ProductDetailResponseDto>(
+      path,
+      body,
+      this.identity(userId, profileId, role),
+    );
   }
 }

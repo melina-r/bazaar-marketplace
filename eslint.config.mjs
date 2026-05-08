@@ -35,4 +35,14 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/**/*.controller.ts'],
+    rules: {
+      // NestJS decorators + reflection metadata often make these rules noisy in controllers.
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+    },
+  },
 );

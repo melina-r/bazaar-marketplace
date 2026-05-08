@@ -3,6 +3,7 @@ export const BAZAAR_PROFILES_UPSTREAM = {
   getMyUserProfile: { method: 'get', path: '/user-profiles/me' },
   getUserProfileById: { method: 'get', path: '/user-profiles/{user_profile_id}' },
   updateUserProfileById: { method: 'put', path: '/user-profiles/{user_profile_id}' },
+  adminGetUserProfiles: { method: 'get', path: '/admin/user-profiles' },
 } as const;
 
 export type BazaarProfilesUpstreamOperation =

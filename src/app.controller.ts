@@ -13,6 +13,18 @@ export class AppController {
     return this.appService.getGatewayInfo();
   }
 
+  @Get('livez')
+  @ApiOperation({ summary: 'Liveness Probe' })
+  livez() {
+    return this.appService.getHealth();
+  }
+
+  @Get('readyz')
+  @ApiOperation({ summary: 'Readiness Probe' })
+  readyz() {
+    return this.appService.getHealth();
+  }
+
   @Get('health')
   @ApiOperation({ summary: 'Liveness / readiness' })
   getHealth() {
