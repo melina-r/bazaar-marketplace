@@ -3,10 +3,12 @@ from collections.abc import Generator
 import pytest
 from sqlalchemy.orm import Session
 
-from app.exceptions.not_allowed_error import NotAllowedError
 from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.product import Product
+from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.create_product_data import CreateProductData
+from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 from app.services.models.update_product_data import UpdateProductData
@@ -101,6 +103,18 @@ class TestProductService:
             status=ProductStatus.ACTIVE,
         )
 
+    def _admin_update_product_data(self) -> AdminUpdateProductData:
+        return AdminUpdateProductData(
+            category=self._another_product_category(),
+            title=self._another_product_title(),
+            description=self._another_product_description(),
+            image_uris=self._another_product_image_uris(),
+            unit_price=self._another_product_unit_price(),
+            stock=self._another_product_stock(),
+            status=ProductStatus.ACTIVE,
+            admin_status=ProductAdminStatus.BLOCKED,
+        )
+
     # ====================== TESTS - CREATE PRODUCT ====================== #
 
     def test_create_product(self) -> None:
@@ -120,6 +134,7 @@ class TestProductService:
         assert created_product.unit_price() == product_data.unit_price()
         assert created_product.stock() == product_data.initial_stock()
         assert created_product.status() == product_data.status()
+        assert created_product.admin_status() == ProductAdminStatus.ALLOWED
         assert created_product.created_at() is not None
         assert created_product.updated_at() is not None
 
@@ -207,6 +222,7 @@ class TestProductService:
         assert updated_product.unit_price() == update_product_data.unit_price()
         assert updated_product.stock() == update_product_data.stock()
         assert updated_product.status() == update_product_data.status()
+        assert created_product.admin_status() == ProductAdminStatus.ALLOWED
         assert updated_product.created_at() == created_product.created_at()
         assert updated_product.updated_at() != created_product_updated_at
 
@@ -278,7 +294,7 @@ class TestProductService:
         update_product_data = self._update_product_data()
 
         with pytest.raises(
-            NotAllowedError,
+            PermissionsError,
             match=f"Not allowed to update product '{product_id}'",
         ):
             self._product_service.update_product(
@@ -428,7 +444,7 @@ class TestProductService:
             ),
         )
 
-        products = self._product_service.get_products(
+        products = self._product_service.get_products_by_product_ids(
             self._user(),
             [first_product.id(), second_product.id()],
         )
@@ -439,7 +455,7 @@ class TestProductService:
     def test_get_products_by_ids_with_empty_list(self) -> None:
         self._product_service.create_product(self._user(), self._create_product_data())
 
-        products = self._product_service.get_products(self._user(), [])
+        products = self._product_service.get_products_by_product_ids(self._user(), [])
 
         assert products == []
 
@@ -449,7 +465,9 @@ class TestProductService:
             self._create_product_data(),
         )
 
-        products = self._product_service.get_products(self._user(), [created_product.id(), 9999])
+        products = self._product_service.get_products_by_product_ids(
+            self._user(), [created_product.id(), 9999]
+        )
 
         returned_ids = [product.id() for product in products]
         assert returned_ids == [created_product.id()]
@@ -485,7 +503,7 @@ class TestProductService:
             ),
         )
 
-        products = self._product_service.get_products(
+        products = self._product_service.get_products_by_product_ids(
             self._user(),
             [active_product.id(), paused_product.id()],
         )
@@ -630,6 +648,199 @@ class TestProductService:
         page_3, _ = self._product_service.get_catalog(page=3, page_size=2)
 
         assert total == 5
+        assert [p.id() for p in page_1] == [created[4].id(), created[3].id()]
+        assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
+        assert [p.id() for p in page_3] == [created[0].id()]
+
+    # ====================== TESTS - ADMIN UPDATE PRODUCT ====================== #
+
+    def test_admin_update_product(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+        created_product_updated_at = created_product.updated_at()
+
+        update_product_data = self._admin_update_product_data()
+
+        updated_product = self._product_service.admin_update_product(
+            self._user(),
+            created_product.id(),
+            update_product_data,
+        )
+
+        assert updated_product.id() == created_product.id()
+        assert updated_product.seller_id() == self._user_profile_id()
+        assert updated_product.category() == update_product_data.category()
+        assert updated_product.title() == update_product_data.title()
+        assert updated_product.description() == update_product_data.description()
+        assert updated_product.image_uris() == update_product_data.image_uris()
+        assert updated_product.unit_price() == update_product_data.unit_price()
+        assert updated_product.stock() == update_product_data.stock()
+        assert updated_product.status() == update_product_data.status()
+        assert updated_product.admin_status() == update_product_data.admin_status()
+        assert updated_product.created_at() == created_product.created_at()
+        assert updated_product.updated_at() != created_product_updated_at
+
+    def test_admin_update_non_existent_product(self) -> None:
+        non_existent_product_id = 9999
+        update_product_data = self._admin_update_product_data()
+
+        with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
+            self._product_service.admin_update_product(
+                self._user(),
+                product_id=non_existent_product_id,
+                product_data=update_product_data,
+            )
+
+    def test_admin_update_product_with_massive_unit_price(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        update_product_data = AdminUpdateProductData(
+            category=self._another_product_category(),
+            title=self._another_product_title(),
+            description=self._another_product_description(),
+            image_uris=self._another_product_image_uris(),
+            unit_price=10**17,
+            stock=self._another_product_stock(),
+            status=ProductStatus.ACTIVE,
+            admin_status=ProductAdminStatus.BLOCKED,
+        )
+
+        updated_product = self._product_service.admin_update_product(
+            self._user(),
+            created_product.id(),
+            update_product_data,
+        )
+
+        assert updated_product.id() == created_product.id()
+        assert updated_product.unit_price() == 10**17
+
+    def test_admin_update_product_with_massive_stock(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        update_product_data = AdminUpdateProductData(
+            category=self._another_product_category(),
+            title=self._another_product_title(),
+            description=self._another_product_description(),
+            image_uris=self._another_product_image_uris(),
+            unit_price=self._another_product_unit_price(),
+            stock=10**8,
+            status=ProductStatus.ACTIVE,
+            admin_status=ProductAdminStatus.BLOCKED,
+        )
+
+        updated_product = self._product_service.admin_update_product(
+            self._user(),
+            created_product.id(),
+            update_product_data,
+        )
+
+        assert updated_product.id() == created_product.id()
+        assert updated_product.stock() == 10**8
+
+    # ====================== TESTS - ADMIN GET PRODUCT BY ID ====================== #
+
+    def test_admin_get_product_by_id(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        fetched_product = self._product_service.admin_get_product_by_product_id(
+            self._user(),
+            created_product.id(),
+        )
+
+        assert fetched_product.id() == created_product.id()
+        assert fetched_product.seller_id() == created_product.seller_id()
+        assert fetched_product.category() == created_product.category()
+        assert fetched_product.title() == created_product.title()
+        assert fetched_product.description() == created_product.description()
+        assert fetched_product.image_uris() == created_product.image_uris()
+        assert fetched_product.unit_price() == created_product.unit_price()
+        assert fetched_product.stock() == created_product.stock()
+        assert fetched_product.status() == created_product.status()
+        assert fetched_product.created_at() == created_product.created_at()
+        assert fetched_product.updated_at() == created_product.updated_at()
+
+    def test_admin_get_nonexistent_product_by_id(self) -> None:
+        non_existent_product_id = 9999
+
+        with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
+            self._product_service.admin_get_product_by_product_id(
+                self._user(),
+                non_existent_product_id,
+            )
+
+    # ====================== TESTS - ADMIN GET PRODUCTS ====================== #
+
+    def test_admin_get_products_with_no_products(self) -> None:
+        products, total = self._product_service.admin_get_products(
+            self._user(), page=1, page_size=20
+        )
+
+        assert len(products) == 0
+        assert total == 0
+
+    def test_admin_get_products(self) -> None:
+        first_product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+        second_product = self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._another_product_category(),
+                title=self._another_product_title(),
+                description=self._another_product_description(),
+                image_uris=self._another_product_image_uris(),
+                unit_price=self._another_product_unit_price(),
+                initial_stock=self._another_product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+
+        products, total = self._product_service.admin_get_products(
+            self._user(), page=1, page_size=20
+        )
+
+        returned_ids = sorted(product.id() for product in products)
+        assert returned_ids == sorted([first_product.id(), second_product.id()])
+        assert total == 2
+
+    def test_admin_get_products_pagination(self) -> None:
+        created = [
+            self._product_service.create_product(
+                self._user(),
+                CreateProductData(
+                    category=self._product_category(),
+                    title=f"Product {i}",
+                    description=self._product_description(),
+                    image_uris=self._product_image_uris(),
+                    unit_price=self._product_unit_price(),
+                    initial_stock=self._product_stock(),
+                    status=ProductStatus.ACTIVE,
+                ),
+            )
+            for i in range(5)
+        ]
+
+        page_1, total_1 = self._product_service.admin_get_products(
+            self._user(), page=1, page_size=2
+        )
+        page_2, total_2 = self._product_service.admin_get_products(
+            self._user(), page=2, page_size=2
+        )
+        page_3, total_3 = self._product_service.admin_get_products(
+            self._user(), page=3, page_size=2
+        )
+
+        assert total_1 == 5
+        assert total_2 == 5
+        assert total_3 == 5
         assert [p.id() for p in page_1] == [created[4].id(), created[3].id()]
         assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
         assert [p.id() for p in page_3] == [created[0].id()]

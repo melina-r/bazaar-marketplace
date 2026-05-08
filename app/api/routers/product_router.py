@@ -114,7 +114,7 @@ def get_products(
     user: UserDependency,
     ids: Annotated[list[int] | None, Query(min_length=1)] = None,
 ) -> MultipleProductsResponseSchema:
-    products = ProductService(db_session).get_products(user, ids)
+    products = ProductService(db_session).get_products_by_product_ids(user, ids)
     return MultipleProductsResponseSchema(
         data=[ProductResponseSchema.from_product(product) for product in products],
     )

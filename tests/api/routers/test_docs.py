@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from tests.conftest import APPLICATION_URL
 
 
-class TestApplication:
+class TestDocsRouter:
     # ====================== TESTS - DOCS ====================== #
 
     def test_redirect_root_path_to_docs_endpoint(self, api_client: TestClient) -> None:

@@ -8,7 +8,7 @@ from app.api.dependencies.database import get_db_session
 from tests.conftest import APPLICATION_URL
 
 
-class TestApplication:
+class TestHealthRouter:
     # ====================== TESTS - HEALTH ====================== #
 
     def test_liveness(self, api_client: TestClient) -> None:

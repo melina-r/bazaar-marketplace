@@ -4,11 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
-from app.api.schemas.product_schemas import (
-    CatalogItemResponseSchema,
-    CatalogResponseSchema,
-    PaginationResponseSchema,
-)
+from app.api.schemas.catalog_schemas import CatalogItemResponseSchema, CatalogResponseSchema
+from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.services.models.product_category import ProductCategory
 from app.services.product_service import ProductService
 

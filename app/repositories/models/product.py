@@ -4,6 +4,8 @@ from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.repositories.models.base_model import AutoDateTime, Base, Float, Int, IntPK, LargeStr, Str
+from app.services.models.admin_update_product_data import AdminUpdateProductData
+from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 from app.services.models.update_product_data import UpdateProductData
@@ -22,6 +24,7 @@ class Product(Base):
     _unit_price: Mapped[Float] = mapped_column("unit_price", nullable=False)
     _stock: Mapped[Int] = mapped_column("stock", nullable=False)
     _status: Mapped[Str] = mapped_column("status", nullable=False)
+    _admin_status: Mapped[Str] = mapped_column("admin_status", nullable=False)
 
     _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
     _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
@@ -48,6 +51,7 @@ class Product(Base):
         unit_price: float,
         stock: int,
         status: ProductStatus,
+        admin_status: ProductAdminStatus,
         created_at: datetime,
         updated_at: datetime,
     ) -> None:
@@ -75,6 +79,7 @@ class Product(Base):
         self._unit_price = unit_price
         self._stock = stock
         self._status = status
+        self._admin_status = admin_status
         self._created_at = created_at
         self._updated_at = updated_at
 
@@ -104,6 +109,9 @@ class Product(Base):
     def stock(self) -> int:
         return self._stock
 
+    def admin_status(self) -> str:
+        return self._admin_status
+
     def status(self) -> str:
         return self._status
 
@@ -123,4 +131,15 @@ class Product(Base):
         self._unit_price = update_data.unit_price()
         self._stock = update_data.stock()
         self._status = update_data.status()
+        self._updated_at = datetime.now()
+
+    def admin_syncronize_with(self, update_data: AdminUpdateProductData) -> None:
+        self._category = update_data.category()
+        self._title = update_data.title()
+        self._description = update_data.description()
+        self._image_uris = self._encode_image_uris(update_data.image_uris())
+        self._unit_price = update_data.unit_price()
+        self._stock = update_data.stock()
+        self._status = update_data.status()
+        self._admin_status = update_data.admin_status()
         self._updated_at = datetime.now()

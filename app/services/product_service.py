@@ -1,8 +1,9 @@
 from sqlalchemy.orm import Session
 
-from app.exceptions.not_allowed_error import NotAllowedError
+from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.product import Product
 from app.repositories.product_repository import ProductRepository
+from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.create_product_data import CreateProductData
 from app.services.models.product_category import ProductCategory
 from app.services.models.update_product_data import UpdateProductData
@@ -15,7 +16,7 @@ class ProductService:
     def __init__(self, db_session: Session) -> None:
         self._product_repository = ProductRepository(db_session)
 
-    # ====================== MANAGING ====================== #
+    # ====================== MANAGING - PRODUCTS ====================== #
 
     def create_product(
         self,
@@ -34,8 +35,8 @@ class ProductService:
         product_data: UpdateProductData,
     ) -> Product:
         product = self._product_repository.get_product_by_product_id(user, product_id)
-        if product.seller_id() != user.user_profile_id():
-            raise NotAllowedError(f"Not allowed to update product '{product_id}'")
+        if product.seller_id() != user.profile_id():
+            raise PermissionsError(f"Not allowed to update product '{product_id}'")
 
         return self._product_repository.update_product(
             user,
@@ -51,8 +52,12 @@ class ProductService:
     def get_product_by_product_id(self, user: User, product_id: int) -> Product:
         return self._product_repository.get_product_by_product_id(user, product_id)
 
-    def get_products(self, user: User, optional_product_ids: list[int] | None) -> list[Product]:
-        return self._product_repository.get_products(user, optional_product_ids)
+    def get_products_by_product_ids(
+        self,
+        user: User,
+        optional_product_ids: list[int] | None,
+    ) -> list[Product]:
+        return self._product_repository.get_products_by_product_ids(user, optional_product_ids)
 
     # ====================== QUERYING - CATALOG ====================== #
 
@@ -73,3 +78,32 @@ class ProductService:
             min_price=min_price,
             max_price=max_price,
         )
+
+    # ====================== MANAGING - ADMIN ====================== #
+
+    def admin_update_product(
+        self,
+        user: User,
+        product_id: int,
+        product_data: AdminUpdateProductData,
+    ) -> Product:
+        product = self._product_repository.get_product_by_product_id(user, product_id)
+
+        return self._product_repository.admin_update_product(
+            user,
+            product,
+            product_data,
+        )
+
+    # ====================== QUERYING - ADMIN ====================== #
+
+    def admin_get_product_by_product_id(self, user: User, product_id: int) -> Product:
+        return self._product_repository.get_product_by_product_id(user, product_id)
+
+    def admin_get_products(
+        self,
+        user: User,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Product], int]:
+        return self._product_repository.get_products(user, page, page_size)

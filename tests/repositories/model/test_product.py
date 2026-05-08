@@ -3,7 +3,9 @@ from datetime import datetime
 import pytest
 
 from app.repositories.models.product import Product
+from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.create_product_data import CreateProductData
+from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 from app.services.models.update_product_data import UpdateProductData
@@ -36,6 +38,9 @@ class TestProduct:
     def _product_stock(self) -> int:
         return 100
 
+    def _product_admin_status(self) -> ProductAdminStatus:
+        return ProductAdminStatus.ALLOWED
+
     def _product_status(self) -> ProductStatus:
         return ProductStatus.ACTIVE
 
@@ -58,6 +63,7 @@ class TestProduct:
             unit_price=self._product_unit_price(),
             stock=self._product_stock(),
             status=self._product_status(),
+            admin_status=self._product_admin_status(),
             created_at=self._product_created_at(),
             updated_at=self._product_updated_at(),
         )
@@ -71,6 +77,7 @@ class TestProduct:
         assert product.unit_price() == self._product_unit_price()
         assert product.stock() == self._product_stock()
         assert product.status() == self._product_status()
+        assert product.admin_status() == self._product_admin_status()
         assert product.created_at() == self._product_created_at()
         assert product.updated_at() == self._product_updated_at()
 
@@ -85,6 +92,7 @@ class TestProduct:
             unit_price=self._product_unit_price(),
             stock=0,
             status=self._product_status(),
+            admin_status=self._product_admin_status(),
             created_at=self._product_created_at(),
             updated_at=self._product_updated_at(),
         )
@@ -104,6 +112,7 @@ class TestProduct:
                 image_uris=self._product_image_uris(),
                 unit_price=self._product_unit_price(),
                 stock=self._product_stock(),
+                admin_status=self._product_admin_status(),
                 status=self._product_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
@@ -121,6 +130,7 @@ class TestProduct:
                 unit_price=self._product_unit_price(),
                 stock=self._product_stock(),
                 status=self._product_status(),
+                admin_status=self._product_admin_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
             )
@@ -137,6 +147,7 @@ class TestProduct:
                 unit_price=self._product_unit_price(),
                 stock=self._product_stock(),
                 status=self._product_status(),
+                admin_status=self._product_admin_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
             )
@@ -153,6 +164,7 @@ class TestProduct:
                 unit_price=self._product_unit_price(),
                 stock=self._product_stock(),
                 status=self._product_status(),
+                admin_status=self._product_admin_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
             )
@@ -169,6 +181,7 @@ class TestProduct:
                 unit_price=0.0,
                 stock=self._product_stock(),
                 status=self._product_status(),
+                admin_status=self._product_admin_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
             )
@@ -185,6 +198,7 @@ class TestProduct:
                 unit_price=self._product_unit_price(),
                 stock=-1,
                 status=self._product_status(),
+                admin_status=self._product_admin_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
             )
@@ -201,6 +215,7 @@ class TestProduct:
                 unit_price=self._product_unit_price(),
                 stock=self._product_stock(),
                 status="INVALID_STATUS",  # type: ignore
+                admin_status=self._product_admin_status(),
                 created_at=self._product_created_at(),
                 updated_at=self._product_updated_at(),
             )
@@ -417,4 +432,134 @@ class TestProduct:
                 unit_price=self._product_unit_price(),
                 stock=self._product_stock(),
                 status="INVALID_STATUS",  # type: ignore
+            )
+
+    # ====================== TESTS ADMIN UPDATE PRODUCT DATA ====================== #
+
+    def test_admin_update_product_data(self) -> None:
+
+        admin_update_product_data = AdminUpdateProductData(
+            category=self._product_category(),
+            title=self._product_title(),
+            description=self._product_description(),
+            image_uris=self._product_image_uris(),
+            unit_price=self._product_unit_price(),
+            stock=self._product_stock(),
+            status=self._product_status(),
+            admin_status=self._product_admin_status(),
+        )
+
+        assert admin_update_product_data.category() == self._product_category()
+        assert admin_update_product_data.title() == self._product_title()
+        assert admin_update_product_data.description() == self._product_description()
+        assert admin_update_product_data.image_uris() == self._product_image_uris()
+        assert admin_update_product_data.unit_price() == self._product_unit_price()
+        assert admin_update_product_data.stock() == self._product_stock()
+        assert admin_update_product_data.status() == self._product_status()
+        assert admin_update_product_data.admin_status() == self._product_admin_status()
+
+    # ====================== TESTS ADMIN UPDATE PRODUCT DATA - ERRORS ====================== #
+
+    def test_admin_update_product_data_must_have_valid_category(self) -> None:
+        with pytest.raises(ValueError, match="Invalid product category: INVALID_CATEGORY"):
+            AdminUpdateProductData(
+                category="INVALID_CATEGORY",  # type: ignore
+                title=self._product_title(),
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                stock=self._product_stock(),
+                status=self._product_status(),
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_not_have_empty_title(self) -> None:
+        with pytest.raises(ValueError, match="Product title cannot be empty"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title="",
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                stock=self._product_stock(),
+                status=self._product_status(),
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_not_have_empty_description(self) -> None:
+        with pytest.raises(ValueError, match="Product description cannot be empty"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title=self._product_title(),
+                description="",
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                stock=self._product_stock(),
+                status=self._product_status(),
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_not_have_empty_image_uris(self) -> None:
+        with pytest.raises(ValueError, match="Product must have at least one image URI"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title=self._product_title(),
+                description=self._product_description(),
+                image_uris=[],
+                unit_price=self._product_unit_price(),
+                stock=self._product_stock(),
+                status=self._product_status(),
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_have_price_bigger_than_zero(self) -> None:
+        with pytest.raises(ValueError, match="Product unit price must be greater than zero"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title=self._product_title(),
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=0.0,
+                stock=self._product_stock(),
+                status=self._product_status(),
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_have_stock_bigger_than_or_equal_to_zero(self) -> None:
+        with pytest.raises(ValueError, match="Product stock must be greater than or equal to zero"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title=self._product_title(),
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                stock=-1,
+                status=self._product_status(),
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_have_valid_status(self) -> None:
+        with pytest.raises(ValueError, match="Invalid product status: INVALID_STATUS"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title=self._product_title(),
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                stock=self._product_stock(),
+                status="INVALID_STATUS",  # type: ignore
+                admin_status=self._product_admin_status(),
+            )
+
+    def test_admin_update_product_data_must_have_valid_admin_status(self) -> None:
+        with pytest.raises(ValueError, match="Invalid product admin status: INVALID_ADMIN_STATUS"):
+            AdminUpdateProductData(
+                category=self._product_category(),
+                title=self._product_title(),
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                stock=self._product_stock(),
+                status=self._product_status(),
+                admin_status="INVALID_ADMIN_STATUS",  # type: ignore
             )

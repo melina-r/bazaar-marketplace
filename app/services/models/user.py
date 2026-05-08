@@ -15,8 +15,8 @@ class User:
     def user_id(self) -> str:
         return self._user_id
 
-    def user_profile_id(self) -> str:
+    def profile_id(self) -> str:
         return self._user_profile_id
 
-    def user_role(self) -> UserRole:
+    def role(self) -> UserRole:
         return self._user_role

@@ -7,7 +7,7 @@ from app.services.models.user_role import UserRole
 from tests.conftest import APPLICATION_URL
 
 
-class TestUserProfileRouter:
+class TestProductRouter:
     # ====================== ACCESSING ====================== #
 
     def _user_id(self) -> str:
