@@ -20,6 +20,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiCreatedResponse,
+  ApiQuery,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -123,6 +124,20 @@ export class ProfilesController {
   @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
   @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Get a paginated list of user profiles (Admin only)' })
+  @ApiQuery({ name: 'page', required: false, type: Number, minimum: 1, example: 1 })
+  @ApiQuery({
+    name: 'pageSize',
+    required: false,
+    type: Number,
+    minimum: 1,
+    maximum: 50,
+    example: 20,
+  })
+  @ApiOkResponse({ type: MultipleUserProfilesResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
   adminGetUserProfiles(
     @Req() req: RequestWithUser,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

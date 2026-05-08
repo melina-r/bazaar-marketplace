@@ -10,18 +10,19 @@ Cuando el usuario pida “pr-description”, “descripción del PR”, o algo e
 ```md
 ### Resumen
 
-- <bullets cortos de alto nivel>
+- <bullets cortos de alto nivel, basados en los cambios actuales del PR>
 
 ### Swagger / Documentación
 
-- <cambios en OpenAPI/Swagger/headers/contracts>
+- <cambios en OpenAPI/Swagger/headers/contracts del PR actual>
 
 ### Notas
 
-- <tests ejecutados, consideraciones, migraciones, etc>
+- <tests ejecutados y cualquier nota relevante del PR actual>
 ```
 
 Reglas:
 - No agregues texto fuera del bloque ` ```md ... ``` `.
 - Mantenelo breve (3–8 bullets total).
-- Usá nombres/rutas de archivos y endpoints concretos cuando aporten valor.
+- El contenido debe reflejar **lo que cambió en este PR**, no texto genérico ni “histórico”.
+- Basate en los archivos/endpoints efectivamente tocados (diff actual) y mencioná rutas/endpoints concretos cuando aporten valor.
