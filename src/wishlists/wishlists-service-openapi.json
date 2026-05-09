@@ -1,0 +1,223 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "bazaar-wishlists",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/wishlists/me": {
+            "get": {
+                "tags": [
+                    "Wishlists"
+                ],
+                "summary": "Retrieve the wishlist of the authenticated user",
+                "operationId": "get_wishlist_wishlists_me_get",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-Profile-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-Role",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WishlistItemsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/wishlists/me/items": {
+            "post": {
+                "tags": [
+                    "Wishlists"
+                ],
+                "summary": "Add an item to the authenticated user's wishlist",
+                "operationId": "add_item_to_wishlist_wishlists_me_items_post",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-Profile-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-Role",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddWishlistItemRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Item added to wishlist",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WishlistItemsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/wishlists/me/items/{productId}": {
+            "delete": {
+                "tags": [
+                    "Wishlists"
+                ],
+                "summary": "Remove an item from the authenticated user's wishlist",
+                "operationId": "remove_item_from_wishlist_wishlists_me_items__product_id__delete",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-Profile-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-Role",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "product_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Item removed from wishlist"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "WishlistItemsResponse": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WishlistItemResponse"
+                        }
+                    }
+                }
+            },
+            "WishlistItemResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "title": "Id"
+                    },
+                    "userId": {
+                        "type": "string",
+                        "title": "UserId"
+                    },
+                    "productId": {
+                        "type": "string",
+                        "title": "ProductId"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "CreatedAt"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "UpdatedAt"
+                    }
+                },
+                "required": [
+                    "id",
+                    "userId",
+                    "productId",
+                    "createdAt",
+                    "updatedAt"
+                ]
+            },
+            "AddWishlistItemRequest": {
+                "type": "object",
+                "properties": {
+                    "productId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "ProductId"
+                    }
+                },
+                "required": [
+                    "productId"
+                ]
+            }
+        }
+    }
+}

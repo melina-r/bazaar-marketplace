@@ -11,12 +11,14 @@ import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { GcpModule } from './gcp/gcp.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ProductsModule } from './products/products.module';
+import { WishlistsModule } from './wishlists/wishlists.module';
 
 @Module({
   imports: [
     AdminModule,
     AuthModule,
     CartsModule,
+    WishlistsModule,
     GcpModule,
     ProfilesModule,
     ProductsModule,
