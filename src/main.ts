@@ -13,7 +13,7 @@ async function bootstrap() {
       .map((o) => o.trim())
       .filter(Boolean),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id'],
     maxAge: 600,
   });
   app.useGlobalFilters(new HttpExceptionFilter());

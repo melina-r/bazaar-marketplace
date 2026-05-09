@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -6,6 +7,7 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  Query,
   Req,
   UploadedFiles,
   UseGuards,
@@ -21,6 +23,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -38,6 +41,15 @@ import {
   UpdateProductMultipartRequestDto,
 } from './dto';
 import { ProductsClient } from './products.client';
+import type { ProductMultipartImageFile } from './product-upload.types';
+
+function parseProductIdsQuery(ids: string | string[] | undefined): number[] {
+  if (ids === undefined) return [];
+  const values = Array.isArray(ids) ? ids : [ids];
+  return values
+    .map((v) => Number.parseInt(String(v), 10))
+    .filter((n) => Number.isFinite(n) && !Number.isNaN(n));
+}
 
 @ApiTags('Products')
 @ApiBearerAuth('firebase')
@@ -54,6 +66,25 @@ export class SellerProductsController {
     return this.products.getMyProducts(req.user!.uid, req.profileId, req.user!.role);
   }
 
+  @Get('products/by-ids')
+  @ApiProductsIdentityHeaders()
+  @ApiOperation({
+    summary: 'Bulk-fetch products by id',
+    description: 'Reenvía a GET /products del upstream con el query repetido ids.',
+  })
+  @ApiQuery({ name: 'ids', required: true, type: Number, isArray: true })
+  @ApiOkResponse({ type: MultipleProductsResponseDto })
+  getProductsByIds(
+    @Req() req: RequestWithProfile,
+    @Query('ids') ids: string | string[] | undefined,
+  ) {
+    const productIds = parseProductIdsQuery(ids);
+    if (productIds.length === 0) {
+      throw new BadRequestException('Se requiere al menos un ids numérico en query');
+    }
+    return this.products.getProductsByIds(req.user!.uid, req.profileId, req.user!.role, productIds);
+  }
+
   @Post('products')
   @ApiProductsIdentityHeaders()
   @ApiOperation({ summary: 'Create a new product' })
@@ -68,7 +99,7 @@ export class SellerProductsController {
   createProduct(
     @Req() req: RequestWithProfile,
     @Body() body: CreateProductRequestDto,
-    @UploadedFiles() images: Express.Multer.File[],
+    @UploadedFiles() images: ProductMultipartImageFile[],
   ) {
     return this.products.createProduct(
       req.user!.uid,
@@ -96,7 +127,7 @@ export class SellerProductsController {
     @Req() req: RequestWithProfile,
     @Param('product_id', ParseIntPipe) product_id: number,
     @Body() body: UpdateProductRequestDto,
-    @UploadedFiles() images: Express.Multer.File[],
+    @UploadedFiles() images: ProductMultipartImageFile[],
   ) {
     return this.products.updateProduct(
       req.user!.uid,

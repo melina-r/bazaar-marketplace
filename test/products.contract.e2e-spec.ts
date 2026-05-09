@@ -3,7 +3,7 @@ jest.mock('../src/auth/firebase/firebase-admin', () => ({
 }));
 
 import { HttpModule } from '@nestjs/axios';
-import { INestApplication } from '@nestjs/common';
+import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { createServer, type Server } from 'http';
@@ -14,6 +14,7 @@ import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
 import { ProfileResolverGuard } from '../src/profiles/profile-resolver.guard';
+import type { RequestWithProfile } from '../src/profiles/request-with-profile';
 import { ProductsModule } from '../src/products/products.module';
 
 const PROFILE_ID = 42;
@@ -57,7 +58,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
         const userId = req.headers['x-user-id'] as string | undefined;
         const profileId = req.headers['x-user-profile-id'] as string | undefined;
         const role = req.headers['x-user-role'] as string | undefined;
-        const contentType = req.headers['content-type'] as string | undefined;
+        const contentType = req.headers['content-type'];
         const isJson = contentType?.includes('application/json') ?? false;
         const body = raw && isJson ? (JSON.parse(raw) as unknown) : undefined;
         received.push({
@@ -85,19 +86,19 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
 
         if (isGet) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          res.end(JSON.stringify({ data: PRODUCT_FIXTURE }));
           return;
         }
 
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          res.end(JSON.stringify({ data: PRODUCT_FIXTURE }));
           return;
         }
 
         if (isUpdate) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          res.end(JSON.stringify({ data: PRODUCT_FIXTURE }));
           return;
         }
 
@@ -129,14 +130,17 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     })
       .overrideProvider(TOKEN_VERIFIER)
       .useValue({
-        verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'seller' }),
+        verifyIdToken: jest
+          .fn()
+          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
       })
       .overrideProvider(GcpIdTokenService)
       .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
       .overrideGuard(ProfileResolverGuard)
       .useValue({
-        canActivate: (ctx: any) => {
-          ctx.switchToHttp().getRequest().profileId = PROFILE_ID;
+        canActivate: (ctx: ExecutionContext): boolean => {
+          const req = ctx.switchToHttp().getRequest<RequestWithProfile>();
+          req.profileId = PROFILE_ID;
           return true;
         },
       })
@@ -159,7 +163,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     jest.clearAllMocks();
   });
 
-  it('GET /api/products/:id → GET /products/:id con Authorization de Cloud Run', async () => {
+  it('GET /api/products/:id → GET /products/:id con Authorization de Cloud Run e identidad anónima hacia upstream', async () => {
     await request(app.getHttpServer()).get('/api/products/1').expect(200).expect(PRODUCT_FIXTURE);
 
     expect(received).toHaveLength(1);
@@ -167,11 +171,19 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       method: 'GET',
       url: '/products/1',
       auth: 'Bearer e2e-id-token',
+      userId: 'anonymous',
+      profileId: '0',
+      role: 'customer',
     });
   });
 
   it('GET /api/products/:id → no requiere token de Firebase', async () => {
     await request(app.getHttpServer()).get('/api/products/1').expect(200);
+    expect(received[0]).toMatchObject({
+      userId: 'anonymous',
+      profileId: '0',
+      role: 'customer',
+    });
   });
 
   it('POST /api/products → POST /products multipart con identity headers y campos forwardeados', async () => {
@@ -193,7 +205,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
       profileId: String(PROFILE_ID),
-      role: 'seller',
+      role: 'customer',
     });
     expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
     expect(received[0].rawBody).toContain('name="category"');
@@ -245,7 +257,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
       profileId: String(PROFILE_ID),
-      role: 'seller',
+      role: 'customer',
     });
     expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
     expect(received[0].rawBody).toContain('name="title"');
@@ -290,7 +302,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
       profileId: String(PROFILE_ID),
-      role: 'seller',
+      role: 'customer',
     });
     expect(received[0].auth).not.toBe('Bearer firebase-token');
   });
@@ -328,7 +340,9 @@ describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ PRODUCTS_UPSTREAM_URL: productsBase, PROFILES_UPSTREAM_URL: profilesBase })],
+          load: [
+            () => ({ PRODUCTS_UPSTREAM_URL: productsBase, PROFILES_UPSTREAM_URL: profilesBase }),
+          ],
         }),
         AuthModule,
         ProductsModule,
@@ -336,7 +350,9 @@ describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
     })
       .overrideProvider(TOKEN_VERIFIER)
       .useValue({
-        verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'seller' }),
+        verifyIdToken: jest
+          .fn()
+          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
       })
       .overrideProvider(GcpIdTokenService)
       .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })

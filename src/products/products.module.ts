@@ -9,5 +9,6 @@ import { SellerProductsController } from './seller-products.controller';
   imports: [UpstreamModule, ProfilesModule],
   controllers: [SellerProductsController, PublicProductsController],
   providers: [ProductsClient],
+  exports: [ProductsClient],
 })
 export class ProductsModule {}

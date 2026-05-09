@@ -53,4 +53,8 @@ describe('bazaar-gateway (e2e)', () => {
   it('GET /api/user-profiles/me returns 401 without Firebase token', async () => {
     await request(app.getHttpServer()).get('/api/user-profiles/me').expect(401);
   });
+
+  it('GET /api/admin/health/products/livez exige Firebase (backoffice)', async () => {
+    await request(app.getHttpServer()).get('/api/admin/health/products/livez').expect(401);
+  });
 });

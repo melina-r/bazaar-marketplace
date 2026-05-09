@@ -37,7 +37,16 @@ describe('bazaar-gateway → /api/admin (e2e contrato)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
-        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({
+              PRODUCTS_UPSTREAM_URL: 'http://127.0.0.1:9',
+              PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
+            }),
+          ],
+        }),
         AuthModule,
         AdminModule,
       ],

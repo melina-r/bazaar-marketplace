@@ -3,8 +3,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export enum ProductStatus {
   ACTIVE = 'active',
   PAUSED = 'paused',
-  BLOCKED = 'blocked',
-  DELETED = 'deleted',
 }
 
 export enum ProductCategory {
@@ -32,7 +30,7 @@ export class CreateProductRequestDto {
   @ApiProperty({ minimum: 0.01 })
   unitPrice!: number;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ minimum: 1, description: 'Stock inicial (entero > 0)' })
   initialStock!: number;
 
   @ApiPropertyOptional({ enum: ProductStatus, default: ProductStatus.ACTIVE })
@@ -171,3 +169,89 @@ export class MultipleProductsResponseDto {
   @ApiProperty({ type: [ProductDetailResponseDto] })
   data!: ProductDetailResponseDto[];
 }
+
+/** Respuesta envuelta del upstream bazaar-products (POST/GET/PUT de un producto). */
+export type SingleProductUpstreamResponse = { data: ProductDetailResponseDto };
+
+export enum ProductAdminStatus {
+  ALLOWED = 'allowed',
+  BLOCKED = 'blocked',
+}
+
+export class AdminProductResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  sellerId!: string;
+
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  description!: string;
+
+  @ApiProperty({ type: [String] })
+  imageUris!: string[];
+
+  @ApiProperty()
+  unitPrice!: number;
+
+  @ApiProperty()
+  stock!: number;
+
+  @ApiProperty({ enum: ProductStatus })
+  status!: ProductStatus;
+
+  @ApiProperty({ enum: ProductAdminStatus })
+  adminStatus!: ProductAdminStatus;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class AdminUpdateProductRequestDto {
+  @ApiProperty({ enum: ProductCategory })
+  category!: ProductCategory;
+
+  @ApiProperty({ minLength: 3, maxLength: 120 })
+  title!: string;
+
+  @ApiProperty({ maxLength: 1000 })
+  description!: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'URIs de imágenes (opcional en el upstream)',
+  })
+  imageUris?: string[];
+
+  @ApiProperty({ minimum: 0.01 })
+  unitPrice!: number;
+
+  @ApiProperty({ minimum: 0 })
+  stock!: number;
+
+  @ApiProperty({ enum: ProductStatus })
+  status!: ProductStatus;
+
+  @ApiProperty({ enum: ProductAdminStatus })
+  adminStatus!: ProductAdminStatus;
+}
+
+export class MultipleAdminProductsResponseDto {
+  @ApiProperty({ type: [AdminProductResponseDto] })
+  data!: AdminProductResponseDto[];
+
+  @ApiProperty({ type: PaginationResponseDto })
+  pagination!: PaginationResponseDto;
+}
+
+/** Respuesta envuelta del upstream para un producto admin. */
+export type SingleAdminProductUpstreamResponse = { data: AdminProductResponseDto };

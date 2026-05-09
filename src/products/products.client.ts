@@ -1,15 +1,24 @@
 import { Injectable } from '@nestjs/common';
+import { ROLE, type Role } from '../auth/roles';
 import FormData from 'form-data';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
-import type { Role } from '../auth/roles';
 import { BAZAAR_PRODUCTS_UPSTREAM } from './products.openapi';
 import type {
+  AdminProductResponseDto,
+  AdminUpdateProductRequestDto,
   CatalogResponseDto,
   CreateProductRequestDto,
+  MultipleAdminProductsResponseDto,
   MultipleProductsResponseDto,
   ProductDetailResponseDto,
+  SingleAdminProductUpstreamResponse,
+  SingleProductUpstreamResponse,
   UpdateProductRequestDto,
 } from './dto';
+import type { ProductMultipartImageFile } from './product-upload.types';
+
+/** Identidad sintética para GET público de producto (el upstream exige headers de gateway). */
+const ANONYMOUS_PUBLIC_PRODUCT_VIEWER_ID = 'anonymous';
 
 export type CatalogQuery = {
   page?: string | string[];
@@ -33,17 +42,15 @@ export class ProductsClient {
     profileId: number,
     role: Role | undefined,
   ): Record<string, string> {
-    const headers: Record<string, string> = {
+    const upstreamRole = role === ROLE.SUPERADMIN ? ROLE.ADMIN : (role ?? ROLE.CUSTOMER);
+    return {
       'X-User-ID': userId,
       'X-User-Profile-ID': String(profileId),
+      'X-User-Role': upstreamRole,
     };
-    if (role) {
-      headers['X-User-Role'] = role;
-    }
-    return headers;
   }
 
-  private appendImages(form: FormData, images: Express.Multer.File[]): void {
+  private appendImages(form: FormData, images: ProductMultipartImageFile[]): void {
     for (const image of images) {
       form.append('images', image.buffer, {
         filename: image.originalname,
@@ -73,15 +80,7 @@ export class ProductsClient {
     const path = qs
       ? `${BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path}?${qs}`
       : BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path;
-    type UpstreamCatalogItem = CatalogResponseDto['data'][number] & { sellerId?: string };
-    type UpstreamCatalogResponse = Omit<CatalogResponseDto, 'data'> & {
-      data: UpstreamCatalogItem[];
-    };
-    const response = await this.upstream.get<UpstreamCatalogResponse>(path);
-    return {
-      ...response,
-      data: response.data.map(({ sellerId: _sellerId, ...item }) => item),
-    };
+    return this.upstream.get<CatalogResponseDto>(path);
   }
 
   getMyProducts(
@@ -95,23 +94,96 @@ export class ProductsClient {
     );
   }
 
-  getProduct(productId: number): Promise<ProductDetailResponseDto> {
+  getProductsByIds(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    productIds: number[],
+  ): Promise<MultipleProductsResponseDto> {
+    const search = new URLSearchParams();
+    for (const id of productIds) {
+      search.append('ids', String(id));
+    }
+    const query = search.toString();
+    const path = query
+      ? `${BAZAAR_PRODUCTS_UPSTREAM.getProductsByIds.path}?${query}`
+      : BAZAAR_PRODUCTS_UPSTREAM.getProductsByIds.path;
+    return this.upstream.get<MultipleProductsResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
+  }
+
+  adminListProducts(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    query: { page?: number; pageSize?: number },
+  ): Promise<MultipleAdminProductsResponseDto> {
+    const search = new URLSearchParams();
+    if (query.page !== undefined) search.set('page', String(query.page));
+    if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
+    const qs = search.toString();
+    const path = qs
+      ? `${BAZAAR_PRODUCTS_UPSTREAM.adminListProducts.path}?${qs}`
+      : BAZAAR_PRODUCTS_UPSTREAM.adminListProducts.path;
+    return this.upstream.get<MultipleAdminProductsResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
+  }
+
+  async adminGetProduct(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    productId: number,
+  ): Promise<AdminProductResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.adminGetProduct.path, {
+      product_id: productId,
+    });
+    const wrapped = await this.upstream.get<SingleAdminProductUpstreamResponse>(
+      path,
+      this.identity(userId, profileId, role),
+    );
+    return wrapped.data;
+  }
+
+  async adminUpdateProduct(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    productId: number,
+    body: AdminUpdateProductRequestDto,
+  ): Promise<AdminProductResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.adminUpdateProduct.path, {
+      product_id: productId,
+    });
+    const wrapped = await this.upstream.put<SingleAdminProductUpstreamResponse>(
+      path,
+      body,
+      this.identity(userId, profileId, role),
+    );
+    return wrapped.data;
+  }
+
+  async getProduct(productId: number): Promise<ProductDetailResponseDto> {
     const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.getProduct.path, {
       product_id: productId,
     });
-    return this.upstream.get<ProductDetailResponseDto>(path, {
-      'X-User-ID': '-',
-      'X-User-Profile-ID': '-',
-      'X-User-Role': 'customer',
-    });
+    const wrapped = await this.upstream.get<SingleProductUpstreamResponse>(
+      path,
+      this.identity(ANONYMOUS_PUBLIC_PRODUCT_VIEWER_ID, 0, ROLE.CUSTOMER),
+    );
+    return wrapped.data;
   }
 
-  createProduct(
+  async createProduct(
     userId: string,
     profileId: number,
     role: Role | undefined,
     body: CreateProductRequestDto,
-    images: Express.Multer.File[],
+    images: ProductMultipartImageFile[],
   ): Promise<ProductDetailResponseDto> {
     const form = new FormData();
     form.append('category', body.category);
@@ -122,20 +194,21 @@ export class ProductsClient {
     if (body.status) form.append('status', body.status);
     this.appendImages(form, images);
 
-    return this.upstream.post<ProductDetailResponseDto>(
+    const wrapped = await this.upstream.post<SingleProductUpstreamResponse>(
       BAZAAR_PRODUCTS_UPSTREAM.createProduct.path,
       form,
       { ...this.identity(userId, profileId, role), ...form.getHeaders() },
     );
+    return wrapped.data;
   }
 
-  updateProduct(
+  async updateProduct(
     userId: string,
     profileId: number,
     role: Role | undefined,
     productId: number,
     body: UpdateProductRequestDto,
-    images: Express.Multer.File[],
+    images: ProductMultipartImageFile[],
   ): Promise<ProductDetailResponseDto> {
     const form = new FormData();
     form.append('category', body.category);
@@ -151,10 +224,10 @@ export class ProductsClient {
     const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.updateProduct.path, {
       product_id: productId,
     });
-    return this.upstream.put<ProductDetailResponseDto>(
-      path,
-      form,
-      { ...this.identity(userId, profileId, role), ...form.getHeaders() },
-    );
+    const wrapped = await this.upstream.put<SingleProductUpstreamResponse>(path, form, {
+      ...this.identity(userId, profileId, role),
+      ...form.getHeaders(),
+    });
+    return wrapped.data;
   }
 }
