@@ -115,9 +115,9 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/CreateProductRequest"
+                "$ref": "#/components/schemas/CreateProductMultipartRequest"
               }
             }
           }
@@ -215,9 +215,9 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateProductRequest"
+                "$ref": "#/components/schemas/UpdateProductMultipartRequest"
               }
             }
           }
@@ -317,13 +317,13 @@
         ],
         "title": "ProductCategory"
       },
-      "CreateProductRequest": {
+      "CreateProductMultipartRequest": {
         "type": "object",
         "required": [
           "category",
           "title",
           "description",
-          "imageUris",
+          "images",
           "unitPrice",
           "initialStock"
         ],
@@ -340,11 +340,14 @@
             "type": "string",
             "maxLength": 1000
           },
-          "imageUris": {
+          "images": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "binary"
+            },
+            "minItems": 1,
+            "maxItems": 5
           },
           "unitPrice": {
             "type": "number",
@@ -358,15 +361,14 @@
             "$ref": "#/components/schemas/ProductStatus"
           }
         },
-        "title": "CreateProductRequest"
+        "title": "CreateProductMultipartRequest"
       },
-      "UpdateProductRequest": {
+      "UpdateProductMultipartRequest": {
         "type": "object",
         "required": [
           "category",
           "title",
           "description",
-          "imageUris",
           "unitPrice",
           "stock",
           "status"
@@ -384,11 +386,25 @@
             "type": "string",
             "maxLength": 1000
           },
-          "imageUris": {
+          "existingImageUris": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "imageOrder": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            },
+            "maxItems": 5
           },
           "unitPrice": {
             "type": "number",
@@ -402,7 +418,7 @@
             "$ref": "#/components/schemas/ProductStatus"
           }
         },
-        "title": "UpdateProductRequest"
+        "title": "UpdateProductMultipartRequest"
       },
       "CatalogItem": {
         "type": "object",
@@ -544,6 +560,21 @@
           }
         },
         "title": "ProductDetail"
+      },
+      "MultipleProductsResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetail"
+            }
+          }
+        },
+        "title": "MultipleProductsResponse"
       }
     }
   }

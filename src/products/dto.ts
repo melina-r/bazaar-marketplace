@@ -29,9 +29,6 @@ export class CreateProductRequestDto {
   @ApiProperty({ maxLength: 1000 })
   description!: string;
 
-  @ApiProperty({ type: [String] })
-  imageUris!: string[];
-
   @ApiProperty({ minimum: 0.01 })
   unitPrice!: number;
 
@@ -40,6 +37,15 @@ export class CreateProductRequestDto {
 
   @ApiPropertyOptional({ enum: ProductStatus, default: ProductStatus.ACTIVE })
   status?: ProductStatus;
+}
+
+export class CreateProductMultipartRequestDto extends CreateProductRequestDto {
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'string', format: 'binary' },
+    description: 'Product images (1 to 5)',
+  })
+  images!: unknown[];
 }
 
 export class UpdateProductRequestDto {
@@ -52,8 +58,15 @@ export class UpdateProductRequestDto {
   @ApiProperty({ maxLength: 1000 })
   description!: string;
 
-  @ApiProperty({ type: [String] })
-  imageUris!: string[];
+  @ApiProperty({ type: [String], description: 'S3 URLs of images to keep' })
+  // Multer normaliza un único valor a string y múltiples a string[]; aceptamos ambos.
+  existingImageUris!: string | string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Final image order. Tokens are existing URIs or "__new__:N" placeholders.',
+  })
+  imageOrder?: string | string[];
 
   @ApiProperty({ minimum: 0.01 })
   unitPrice!: number;
@@ -63,6 +76,15 @@ export class UpdateProductRequestDto {
 
   @ApiProperty({ enum: ProductStatus })
   status!: ProductStatus;
+}
+
+export class UpdateProductMultipartRequestDto extends UpdateProductRequestDto {
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'string', format: 'binary' },
+    description: 'New product images to upload',
+  })
+  images?: unknown[];
 }
 
 export class CatalogItemResponseDto {

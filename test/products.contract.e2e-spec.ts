@@ -43,7 +43,9 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     userId?: string;
     profileId?: string;
     role?: string;
+    contentType?: string;
     body?: unknown;
+    rawBody?: string;
   }> = [];
 
   beforeAll(async () => {
@@ -55,7 +57,9 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
         const userId = req.headers['x-user-id'] as string | undefined;
         const profileId = req.headers['x-user-profile-id'] as string | undefined;
         const role = req.headers['x-user-role'] as string | undefined;
-        const body = raw ? (JSON.parse(raw) as unknown) : undefined;
+        const contentType = req.headers['content-type'] as string | undefined;
+        const isJson = contentType?.includes('application/json') ?? false;
+        const body = raw && isJson ? (JSON.parse(raw) as unknown) : undefined;
         received.push({
           method: req.method ?? '',
           url: req.url ?? '',
@@ -63,7 +67,9 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
           userId,
           profileId,
           role,
+          contentType,
           body,
+          rawBody: raw || undefined,
         });
 
         const isGetMe = req.method === 'GET' && req.url === '/products/me';
@@ -168,19 +174,16 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     await request(app.getHttpServer()).get('/api/products/1').expect(200);
   });
 
-  it('POST /api/products → POST /products con X-User-ID, X-User-Profile-ID y X-User-Role', async () => {
+  it('POST /api/products → POST /products multipart con identity headers y campos forwardeados', async () => {
     await request(app.getHttpServer())
       .post('/api/products')
       .set('Authorization', 'Bearer firebase-token')
-      .set('Content-Type', 'application/json')
-      .send({
-        category: 'electronics',
-        title: 'Test Product',
-        description: 'A test product',
-        imageUris: ['http://img.com/1.jpg'],
-        unitPrice: 99.99,
-        initialStock: 10,
-      })
+      .field('category', 'electronics')
+      .field('title', 'Test Product')
+      .field('description', 'A test product')
+      .field('unitPrice', '99.99')
+      .field('initialStock', '10')
+      .attach('images', Buffer.from('fake-png-bytes'), 'image1.png')
       .expect(201);
 
     expect(received).toHaveLength(1);
@@ -192,6 +195,13 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       profileId: String(PROFILE_ID),
       role: 'seller',
     });
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="category"');
+    expect(received[0].rawBody).toContain('electronics');
+    expect(received[0].rawBody).toContain('name="title"');
+    expect(received[0].rawBody).toContain('Test Product');
+    expect(received[0].rawBody).toContain('name="images"; filename="image1.png"');
+    expect(received[0].rawBody).toContain('fake-png-bytes');
     expect(received[0].auth).not.toBe('Bearer firebase-token');
   });
 
@@ -212,20 +222,20 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     expect(received).toHaveLength(0);
   });
 
-  it('PUT /api/products/:id → PUT /products/:id con identity headers y body forwardeado', async () => {
+  it('PUT /api/products/:id → PUT /products/:id multipart con identity headers y campos forwardeados', async () => {
     await request(app.getHttpServer())
       .put('/api/products/1')
       .set('Authorization', 'Bearer firebase-token')
-      .set('Content-Type', 'application/json')
-      .send({
-        category: 'electronics',
-        title: 'Updated Product',
-        description: 'Updated description',
-        imageUris: ['http://img.com/2.jpg'],
-        unitPrice: 49.99,
-        stock: 5,
-        status: 'active',
-      })
+      .field('category', 'electronics')
+      .field('title', 'Updated Product')
+      .field('description', 'Updated description')
+      .field('unitPrice', '49.99')
+      .field('stock', '5')
+      .field('status', 'active')
+      .field('existingImageUris', 'http://img.com/2.jpg')
+      .field('imageOrder', 'http://img.com/2.jpg')
+      .field('imageOrder', '__new__:0')
+      .attach('images', Buffer.from('fake-png-bytes'), 'image2.png')
       .expect(200);
 
     expect(received).toHaveLength(1);
@@ -236,16 +246,15 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       userId: 'u1',
       profileId: String(PROFILE_ID),
       role: 'seller',
-      body: {
-        category: 'electronics',
-        title: 'Updated Product',
-        description: 'Updated description',
-        imageUris: ['http://img.com/2.jpg'],
-        unitPrice: 49.99,
-        stock: 5,
-        status: 'active',
-      },
     });
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="title"');
+    expect(received[0].rawBody).toContain('Updated Product');
+    expect(received[0].rawBody).toContain('name="existingImageUris"');
+    expect(received[0].rawBody).toContain('http://img.com/2.jpg');
+    expect(received[0].rawBody).toContain('name="imageOrder"');
+    expect(received[0].rawBody).toContain('__new__:0');
+    expect(received[0].rawBody).toContain('name="images"; filename="image2.png"');
     expect(received[0].auth).not.toBe('Bearer firebase-token');
   });
 
