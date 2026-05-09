@@ -144,3 +144,8 @@ export class ProductDetailResponseDto {
   @ApiProperty({ format: 'date-time' })
   updatedAt!: string;
 }
+
+export class MultipleProductsResponseDto {
+  @ApiProperty({ type: [ProductDetailResponseDto] })
+  data!: ProductDetailResponseDto[];
+}
