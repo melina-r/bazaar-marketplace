@@ -208,22 +208,28 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
           >
             <VisibilityOutlined fontSize="small" />
           </IconButton>
-          <IconButton
-            size="small"
-            aria-label={`Acción secundaria para ${product.name}`}
-            onClick={() => onSecondaryActionClick?.(product)}
-            sx={{
-              color: alpha(nc.on_surface_variant, 0.7),
-              bgcolor: alpha(nc.surface_container, 0.6),
-              '&:hover': { bgcolor: alpha(nc.surface_container, 0.9) },
-            }}
-          >
-            {product.secondaryAction === 'approve' ? (
-              <CheckCircleOutlineOutlined fontSize="small" />
-            ) : (
-              <BlockOutlined fontSize="small" />
-            )}
-          </IconButton>
+          {product.secondaryAction ? (
+            <IconButton
+              size="small"
+              aria-label={
+                product.secondaryAction === 'approve'
+                  ? `Habilitar ${product.name} en el catálogo (admin)`
+                  : `Bloquear ${product.name} por administración`
+              }
+              onClick={() => onSecondaryActionClick?.(product)}
+              sx={{
+                color: alpha(nc.on_surface_variant, 0.7),
+                bgcolor: alpha(nc.surface_container, 0.6),
+                '&:hover': { bgcolor: alpha(nc.surface_container, 0.9) },
+              }}
+            >
+              {product.secondaryAction === 'approve' ? (
+                <CheckCircleOutlineOutlined fontSize="small" />
+              ) : (
+                <BlockOutlined fontSize="small" />
+              )}
+            </IconButton>
+          ) : null}
         </Stack>
       </TableCell>
     </TableRow>

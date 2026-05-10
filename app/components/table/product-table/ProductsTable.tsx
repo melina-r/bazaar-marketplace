@@ -16,6 +16,8 @@ export type ProductsTableProps = {
   onViewProduct?: (product: AdminProductRow) => void
   onSecondaryActionClick?: (product: AdminProductRow) => void
   headCellSx: SxProps<Theme>
+  /** `server`: `rows` ya es la página pedida al BFF (no se re-slicea). */
+  paginationMode?: 'client' | 'server'
 }
 
 export function ProductsTable({
@@ -27,12 +29,14 @@ export function ProductsTable({
   onViewProduct,
   onSecondaryActionClick,
   headCellSx,
+  paginationMode = 'client',
 }: ProductsTableProps) {
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize))
   const viewPage = Math.min(Math.max(1, page), pageCount)
 
   const start = (viewPage - 1) * pageSize
-  const paginatedRows = rows.slice(start, start + pageSize)
+  const paginatedRows =
+    paginationMode === 'server' ? rows : rows.slice(start, start + pageSize)
 
   return (
     <Stack spacing={2.5}>

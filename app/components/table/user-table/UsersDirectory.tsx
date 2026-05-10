@@ -6,11 +6,11 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { alpha, useTheme } from '@mui/material/styles'
+import { useTheme } from '@mui/material/styles'
 
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
 import { UsersTable } from '@/app/components/table/user-table/UsersTable'
-import { UsersTableSkeleton, UsersTableToolbar } from '@/app/components/table/user-table/ui'
+import { UsersTableToolbar } from '@/app/components/table/user-table/ui'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { BFF_ADMIN_USER_PROFILES_LIST } from '@/app/lib/query/bff-paths'
 import { useUserProfiles } from '@/app/lib/query/use-admin-user-profiles-directory'
@@ -33,7 +33,7 @@ const eyebrowSx = {
   color: 'primary.main',
 }
 
-type DirectoryBodyKind = 'error' | 'loading' | 'empty' | 'table'
+type DirectoryBodyKind = 'error' | 'empty' | 'table'
 
 /**
  * Pantalla/sección “Usuarios” (directorio): header + toolbar (filtros + actualizar) + tabla con paginado.
@@ -44,7 +44,7 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
   const nc = theme.stitch.namedColors
 
   const [page, setPage] = useState(1)
-  const pageSizeParam = 4
+  const pageSizeParam = 5
 
   const endpoint = useMemo(
     () => `${BFF_ADMIN_USER_PROFILES_LIST}?page=${page}&pageSize=${pageSizeParam}`,
@@ -59,10 +59,11 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
   const paginatedRows = directory.allRows
   const denominator = Math.max(directory.serverTotal, directory.allRows.length)
 
+  const bodyLoading = !directory.loaded || directory.fetching
+
   const bodyKind = useMemo((): DirectoryBodyKind => {
     if (directory.error) return 'error'
-    if (!directory.loaded) return 'loading'
-    if (directory.allRows.length === 0) return 'empty'
+    if (directory.loaded && directory.allRows.length === 0) return 'empty'
     return 'table'
   }, [directory.error, directory.loaded, directory.allRows.length])
 
@@ -70,32 +71,6 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
     borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
     alignItems: 'center',
     '& .MuiAlert-message': { width: '100%' },
-  }
-
-  const headCellSx = {
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase' as const,
-    color: 'primary.main',
-    bgcolor: nc.surface_container,
-    borderBottom: `1px solid ${nc.outline_variant}`,
-    py: 1.75,
-    fontFamily: theme.typography.button.fontFamily,
-  }
-
-  const tablePaperSx = {
-    borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-    boxShadow: theme.stitch.editorialShadow,
-    bgcolor: nc.surface_container_lowest,
-    border: `1px solid ${nc.outline_variant}`,
-    overflow: 'hidden' as const,
-  }
-
-  const skeletonBarSx = {
-    bgcolor: alpha(nc.outline_variant, 0.55),
-    transform: 'none',
-    '&::after': { background: `linear-gradient(90deg, transparent, ${alpha(nc.primary, 0.08)}, transparent)` },
   }
 
   const pageHeader = (
@@ -134,16 +109,6 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
       )
       break
     }
-    case 'loading':
-      body = (
-        <UsersTableSkeleton
-          nc={nc}
-          tablePaperSx={tablePaperSx}
-          headCellSx={headCellSx}
-          skeletonBarSx={skeletonBarSx}
-        />
-      )
-      break
     case 'empty':
       body = (
         <Alert severity="info" role="status" sx={alertSx} variant="outlined">
@@ -155,12 +120,14 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
       body = (
         <UsersTable
           rows={paginatedRows}
+          pageSize={pageSize}
           pageCount={pageCount}
           viewPage={viewPage}
           denominator={denominator}
           onPageChange={setPage}
           onViewUser={onViewUser}
           onMoreActions={onMoreActions}
+          bodyLoading={bodyLoading}
         />
       )
   }
@@ -182,4 +149,3 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
     </Box>
   )
 }
-

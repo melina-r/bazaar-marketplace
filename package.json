@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=mock next dev",
+    "dev": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=firebase next dev",
     "dev:firebase": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=firebase dotenv -e .env.firebase.local -- next dev",
     "build": "next build",
     "build:firebase": "NEXT_PUBLIC_BAZAAR_AUTH_MODE=firebase dotenv -e .env.firebase.local -- next build",
@@ -28,6 +28,7 @@
     "@mui/material-nextjs": "^7.3.9",
     "@mui/x-charts": "^9.0.4",
     "@tanstack/react-query": "^5.100.9",
+    "lottie-react": "^2.4.1",
     "next": "16.2.2",
     "react": "19.2.4",
     "react-dom": "19.2.4",

@@ -1,7 +1,7 @@
 /**
  * Normaliza respuesta del gateway para perfiles de usuario admin.
  *
- * OpenAPI: `MultipleUserProfilesResponseDto` → `{ data: UserProfileResponseDto[], count: number }`.
+ * OpenAPI: `MultipleUserProfilesResponseDto` → `{ data, page, pageSize, count }`.
  */
 
 import type { components } from '@/app/lib/gateway/openapi-types'
@@ -38,9 +38,11 @@ const gatewayUserProfileSchema: z.ZodType<GatewayUserProfile> = z.object({
   updatedAt: z.string(),
 })
 
-const gatewayAdminUserProfilesResponseSchema: z.ZodType<GatewayAdminUserProfilesResponse> = z.object({
+const gatewayAdminUserProfilesResponseSchema = z.object({
   data: z.array(gatewayUserProfileSchema),
   count: z.number(),
+  page: z.number().int().optional(),
+  pageSize: z.number().int().optional(),
 })
 
 function mapGatewayUserProfileToRow(p: GatewayUserProfile): AdminUserProfileRow {
@@ -58,16 +60,23 @@ function mapGatewayUserProfileToRow(p: GatewayUserProfile): AdminUserProfileRow 
 }
 
 /**
- * Convierte `{ data, count }` a `BffPaginatedList` para reusar el estado de tabla.
- * Nota: el gateway hoy no devuelve `page/pageSize` en el body; se infiere `page=1` y `pageSize=data.length`.
+ * Convierte el envelope del gateway a `BffPaginatedList`.
+ * `page` / `pageSize` vienen del body cuando el gateway los envía; si no, se infieren.
  */
 export function parseAdminUserProfilesGatewayResponse(json: unknown): AdminUserProfilesPage {
   const parsed = gatewayAdminUserProfilesResponseSchema.safeParse(json)
   if (!parsed.success) return { rows: [], total: 0, page: 1, pageSize: 1 }
 
-  const rows = parsed.data.data.map(mapGatewayUserProfileToRow)
-  const total = parsed.data.count
-  const pageSize = Math.max(rows.length || 1, 1)
-  return { rows, total, page: 1, pageSize }
-}
+  const { data, count, page: bodyPage, pageSize: bodyPageSize } = parsed.data
+  const rows = data.map(mapGatewayUserProfileToRow)
+  const page = bodyPage !== undefined ? Math.max(1, bodyPage) : 1
+  const pageSize =
+    bodyPageSize !== undefined ? Math.max(1, bodyPageSize) : Math.max(rows.length || 1, 1)
 
+  return {
+    rows,
+    total: Math.max(0, count),
+    page,
+    pageSize,
+  }
+}

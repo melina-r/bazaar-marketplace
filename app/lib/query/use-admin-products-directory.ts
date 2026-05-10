@@ -27,7 +27,7 @@ export function useProducts(
     endpoint,
     enabled,
     parse: parseProductsGatewayResponse,
-    defaultPageSize: 3,
+    defaultPageSize: 5,
     onSuccessfulLoad: options?.onSuccessfulLoad,
   })
 }

@@ -7,40 +7,9 @@ import { AdminShell } from '@/app/components/AdminShell'
 import { DashboardHeader } from '@/app/components/DashboardHeader'
 import { Sidebar } from '@/app/components/Sidebar'
 import { ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
-import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
+import { adminProductsDirectoryRows } from '@/app/lib/fixtures/admin-products-list'
 
-const rows: AdminProductRow[] = [
-  {
-    id: 'p1',
-    name: 'Reloj Cerámico Minimal',
-    category: 'Accesorios',
-    sellerName: 'Luna Design',
-    priceCents: 1250000,
-    currency: 'ARS',
-    status: 'active',
-    secondaryAction: 'disable',
-  },
-  {
-    id: 'p2',
-    name: 'Bolso Cuero Orgánico',
-    category: 'Moda',
-    sellerName: 'Santi Art',
-    priceCents: 4500000,
-    currency: 'ARS',
-    status: 'disabled_by_admin',
-    secondaryAction: 'approve',
-  },
-  {
-    id: 'p3',
-    name: 'Escultura “Viento”',
-    category: 'Arte',
-    sellerName: 'Gero Galería',
-    priceCents: 11000000,
-    currency: 'ARS',
-    status: 'disabled_by_seller',
-    secondaryAction: 'disable',
-  },
-]
+const rows = adminProductsDirectoryRows
 
 function ProductosPageComposition() {
   return (
@@ -79,7 +48,6 @@ function ProductosPageComposition() {
         <ProductsDirectory
           rows={rows}
           totalCount={142}
-          pageSize={3}
           simulateInitialLoadingMs={1600}
           simulateRefreshLoadingMs={1200}
           onViewProduct={fn()}

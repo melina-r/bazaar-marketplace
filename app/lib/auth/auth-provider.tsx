@@ -15,12 +15,40 @@ import { AuthContext, type AuthContextValue, type AuthState } from './auth-conte
 const ADMIN_AUTHENTICATE_PATH = '/api/admin/authenticate'
 
 function mapFirebaseError(err: unknown): string {
-  const code = (err as { code?: string } | null)?.code
+  const e = err as { code?: string; message?: string } | null
+  const code = (e?.code ?? '').toLowerCase()
+  const msg = (e?.message ?? '').toUpperCase()
+
+  if (code === 'auth/operation-not-allowed' || msg.includes('OPERATION_NOT_ALLOWED')) {
+    return 'En Firebase Console: Authentication → Sign-in method → habilitá “Correo/contraseña” (Email/Password).'
+  }
+
+  if (
+    code === 'auth/invalid-api-key' ||
+    msg.includes('API_KEY_NOT_VALID') ||
+    msg.includes('INVALID API_KEY')
+  ) {
+    return 'La API key no es válida: revisá NEXT_PUBLIC_FIREBASE_API_KEY (mismo proyecto que el resto de NEXT_PUBLIC_FIREBASE_*).'
+  }
+
+  if (code === 'auth/app-not-authorized' || msg.includes('APP_NOT_AUTHORIZED')) {
+    return 'Dominio no autorizado: en Firebase → Authentication → Settings → Authorized domains agregá “localhost”. En Google Cloud, revisá restricciones de la API key (referrers) para http://localhost:3000/*.'
+  }
+
+  if (code === 'auth/configuration-not-found' || msg.includes('CONFIGURATION_NOT_FOUND')) {
+    return 'Configuración de Firebase incorrecta: authDomain / projectId no coinciden con el proyecto (revisá .env.local).'
+  }
+
+  if (code === 'auth/user-disabled' || msg.includes('USER_DISABLED')) {
+    return 'Esta cuenta está deshabilitada en Firebase.'
+  }
+
   switch (code) {
     case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Correo o contraseña incorrectos. Probá de nuevo.'
+      return 'Correo o contraseña incorrectos, o el usuario no existe en este proyecto.'
     case 'auth/too-many-requests':
       return 'Demasiados intentos fallidos. Esperá unos minutos.'
     case 'auth/network-request-failed':
@@ -34,12 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const [signInError, setSignInError] = useState<string | null>(null)
 
-  const adminAuthenticateUrl = useMemo(() => {
-    const rawBase = process.env.NEXT_PUBLIC_API_URL?.trim() ?? ''
-    const base = rawBase.replace(/\/$/, '')
-    const path = ADMIN_AUTHENTICATE_PATH.startsWith('/') ? ADMIN_AUTHENTICATE_PATH : `/${ADMIN_AUTHENTICATE_PATH}`
-    return `${base}${path}`
-  }, [])
+  /** Siempre mismo origen que Next: evita que `NEXT_PUBLIC_API_URL` apunte por error al gateway. */
+  const adminAuthenticateUrl = useMemo(() => ADMIN_AUTHENTICATE_PATH, [])
 
   useEffect(() => {
     const auth = getFirebaseAuth()
@@ -51,7 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setState({ status: 'loading' })
 
-      const res = await bffFetch(adminAuthenticateUrl).catch(() => null)
+      const res = await bffFetch(
+        adminAuthenticateUrl,
+        { cache: 'no-store' },
+        { skipUnauthorizedHandler: true },
+      ).catch(() => null)
       if (cancelled) return
 
       // `res.ok` cubre 2xx estándar; el BFF normaliza 204 del gateway a 200 + JSON.
@@ -65,11 +93,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      // 401/403 ya disparó el handler global. Otros casos los manejamos acá.
-      if (!res || (res.status !== 401 && res.status !== 403)) {
-        setSignInError('No pudimos verificar tu acceso. Probá de nuevo.')
+      if (res?.status === 401) {
+        setSignInError('No pudimos validar tu sesión. Probá de nuevo.')
         void firebaseSignOut(auth)
+        setState({ status: 'signed-out' })
+        return
       }
+
+      if (res?.status === 403) {
+        setSignInError('Tu cuenta no tiene permisos de administrador.')
+        void firebaseSignOut(auth)
+        setState({ status: 'signed-out' })
+        return
+      }
+
+      if (!res) {
+        setSignInError('No pudimos conectar con el servidor de verificación.')
+        void firebaseSignOut(auth)
+        setState({ status: 'signed-out' })
+        return
+      }
+
+      setSignInError('No pudimos verificar tu acceso. Probá de nuevo.')
+      void firebaseSignOut(auth)
+      setState({ status: 'signed-out' })
     })
     return () => {
       cancelled = true
@@ -93,9 +140,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSignInError(null)
     setState({ status: 'loading' })
     try {
-      await signInWithEmailAndPassword(getFirebaseAuth(), email, password)
+      const normalizedEmail = email.trim()
+      await signInWithEmailAndPassword(getFirebaseAuth(), normalizedEmail, password)
     } catch (err) {
-      setSignInError(mapFirebaseError(err))
+      const mapped = mapFirebaseError(err)
+      setSignInError(mapped)
       setState({ status: 'signed-out' })
     }
   }, [])

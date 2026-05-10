@@ -4,14 +4,15 @@ import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
 import HubRounded from '@mui/icons-material/HubRounded'
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
 import LanguageRounded from '@mui/icons-material/LanguageRounded'
-import PaymentsRounded from '@mui/icons-material/PaymentsRounded'
+import PeopleRounded from '@mui/icons-material/PeopleRounded'
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
-import VpnKeyRounded from '@mui/icons-material/VpnKeyRounded'
+import ShoppingCartRounded from '@mui/icons-material/ShoppingCartRounded'
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
+import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
@@ -21,12 +22,19 @@ import { TrendPulse } from '@/app/components/dashboard/TrendPulse'
 
 export type MicroserviceHealth = 'ok' | 'degraded'
 
-export type MicroserviceKind = 'gateway' | 'auth' | 'catalog' | 'payments'
+export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts'
+
+function showRegionChip(region: string | undefined): region is string {
+  const t = (region ?? '').trim()
+  if (t === '' || t === '—' || t === '-') return false
+  return true
+}
 
 export type MicroserviceStatusCardProps = {
   kind: MicroserviceKind
   name: string
-  region: string
+  /** Región / despliegue (opcional; si no hay dato útil, no se muestra el chip con globo). */
+  region?: string
   uptimeLabel: string
   latencyMs: number
   health: MicroserviceHealth
@@ -39,12 +47,12 @@ function IconForKind({ kind }: { kind: MicroserviceKind }) {
   switch (kind) {
     case 'gateway':
       return <HubRounded sx={sx} aria-hidden />
-    case 'auth':
-      return <VpnKeyRounded sx={sx} aria-hidden />
     case 'catalog':
       return <Inventory2Rounded sx={sx} aria-hidden />
-    case 'payments':
-      return <PaymentsRounded sx={sx} aria-hidden />
+    case 'profiles':
+      return <PeopleRounded sx={sx} aria-hidden />
+    case 'carts':
+      return <ShoppingCartRounded sx={sx} aria-hidden />
     default:
       return <HubRounded sx={sx} aria-hidden />
   }
@@ -136,21 +144,24 @@ export function MicroserviceStatusCard({
             </Typography>
 
             <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 0.75 }}>
-              <Chip
-                size="small"
-                icon={<LanguageRounded sx={{ fontSize: 16 }} aria-hidden />}
-                label={region}
-                sx={{
-                  height: 26,
-                  fontWeight: 900,
-                  borderRadius: 999,
-                  bgcolor: alpha(nc.surface_container, 0.85),
-                  border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.18 : 0.45)}`,
-                  '& .MuiChip-icon': { color: nc.on_surface_variant },
-                }}
-              />
-
-              <Box sx={{ width: 4, height: 4, borderRadius: 999, bgcolor: alpha(nc.on_surface_variant, 0.35) }} />
+              {showRegionChip(region) ? (
+                <>
+                  <Chip
+                    size="small"
+                    icon={<LanguageRounded sx={{ fontSize: 16 }} aria-hidden />}
+                    label={region}
+                    sx={{
+                      height: 26,
+                      fontWeight: 900,
+                      borderRadius: 999,
+                      bgcolor: alpha(nc.surface_container, 0.85),
+                      border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.18 : 0.45)}`,
+                      '& .MuiChip-icon': { color: nc.on_surface_variant },
+                    }}
+                  />
+                  <Box sx={{ width: 4, height: 4, borderRadius: 999, bgcolor: alpha(nc.on_surface_variant, 0.35) }} />
+                </>
+              ) : null}
 
               <Chip
                 size="small"
@@ -188,6 +199,83 @@ export function MicroserviceStatusCard({
             ) : (
               <CheckCircleRounded sx={{ fontSize: 26, color: alpha(nc.primary, 0.85) }} aria-label="OK" />
             )}
+          </Stack>
+        </Stack>
+      </CardContent>
+    </Card>
+  )
+}
+
+export type MicroserviceStatusCardSkeletonProps = {
+  /** Texto accesible, p. ej. nombre del servicio. */
+  serviceLabel: string
+}
+
+/** Placeholder con la misma silueta que la tarjeta mientras llega el probe. */
+export function MicroserviceStatusCardSkeleton({ serviceLabel }: MicroserviceStatusCardSkeletonProps) {
+  const theme = useTheme()
+  const nc = theme.stitch.namedColors
+  const accent = nc.primary
+
+  return (
+    <Card
+      aria-busy
+      aria-label={`Cargando estado de ${serviceLabel}`}
+      sx={{
+        borderRadius: `${bazaarStitchCardBorderRadiusPx * 1.25}px`,
+        border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.18 : 0.55)}`,
+        position: 'relative',
+        overflow: 'hidden',
+        bgcolor: nc.surface_container_lowest,
+        backgroundImage: `linear-gradient(180deg, ${alpha(nc.surface_container_lowest, 0.98)}, ${alpha(nc.surface_container_low, 0.55)})`,
+        boxShadow: theme.stitch.editorialShadow,
+      }}
+    >
+      <Box
+        aria-hidden
+        sx={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 4,
+          backgroundImage: `linear-gradient(180deg, ${alpha(accent, 0.2)}, ${alpha(accent, 0.45)})`,
+          opacity: theme.palette.mode === 'dark' ? 0.85 : 1,
+        }}
+      />
+      <CardContent sx={{ p: { xs: 2, sm: 2.25 }, '&:last-child': { pb: { xs: 2, sm: 2.25 } }, position: 'relative' }}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Skeleton
+            variant="rounded"
+            width={44}
+            height={44}
+            sx={{ borderRadius: `${bazaarStitchCardBorderRadiusPx}px`, flexShrink: 0 }}
+            animation="wave"
+          />
+
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Skeleton variant="text" width="62%" height={28} animation="wave" sx={{ maxWidth: 280, borderRadius: 1 }} />
+            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 0.75 }}>
+              <Skeleton variant="rounded" width={92} height={26} sx={{ borderRadius: 999 }} animation="wave" />
+              <Skeleton variant="rounded" width={138} height={26} sx={{ borderRadius: 999 }} animation="wave" />
+            </Stack>
+          </Box>
+
+          <Stack direction="row" spacing={1.75} alignItems="center" sx={{ flexShrink: 0 }}>
+            <Stack spacing={0.35} alignItems="flex-end" sx={{ display: { xs: 'none', sm: 'flex' } }}>
+              <Skeleton width={56} height={14} animation="wave" />
+              <Skeleton width={44} height={22} animation="wave" />
+            </Stack>
+
+            <Skeleton
+              variant="rounded"
+              width={72}
+              height={22}
+              sx={{ display: { xs: 'none', md: 'block' }, borderRadius: 1 }}
+              animation="wave"
+            />
+
+            <Skeleton variant="circular" width={26} height={26} animation="wave" />
           </Stack>
         </Stack>
       </CardContent>

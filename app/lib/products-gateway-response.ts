@@ -1,82 +1,126 @@
 /**
- * Normaliza respuestas del gateway de productos (array raíz u envelope `{ products, total, … }`).
+ * Normaliza respuestas del gateway admin de productos (`MultipleAdminProductsResponseDto`).
  *
- * Validación en runtime con [Zod](https://zod.dev/) — patrón habitual en proyectos Next/TypeScript
- * para JSON externo: esquema declarativo en lugar de `typeof` manuales en cada campo.
+ * Validación en runtime con [Zod](https://zod.dev/).
  */
 
 import type { AdminProductRow, ProductRowSecondaryAction, ProductRowStatus } from '@/app/components/table/product-table/ui/ProductRow'
-import {
-  type BffPaginatedList,
-  parseBffPaginatedList,
-} from '@/app/lib/gateway/bff-paginated-list'
-import { optionalTrimmed } from '@/app/lib/gateway/optional-string'
+import type { BffPaginatedList } from '@/app/lib/gateway/bff-paginated-list'
 import { z } from 'zod'
 
 /** Listado de productos admin tal como lo consume el directorio (tabla + totales). */
 export type AdminProductListPage = BffPaginatedList<AdminProductRow>
 
-const STATUS_ALIASES: Record<string, ProductRowStatus> = {
-  active: 'active',
-  disabled_by_admin: 'disabled_by_admin',
-  disabled_by_seller: 'disabled_by_seller',
-  paused: 'disabled_by_seller',
-  out_of_stock: 'disabled_by_seller',
-}
+const categoryEnum = z.enum([
+  'electronics',
+  'fashion',
+  'home',
+  'books',
+  'toys',
+  'sports',
+  'beauty',
+  'automotive',
+  'other',
+])
 
-function parseStatus(raw: string): ProductRowStatus {
-  const k = raw.trim().toLowerCase().replace(/\s+/g, '_')
-  return STATUS_ALIASES[k] ?? 'active'
-}
-
-function parseSecondary(raw: string): ProductRowSecondaryAction | undefined {
-  const k = raw.trim().toLowerCase()
-  if (k === 'approve' || k === 'enable') return 'approve'
-  if (k === 'disable' || k === 'reject') return 'disable'
-  return undefined
-}
-
-/** Contrato provisional del ítem en JSON (ajustar cuando el gateway quede fijo). */
-const gatewayProductRowSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  status: z.string().optional(),
-  secondaryAction: z.string().optional(),
-  category: z.string().optional(),
-  sellerName: z.string().optional(),
-  currency: z.string().optional(),
-  imageUrl: z.string().optional(),
-  priceCents: z.number().optional(),
+const adminProductRowSchema = z.object({
+  id: z.number().int(),
+  sellerId: z.string().min(1),
+  category: categoryEnum,
+  title: z.string().min(1),
+  description: z.string(),
+  imageUris: z.array(z.string()),
+  unitPrice: z.number(),
+  stock: z.number().int(),
+  status: z.enum(['active', 'paused']),
+  adminStatus: z.enum(['allowed', 'blocked']),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 })
 
-type GatewayProductRowRaw = z.infer<typeof gatewayProductRowSchema>
+const paginationSchema = z.object({
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  total: z.number().int(),
+  totalPages: z.number().int(),
+  hasMore: z.boolean(),
+})
 
-function gatewayRawToAdminRow(raw: GatewayProductRowRaw): AdminProductRow {
+const multipleAdminProductsSchema = z.object({
+  data: z.array(adminProductRowSchema),
+  pagination: paginationSchema,
+})
+
+/** Etiquetas ES para `category` del gateway (listado admin y detalle). */
+export const ADMIN_PRODUCT_CATEGORY_LABELS: Record<z.infer<typeof categoryEnum>, string> = {
+  electronics: 'Electrónica',
+  fashion: 'Moda',
+  home: 'Hogar',
+  books: 'Libros',
+  toys: 'Juguetes',
+  sports: 'Deportes',
+  beauty: 'Belleza',
+  automotive: 'Automotor',
+  other: 'Otros',
+}
+
+function rowStatus(dto: z.infer<typeof adminProductRowSchema>): ProductRowStatus {
+  if (dto.adminStatus === 'blocked') return 'disabled_by_admin'
+  if (dto.status === 'paused' || dto.stock <= 0) return 'disabled_by_seller'
+  return 'active'
+}
+
+function rowSecondary(dto: z.infer<typeof adminProductRowSchema>): ProductRowSecondaryAction | undefined {
+  if (dto.adminStatus === 'blocked') return 'approve'
+  return 'disable'
+}
+
+/** `unitPrice` del gateway en pesos (unidad mayor); la tabla usa centavos para `formatMoney`. */
+function unitPriceToPriceCents(unitPrice: number): number {
+  if (!Number.isFinite(unitPrice)) return 0
+  return Math.round(unitPrice * 100)
+}
+
+function gatewayDtoToAdminRow(dto: z.infer<typeof adminProductRowSchema>): AdminProductRow {
+  const imageUrl = dto.imageUris[0]?.trim()
   return {
-    id: raw.id.trim(),
-    name: raw.name.trim(),
-    status: raw.status ? parseStatus(raw.status) : 'active',
-    secondaryAction: raw.secondaryAction ? parseSecondary(raw.secondaryAction) : undefined,
-    category: optionalTrimmed(raw.category),
-    sellerName: optionalTrimmed(raw.sellerName),
-    currency: optionalTrimmed(raw.currency),
-    imageUrl: optionalTrimmed(raw.imageUrl),
-    priceCents: raw.priceCents,
+    id: String(dto.id),
+    name: dto.title.trim(),
+    status: rowStatus(dto),
+    secondaryAction: rowSecondary(dto),
+    category: ADMIN_PRODUCT_CATEGORY_LABELS[dto.category],
+    sellerName: dto.sellerId,
+    currency: 'ARS',
+    imageUrl: imageUrl && imageUrl.length > 0 ? imageUrl : undefined,
+    priceCents: unitPriceToPriceCents(dto.unitPrice),
   }
 }
 
-function parseAdminProductRow(item: unknown): AdminProductRow | null {
-  const parsed = gatewayProductRowSchema.safeParse(item)
-  if (!parsed.success) return null
-  return gatewayRawToAdminRow(parsed.data)
+const PRODUCTS_LIST_DEFAULT_PAGE_SIZE = 5
+
+function emptyList(): AdminProductListPage {
+  return {
+    rows: [],
+    total: 0,
+    page: 1,
+    pageSize: PRODUCTS_LIST_DEFAULT_PAGE_SIZE,
+  }
 }
 
-const PRODUCTS_LIST_DEFAULT_PAGE_SIZE = 3
-
 export function parseProductsGatewayResponse(json: unknown): AdminProductListPage {
-  return parseBffPaginatedList(json, {
-    listPropertyKey: 'products',
-    defaultPageSize: PRODUCTS_LIST_DEFAULT_PAGE_SIZE,
-    parseRow: parseAdminProductRow,
-  })
+  const parsed = multipleAdminProductsSchema.safeParse(json)
+  if (!parsed.success) return emptyList()
+
+  const { data, pagination } = parsed.data
+  const rows: AdminProductRow[] = []
+  for (const item of data) {
+    rows.push(gatewayDtoToAdminRow(item))
+  }
+
+  return {
+    rows,
+    total: Math.max(0, pagination.total),
+    page: Math.max(1, pagination.page),
+    pageSize: Math.max(1, pagination.pageSize),
+  }
 }

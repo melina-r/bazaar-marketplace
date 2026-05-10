@@ -36,5 +36,5 @@ export const adminUsersListFixture = {
   ],
   total: 128,
   page: 1,
-  pageSize: 4,
+  pageSize: 5,
 } as const

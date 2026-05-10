@@ -29,7 +29,7 @@ export function useUserProfiles(
     endpoint,
     enabled,
     parse: parseAdminUserProfilesGatewayResponse,
-    defaultPageSize: 4,
+    defaultPageSize: 5,
     onSuccessfulLoad: options?.onSuccessfulLoad,
   })
 }

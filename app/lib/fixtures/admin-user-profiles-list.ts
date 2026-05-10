@@ -46,7 +46,20 @@ export const adminUserProfilesListFixture: components['schemas']['MultipleUserPr
       createdAt: '2023-05-20T16:10:00.000Z',
       updatedAt: '2025-04-08T07:55:00.000Z',
     },
+    {
+      id: 105,
+      username: 'nina.rios',
+      firstName: 'Nina',
+      lastName: 'Ríos',
+      imageUri: 'https://picsum.photos/seed/nina/128/128',
+      dni: '31222111',
+      location: 'Tucumán, AR',
+      createdAt: '2024-06-01T09:00:00.000Z',
+      updatedAt: '2025-04-10T10:00:00.000Z',
+    },
   ],
+  page: 1,
+  pageSize: 5,
   count: 128,
 }
 

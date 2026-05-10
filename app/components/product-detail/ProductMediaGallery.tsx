@@ -54,7 +54,12 @@ export function ProductMediaGallery({ images, editable = true, onSelectFiles }: 
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.25} alignItems="stretch">
       <Box sx={{ ...frameSx, flex: 1, minHeight: 260 }}>
         {main ? (
-          <Box component="img" src={main.src} alt={main.alt ?? ''} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <Box
+            component="img"
+            src={main.src}
+            alt={main.alt ?? ''}
+            sx={{ width: '100%', minHeight: 260, objectFit: 'cover', display: 'block' }}
+          />
         ) : (
           <Box sx={{ p: 3 }}>
             <Typography variant="body2" color="text.secondary">
@@ -71,7 +76,7 @@ export function ProductMediaGallery({ images, editable = true, onSelectFiles }: 
               component="img"
               src={secondary.src}
               alt={secondary.alt ?? ''}
-              sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              sx={{ width: '100%', minHeight: 124, objectFit: 'cover', display: 'block' }}
             />
           ) : (
             <Box sx={{ p: 3 }}>

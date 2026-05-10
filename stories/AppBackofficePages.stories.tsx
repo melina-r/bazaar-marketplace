@@ -7,9 +7,9 @@ import Box from '@mui/material/Box'
 import DashboardPage from '@/app/(backoffice)/page'
 import MetricasPage from '@/app/(backoffice)/metricas/page'
 import OrdenesPage from '@/app/(backoffice)/ordenes/page'
-import ProductosPage from '@/app/(backoffice)/productos/page'
 import UsuariosPage from '@/app/(backoffice)/usuarios/page'
 
+import { PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT, ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
 import { adminProductsListHandler } from '@/stories/msw/admin-products-list'
 import { stitchListaUsersHandler } from '@/stories/msw/users-admin-stitch-list'
 
@@ -39,7 +39,8 @@ export const Dashboard: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: /^panel$/i })).toBeInTheDocument()
     await expect(canvas.getByText(/microservicios/i)).toBeInTheDocument()
-    await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
+    // Mientras los probes están `pending`, las tarjetas son skeleton (el nombre va solo al `aria-label`).
+    await expect(await canvas.findByText('API Gateway', {}, { timeout: 12_000 })).toBeInTheDocument()
   },
 }
 
@@ -60,7 +61,8 @@ export const Productos: Story = {
   parameters: { msw: { handlers: [adminProductsListHandler] } },
   render: () => (
     <PageWrap>
-      <ProductosPage />
+      {/* `ProductosPageClient` usa `useRouter()` (no disponible aquí); el listado real se cubre con MSW. */}
+      <ProductsDirectory listEndpoint={PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT} />
     </PageWrap>
   ),
   play: async ({ canvasElement }) => {

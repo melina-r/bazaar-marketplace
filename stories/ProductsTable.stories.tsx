@@ -3,48 +3,17 @@ import { expect, fn, userEvent } from 'storybook/test'
 
 import Box from '@mui/material/Box'
 
-import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import {
   ProductsDirectory,
   type ProductsDirectoryStaticProps,
 } from '@/app/components/table/product-table/ProductsDirectory'
+import { adminProductsDirectoryRows } from '@/app/lib/fixtures/admin-products-list'
 
 function ProductsDirectoryStaticDemo(props: ProductsDirectoryStaticProps) {
   return <ProductsDirectory {...props} />
 }
 
-const rows: AdminProductRow[] = [
-  {
-    id: 'p1',
-    name: 'Reloj Cerámico Minimal',
-    category: 'Accesorios',
-    sellerName: 'Luna Design',
-    priceCents: 1250000,
-    currency: 'ARS',
-    status: 'active',
-    secondaryAction: 'disable',
-  },
-  {
-    id: 'p2',
-    name: 'Bolso Cuero Orgánico',
-    category: 'Moda',
-    sellerName: 'Santi Art',
-    priceCents: 4500000,
-    currency: 'ARS',
-    status: 'disabled_by_admin',
-    secondaryAction: 'approve',
-  },
-  {
-    id: 'p3',
-    name: 'Escultura “Viento”',
-    category: 'Arte',
-    sellerName: 'Gero Galería',
-    priceCents: 11000000,
-    currency: 'ARS',
-    status: 'disabled_by_seller',
-    secondaryAction: 'disable',
-  },
-]
+const rows = adminProductsDirectoryRows
 
 const meta = {
   title: 'Bazaar/ProductsTable',

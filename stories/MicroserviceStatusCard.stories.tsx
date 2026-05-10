@@ -5,7 +5,10 @@ import Box from '@mui/material/Box'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 
-import { MicroserviceStatusCard } from '@/app/components/dashboard/MicroserviceStatusCard'
+import {
+  MicroserviceStatusCard,
+  MicroserviceStatusCardSkeleton,
+} from '@/app/components/dashboard/MicroserviceStatusCard'
 import { createAppTheme } from '@/app/theme'
 
 const meta = {
@@ -23,6 +26,22 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+export const SkeletonEstado: Story = {
+  name: 'Skeleton',
+  args: {
+    kind: 'gateway',
+    name: 'API Gateway',
+    uptimeLabel: '—',
+    latencyMs: 0,
+    health: 'ok',
+  },
+  render: () => <MicroserviceStatusCardSkeleton serviceLabel="API Gateway" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByLabelText(/cargando estado de api gateway/i)).toBeInTheDocument()
+  },
+}
 
 export const Ok: Story = {
   args: {
@@ -46,7 +65,7 @@ export const Ok: Story = {
 export const Degraded: Story = {
   args: {
     kind: 'catalog',
-    name: 'Catálogo de Productos',
+    name: 'Catálogo de productos',
     region: 'sa-east-1',
     uptimeLabel: '98.4%',
     latencyMs: 124,
@@ -73,8 +92,8 @@ export const ModoOscuro: Story = {
     ),
   ],
   args: {
-    kind: 'payments',
-    name: 'Pasarela de Pagos',
+    kind: 'carts',
+    name: 'Carritos',
     region: 'global-edge',
     uptimeLabel: '99.99%',
     latencyMs: 88,
@@ -84,6 +103,6 @@ export const ModoOscuro: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByTestId('trend-pulse')).toBeInTheDocument()
-    await expect(canvas.getByText(/pasarela de pagos/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/carritos/i)).toBeInTheDocument()
   },
 }

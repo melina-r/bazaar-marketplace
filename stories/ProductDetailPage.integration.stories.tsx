@@ -12,17 +12,22 @@ import {
   ProductDetailHeader,
   ProductMediaGallery,
   ProductPricingCard,
-  ProductShippingConfigCard,
   ProductStoryCard,
   UnsavedChangesBar,
 } from '@/app/components/product-detail'
 
 function ProductDetailPageComposition() {
+  const now = new Date().toISOString()
   const initial: ProductDetailDraft = {
     id: 'p-terracotta-tote',
     name: 'Artisan Terracotta Tote',
     status: 'in_stock',
+    stock: 12,
+    sellerPublicationStatus: 'active',
+    createdAt: now,
+    updatedAt: now,
     featured: true,
+    adminStatus: 'allowed',
     media: {
       images: [
         { id: 'i1', src: 'https://picsum.photos/seed/tote-main/1400/1000', alt: 'Bolso terracota — principal' },
@@ -34,7 +39,12 @@ function ProductDetailPageComposition() {
       curatedDescription:
         'Inspirado en los tonos tierra de los Valles Calchaquíes, este tote combina la resistencia del lienzo de algodón con un tejido artesanal único. Ideal para llevar la esencia del diseño argentino a todos lados.',
     },
-    shipping: { freeShipping: true, showroomPickup: true },
+    putBaseline: {
+      category: 'fashion',
+      stock: 12,
+      sellerStatus: 'active',
+      adminStatus: 'allowed',
+    },
   }
 
   const [draft, setDraft] = React.useState<ProductDetailDraft>(initial)
@@ -72,8 +82,12 @@ function ProductDetailPageComposition() {
         <Stack spacing={3} sx={{ pt: 2 }}>
           <ProductDetailHeader
             productName={draft.name}
-            status={draft.status}
+            stock={draft.stock}
+            sellerPublicationStatus={draft.sellerPublicationStatus}
             featured={draft.featured}
+            adminStatus={draft.adminStatus}
+            createdAt={draft.createdAt}
+            updatedAt={draft.updatedAt}
             editing={editing}
             onBack={fn()}
             onToggleEditing={() => setEditing((v) => !v)}
@@ -96,12 +110,6 @@ function ProductDetailPageComposition() {
                 onChange={(next) =>
                   markDirty(next, (v) => setDraft((d) => ({ ...d, pricing: { ...d.pricing, ...v } })))
                 }
-              />
-              <ProductShippingConfigCard
-                freeShipping={draft.shipping.freeShipping}
-                showroomPickup={draft.shipping.showroomPickup}
-                editable={editing}
-                onChange={(next) => markDirty(next, (v) => setDraft((d) => ({ ...d, shipping: v })))}
               />
             </Stack>
           </Stack>
@@ -159,4 +167,3 @@ export const Default: Story = {
     await expect(await barScope.findByRole('button', { name: /guardando/i })).toBeInTheDocument()
   },
 }
-

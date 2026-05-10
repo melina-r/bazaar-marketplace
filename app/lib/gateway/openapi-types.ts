@@ -106,6 +106,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all products (admin, paginado) */
+        get: operations["AdminProductsController_listAdminProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a product by id (admin) */
+        get: operations["AdminProductsController_getAdminProduct"];
+        /** Update a product (admin) */
+        put: operations["AdminProductsController_updateAdminProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get products of the authenticated user */
+        get: operations["SellerProductsController_getMyProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/by-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bulk-fetch products by id
+         * @description Reenvía a GET /products del upstream con el query repetido ids.
+         */
+        get: operations["SellerProductsController_getProductsByIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new product */
+        post: operations["SellerProductsController_createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a product by id */
+        get: operations["PublicProductsController_getProduct"];
+        /** Update an existing product */
+        put: operations["SellerProductsController_updateProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse the catalog with filters, search and pagination */
+        get: operations["PublicProductsController_getCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new user profile */
+        post: operations["ProfilesController_createUserProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-profiles/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the user profile of the authenticated user */
+        get: operations["ProfilesController_getMyUserProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/user-profiles/{user_profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a user profile by ID */
+        get: operations["ProfilesController_getUserProfileById"];
+        /** Update a user profile by ID */
+        put: operations["ProfilesController_updateUserProfileById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/user-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a paginated list of user profiles (Admin only) */
+        get: operations["ProfilesController_adminGetUserProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/carts/me": {
         parameters: {
             query?: never;
@@ -159,32 +352,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/user-profiles": {
+    "/api/admin/health/{service}/livez": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /** Create a new user profile */
-        post: operations["ProfilesController_createUserProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/user-profiles/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieve my user profile */
-        get: operations["ProfilesController_getMyUserProfile"];
+        /**
+         * Liveness del microservicio (proxy a GET /livez del upstream)
+         * @description Reenvía la petición al endpoint `/livez` del servicio indicado. Si el upstream no implementa el probe, se propagará el error (p. ej. 404).
+         */
+        get: operations["UpstreamHealthController_livez"];
         put?: never;
         post?: never;
         delete?: never;
@@ -193,87 +372,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/user-profiles/{user_profile_id}": {
+    "/api/admin/health/{service}/readyz": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Retrieve a user profile by ID */
-        get: operations["ProfilesController_getUserProfileById"];
-        /** Update a user profile by ID */
-        put: operations["ProfilesController_updateUserProfileById"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/user-profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a paginated list of user profiles (Admin only) */
-        get: operations["ProfilesController_adminGetUserProfiles"];
+        /**
+         * Readiness del microservicio (proxy a GET /readyz del upstream)
+         * @description Reenvía la petición al endpoint `/readyz` del servicio indicado. Si el upstream no implementa el probe, se propagará el error (p. ej. 404).
+         */
+        get: operations["UpstreamHealthController_readyz"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Browse the catalog with filters, search and pagination */
-        get: operations["PublicProductsController_getCatalog"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/products/{product_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a product by id */
-        get: operations["PublicProductsController_getProduct"];
-        /** Update an existing product */
-        put: operations["SellerProductsController_updateProduct"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a new product */
-        post: operations["SellerProductsController_createProduct"];
         delete?: never;
         options?: never;
         head?: never;
@@ -290,25 +402,49 @@ export interface components {
         CreateAdminUserResponseDto: {
             uid: string;
         };
-        CartItemResponseDto: {
-            id: string;
-            userId: string;
-            productId: string;
-            quantity: number;
+        AdminProductResponseDto: {
+            id: number;
+            sellerId: string;
+            /** @enum {string} */
+            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
             title: string;
-            unitPrice: number;
+            description: string;
             imageUris: string[];
+            unitPrice: number;
             stock: number;
-            status: string;
-            lineTotal: number;
+            /** @enum {string} */
+            status: "active" | "paused";
+            /** @enum {string} */
+            adminStatus: "allowed" | "blocked";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        CartItemsResponseDto: {
-            data: components["schemas"]["CartItemResponseDto"][];
+        PaginationResponseDto: {
+            page: number;
+            pageSize: number;
             total: number;
+            totalPages: number;
+            hasMore: boolean;
+        };
+        MultipleAdminProductsResponseDto: {
+            data: components["schemas"]["AdminProductResponseDto"][];
+            pagination: components["schemas"]["PaginationResponseDto"];
+        };
+        AdminUpdateProductRequestDto: {
+            /** @enum {string} */
+            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
+            title: string;
+            description: string;
+            /** @description URIs de imágenes (opcional en el upstream) */
+            imageUris?: string[];
+            unitPrice: number;
+            stock: number;
+            /** @enum {string} */
+            status: "active" | "paused";
+            /** @enum {string} */
+            adminStatus: "allowed" | "blocked";
         };
         ErrorResponseDto: {
             /**
@@ -321,20 +457,84 @@ export interface components {
             detail: string;
             instance: string;
         };
-        AddCartItemRequestDto: {
-            productId: string;
-            /** @default 1 */
-            quantity: number;
+        ProductDetailResponseDto: {
+            id: number;
+            sellerId: string;
+            /** @enum {string} */
+            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
+            title: string;
+            description: string;
+            imageUris: string[];
+            unitPrice: number;
+            stock: number;
+            /** @enum {string} */
+            status: "active" | "paused";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
-        UpdateCartItemRequestDto: {
-            quantity: number;
+        MultipleProductsResponseDto: {
+            data: components["schemas"]["ProductDetailResponseDto"][];
+        };
+        CreateProductMultipartRequestDto: {
+            /** @enum {string} */
+            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
+            title: string;
+            description: string;
+            unitPrice: number;
+            /** @description Stock inicial (entero > 0) */
+            initialStock: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "paused";
+            /** @description Product images (1 to 5) */
+            images: string[];
+        };
+        UpdateProductMultipartRequestDto: {
+            /** @enum {string} */
+            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
+            title: string;
+            description: string;
+            /** @description S3 URLs of images to keep */
+            existingImageUris: string[];
+            /** @description Final image order. Tokens are existing URIs or "__new__:N" placeholders. */
+            imageOrder?: string[];
+            unitPrice: number;
+            stock: number;
+            /** @enum {string} */
+            status: "active" | "paused";
+            /** @description New product images to upload */
+            images?: string[];
+        };
+        CatalogItemResponseDto: {
+            id: number;
+            /** @enum {string} */
+            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
+            title: string;
+            unitPrice: number;
+            imageUri: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CatalogResponseDto: {
+            data: components["schemas"]["CatalogItemResponseDto"][];
+            pagination: components["schemas"]["PaginationResponseDto"];
         };
         CreateUserProfileRequestDto: {
+            /** @default  */
             username: string;
+            /** @default  */
             firstName: string;
+            /** @default  */
             lastName: string;
+            /** @default  */
             imageUri: string;
+            /** @default  */
             dni: string;
+            /** @default  */
             location: string;
         };
         UserProfileResponseDto: {
@@ -368,71 +568,42 @@ export interface components {
             location: string;
         };
         MultipleUserProfilesResponseDto: {
+            /** @description Perfiles de la página solicitada, ordenados por createdAt descendente (más recientes primero). */
             data: components["schemas"]["UserProfileResponseDto"][];
+            /** @description Índice de página actual (base 1), eco del query param `page`. */
+            page: number;
+            /** @description Tamaño de página, eco del query param `pageSize`. */
+            pageSize: number;
+            /** @description Total de perfiles en todas las páginas. Páginas totales ≈ ceil(count / pageSize) (o 0 si count es 0). */
             count: number;
         };
-        CatalogItemResponseDto: {
-            id: number;
-            /** @enum {string} */
-            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
+        CartItemResponseDto: {
+            id: string;
+            userId: string;
+            productId: string;
+            quantity: number;
             title: string;
             unitPrice: number;
-            imageUri: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        PaginationResponseDto: {
-            page: number;
-            pageSize: number;
-            total: number;
-            totalPages: number;
-            hasMore: boolean;
-        };
-        CatalogResponseDto: {
-            data: components["schemas"]["CatalogItemResponseDto"][];
-            pagination: components["schemas"]["PaginationResponseDto"];
-        };
-        ProductDetailResponseDto: {
-            id: number;
-            sellerId: string;
-            /** @enum {string} */
-            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
-            title: string;
-            description: string;
             imageUris: string[];
-            unitPrice: number;
             stock: number;
-            /** @enum {string} */
-            status: "active" | "paused" | "blocked" | "deleted";
+            status: string;
+            lineTotal: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        CreateProductRequestDto: {
-            /** @enum {string} */
-            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
-            title: string;
-            description: string;
-            imageUris: string[];
-            unitPrice: number;
-            initialStock: number;
-            /**
-             * @default active
-             * @enum {string}
-             */
-            status: "active" | "paused" | "blocked" | "deleted";
+        CartItemsResponseDto: {
+            data: components["schemas"]["CartItemResponseDto"][];
+            total: number;
         };
-        UpdateProductRequestDto: {
-            /** @enum {string} */
-            category: "electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other";
-            title: string;
-            description: string;
-            imageUris: string[];
-            unitPrice: number;
-            stock: number;
-            /** @enum {string} */
-            status: "active" | "paused" | "blocked" | "deleted";
+        AddCartItemRequestDto: {
+            productId: string;
+            /** @default 1 */
+            quantity: number;
+        };
+        UpdateCartItemRequestDto: {
+            quantity: number;
         };
     };
     responses: never;
@@ -563,6 +734,533 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AdminProductsController_listAdminProducts: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipleAdminProductsResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminProductsController_getAdminProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminProductsController_updateAdminProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUpdateProductRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    SellerProductsController_getMyProducts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipleProductsResponseDto"];
+                };
+            };
+        };
+    };
+    SellerProductsController_getProductsByIds: {
+        parameters: {
+            query: {
+                ids: number[];
+            };
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipleProductsResponseDto"];
+                };
+            };
+        };
+    };
+    SellerProductsController_createProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["CreateProductMultipartRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PublicProductsController_getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailResponseDto"];
+                };
+            };
+            /** @description Product not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    SellerProductsController_updateProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UpdateProductMultipartRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailResponseDto"];
+                };
+            };
+            /** @description Product not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PublicProductsController_getCatalog: {
+        parameters: {
+            query?: {
+                maxPrice?: number;
+                minPrice?: number;
+                categories?: ("electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other")[];
+                searchTerm?: string;
+                pageSize?: number;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogResponseDto"];
+                };
+            };
+        };
+    };
+    ProfilesController_createUserProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserProfileRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
+                };
+            };
+            /** @description User profile already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ProfilesController_getMyUserProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
+                };
+            };
+            /** @description User profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ProfilesController_getUserProfileById: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                user_profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
+                };
+            };
+            /** @description User profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ProfilesController_updateUserProfileById: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                user_profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserProfileRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ProfilesController_adminGetUserProfiles: {
+        parameters: {
+            query?: {
+                /** @description Índice de página (base 1). */
+                page?: number;
+                /** @description Tamaño de página. Páginas totales ≈ ceil(count / pageSize). */
+                pageSize?: number;
+            };
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipleUserProfilesResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -796,355 +1494,71 @@ export interface operations {
             };
         };
     };
-    ProfilesController_createUserProfile: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateUserProfileRequestDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
-                };
-            };
-            /** @description User profile already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_getMyUserProfile: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
-                };
-            };
-            /** @description User profile not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_getUserProfileById: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path: {
-                user_profile_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
-                };
-            };
-            /** @description User profile not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_updateUserProfileById: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path: {
-                user_profile_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateUserProfileRequestDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SingleUserProfileResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_adminGetUserProfiles: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-            };
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MultipleUserProfilesResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    PublicProductsController_getCatalog: {
-        parameters: {
-            query?: {
-                maxPrice?: number;
-                minPrice?: number;
-                categories?: ("electronics" | "fashion" | "home" | "books" | "toys" | "sports" | "beauty" | "automotive" | "other")[];
-                searchTerm?: string;
-                pageSize?: number;
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogResponseDto"];
-                };
-            };
-        };
-    };
-    PublicProductsController_getProduct: {
+    UpstreamHealthController_livez: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                product_id: number;
+                service: "products" | "profiles" | "carts";
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description Cuerpo JSON devuelto por el microservicio */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ProductDetailResponseDto"];
-                };
+                content?: never;
             };
-            /** @description Product not found */
-            404: {
+            /** @description Sin rol admin */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
+                content?: never;
+            };
+            /** @description Falta la URL del upstream en configuración */
+            503: {
+                headers: {
+                    [name: string]: unknown;
                 };
+                content?: never;
             };
         };
     };
-    SellerProductsController_updateProduct: {
+    UpstreamHealthController_readyz: {
         parameters: {
             query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description ID del perfil del usuario inyectado por el API Gateway */
-                "X-User-Profile-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
+            header?: never;
             path: {
-                product_id: number;
+                service: "products" | "profiles" | "carts";
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateProductRequestDto"];
-            };
-        };
+        requestBody?: never;
         responses: {
+            /** @description Cuerpo JSON devuelto por el microservicio */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ProductDetailResponseDto"];
-                };
+                content?: never;
             };
-            /** @description Product not found */
-            404: {
+            /** @description Sin rol admin */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
+                content?: never;
             };
-            /** @description Validation error (upstream) */
-            422: {
+            /** @description Falta la URL del upstream en configuración */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    SellerProductsController_createProduct: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description ID del perfil del usuario inyectado por el API Gateway */
-                "X-User-Profile-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateProductRequestDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductDetailResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
+                content?: never;
             };
         };
     };

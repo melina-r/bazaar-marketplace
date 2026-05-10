@@ -28,7 +28,7 @@ export type AdminUserRow = {
 /** Listado de usuarios admin tal como lo consume el directorio (tabla + totales). */
 export type AdminUserListPage = BffPaginatedList<AdminUserRow>
 
-const USERS_LIST_DEFAULT_PAGE_SIZE = 4
+const USERS_LIST_DEFAULT_PAGE_SIZE = 5
 
 /** `registeredAt`: string (cualquier formato no vacío tal cual) o epoch en ms. */
 function registeredAtFromField(value: string | number | undefined): string {

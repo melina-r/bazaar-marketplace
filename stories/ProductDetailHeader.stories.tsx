@@ -18,8 +18,12 @@ const meta = {
   ],
   args: {
     productName: 'Artisan Terracotta Tote',
-    status: 'in_stock',
+    stock: 12,
+    sellerPublicationStatus: 'active',
     featured: true,
+    adminStatus: 'allowed',
+    createdAt: '2026-05-10T05:55:06.796190',
+    updatedAt: '2026-05-10T05:56:59.146016',
     editing: false,
     onBack: fn(),
     onToggleEditing: fn(),
@@ -33,6 +37,7 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1, name: /artisan terracotta tote/i })).toBeInTheDocument()
+    await expect(canvas.getByText(/stock:\s*12/i)).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /volver a productos/i }))
     await expect(args.onBack).toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: /editar campos/i }))
@@ -48,8 +53,8 @@ export const EnEdicion: Story = {
   },
 }
 
-export const SinDestacado: Story = {
-  args: { featured: false, status: 'out_of_stock' },
+export const SinDestacadoSinStock: Story = {
+  args: { featured: false, stock: 0, sellerPublicationStatus: 'paused' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/sin stock/i)).toBeInTheDocument()
@@ -57,3 +62,11 @@ export const SinDestacado: Story = {
   },
 }
 
+export const PausadoConStock: Story = {
+  args: { stock: 59, sellerPublicationStatus: 'paused' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(/stock:\s*59/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/publicación:\s*pausada/i)).toBeInTheDocument()
+  },
+}

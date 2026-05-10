@@ -66,7 +66,14 @@ export const ErrorHttp: Story = {
 export const Vacio: Story = {
   parameters: {
     msw: {
-      handlers: [http.get('/api/gateway/admin/products', () => HttpResponse.json({ products: [], total: 0, page: 1, pageSize: 3 }))],
+      handlers: [
+        http.get('/api/gateway/admin/products', () =>
+          HttpResponse.json({
+            data: [],
+            pagination: { page: 1, pageSize: 5, total: 0, totalPages: 1, hasMore: false },
+          }),
+        ),
+      ],
     },
   },
   play: async ({ canvasElement }) => {
@@ -81,10 +88,8 @@ export const FiltroSinResultados: Story = {
       handlers: [
         http.get('/api/gateway/admin/products', () =>
           HttpResponse.json({
-            products: [adminProductsListFixture.products[0]],
-            total: 1,
-            page: 1,
-            pageSize: 3,
+            data: [adminProductsListFixture.data[0]],
+            pagination: { page: 1, pageSize: 5, total: 1, totalPages: 1, hasMore: false },
           }),
         ),
       ],

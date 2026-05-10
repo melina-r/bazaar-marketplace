@@ -15,6 +15,11 @@ export type UnauthorizedReason = 'unauthenticated' | 'forbidden'
 type UnauthorizedHandler = (reason: UnauthorizedReason) => void
 type TokenProvider = () => Promise<string | null>
 
+export type BffFetchOptions = {
+  /** Evita cerrar sesión global en 401/403 (p. ej. `GET /api/admin/authenticate` durante el login). */
+  skipUnauthorizedHandler?: boolean
+}
+
 let unauthorizedHandler: UnauthorizedHandler | null = null
 
 const defaultTokenProvider: TokenProvider = () => getFirebaseIdTokenForBff()
@@ -30,15 +35,21 @@ export function setTokenProvider(next: TokenProvider | null): void {
   tokenProvider = next ?? defaultTokenProvider
 }
 
-export async function bffFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+export async function bffFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  options?: BffFetchOptions,
+): Promise<Response> {
   const headers = new Headers(init.headers)
   const token = await tokenProvider()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(input, { ...init, headers })
 
-  if (res.status === 401) unauthorizedHandler?.('unauthenticated')
-  else if (res.status === 403) unauthorizedHandler?.('forbidden')
+  if (!options?.skipUnauthorizedHandler) {
+    if (res.status === 401) unauthorizedHandler?.('unauthenticated')
+    else if (res.status === 403) unauthorizedHandler?.('forbidden')
+  }
 
   return res
 }

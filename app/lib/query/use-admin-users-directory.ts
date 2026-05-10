@@ -28,7 +28,7 @@ export function useUsers(
     endpoint,
     enabled,
     parse: parseUsersGatewayResponse,
-    defaultPageSize: 4,
+    defaultPageSize: 5,
     onSuccessfulLoad: options?.onSuccessfulLoad,
   })
 }

@@ -32,6 +32,8 @@ const sampleProfilesMixed = {
       updatedAt: '2024-02-01T13:00:00.000Z',
     },
   ],
+  page: 1,
+  pageSize: 2,
   count: 2,
 }
 
@@ -69,13 +71,13 @@ export const ListaStitch: Story = {
     await expect(canvas.getByRole('columnheader', { name: /^dni$/i })).toBeInTheDocument()
     await expect(canvas.getByRole('columnheader', { name: /ubicación/i })).toBeInTheDocument()
     await expect(canvas.getByRole('columnheader', { name: /^alta$/i })).toBeInTheDocument()
-    await expect(canvas.getByText('Laura Mitre')).toBeInTheDocument()
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 6000 })).toBeInTheDocument()
     await expect(canvas.getByText('@laura.mitre')).toBeInTheDocument()
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/4/)
+    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/5/)
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/128/)
     await expect(canvas.getAllByRole('button', { name: /^ver$/i }).length).toBeGreaterThanOrEqual(1)
     await userEvent.click(canvas.getByRole('button', { name: /actualizar/i }))
-    await expect(await canvas.findByText('Laura Mitre')).toBeInTheDocument()
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
   },
 }
 
@@ -91,6 +93,8 @@ const seisPerfiles = {
     createdAt: '2023-01-01T00:00:00.000Z',
     updatedAt: '2023-01-02T00:00:00.000Z',
   })),
+  page: 1,
+  pageSize: 5,
   count: 6,
 }
 
@@ -101,19 +105,19 @@ export const Paginacion: Story = {
         http.get('/api/gateway/admin/user-profiles', ({ request }) => {
           const url = new URL(request.url)
           const page = Number(url.searchParams.get('page') ?? '1')
-          const pageSize = Number(url.searchParams.get('pageSize') ?? '4')
+          const pageSize = Number(url.searchParams.get('pageSize') ?? '5')
           const start = (page - 1) * pageSize
           const data = seisPerfiles.data.slice(start, start + pageSize)
-          return HttpResponse.json({ data, count: seisPerfiles.count })
+          return HttpResponse.json({ data, count: seisPerfiles.count, page, pageSize })
         }),
       ],
     },
   },
   play: async ({ canvas }) => {
     await canvas.findByText('Usuario 1')
-    await expect(canvas.queryByText('Usuario 5')).not.toBeInTheDocument()
+    await expect(canvas.queryByText('Usuario 6')).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /go to page 2/i }))
-    await expect(await canvas.findByText('Usuario 5', {}, { timeout: 4000 })).toBeInTheDocument()
+    await expect(await canvas.findByText('Usuario 6', {}, { timeout: 4000 })).toBeInTheDocument()
   },
 }
 
@@ -143,6 +147,29 @@ export const ParserBordes: Story = {
 
     const r = parseAdminUserProfilesGatewayResponse(adminUserProfilesListFixture)
     await expect(r.rows.length).toBeGreaterThan(0)
+
+    const conPaginacion = parseAdminUserProfilesGatewayResponse({
+      data: adminUserProfilesListFixture.data.slice(0, 1),
+      count: 20,
+      page: 4,
+      pageSize: 3,
+    })
+    await expect(conPaginacion.page).toBe(4)
+    await expect(conPaginacion.pageSize).toBe(3)
+
+    const sinPageEnBody = parseAdminUserProfilesGatewayResponse({
+      data: adminUserProfilesListFixture.data.slice(0, 2),
+      count: 2,
+    })
+    await expect(sinPageEnBody.page).toBe(1)
+    await expect(sinPageEnBody.pageSize).toBe(2)
+
+    const pageInferiorUmbral = parseAdminUserProfilesGatewayResponse({
+      data: adminUserProfilesListFixture.data.slice(0, 1),
+      count: 1,
+      page: -1,
+    })
+    await expect(pageInferiorUmbral.page).toBe(1)
   },
 }
 
@@ -151,7 +178,9 @@ export const RespuestaSinArray: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/user-profiles', () => HttpResponse.json({ data: [], count: 0 })),
+        http.get('/api/gateway/admin/user-profiles', () =>
+          HttpResponse.json({ data: [], count: 0, page: 1, pageSize: 5 }),
+        ),
       ],
     },
   },
@@ -163,7 +192,11 @@ export const RespuestaSinArray: Story = {
 export const Vacio: Story = {
   parameters: {
     msw: {
-      handlers: [http.get('/api/gateway/admin/user-profiles', () => HttpResponse.json({ data: [], count: 0 }))],
+      handlers: [
+        http.get('/api/gateway/admin/user-profiles', () =>
+          HttpResponse.json({ data: [], count: 0, page: 1, pageSize: 5 }),
+        ),
+      ],
     },
   },
   play: async ({ canvas }) => {
@@ -197,14 +230,14 @@ export const Cargando: Story = {
       handlers: [
         http.get('/api/gateway/admin/user-profiles', async () => {
           await delay('infinite')
-          return HttpResponse.json({ data: [], count: 0 })
+          return HttpResponse.json({ data: [], count: 0, page: 1, pageSize: 5 })
         }),
       ],
     },
   },
   play: async ({ canvas }) => {
-    const loadingTable = await canvas.findByRole('table', { name: /cargando tabla de usuarios/i })
-    await expect(loadingTable).toBeInTheDocument()
+    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i })
+    await expect(table).toHaveAttribute('aria-busy', 'true')
     await expect(canvas.getByRole('columnheader', { name: /^alta$/i })).toBeInTheDocument()
   },
 }

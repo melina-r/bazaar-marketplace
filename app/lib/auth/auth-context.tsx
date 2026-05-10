@@ -29,3 +29,8 @@ export function useAuth(): AuthContextValue {
   }
   return ctx
 }
+
+/** Fuera de `<AuthProvider>` devuelve `null` (p. ej. mock auth o Storybook). */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext)
+}

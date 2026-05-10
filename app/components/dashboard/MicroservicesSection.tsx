@@ -5,11 +5,23 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
-import { MicroserviceStatusCard, type MicroserviceStatusCardProps } from './MicroserviceStatusCard'
+import {
+  MicroserviceStatusCard,
+  MicroserviceStatusCardSkeleton,
+  type MicroserviceStatusCardProps,
+} from './MicroserviceStatusCard'
+
+export type MicroservicesSectionItem =
+  | MicroserviceStatusCardProps
+  | { loading: true; kind: MicroserviceStatusCardProps['kind']; name: string }
 
 export type MicroservicesSectionProps = {
   title?: string
-  items: MicroserviceStatusCardProps[]
+  items: MicroservicesSectionItem[]
+}
+
+function isSectionItemLoading(it: MicroservicesSectionItem): it is Extract<MicroservicesSectionItem, { loading: true }> {
+  return 'loading' in it && it.loading === true
 }
 
 export function MicroservicesSection({ title = 'Microservicios', items }: MicroservicesSectionProps) {
@@ -53,9 +65,13 @@ export function MicroservicesSection({ title = 'Microservicios', items }: Micros
       </Stack>
 
       <Stack spacing={1.75}>
-        {items.map((it) => (
-          <MicroserviceStatusCard key={`${it.kind}-${it.name}`} {...it} />
-        ))}
+        {items.map((it) =>
+          isSectionItemLoading(it) ? (
+            <MicroserviceStatusCardSkeleton key={`${it.kind}-${it.name}-loading`} serviceLabel={it.name} />
+          ) : (
+            <MicroserviceStatusCard key={`${it.kind}-${it.name}`} {...it} />
+          ),
+        )}
       </Stack>
     </Stack>
   )

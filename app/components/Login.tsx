@@ -20,6 +20,8 @@ import {
   bazaarStitchLoginGoogleIconSrc,
   bazaarStitchLoginHeroImageSrc,
 } from '@/app/design-tokens/bazaar-stitch'
+import { SessionLoadingSplash } from '@/app/components/auth/SessionLoadingSplash'
+import { useOptionalAuth } from '@/app/lib/auth/auth-context'
 
 export type LoginFormValues = {
   email: string
@@ -59,14 +61,19 @@ const filledInputSx = (surfaceContainer: string) => ({
 export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const auth = useOptionalAuth()
+  const sessionBusy = auth?.state.status === 'loading'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  const formBusy = submitting || sessionBusy
+  const primaryCtaLabel = submitting ? 'Ingresando…' : sessionBusy ? 'Verificando acceso…' : 'Ingresar'
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!onSubmit || submitting) return
+    if (!onSubmit || formBusy) return
     setSubmitting(true)
     try {
       await onSubmit({ email, password })
@@ -134,6 +141,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
           boxShadow: theme.stitch.editorialShadow,
         }}
       >
+        {sessionBusy ? <SessionLoadingSplash variant="overlay" /> : null}
         <Box
           sx={{
             display: { xs: 'none', md: 'block' },
@@ -273,6 +281,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                       variant="filled"
                       value={email}
                       onChange={(ev) => setEmail(ev.target.value)}
+                      disabled={formBusy}
                       sx={filledInputSx(surfaceContainer)}
                     />
                   </Stack>
@@ -306,6 +315,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                       variant="filled"
                       value={password}
                       onChange={(ev) => setPassword(ev.target.value)}
+                      disabled={formBusy}
                       slotProps={{
                         input: {
                           endAdornment: (
@@ -338,7 +348,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                       variant="contained"
                       size="large"
                       fullWidth
-                      disabled={submitting}
+                      disabled={formBusy}
                       sx={{
                         py: 2,
                         fontFamily: theme.typography.button.fontFamily,
@@ -354,8 +364,8 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                         },
                       }}
                     >
-                      <span>{submitting ? 'Ingresando…' : 'Ingresar'}</span>
-                      {!submitting ? (
+                      <span>{primaryCtaLabel}</span>
+                      {!formBusy ? (
                         <ArrowForward sx={{ fontSize: 18, ml: 0.75 }} aria-hidden />
                       ) : null}
                     </Button>
@@ -380,6 +390,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                       type="button"
                       fullWidth
                       size="large"
+                      disabled={formBusy}
                       onClick={() => void onGoogleClick?.()}
                       sx={{
                         py: 2,

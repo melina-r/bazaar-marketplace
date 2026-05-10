@@ -15,17 +15,18 @@ import type { SxProps } from '@mui/system'
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
 import { ProductTableHeadRow } from '@/app/components/table/product-table/ui/ProductTableHeadRow'
 
-const SKELETON_ROWS = 3
-
 export type ProductsTableSkeletonProps = {
   headCellSx: SxProps<Theme>
-  /** Cantidad de filas “mostradas” para el footer (visual). */
+  /** Coincide con `pageSize` del listado: filas skeleton y “Mostrando X de …”. */
   shownCount?: number
   /** Total para el footer (visual). */
   totalCount?: number
 }
 
-export function ProductsTableSkeleton({ headCellSx, shownCount = 3, totalCount = 142 }: ProductsTableSkeletonProps) {
+export function ProductsTableSkeleton({ headCellSx, shownCount = 5, totalCount = 142 }: ProductsTableSkeletonProps) {
+  const rowCount = Math.max(1, shownCount)
+  const pageCount = Math.max(1, Math.ceil(Math.max(0, totalCount) / rowCount))
+
   return (
     <TableContainer component={Paper} elevation={0} sx={{ bgcolor: 'background.default', border: 0, boxShadow: 'none' }}>
       <Table
@@ -38,7 +39,7 @@ export function ProductsTableSkeleton({ headCellSx, shownCount = 3, totalCount =
           <ProductTableHeadRow headCellSx={headCellSx} />
         </TableHead>
         <TableBody>
-          {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+          {Array.from({ length: rowCount }, (_, i) => (
             <TableRow
               key={i}
               sx={{
@@ -96,10 +97,10 @@ export function ProductsTableSkeleton({ headCellSx, shownCount = 3, totalCount =
       </Table>
 
       <TablePaginationFooter
-        shownCount={shownCount}
+        shownCount={rowCount}
         totalCount={totalCount}
         itemLabel="piezas curadas"
-        pageCount={12}
+        pageCount={pageCount}
         page={1}
         onPageChange={() => {}}
       />

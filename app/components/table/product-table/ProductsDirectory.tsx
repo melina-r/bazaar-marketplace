@@ -62,18 +62,23 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
   const nc = theme.stitch.namedColors
   const isRemote = isRemoteProps(props)
 
-  const pageSizeStatic = props.pageSize ?? 3
+  const pageSizeStatic = props.pageSize ?? 5
 
   const [filter, setFilter] = useState<ProductListFilter>('all')
   const [page, setPage] = useState(1)
 
-  const resetPagination = useCallback(() => {
-    setPage(1)
-  }, [])
+  const remotePageSize = isRemote ? (props.pageSize ?? 5) : pageSizeStatic
 
-  const directory = useProducts(isRemote ? props.listEndpoint : '', {
+  const listEndpointWithQuery = useMemo(() => {
+    if (!isRemoteProps(props)) return ''
+    const base = props.listEndpoint
+    const qs = new URLSearchParams({ page: String(page), pageSize: String(remotePageSize) })
+    const join = base.includes('?') ? '&' : '?'
+    return `${base}${join}${qs.toString()}`
+  }, [props, page, remotePageSize])
+
+  const directory = useProducts(listEndpointWithQuery, {
     enabled: isRemote,
-    onSuccessfulLoad: resetPagination,
   })
 
   const [staticLoaded, setStaticLoaded] = useState(() =>
@@ -208,6 +213,7 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
           onViewProduct={props.onViewProduct}
           onSecondaryActionClick={props.onSecondaryActionClick}
           headCellSx={headCellSx}
+          paginationMode={isRemote ? 'server' : 'client'}
         />
       )
   }

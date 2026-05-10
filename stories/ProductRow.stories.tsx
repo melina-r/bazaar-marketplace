@@ -8,17 +8,11 @@ import TableContainer from '@mui/material/TableContainer'
 
 import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { ProductRow } from '@/app/components/table/product-table/ui/ProductRow'
+import { adminProductsDirectoryRows } from '@/app/lib/fixtures/admin-products-list'
 
-const sample: AdminProductRow = {
-  id: 'p1',
-  name: 'Reloj Cerámico Minimal',
-  category: 'Accesorios',
-  sellerName: 'Luna Design',
-  priceCents: 1250000,
-  currency: 'ARS',
-  status: 'active',
-  secondaryAction: 'disable',
-}
+const [rowActive, rowAdminBlocked, rowSellerPaused] = adminProductsDirectoryRows
+
+const sample: AdminProductRow = rowActive
 
 const meta = {
   title: 'Bazaar/ProductRow',
@@ -68,41 +62,25 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: /ver reloj cerámico minimal/i }))
     await expect(args.onViewProduct).toHaveBeenCalled()
 
-    await userEvent.click(canvas.getByRole('button', { name: /acción secundaria/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /bloquear.*reloj cerámico minimal/i }))
     await expect(args.onSecondaryActionClick).toHaveBeenCalled()
   },
 }
 
 export const Pausado: Story = {
   args: {
-    product: {
-      ...sample,
-      id: 'p2',
-      name: 'Bolso Cuero Orgánico',
-      category: 'Moda',
-      sellerName: 'Santi Art',
-      priceCents: 4500000,
-      status: 'disabled_by_admin',
-      secondaryAction: 'approve',
-    },
+    product: rowAdminBlocked,
   },
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas }) => {
     await expect(canvas.getByText(/deshabilitado/i)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /habilitar.*bolso cuero orgánico/i }))
+    await expect(args.onSecondaryActionClick).toHaveBeenCalled()
   },
 }
 
 export const SinStock: Story = {
   args: {
-    product: {
-      ...sample,
-      id: 'p3',
-      name: 'Escultura “Viento”',
-      category: 'Arte',
-      sellerName: 'Gero Galería',
-      priceCents: 11000000,
-      status: 'disabled_by_seller',
-      secondaryAction: 'disable',
-    },
+    product: rowSellerPaused,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/por vendedor/i)).toBeInTheDocument()
@@ -146,7 +124,7 @@ export const SinHandlers: Story = {
   play: async ({ canvas }) => {
     // Cubre las ramas de optional chaining (handlers ausentes).
     await userEvent.click(canvas.getByRole('button', { name: /ver reloj cerámico minimal/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /acción secundaria/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /bloquear.*reloj cerámico minimal/i }))
   },
 }
 
@@ -161,10 +139,10 @@ export const VendedorUnaPalabra: Story = {
 
 export const NombreVacio: Story = {
   args: {
-    product: { ...sample, id: 'p7', name: '   ', category: undefined },
+    product: { ...sample, id: 'p7', name: '   ', category: undefined, imageUrl: undefined },
   },
   play: async ({ canvas }) => {
-    // Cubre el fallback de inicial "?" cuando el nombre viene vacío/espacios.
+    // Cubre el fallback de inicial "?" cuando el nombre viene vacío/espacios (sin imagen en el avatar).
     await expect(canvas.getAllByText('?').length).toBeGreaterThanOrEqual(1)
   },
 }

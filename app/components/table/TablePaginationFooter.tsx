@@ -18,6 +18,8 @@ export type TablePaginationFooterProps = {
   pageCount: number
   page: number
   onPageChange: (page: number) => void
+  /** Deshabilita la paginación (p. ej. mientras el cuerpo de la tabla está cargando). */
+  paginationDisabled?: boolean
 }
 
 export function TablePaginationFooter({
@@ -27,6 +29,7 @@ export function TablePaginationFooter({
   pageCount,
   page,
   onPageChange,
+  paginationDisabled = false,
 }: TablePaginationFooterProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -59,6 +62,7 @@ export function TablePaginationFooter({
         count={pageCount}
         page={page}
         onChange={(_, p) => onPageChange(p)}
+        disabled={paginationDisabled}
         color="primary"
         shape="rounded"
         siblingCount={1}

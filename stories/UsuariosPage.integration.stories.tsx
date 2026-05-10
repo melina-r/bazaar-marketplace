@@ -95,7 +95,7 @@ export const Default: Story = {
 
     const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i }, { timeout: 4000 })
     await expect(table).toBeInTheDocument()
-    await expect(canvas.getByText('Laura Mitre')).toBeInTheDocument()
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 6000 })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: /^usuarios$/i, level: 2 })).toBeInTheDocument()
   },
 }

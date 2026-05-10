@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test'
 import Box from '@mui/material/Box'
 
 import { MicroservicesSection } from '@/app/components/dashboard/MicroservicesSection'
+import { MICROSERVICES_REGION_CAPTION } from '@/app/lib/dashboard-microservices-health'
 
 const meta = {
   title: 'Bazaar/Dashboard/MicroservicesSection',
@@ -21,22 +22,38 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+export const CargandoTarjetas: Story = {
+  args: {
+    items: [
+      { loading: true, kind: 'gateway', name: 'API Gateway' },
+      { loading: true, kind: 'catalog', name: 'Catálogo (productos)' },
+      { loading: true, kind: 'profiles', name: 'Perfiles' },
+      { loading: true, kind: 'carts', name: 'Carritos' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByLabelText(/cargando estado de api gateway/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/cargando estado de carritos/i)).toBeInTheDocument()
+  },
+}
+
 export const Default: Story = {
   args: {
     items: [
       {
         kind: 'gateway',
         name: 'API Gateway',
-        region: 'us-east-1',
+        region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '100%',
         latencyMs: 12,
         health: 'ok',
         spark: [0.35, 0.42, 0.4, 0.55, 0.48, 0.62],
       },
       {
-        kind: 'auth',
-        name: 'Autenticación',
-        region: 'us-east-1',
+        kind: 'profiles',
+        name: 'Perfiles',
+        region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '99.9%',
         latencyMs: 45,
         health: 'ok',
@@ -44,17 +61,17 @@ export const Default: Story = {
       },
       {
         kind: 'catalog',
-        name: 'Catálogo de Productos',
-        region: 'sa-east-1',
+        name: 'Catálogo de productos',
+        region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '98.4%',
         latencyMs: 124,
         health: 'degraded',
         spark: [0.62, 0.58, 0.55, 0.52, 0.48, 0.44],
       },
       {
-        kind: 'payments',
-        name: 'Pasarela de Pagos',
-        region: 'global-edge',
+        kind: 'carts',
+        name: 'Carritos',
+        region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '99.99%',
         latencyMs: 180,
         health: 'ok',
@@ -66,6 +83,7 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/microservicios/i)).toBeInTheDocument()
     await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
-    await expect(canvas.getByText('Catálogo de Productos')).toBeInTheDocument()
+    await expect(canvas.getByText('Catálogo de productos')).toBeInTheDocument()
+    await expect(canvas.getAllByText(MICROSERVICES_REGION_CAPTION).length).toBe(4)
   },
 }

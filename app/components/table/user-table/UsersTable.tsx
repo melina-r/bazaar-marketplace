@@ -11,12 +11,15 @@ import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-respon
 
 export type UsersTableProps = {
   rows: AdminUserProfileRow[]
+  /** Filas por página (misma que pide el BFF); alinea el skeleton con la tabla cargada. */
+  pageSize: number
   pageCount: number
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
   onViewUser?: (user: AdminUserProfileRow) => void
   onMoreActions?: (user: AdminUserProfileRow) => void
+  bodyLoading?: boolean
 }
 
 /**
@@ -25,12 +28,14 @@ export type UsersTableProps = {
  */
 export function UsersTable({
   rows,
+  pageSize,
   pageCount,
   viewPage,
   denominator,
   onPageChange,
   onViewUser,
   onMoreActions,
+  bodyLoading = false,
 }: UsersTableProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -59,12 +64,14 @@ export function UsersTable({
     <Stack spacing={2}>
       <UsersTableData
         rows={rows}
+        pageSize={pageSize}
         pageCount={pageCount}
         viewPage={viewPage}
         denominator={denominator}
         onPageChange={onPageChange}
         onViewUser={onViewUser}
         onMoreActions={onMoreActions}
+        bodyLoading={bodyLoading}
         theme={theme}
         nc={nc}
         tablePaperSx={tablePaperSx}
