@@ -17,7 +17,9 @@ class TestUserProfileService:
     @pytest.fixture(autouse=True)
     def setup(self, db_session: Session) -> Generator[None, None, None]:
         self.db_session = db_session
-        self._user_profile_service = UserProfileService(db_session=self.db_session)
+        self._user_profile_service: UserProfileService = UserProfileService(
+            db_session=self.db_session,
+        )
 
         yield
 
@@ -235,13 +237,14 @@ class TestUserProfileService:
     # ====================== TESTS - ADMIN - GET USER PROFILES ====================== #
 
     def test_admin_get_user_profiles_when_no_user_profiles(self) -> None:
-        user_profiles = self._user_profile_service.admin_get_user_profiles(
+        admin_page = self._user_profile_service.admin_get_user_profiles(
             self._user(),
             page=1,
             page_size=10,
         )
 
-        assert user_profiles == []
+        assert admin_page.profiles == []
+        assert admin_page.total_count == 0
 
     def test_admin_get_user_profiles_with_user_profiles(self) -> None:
         user_profile_data_1 = self._create_user_profile_data()
@@ -256,33 +259,34 @@ class TestUserProfileService:
             user_profile_data_2,
         )
 
-        user_profiles = self._user_profile_service.admin_get_user_profiles(
+        admin_page = self._user_profile_service.admin_get_user_profiles(
             self._admin_user(),
             page=1,
             page_size=10,
         )
 
-        assert len(user_profiles) == 2
+        assert len(admin_page.profiles) == 2
+        assert admin_page.total_count == 2
 
-        assert user_profiles[0].id == created_user_profile_2.id
-        assert user_profiles[0].username == user_profile_data_2.username()
-        assert user_profiles[0].first_name == user_profile_data_2.first_name()
-        assert user_profiles[0].last_name == user_profile_data_2.last_name()
-        assert user_profiles[0].image_uri == user_profile_data_2.image_uri()
-        assert user_profiles[0].dni == user_profile_data_2.dni()
-        assert user_profiles[0].location == user_profile_data_2.location()
-        assert user_profiles[0].created_at == created_user_profile_2.created_at
-        assert user_profiles[0].updated_at == created_user_profile_2.updated_at
+        assert admin_page.profiles[0].id == created_user_profile_2.id
+        assert admin_page.profiles[0].username == user_profile_data_2.username()
+        assert admin_page.profiles[0].first_name == user_profile_data_2.first_name()
+        assert admin_page.profiles[0].last_name == user_profile_data_2.last_name()
+        assert admin_page.profiles[0].image_uri == user_profile_data_2.image_uri()
+        assert admin_page.profiles[0].dni == user_profile_data_2.dni()
+        assert admin_page.profiles[0].location == user_profile_data_2.location()
+        assert admin_page.profiles[0].created_at == created_user_profile_2.created_at
+        assert admin_page.profiles[0].updated_at == created_user_profile_2.updated_at
 
-        assert user_profiles[1].id == created_user_profile_1.id
-        assert user_profiles[1].username == user_profile_data_1.username()
-        assert user_profiles[1].first_name == user_profile_data_1.first_name()
-        assert user_profiles[1].last_name == user_profile_data_1.last_name()
-        assert user_profiles[1].image_uri == user_profile_data_1.image_uri()
-        assert user_profiles[1].dni == user_profile_data_1.dni()
-        assert user_profiles[1].location == user_profile_data_1.location()
-        assert user_profiles[1].created_at == created_user_profile_1.created_at
-        assert user_profiles[1].updated_at == created_user_profile_1.updated_at
+        assert admin_page.profiles[1].id == created_user_profile_1.id
+        assert admin_page.profiles[1].username == user_profile_data_1.username()
+        assert admin_page.profiles[1].first_name == user_profile_data_1.first_name()
+        assert admin_page.profiles[1].last_name == user_profile_data_1.last_name()
+        assert admin_page.profiles[1].image_uri == user_profile_data_1.image_uri()
+        assert admin_page.profiles[1].dni == user_profile_data_1.dni()
+        assert admin_page.profiles[1].location == user_profile_data_1.location()
+        assert admin_page.profiles[1].created_at == created_user_profile_1.created_at
+        assert admin_page.profiles[1].updated_at == created_user_profile_1.updated_at
 
     def test_admin_get_user_profiles_with_pagination(self) -> None:
         user_profile_data_1 = self._create_user_profile_data()
@@ -297,38 +301,40 @@ class TestUserProfileService:
             user_profile_data_2,
         )
 
-        user_profiles_page_1 = self._user_profile_service.admin_get_user_profiles(
+        admin_page_1 = self._user_profile_service.admin_get_user_profiles(
             self._admin_user(),
             page=1,
             page_size=1,
         )
 
-        assert len(user_profiles_page_1) == 1
+        assert len(admin_page_1.profiles) == 1
+        assert admin_page_1.total_count == 2
 
-        assert user_profiles_page_1[0].id == created_user_profile_2.id
-        assert user_profiles_page_1[0].username == user_profile_data_2.username()
-        assert user_profiles_page_1[0].first_name == user_profile_data_2.first_name()
-        assert user_profiles_page_1[0].last_name == user_profile_data_2.last_name()
-        assert user_profiles_page_1[0].image_uri == user_profile_data_2.image_uri()
-        assert user_profiles_page_1[0].dni == user_profile_data_2.dni()
-        assert user_profiles_page_1[0].location == user_profile_data_2.location()
-        assert user_profiles_page_1[0].created_at == created_user_profile_2.created_at
-        assert user_profiles_page_1[0].updated_at == created_user_profile_2.updated_at
+        assert admin_page_1.profiles[0].id == created_user_profile_2.id
+        assert admin_page_1.profiles[0].username == user_profile_data_2.username()
+        assert admin_page_1.profiles[0].first_name == user_profile_data_2.first_name()
+        assert admin_page_1.profiles[0].last_name == user_profile_data_2.last_name()
+        assert admin_page_1.profiles[0].image_uri == user_profile_data_2.image_uri()
+        assert admin_page_1.profiles[0].dni == user_profile_data_2.dni()
+        assert admin_page_1.profiles[0].location == user_profile_data_2.location()
+        assert admin_page_1.profiles[0].created_at == created_user_profile_2.created_at
+        assert admin_page_1.profiles[0].updated_at == created_user_profile_2.updated_at
 
-        user_profiles_page_2 = self._user_profile_service.admin_get_user_profiles(
+        admin_page_2 = self._user_profile_service.admin_get_user_profiles(
             self._admin_user(),
             page=2,
             page_size=1,
         )
 
-        assert len(user_profiles_page_2) == 1
+        assert len(admin_page_2.profiles) == 1
+        assert admin_page_2.total_count == 2
 
-        assert user_profiles_page_2[0].id == created_user_profile_1.id
-        assert user_profiles_page_2[0].username == user_profile_data_1.username()
-        assert user_profiles_page_2[0].first_name == user_profile_data_1.first_name()
-        assert user_profiles_page_2[0].last_name == user_profile_data_1.last_name()
-        assert user_profiles_page_2[0].image_uri == user_profile_data_1.image_uri()
-        assert user_profiles_page_2[0].dni == user_profile_data_1.dni()
-        assert user_profiles_page_2[0].location == user_profile_data_1.location()
-        assert user_profiles_page_2[0].created_at == created_user_profile_1.created_at
-        assert user_profiles_page_2[0].updated_at == created_user_profile_1.updated_at
+        assert admin_page_2.profiles[0].id == created_user_profile_1.id
+        assert admin_page_2.profiles[0].username == user_profile_data_1.username()
+        assert admin_page_2.profiles[0].first_name == user_profile_data_1.first_name()
+        assert admin_page_2.profiles[0].last_name == user_profile_data_1.last_name()
+        assert admin_page_2.profiles[0].image_uri == user_profile_data_1.image_uri()
+        assert admin_page_2.profiles[0].dni == user_profile_data_1.dni()
+        assert admin_page_2.profiles[0].location == user_profile_data_1.location()
+        assert admin_page_2.profiles[0].created_at == created_user_profile_1.created_at
+        assert admin_page_2.profiles[0].updated_at == created_user_profile_1.updated_at

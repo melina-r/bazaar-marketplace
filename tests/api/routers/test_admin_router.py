@@ -54,7 +54,12 @@ class TestAdminRouter:
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
 
-        assert response.json() == {"data": [], "count": 0}
+        assert response.json() == {
+            "data": [],
+            "page": 1,
+            "pageSize": 10,
+            "count": 0,
+        }
 
     def test_admin_get_user_profiles_with_user_profiles(self, api_client: TestClient) -> None:
         create_user_profile_request = {
@@ -99,6 +104,8 @@ class TestAdminRouter:
                     "updatedAt": updated_at,
                 }
             ],
+            "page": 1,
+            "pageSize": 10,
             "count": 1,
         }
 
@@ -145,6 +152,8 @@ class TestAdminRouter:
                     "updatedAt": updated_at,
                 }
             ],
+            "page": 1,
+            "pageSize": 20,
             "count": 1,
         }
 
@@ -209,7 +218,9 @@ class TestAdminRouter:
                     "updatedAt": updated_at_2,
                 }
             ],
-            "count": 1,
+            "page": 1,
+            "pageSize": 1,
+            "count": 2,
         }
 
         response = api_client.get(
@@ -235,7 +246,9 @@ class TestAdminRouter:
                     "updatedAt": updated_at_1,
                 }
             ],
-            "count": 1,
+            "page": 2,
+            "pageSize": 1,
+            "count": 2,
         }
 
     def test_admin_get_user_profiles_forbidden_with_non_admin_user(

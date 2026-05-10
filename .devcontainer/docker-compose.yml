@@ -6,8 +6,8 @@ services:
       POSTGRES_DB: db
       POSTGRES_USER: is2
       POSTGRES_PASSWORD: password
-    ports:
-      - "5432:5432"
+    # ports:
+    #   - "5432:5432"
 
   # ========================================================================
   # Uncomment the following lines to include Adminer for database management

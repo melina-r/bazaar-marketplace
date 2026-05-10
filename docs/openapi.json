@@ -322,9 +322,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
+              "description": "Page index (1-based).",
               "default": 1,
               "title": "Page"
-            }
+            },
+            "description": "Page index (1-based)."
           },
           {
             "name": "pageSize",
@@ -334,9 +336,11 @@
               "type": "integer",
               "maximum": 50,
               "minimum": 1,
+              "description": "Page size. Total pages \u2248 ceil(count / pageSize).",
               "default": 20,
               "title": "Pagesize"
-            }
+            },
+            "description": "Page size. Total pages \u2248 ceil(count / pageSize)."
           },
           {
             "name": "X-User-ID",
@@ -362,7 +366,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Paginated payload: `data` is this page; `page`/`pageSize` echo the request; `count` is the total row count (derive total pages client-side).",
             "content": {
               "application/json": {
                 "schema": {
@@ -443,19 +447,34 @@
               "$ref": "#/components/schemas/UserProfileResponseSchema"
             },
             "type": "array",
-            "title": "Data"
+            "title": "Data",
+            "description": "Profiles for the requested page, ordered by createdAt descending (newest first)."
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "Current page index (1-based), echoed from the request query parameter `page`."
+          },
+          "pageSize": {
+            "type": "integer",
+            "title": "Pagesize",
+            "description": "Page size, echoed from the request query parameter `pageSize`."
           },
           "count": {
             "type": "integer",
-            "title": "Count"
+            "title": "Count",
+            "description": "Total number of user profiles across all pages. Total pages can be derived as ceil(count / pageSize) (or 0 when count is 0)."
           }
         },
         "type": "object",
         "required": [
           "data",
+          "page",
+          "pageSize",
           "count"
         ],
-        "title": "MultipleUserProfilesResponseSchema"
+        "title": "MultipleUserProfilesResponseSchema",
+        "description": "Paginated admin list: page metadata plus `data` for the current slice."
       },
       "SingleUserProfileResponseSchema": {
         "properties": {

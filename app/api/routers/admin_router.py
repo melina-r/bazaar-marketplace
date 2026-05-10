@@ -19,17 +19,35 @@ router = APIRouter(tags=["Admin"])
     "/admin/user-profiles",
     status_code=status.HTTP_200_OK,
     summary="Get a paginated list of user profiles (Admin only)",
+    response_description=(
+        "Paginated payload: `data` is this page; `page`/`pageSize` echo the request; "
+        "`count` is the total row count (derive total pages client-side)."
+    ),
 )
 def admin_get_user_profiles(
     db_session: DBSessionDependency,
     user: UserDependency,
-    page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+    page: Annotated[
+        int,
+        Query(
+            ge=1,
+            description="Page index (1-based).",
+        ),
+    ] = 1,
+    page_size: Annotated[
+        int,
+        Query(
+            ge=1,
+            le=50,
+            alias="pageSize",
+            description="Page size. Total pages ≈ ceil(count / pageSize).",
+        ),
+    ] = 20,
 ) -> MultipleUserProfilesResponseSchema:
     if user.role() != UserRole.ADMIN:
         raise PermissionsError("You do not have permission to access this resource")
 
-    user_profiles = UserProfileService(db_session).admin_get_user_profiles(
+    admin_page = UserProfileService(db_session).admin_get_user_profiles(
         user,
         page,
         page_size,
@@ -37,7 +55,9 @@ def admin_get_user_profiles(
     return MultipleUserProfilesResponseSchema(
         data=[
             UserProfileResponseSchema.from_user_profile(user_profile)
-            for user_profile in user_profiles
+            for user_profile in admin_page.profiles
         ],
-        count=len(user_profiles),
+        page=page,
+        page_size=page_size,
+        count=admin_page.total_count,
     )

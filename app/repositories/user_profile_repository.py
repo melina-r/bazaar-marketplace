@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,11 @@ from app.repositories.models.user_profile import UserProfile
 from app.services.models.create_user_profile_data import CreateUserProfileData
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
+
+
+class AdminUserProfilesPage(NamedTuple):
+    profiles: list[UserProfile]
+    total_count: int
 
 
 class UserProfileRepository:
@@ -94,13 +100,16 @@ class UserProfileRepository:
 
     # ====================== QUERYING - ADMIN ====================== #
 
-    def admin_get_user_profiles(self, user: User, page: int, page_size: int) -> list[UserProfile]:
+    def admin_get_user_profiles(
+        self, user: User, page: int, page_size: int
+    ) -> AdminUserProfilesPage:
+        total_count = self._db_session.query(UserProfile).count()
         offset = (page - 1) * page_size
-        user_profiles = (
+        profiles = (
             self._db_session.query(UserProfile)
             .order_by(UserProfile.created_at.desc())
             .offset(offset)
             .limit(page_size)
             .all()
         )
-        return user_profiles
+        return AdminUserProfilesPage(profiles=profiles, total_count=total_count)

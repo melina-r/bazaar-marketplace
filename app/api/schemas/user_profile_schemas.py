@@ -65,5 +65,24 @@ class SingleUserProfileResponseSchema(BaseModel):
 
 
 class MultipleUserProfilesResponseSchema(BaseModel):
-    data: list[UserProfileResponseSchema]
-    count: int
+    """Paginated admin list: page metadata plus `data` for the current slice."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    data: list[UserProfileResponseSchema] = Field(
+        description=(
+            "Profiles for the requested page, ordered by createdAt descending (newest first)."
+        ),
+    )
+    page: int = Field(
+        description="Current page index (1-based), echoed from the request query parameter `page`.",
+    )
+    page_size: int = Field(
+        description="Page size, echoed from the request query parameter `pageSize`.",
+    )
+    count: int = Field(
+        description=(
+            "Total number of user profiles across all pages. "
+            "Total pages can be derived as ceil(count / pageSize) (or 0 when count is 0)."
+        ),
+    )

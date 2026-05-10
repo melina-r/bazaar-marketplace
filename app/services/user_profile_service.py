@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.repositories.models.user_profile import UserProfile
-from app.repositories.user_profile_repository import UserProfileRepository
+from app.repositories.user_profile_repository import AdminUserProfilesPage, UserProfileRepository
 from app.services.models.create_user_profile_data import CreateUserProfileData
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
@@ -54,5 +54,7 @@ class UserProfileService:
 
     # ====================== QUERYING - ADMIN ====================== #
 
-    def admin_get_user_profiles(self, user: User, page: int, page_size: int) -> list[UserProfile]:
+    def admin_get_user_profiles(
+        self, user: User, page: int, page_size: int
+    ) -> AdminUserProfilesPage:
         return self._user_profile_repository.admin_get_user_profiles(user, page, page_size)
