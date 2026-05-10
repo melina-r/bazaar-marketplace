@@ -18,13 +18,13 @@ export class ProfilesClient {
     this.upstream = factory.forUpstream('PROFILES_UPSTREAM_URL', 'PROFILES_AUDIENCE');
   }
 
+  /**
+   * OpenAPI upstream: `X-User-ID` y `X-User-Role` obligatorios; `UserRole` solo admite
+   * `admin` | `customer` (p.ej. `superadmin` → `admin`).
+   */
   private identity(userId: string, role?: Role): Record<string, string> {
-    const headers: Record<string, string> = { 'X-User-ID': userId };
-    if (role) {
-      // Profiles service only supports admin|customer.
-      headers['X-User-Role'] = role === ROLE.SUPERADMIN ? ROLE.ADMIN : role;
-    }
-    return headers;
+    const upstreamRole = role === ROLE.SUPERADMIN ? ROLE.ADMIN : (role ?? ROLE.CUSTOMER);
+    return { 'X-User-ID': userId, 'X-User-Role': upstreamRole };
   }
 
   createUserProfile(
