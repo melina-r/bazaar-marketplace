@@ -95,11 +95,12 @@ class ProductRepository:
         optional_product_ids: list[int] | None,
     ) -> list[Product]:
         if optional_product_ids is not None:
+            if len(optional_product_ids) == 0:
+                return []
             return (
                 self._db_session.query(Product).filter(Product._id.in_(optional_product_ids)).all()
             )
-        else:
-            return self._db_session.query(Product).all()
+        return self._db_session.query(Product).all()
 
     def get_products(self, user: User, page: int, page_size: int) -> tuple[list[Product], int]:
         offset = (page - 1) * page_size

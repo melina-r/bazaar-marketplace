@@ -1,15 +1,30 @@
 from collections.abc import Generator
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.config.environment_configuration import environment_configuration
 from app.api.dependencies.database import get_db_session
+from app.api.dependencies.image_storage import get_image_storage
+from app.exceptions.invalid_input_error import InvalidInputError
 from app.main import create_app
 from app.repositories.models import Base
+from app.storage.image_storage import ALLOWED_CONTENT_TYPES
+
+
+class FakeImageStorage:
+    def upload_images(self, files: list[UploadFile], profile_id: str) -> list[str]:
+        for file in files:
+            if file.content_type not in ALLOWED_CONTENT_TYPES:
+                allowed = ", ".join(sorted(ALLOWED_CONTENT_TYPES))
+                raise InvalidInputError(
+                    f"Unsupported image type '{file.content_type}'. Allowed: {allowed}"
+                )
+        return [f"https://fake-bucket.s3.amazonaws.com/products/{file.filename}" for file in files]
+
 
 pg_user = environment_configuration.pg_user
 pg_password = environment_configuration.pg_password
@@ -51,6 +66,7 @@ def app(db_session: Session) -> Generator[FastAPI, None, None]:
 
     app = create_app()
     app.dependency_overrides[get_db_session] = override_get_db_session
+    app.dependency_overrides[get_image_storage] = lambda: FakeImageStorage()
 
     yield app
 

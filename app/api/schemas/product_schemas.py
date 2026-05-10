@@ -1,13 +1,13 @@
 from datetime import datetime
 
+from fastapi import UploadFile
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
     HttpUrl,
-    StrictFloat,
-    StrictInt,
     field_serializer,
+    field_validator,
 )
 from pydantic.alias_generators import to_camel
 
@@ -17,27 +17,99 @@ from app.services.models.product_status import ProductStatus
 
 
 class CreateProductRequestSchema(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        arbitrary_types_allowed=True,
+    )
 
     category: ProductCategory = Field()
     title: str = Field(..., min_length=3, max_length=120)
     description: str = Field(..., max_length=1000)
-    image_uris: list[HttpUrl] = Field(default_factory=list, min_length=1, max_length=5)
-    unit_price: StrictFloat = Field(..., ge=0.01)
-    initial_stock: StrictInt = Field(..., gt=0)
+    unit_price: float = Field(..., ge=0.01)
+    initial_stock: int = Field(..., gt=0)
     status: ProductStatus = Field(default=ProductStatus.ACTIVE)
+    images: list[UploadFile] = Field(..., min_length=1, max_length=5)
+
+    @field_validator("unit_price", "initial_stock", mode="before")
+    @classmethod
+    def _reject_bool(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("must be a number, not a boolean")
+        return value
+
+
+class CreateProductJsonSchema(BaseModel):
+    """Cuerpo JSON para crear producto (p. ej. Newman / gateway) sin subir archivos."""
+
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+    )
+
+    category: ProductCategory = Field()
+    title: str = Field(..., min_length=3, max_length=120)
+    description: str = Field(..., max_length=1000)
+    unit_price: float = Field(..., ge=0.01)
+    initial_stock: int = Field(..., gt=0)
+    status: ProductStatus = Field(default=ProductStatus.ACTIVE)
+    image_uris: list[HttpUrl] = Field(..., min_length=1, max_length=5)
+
+    @field_validator("unit_price", "initial_stock", mode="before")
+    @classmethod
+    def _reject_bool(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("must be a number, not a boolean")
+        return value
+
+
+class UpdateProductJsonSchema(BaseModel):
+    """Cuerpo JSON para actualizar producto con URIs ya resueltas."""
+
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+    )
+
+    category: ProductCategory = Field()
+    title: str = Field(..., min_length=3, max_length=120)
+    description: str = Field(..., max_length=1000)
+    unit_price: float = Field(..., ge=0.01)
+    stock: int = Field(..., ge=0)
+    status: ProductStatus = Field()
+    image_uris: list[HttpUrl] = Field(..., min_length=1, max_length=5)
+
+    @field_validator("unit_price", "stock", mode="before")
+    @classmethod
+    def _reject_bool(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("must be a number, not a boolean")
+        return value
 
 
 class UpdateProductRequestSchema(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        arbitrary_types_allowed=True,
+    )
 
     category: ProductCategory = Field()
     title: str = Field(..., min_length=3, max_length=120)
     description: str = Field(..., max_length=1000)
-    image_uris: list[HttpUrl] = Field(default_factory=list, min_length=1, max_length=5)
-    unit_price: StrictFloat = Field(..., ge=0.01)
-    stock: StrictInt = Field(..., ge=0)
+    existing_image_uris: list[HttpUrl] = Field(default_factory=list, max_length=5)
+    image_order: list[str] = Field(default_factory=list, max_length=5)
+    unit_price: float = Field(..., ge=0.01)
+    stock: int = Field(..., ge=0)
     status: ProductStatus = Field()
+    images: list[UploadFile] = Field(default_factory=list, max_length=5)
+
+    @field_validator("unit_price", "stock", mode="before")
+    @classmethod
+    def _reject_bool(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("must be a number, not a boolean")
+        return value
 
 
 class ProductResponseSchema(BaseModel):

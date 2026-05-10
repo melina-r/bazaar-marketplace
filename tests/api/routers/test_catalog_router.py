@@ -1,4 +1,4 @@
-from typing import cast
+from typing import Any, cast
 
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -28,16 +28,17 @@ class TestCatalogRouter:
         unit_price: float = 499.99,
         initial_stock: int = 100,
     ) -> dict:
+        create_data: dict[str, Any] = {
+            "category": category,
+            "title": title,
+            "description": description,
+            "unitPrice": unit_price,
+            "initialStock": initial_stock,
+        }
         response = api_client.post(
             "/products",
-            json={
-                "category": category,
-                "title": title,
-                "description": description,
-                "imageUris": ["http://example.com/image1.jpg"],
-                "unitPrice": unit_price,
-                "initialStock": initial_stock,
-            },
+            data=create_data,
+            files=[("images", ("image1.jpg", b"fake-image-bytes", "image/jpeg"))],
             headers=self._customer_headers(),
         )
         assert response.status_code == status.HTTP_201_CREATED
@@ -50,17 +51,18 @@ class TestCatalogRouter:
         stock: int | None = None,
         product_status: ProductStatus | None = None,
     ) -> None:
+        update_data: dict[str, Any] = {
+            "category": product["category"],
+            "title": product["title"],
+            "description": product["description"],
+            "existingImageUris": product["imageUris"],
+            "unitPrice": product["unitPrice"],
+            "stock": stock if stock is not None else product["stock"],
+            "status": (product_status if product_status is not None else product["status"]),
+        }
         response = api_client.put(
             f"/products/{product['id']}",
-            json={
-                "category": product["category"],
-                "title": product["title"],
-                "description": product["description"],
-                "imageUris": product["imageUris"],
-                "unitPrice": product["unitPrice"],
-                "stock": stock if stock is not None else product["stock"],
-                "status": (product_status if product_status is not None else product["status"]),
-            },
+            data=update_data,
             headers=self._customer_headers(),
         )
         assert response.status_code == status.HTTP_200_OK

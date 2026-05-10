@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import status
 from fastapi.testclient import TestClient
 
@@ -70,10 +72,43 @@ class TestAdminRouter:
         return "A comfortable and stylish t-shirt made from high-quality materials."
 
     def _product_image_uris(self) -> list[str]:
-        return ["http://example.com/image1.jpg", "http://example.com/image2.jpg"]
+        return [
+            "https://fake-bucket.s3.amazonaws.com/products/image1.jpg",
+            "https://fake-bucket.s3.amazonaws.com/products/image2.jpg",
+        ]
 
     def _another_product_image_uris(self) -> list[str]:
         return ["http://example.com/image3.jpg", "http://example.com/image4.jpg"]
+
+    def _image_files(self, count: int = 2) -> list[tuple[str, tuple[str, bytes, str]]]:
+        return [
+            ("images", (f"image{i}.jpg", b"fake-image-bytes", "image/jpeg"))
+            for i in range(1, count + 1)
+        ]
+
+    def _post_new_product(
+        self,
+        api_client: TestClient,
+        data_overrides: dict[str, Any] | None = None,
+        *,
+        headers: dict[str, str] | None = None,
+        image_file_count: int = 2,
+    ) -> Any:
+        data: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        if data_overrides:
+            data.update(data_overrides)
+        return api_client.post(
+            "/products",
+            data=data,
+            files=self._image_files(image_file_count),
+            headers=headers or self._customer_headers(),
+        )
 
     def _product_unit_price(self) -> float:
         return 499.99
@@ -90,20 +125,7 @@ class TestAdminRouter:
     # ====================== TESTS - UPDATE PRODUCT ====================== #
 
     def test_admin_update_product_successfully(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
         product_created_at = response.json()["data"]["createdAt"]
@@ -121,7 +143,7 @@ class TestAdminRouter:
         }
 
         response = api_client.put(
-            f"admin/products/{product_id}",
+            f"/admin/products/{product_id}",
             json=admin_update_product_request,
             headers=self._admin_headers(),
         )
@@ -179,20 +201,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_invalid_price(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -226,20 +235,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_invalid_stock(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -273,20 +269,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_empty_title(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -320,20 +303,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_missing_fields(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -366,20 +336,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_invalid_image_urls(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -413,20 +370,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_exceeded_max_lengths(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -460,20 +404,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_invalid_category(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -507,20 +438,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_invalid_status(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -554,20 +472,7 @@ class TestAdminRouter:
         }
 
     def test_admin_update_product_with_invalid_admin_status(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        response = self._post_new_product(api_client)
 
         product_id = response.json()["data"]["id"]
 
@@ -633,20 +538,7 @@ class TestAdminRouter:
     # ====================== TESTS - GET PRODUCT BY ID ====================== #
 
     def test_admin_get_product_by_id_successfully(self, api_client: TestClient) -> None:
-        create_product_request = {
-            "category": self._product_category(),
-            "title": self._product_title(),
-            "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
-            "unitPrice": self._product_unit_price(),
-            "initialStock": self._product_stock(),
-        }
-
-        create_response = api_client.post(
-            "/products",
-            json=create_product_request,
-            headers=self._customer_headers(),
-        )
+        create_response = self._post_new_product(api_client)
 
         product_id = create_response.json()["data"]["id"]
         product_created_at = create_response.json()["data"]["createdAt"]
@@ -763,7 +655,6 @@ class TestAdminRouter:
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
             "unitPrice": self._product_unit_price(),
             "initialStock": self._product_stock(),
         }
@@ -772,22 +663,12 @@ class TestAdminRouter:
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "initialStock": self._another_product_stock(),
         }
 
-        api_client.post(
-            "/products",
-            json=create_product_request_1,
-            headers=self._customer_headers(),
-        )
-
-        api_client.post(
-            "/products",
-            json=create_product_request_2,
-            headers=self._customer_headers(),
-        )
+        self._post_new_product(api_client, create_product_request_1)
+        self._post_new_product(api_client, create_product_request_2)
 
         response = api_client.get(
             "/admin/products",
@@ -827,20 +708,7 @@ class TestAdminRouter:
 
     def test_admin_get_all_products_with_pagination(self, api_client: TestClient) -> None:
         for i in range(5):
-            create_product_request = {
-                "category": self._product_category(),
-                "title": f"Product {i}",
-                "description": self._product_description(),
-                "imageUris": self._product_image_uris(),
-                "unitPrice": self._product_unit_price(),
-                "initialStock": self._product_stock(),
-            }
-
-            api_client.post(
-                "/products",
-                json=create_product_request,
-                headers=self._customer_headers(),
-            )
+            self._post_new_product(api_client, {"title": f"Product {i}"})
 
         response = api_client.get(
             "/admin/products?page=1&pageSize=2",

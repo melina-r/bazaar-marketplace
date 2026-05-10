@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import status
 from fastapi.testclient import TestClient
 
@@ -62,10 +64,19 @@ class TestProductRouter:
         return "A comfortable and stylish t-shirt made from high-quality materials."
 
     def _product_image_uris(self) -> list[str]:
-        return ["http://example.com/image1.jpg", "http://example.com/image2.jpg"]
+        return [
+            "https://fake-bucket.s3.amazonaws.com/products/image1.jpg",
+            "https://fake-bucket.s3.amazonaws.com/products/image2.jpg",
+        ]
 
     def _another_product_image_uris(self) -> list[str]:
         return ["http://example.com/image3.jpg", "http://example.com/image4.jpg"]
+
+    def _image_files(self, count: int = 2) -> list:
+        return [
+            ("images", (f"image{i}.jpg", b"fake-image-bytes", "image/jpeg"))
+            for i in range(1, count + 1)
+        ]
 
     def _product_unit_price(self) -> float:
         return 499.99
@@ -82,7 +93,7 @@ class TestProductRouter:
     # ====================== TESTS - CREATE PRODUCT ====================== #
 
     def test_create_new_product_successfully(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -93,7 +104,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -123,7 +135,7 @@ class TestProductRouter:
     def test_create_new_product_with_integer_price_successfully(
         self, api_client: TestClient
     ) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -134,7 +146,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -162,7 +175,7 @@ class TestProductRouter:
         assert response.json()["data"]["updatedAt"] is not None
 
     def test_create_new_product_with_invalid_unit_price(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -173,7 +186,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -190,7 +204,7 @@ class TestProductRouter:
         }
 
     def test_create_new_product_with_invalid_initial_stock(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -201,7 +215,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -218,7 +233,7 @@ class TestProductRouter:
         }
 
     def test_create_new_product_with_empty_title(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": "",
             "description": self._product_description(),
@@ -229,7 +244,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -246,7 +262,7 @@ class TestProductRouter:
         }
 
     def test_create_new_product_with_missing_required_fields(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -259,7 +275,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -276,25 +293,18 @@ class TestProductRouter:
         }
 
     def test_create_new_product_exceeds_image_limit(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
-            "imageUris": [
-                "http://example.com/image1.jpg",
-                "http://example.com/image2.jpg",
-                "http://example.com/image3.jpg",
-                "http://example.com/image4.jpg",
-                "http://example.com/image5.jpg",
-                "http://example.com/image6.jpg",
-            ],
             "unitPrice": self._product_unit_price(),
             "initialStock": self._product_stock(),
         }
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(6),
             headers=self._customer_headers(),
         )
 
@@ -306,40 +316,33 @@ class TestProductRouter:
             "type": "about:blank",
             "title": "Bad Request",
             "status": status.HTTP_400_BAD_REQUEST,
-            "detail": "body -> imageUris: List should have at most 5 items after validation, not 6",
+            "detail": "body -> images: List should have at most 5 items after validation, not 6",
             "instance": "/products",
         }
 
     def test_create_new_product_with_invalid_image_urls(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
-            "imageUris": ["invalid-url", "http://example.com/image2.jpg"],
             "unitPrice": self._product_unit_price(),
             "initialStock": self._product_stock(),
         }
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=[("images", ("doc.gif", b"fake-image-bytes", "image/gif"))],
             headers=self._customer_headers(),
         )
 
         assert response.url == f"{APPLICATION_URL}/products"
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
-
-        assert response.json() == {
-            "type": "about:blank",
-            "title": "Bad Request",
-            "status": status.HTTP_400_BAD_REQUEST,
-            "detail": "body -> imageUris -> 0: Input should be a valid URL, relative URL without a base",  # noqa: E501
-            "instance": "/products",
-        }
+        assert "Unsupported image type" in response.json()["detail"]
 
     def test_create_new_product_with_exceeded_max_lengths(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": "A" * 121,
             "description": "D" * 1001,
@@ -350,7 +353,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -370,7 +374,7 @@ class TestProductRouter:
         }
 
     def test_create_new_product_with_invalid_category(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": "InvalidCategory",
             "title": self._product_title(),
             "description": self._product_description(),
@@ -381,7 +385,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -400,7 +405,7 @@ class TestProductRouter:
     # ====================== TESTS - UPDATE PRODUCT ====================== #
 
     def test_update_product_successfully(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -411,7 +416,8 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -419,11 +425,11 @@ class TestProductRouter:
         product_created_at = response.json()["data"]["createdAt"]
         product_updated_at = response.json()["data"]["updatedAt"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -431,7 +437,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -446,7 +452,7 @@ class TestProductRouter:
                 "category": str(update_product_request["category"]),
                 "title": update_product_request["title"],
                 "description": update_product_request["description"],
-                "imageUris": update_product_request["imageUris"],
+                "imageUris": update_product_request["existingImageUris"],
                 "unitPrice": update_product_request["unitPrice"],
                 "stock": update_product_request["stock"],
                 "status": str(update_product_request["status"]),
@@ -457,11 +463,11 @@ class TestProductRouter:
         assert response.json()["data"]["updatedAt"] != product_updated_at
 
     def test_update_nonexistent_product(self, api_client: TestClient) -> None:
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -469,7 +475,7 @@ class TestProductRouter:
 
         response = api_client.put(
             "/products/9999",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -486,7 +492,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_invalid_price(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -497,17 +503,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": -10.5,
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -515,7 +522,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -532,7 +539,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_invalid_stock(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -543,17 +550,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": -5,
             "status": ProductStatus.PAUSED,
@@ -561,7 +569,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -578,7 +586,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_empty_title(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -589,17 +597,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": "",
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -607,7 +616,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -624,7 +633,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_missing_fields(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -635,17 +644,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -655,7 +665,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -672,7 +682,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_invalid_image_urls(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -683,17 +693,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": ["invalid-url", "http://example.com/image4.jpg"],
+            "existingImageUris": ["invalid-url", "http://example.com/image4.jpg"],
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -701,7 +712,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -713,12 +724,12 @@ class TestProductRouter:
             "type": "about:blank",
             "title": "Bad Request",
             "status": status.HTTP_400_BAD_REQUEST,
-            "detail": "body -> imageUris -> 0: Input should be a valid URL, relative URL without a base",  # noqa: E501
+            "detail": "body -> existingImageUris -> 0: Input should be a valid URL, relative URL without a base",  # noqa: E501
             "instance": f"/products/{product_id}",
         }
 
     def test_update_product_with_exceeded_max_lengths(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -729,17 +740,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": "A" * 121,
             "description": "D" * 1001,
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -747,7 +759,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -767,7 +779,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_invalid_category(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -778,17 +790,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": "InvalidCategory",
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -796,7 +809,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -813,7 +826,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_invalid_status(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -824,17 +837,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": "InvalidStatus",
@@ -842,7 +856,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._customer_headers(),
         )
 
@@ -859,7 +873,7 @@ class TestProductRouter:
         }
 
     def test_update_product_with_unauthorized_user(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -870,17 +884,18 @@ class TestProductRouter:
 
         response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
         product_id = response.json()["data"]["id"]
 
-        update_product_request = {
+        update_product_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
+            "existingImageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "stock": self._another_product_stock(),
             "status": ProductStatus.PAUSED,
@@ -888,7 +903,7 @@ class TestProductRouter:
 
         response = api_client.put(
             f"/products/{product_id}",
-            json=update_product_request,
+            data=update_product_request,
             headers=self._another_customer_headers(),
         )
 
@@ -904,10 +919,124 @@ class TestProductRouter:
             "instance": f"/products/{product_id}",
         }
 
+    # ====================== TESTS - IMAGES & ORDERING ====================== #
+
+    def test_update_product_with_image_order_combining_existing_and_new(
+        self, api_client: TestClient
+    ) -> None:
+        create_product_request: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_product_request,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        product_id = create_response.json()["data"]["id"]
+        existing_uris = create_response.json()["data"]["imageUris"]
+        kept_existing = existing_uris[0]
+
+        update_product_request: dict[str, Any] = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "existingImageUris": [kept_existing],
+            "imageOrder": ["__new__:0", kept_existing],
+            "unitPrice": self._another_product_unit_price(),
+            "stock": self._another_product_stock(),
+            "status": ProductStatus.ACTIVE,
+        }
+        response = api_client.put(
+            f"/products/{product_id}",
+            data=update_product_request,
+            files=self._image_files(1),
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["imageUris"] == [
+            "https://fake-bucket.s3.amazonaws.com/products/image1.jpg",
+            kept_existing,
+        ]
+
+    def test_update_product_with_invalid_image_order_token(self, api_client: TestClient) -> None:
+        create_product_request: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_product_request,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        product_id = create_response.json()["data"]["id"]
+
+        update_product_request: dict[str, Any] = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "existingImageUris": create_response.json()["data"]["imageUris"],
+            "imageOrder": ["__new__:nope"],
+            "unitPrice": self._another_product_unit_price(),
+            "stock": self._another_product_stock(),
+            "status": ProductStatus.ACTIVE,
+        }
+        response = api_client.put(
+            f"/products/{product_id}",
+            data=update_product_request,
+            files=self._image_files(1),
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "Invalid imageOrder token" in response.json()["detail"]
+
+    def test_update_product_with_no_images_at_all_returns_400(self, api_client: TestClient) -> None:
+        create_product_request: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_product_request,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        product_id = create_response.json()["data"]["id"]
+
+        update_product_request: dict[str, Any] = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "unitPrice": self._another_product_unit_price(),
+            "stock": self._another_product_stock(),
+            "status": ProductStatus.ACTIVE,
+        }
+        response = api_client.put(
+            f"/products/{product_id}",
+            data=update_product_request,
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "image" in response.json()["detail"].lower()
+
     # ====================== TESTS - GET PRODUCT OF USER ====================== #
 
     def test_get_products_of_user_successfully(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -918,7 +1047,8 @@ class TestProductRouter:
 
         create_response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -953,7 +1083,7 @@ class TestProductRouter:
     # ====================== TESTS - GET PRODUCT BY ID ====================== #
 
     def test_get_product_by_id_successfully(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -964,7 +1094,8 @@ class TestProductRouter:
 
         create_response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -1039,31 +1170,31 @@ class TestProductRouter:
     # ====================== TESTS - GET PRODUCTS BY IDS ====================== #
 
     def test_get_products_by_ids_successfully(self, api_client: TestClient) -> None:
-        first_create_request = {
+        first_create_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
             "unitPrice": self._product_unit_price(),
             "initialStock": self._product_stock(),
         }
-        second_create_request = {
+        second_create_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "initialStock": self._another_product_stock(),
         }
 
         first_response = api_client.post(
             "/products",
-            json=first_create_request,
+            data=first_create_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
         second_response = api_client.post(
             "/products",
-            json=second_create_request,
+            data=second_create_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -1084,7 +1215,7 @@ class TestProductRouter:
         assert len(response.json()["data"]) == 2
 
     def test_get_products_by_ids_with_single_id(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -1095,7 +1226,8 @@ class TestProductRouter:
 
         create_response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -1131,7 +1263,7 @@ class TestProductRouter:
         }
 
     def test_get_products_by_ids_with_partial_match(self, api_client: TestClient) -> None:
-        create_product_request = {
+        create_product_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
@@ -1142,7 +1274,8 @@ class TestProductRouter:
 
         create_response = api_client.post(
             "/products",
-            json=create_product_request,
+            data=create_product_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -1175,31 +1308,31 @@ class TestProductRouter:
         self,
         api_client: TestClient,
     ) -> None:
-        active_request = {
+        active_request: dict[str, Any] = {
             "category": self._product_category(),
             "title": self._product_title(),
             "description": self._product_description(),
-            "imageUris": self._product_image_uris(),
             "unitPrice": self._product_unit_price(),
             "initialStock": self._product_stock(),
         }
-        paused_request = {
+        paused_request: dict[str, Any] = {
             "category": self._another_product_category(),
             "title": self._another_product_title(),
             "description": self._another_product_description(),
-            "imageUris": self._another_product_image_uris(),
             "unitPrice": self._another_product_unit_price(),
             "initialStock": self._another_product_stock(),
         }
 
         active_response = api_client.post(
             "/products",
-            json=active_request,
+            data=active_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
         paused_response = api_client.post(
             "/products",
-            json=paused_request,
+            data=paused_request,
+            files=self._image_files(2),
             headers=self._customer_headers(),
         )
 
@@ -1208,11 +1341,11 @@ class TestProductRouter:
 
         update_paused_response = api_client.put(
             f"/products/{paused_id}",
-            json={
+            data={
                 "category": paused_request["category"],
                 "title": paused_request["title"],
                 "description": paused_request["description"],
-                "imageUris": paused_request["imageUris"],
+                "existingImageUris": paused_response.json()["data"]["imageUris"],
                 "unitPrice": paused_request["unitPrice"],
                 "stock": paused_request["initialStock"],
                 "status": ProductStatus.PAUSED,
