@@ -3,7 +3,7 @@ jest.mock('../src/auth/firebase/firebase-admin', () => ({
 }));
 
 import { HttpModule } from '@nestjs/axios';
-import { INestApplication } from '@nestjs/common';
+import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { createServer, type Server } from 'http';
@@ -14,6 +14,7 @@ import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
 import { ProfileResolverGuard } from '../src/profiles/profile-resolver.guard';
+import type { RequestWithProfile } from '../src/profiles/request-with-profile';
 import { ProductsModule } from '../src/products/products.module';
 
 const PROFILE_ID = 42;
@@ -43,7 +44,9 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     userId?: string;
     profileId?: string;
     role?: string;
+    contentType?: string;
     body?: unknown;
+    rawBody?: string;
   }> = [];
 
   beforeAll(async () => {
@@ -55,7 +58,9 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
         const userId = req.headers['x-user-id'] as string | undefined;
         const profileId = req.headers['x-user-profile-id'] as string | undefined;
         const role = req.headers['x-user-role'] as string | undefined;
-        const body = raw ? (JSON.parse(raw) as unknown) : undefined;
+        const contentType = req.headers['content-type'];
+        const isJson = contentType?.includes('application/json') ?? false;
+        const body = raw && isJson ? (JSON.parse(raw) as unknown) : undefined;
         received.push({
           method: req.method ?? '',
           url: req.url ?? '',
@@ -63,28 +68,37 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
           userId,
           profileId,
           role,
+          contentType,
           body,
+          rawBody: raw || undefined,
         });
 
+        const isGetMe = req.method === 'GET' && req.url === '/products/me';
         const isGet = req.method === 'GET' && /^\/products\/\d+$/.test(req.url ?? '');
         const isCreate = req.method === 'POST' && req.url === '/products';
         const isUpdate = req.method === 'PUT' && /^\/products\/\d+$/.test(req.url ?? '');
 
+        if (isGetMe) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ data: [PRODUCT_FIXTURE] }));
+          return;
+        }
+
         if (isGet) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          res.end(JSON.stringify({ data: PRODUCT_FIXTURE }));
           return;
         }
 
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          res.end(JSON.stringify({ data: PRODUCT_FIXTURE }));
           return;
         }
 
         if (isUpdate) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(PRODUCT_FIXTURE));
+          res.end(JSON.stringify({ data: PRODUCT_FIXTURE }));
           return;
         }
 
@@ -116,14 +130,17 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     })
       .overrideProvider(TOKEN_VERIFIER)
       .useValue({
-        verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'seller' }),
+        verifyIdToken: jest
+          .fn()
+          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
       })
       .overrideProvider(GcpIdTokenService)
       .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
       .overrideGuard(ProfileResolverGuard)
       .useValue({
-        canActivate: (ctx: any) => {
-          ctx.switchToHttp().getRequest().profileId = PROFILE_ID;
+        canActivate: (ctx: ExecutionContext): boolean => {
+          const req = ctx.switchToHttp().getRequest<RequestWithProfile>();
+          req.profileId = PROFILE_ID;
           return true;
         },
       })
@@ -146,7 +163,7 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     jest.clearAllMocks();
   });
 
-  it('GET /api/products/:id → GET /products/:id con Authorization de Cloud Run', async () => {
+  it('GET /api/products/:id → GET /products/:id con Authorization de Cloud Run e identidad anónima hacia upstream', async () => {
     await request(app.getHttpServer()).get('/api/products/1').expect(200).expect(PRODUCT_FIXTURE);
 
     expect(received).toHaveLength(1);
@@ -154,26 +171,31 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       method: 'GET',
       url: '/products/1',
       auth: 'Bearer e2e-id-token',
+      userId: 'anonymous',
+      profileId: '0',
+      role: 'customer',
     });
   });
 
   it('GET /api/products/:id → no requiere token de Firebase', async () => {
     await request(app.getHttpServer()).get('/api/products/1').expect(200);
+    expect(received[0]).toMatchObject({
+      userId: 'anonymous',
+      profileId: '0',
+      role: 'customer',
+    });
   });
 
-  it('POST /api/products → POST /products con X-User-ID, X-User-Profile-ID y X-User-Role', async () => {
+  it('POST /api/products → POST /products multipart con identity headers y campos forwardeados', async () => {
     await request(app.getHttpServer())
       .post('/api/products')
       .set('Authorization', 'Bearer firebase-token')
-      .set('Content-Type', 'application/json')
-      .send({
-        category: 'electronics',
-        title: 'Test Product',
-        description: 'A test product',
-        imageUris: ['http://img.com/1.jpg'],
-        unitPrice: 99.99,
-        initialStock: 10,
-      })
+      .field('category', 'electronics')
+      .field('title', 'Test Product')
+      .field('description', 'A test product')
+      .field('unitPrice', '99.99')
+      .field('initialStock', '10')
+      .attach('images', Buffer.from('fake-png-bytes'), 'image1.png')
       .expect(201);
 
     expect(received).toHaveLength(1);
@@ -183,8 +205,15 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
       profileId: String(PROFILE_ID),
-      role: 'seller',
+      role: 'customer',
     });
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="category"');
+    expect(received[0].rawBody).toContain('electronics');
+    expect(received[0].rawBody).toContain('name="title"');
+    expect(received[0].rawBody).toContain('Test Product');
+    expect(received[0].rawBody).toContain('name="images"; filename="image1.png"');
+    expect(received[0].rawBody).toContain('fake-png-bytes');
     expect(received[0].auth).not.toBe('Bearer firebase-token');
   });
 
@@ -205,20 +234,20 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
     expect(received).toHaveLength(0);
   });
 
-  it('PUT /api/products/:id → PUT /products/:id con identity headers y body forwardeado', async () => {
+  it('PUT /api/products/:id → PUT /products/:id multipart con identity headers y campos forwardeados', async () => {
     await request(app.getHttpServer())
       .put('/api/products/1')
       .set('Authorization', 'Bearer firebase-token')
-      .set('Content-Type', 'application/json')
-      .send({
-        category: 'electronics',
-        title: 'Updated Product',
-        description: 'Updated description',
-        imageUris: ['http://img.com/2.jpg'],
-        unitPrice: 49.99,
-        stock: 5,
-        status: 'active',
-      })
+      .field('category', 'electronics')
+      .field('title', 'Updated Product')
+      .field('description', 'Updated description')
+      .field('unitPrice', '49.99')
+      .field('stock', '5')
+      .field('status', 'active')
+      .field('existingImageUris', 'http://img.com/2.jpg')
+      .field('imageOrder', 'http://img.com/2.jpg')
+      .field('imageOrder', '__new__:0')
+      .attach('images', Buffer.from('fake-png-bytes'), 'image2.png')
       .expect(200);
 
     expect(received).toHaveLength(1);
@@ -228,17 +257,16 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
       profileId: String(PROFILE_ID),
-      role: 'seller',
-      body: {
-        category: 'electronics',
-        title: 'Updated Product',
-        description: 'Updated description',
-        imageUris: ['http://img.com/2.jpg'],
-        unitPrice: 49.99,
-        stock: 5,
-        status: 'active',
-      },
+      role: 'customer',
     });
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="title"');
+    expect(received[0].rawBody).toContain('Updated Product');
+    expect(received[0].rawBody).toContain('name="existingImageUris"');
+    expect(received[0].rawBody).toContain('http://img.com/2.jpg');
+    expect(received[0].rawBody).toContain('name="imageOrder"');
+    expect(received[0].rawBody).toContain('__new__:0');
+    expect(received[0].rawBody).toContain('name="images"; filename="image2.png"');
     expect(received[0].auth).not.toBe('Bearer firebase-token');
   });
 
@@ -258,5 +286,99 @@ describe('bazaar-gateway → bazaar-products (e2e contrato mínimo)', () => {
       .expect(401);
 
     expect(received).toHaveLength(0);
+  });
+
+  it('GET /api/products/me → GET /products/me con identity headers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/products/me')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(res.body).toEqual({ data: [PRODUCT_FIXTURE] });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/products/me',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'customer',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-token');
+  });
+
+  it('GET /api/products/me → 401 sin token de Firebase', async () => {
+    await request(app.getHttpServer()).get('/api/products/me').expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+});
+
+describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
+  let app: INestApplication;
+  let productsServer: Server;
+  let profilesServer: Server;
+
+  beforeAll(async () => {
+    productsServer = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: [] }));
+    });
+    await new Promise<void>((resolve) => productsServer.listen(0, '127.0.0.1', resolve));
+    const productsBase = `http://127.0.0.1:${(productsServer.address() as AddressInfo).port}`;
+
+    profilesServer = createServer((_req, res) => {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ detail: 'profile not found' }));
+    });
+    await new Promise<void>((resolve) => profilesServer.listen(0, '127.0.0.1', resolve));
+    const profilesBase = `http://127.0.0.1:${(profilesServer.address() as AddressInfo).port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({ PRODUCTS_UPSTREAM_URL: productsBase, PROFILES_UPSTREAM_URL: profilesBase }),
+          ],
+        }),
+        AuthModule,
+        ProductsModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({
+        verifyIdToken: jest
+          .fn()
+          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
+      })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await Promise.all([
+      new Promise<void>((resolve, reject) =>
+        productsServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+      new Promise<void>((resolve, reject) =>
+        profilesServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+    ]);
+  });
+
+  it('GET /api/products/me → 404 cuando el usuario no tiene perfil', async () => {
+    await request(app.getHttpServer())
+      .get('/api/products/me')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(404);
   });
 });

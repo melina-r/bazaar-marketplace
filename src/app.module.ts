@@ -9,6 +9,7 @@ import { AppService } from './app.service';
 import { CartsModule } from './carts/carts.module';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { GcpModule } from './gcp/gcp.module';
+import { HealthModule } from './health/health.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ProductsModule } from './products/products.module';
 import { WishlistsModule } from './wishlists/wishlists.module';
@@ -20,6 +21,7 @@ import { WishlistsModule } from './wishlists/wishlists.module';
     CartsModule,
     WishlistsModule,
     GcpModule,
+    HealthModule,
     ProfilesModule,
     ProductsModule,
     ConfigModule.forRoot({ isGlobal: true }),

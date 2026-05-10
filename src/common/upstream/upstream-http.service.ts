@@ -25,9 +25,17 @@ export class UpstreamHttp {
 
   async request<T>(opts: UpstreamRequest): Promise<T> {
     const authorization = await this.gcpIdToken.getAuthorizationHeader(this.audience);
+    // Solo seteamos Content-Type: application/json por default si el caller no lo definio.
+    // Para multipart/form-data (ej. upload de imagenes) el caller pasa su propio Content-Type
+    // con boundary y no hay que pisarlo.
+    const callerHasContentType = Object.keys(opts.headers ?? {}).some(
+      (k) => k.toLowerCase() === 'content-type',
+    );
     const headers: Record<string, string> = {
       Authorization: authorization,
-      ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(opts.body !== undefined && !callerHasContentType
+        ? { 'Content-Type': 'application/json' }
+        : {}),
       ...opts.headers,
     };
 

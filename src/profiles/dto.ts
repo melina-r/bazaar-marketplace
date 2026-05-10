@@ -1,23 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+/** Alineado con `CreateUserProfileRequestSchema` del upstream (campos opcionales, default ""). */
 export class CreateUserProfileRequestDto {
-  @ApiProperty({ minLength: 1 })
-  username!: string;
+  @ApiPropertyOptional({ default: '' })
+  username?: string;
 
-  @ApiProperty({ minLength: 1 })
-  firstName!: string;
+  @ApiPropertyOptional({ default: '' })
+  firstName?: string;
 
-  @ApiProperty({ minLength: 1 })
-  lastName!: string;
+  @ApiPropertyOptional({ default: '' })
+  lastName?: string;
 
-  @ApiProperty({ minLength: 1 })
-  imageUri!: string;
+  @ApiPropertyOptional({ default: '' })
+  imageUri?: string;
 
-  @ApiProperty({ minLength: 1 })
-  dni!: string;
+  @ApiPropertyOptional({ default: '' })
+  dni?: string;
 
-  @ApiProperty({ minLength: 1 })
-  location!: string;
+  @ApiPropertyOptional({ default: '' })
+  location?: string;
 }
 
 export class UpdateUserProfileRequestDto {
@@ -74,11 +75,30 @@ export class SingleUserProfileResponseDto {
   data!: UserProfileResponseDto;
 }
 
+/** Alineado con `MultipleUserProfilesResponseSchema` del upstream (admin list paginada). */
 export class MultipleUserProfilesResponseDto {
-  @ApiProperty({ type: [UserProfileResponseDto] })
+  @ApiProperty({
+    type: [UserProfileResponseDto],
+    description:
+      'Perfiles de la página solicitada, ordenados por createdAt descendente (más recientes primero).',
+  })
   data!: UserProfileResponseDto[];
 
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      'Índice de página actual (base 1), eco del query param `page`.',
+  })
+  page!: number;
+
+  @ApiProperty({
+    description: 'Tamaño de página, eco del query param `pageSize`.',
+  })
+  pageSize!: number;
+
+  @ApiProperty({
+    description:
+      'Total de perfiles en todas las páginas. Páginas totales ≈ ceil(count / pageSize) (o 0 si count es 0).',
+  })
   count!: number;
 }
 

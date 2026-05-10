@@ -71,7 +71,7 @@ export class ProfilesController {
 
   @Get('user-profiles/me')
   @ApiIdentityHeaders()
-  @ApiOperation({ summary: 'Retrieve my user profile' })
+  @ApiOperation({ summary: 'Retrieve the user profile of the authenticated user' })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
   @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
   @ApiUnprocessableEntityResponse({
@@ -127,7 +127,14 @@ export class ProfilesController {
   @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
   @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Get a paginated list of user profiles (Admin only)' })
-  @ApiQuery({ name: 'page', required: false, type: Number, minimum: 1, example: 1 })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    minimum: 1,
+    example: 1,
+    description: 'Índice de página (base 1).',
+  })
   @ApiQuery({
     name: 'pageSize',
     required: false,
@@ -135,6 +142,7 @@ export class ProfilesController {
     minimum: 1,
     maximum: 50,
     example: 20,
+    description: 'Tamaño de página. Páginas totales ≈ ceil(count / pageSize).',
   })
   @ApiOkResponse({ type: MultipleUserProfilesResponseDto })
   @ApiUnprocessableEntityResponse({

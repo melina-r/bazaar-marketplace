@@ -161,6 +161,8 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                   updatedAt: new Date().toISOString(),
                 },
               ],
+              page: 1,
+              pageSize: 20,
               count: 1,
             }),
           );

@@ -1,9 +1,37 @@
-export const BAZAAR_PRODUCTS_UPSTREAM = {
+type UpstreamHttpMethod = 'get' | 'post' | 'put' | 'delete';
+
+type UpstreamOperation = Readonly<{
+  method: UpstreamHttpMethod;
+  path: string;
+}>;
+
+/**
+ * Rutas y verbos HTTP que el gateway usa contra bazaar-products.
+ * Tipado explícito (sin solo `as const`) para que typescript-eslint resuelva bien `.path` / `.method`.
+ */
+export type BazaarProductsUpstreamRoutes = Readonly<{
+  getCatalog: UpstreamOperation;
+  getProductsByIds: UpstreamOperation;
+  getMyProducts: UpstreamOperation;
+  getProduct: UpstreamOperation;
+  createProduct: UpstreamOperation;
+  updateProduct: UpstreamOperation;
+  adminListProducts: UpstreamOperation;
+  adminGetProduct: UpstreamOperation;
+  adminUpdateProduct: UpstreamOperation;
+}>;
+
+export const BAZAAR_PRODUCTS_UPSTREAM: BazaarProductsUpstreamRoutes = {
   getCatalog: { method: 'get', path: '/catalog' },
+  getProductsByIds: { method: 'get', path: '/products' },
+  getMyProducts: { method: 'get', path: '/products/me' },
   getProduct: { method: 'get', path: '/products/{product_id}' },
   createProduct: { method: 'post', path: '/products' },
   updateProduct: { method: 'put', path: '/products/{product_id}' },
-} as const;
+  adminListProducts: { method: 'get', path: '/admin/products' },
+  adminGetProduct: { method: 'get', path: '/admin/products/{product_id}' },
+  adminUpdateProduct: { method: 'put', path: '/admin/products/{product_id}' },
+};
 
 export type BazaarProductsUpstreamOperation =
-  (typeof BAZAAR_PRODUCTS_UPSTREAM)[keyof typeof BAZAAR_PRODUCTS_UPSTREAM];
+  BazaarProductsUpstreamRoutes[keyof BazaarProductsUpstreamRoutes];
