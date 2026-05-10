@@ -21,12 +21,11 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import type { RequestWithUser } from '../auth/request-with-user';
 import { ApiProductsIdentityHeaders } from '../auth/products-identity-headers.swagger';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
-import type { RequestWithProfile } from '../profiles/request-with-profile';
 import { ErrorResponseDto } from '../profiles/dto';
 import {
   AdminProductResponseDto,
@@ -35,10 +34,17 @@ import {
 } from '../products/dto';
 import { ProductsClient } from '../products/products.client';
 
+/**
+ * Los admins del backoffice suelen no tener fila en bazaar-profiles; el upstream de
+ * productos igual exige `X-User-Profile-ID`. Usamos 0 como perfil sintético solo en
+ * estas rutas (no confundir con vendedores que sí pasan por ProfileResolverGuard).
+ */
+const ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID = 0;
+
 @ApiTags('Admin — Products')
 @ApiBearerAuth('firebase')
 @Controller('api/admin/products')
-@UseGuards(FirebaseAuthGuard, ProfileResolverGuard, RolesGuard)
+@UseGuards(FirebaseAuthGuard, RolesGuard)
 @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
 export class AdminProductsController {
   constructor(private readonly products: ProductsClient) {}
@@ -51,16 +57,21 @@ export class AdminProductsController {
   @ApiOkResponse({ type: MultipleAdminProductsResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   listAdminProducts(
-    @Req() req: RequestWithProfile,
+    @Req() req: RequestWithUser,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ): Promise<MultipleAdminProductsResponseDto> {
     const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
     const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
-    return this.products.adminListProducts(req.user!.uid, req.profileId, req.user!.role, {
-      page: Number.isFinite(pageNum) ? pageNum : undefined,
-      pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
-    });
+    return this.products.adminListProducts(
+      req.user!.uid,
+      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      {
+        page: Number.isFinite(pageNum) ? pageNum : undefined,
+        pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
+      },
+    );
   }
 
   @Get(':product_id')
@@ -70,10 +81,15 @@ export class AdminProductsController {
   @ApiOkResponse({ type: AdminProductResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   getAdminProduct(
-    @Req() req: RequestWithProfile,
+    @Req() req: RequestWithUser,
     @Param('product_id', ParseIntPipe) product_id: number,
   ): Promise<AdminProductResponseDto> {
-    return this.products.adminGetProduct(req.user!.uid, req.profileId, req.user!.role, product_id);
+    return this.products.adminGetProduct(
+      req.user!.uid,
+      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      product_id,
+    );
   }
 
   @Put(':product_id')
@@ -88,13 +104,13 @@ export class AdminProductsController {
   })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   updateAdminProduct(
-    @Req() req: RequestWithProfile,
+    @Req() req: RequestWithUser,
     @Param('product_id', ParseIntPipe) product_id: number,
     @Body() body: AdminUpdateProductRequestDto,
   ): Promise<AdminProductResponseDto> {
     return this.products.adminUpdateProduct(
       req.user!.uid,
-      req.profileId,
+      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
       req.user!.role,
       product_id,
       body,
