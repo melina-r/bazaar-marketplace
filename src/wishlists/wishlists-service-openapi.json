@@ -109,7 +109,7 @@
                 }
             }
         },
-        "/wishlists/me/items/{productId}": {
+        "/wishlists/me/items/{product_id}": {
             "delete": {
                 "tags": [
                     "Wishlists"

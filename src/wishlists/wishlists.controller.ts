@@ -53,7 +53,7 @@ export class WishlistsController {
     type: ErrorResponseDto,
   })
   addItemToMyWishlist(@Req() req: RequestWithProfile, @Body() body: AddWishlistItemRequestDto) {
-    return this.wishlists.addItemToMyWishlist(req.profileId, req.user!.role, body);
+    return this.wishlists.addItemToWishlist(body.productId, req.profileId, req.user!.role);
   }
 
   @Delete('me/items/:product_id')
@@ -67,6 +67,6 @@ export class WishlistsController {
     type: ErrorResponseDto,
   })
   removeItemFromMyWishlist(@Req() req: RequestWithProfile, @Param('product_id') product_id: string) {
-    return this.wishlists.removeItemFromMyWishlist(req.profileId, req.user!.role, product_id);
+    return this.wishlists.removeItemFromWishlist(product_id, req.profileId, req.user!.role);
   }
 }
