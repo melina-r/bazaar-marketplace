@@ -3,6 +3,7 @@ from typing import Any
 
 import httpx
 
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.product import Product
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
@@ -12,9 +13,15 @@ from app.services.models.user import User
 class HttpProductsClient:
     # ====================== PRIVATE - INITIALIZE ====================== #
 
-    def __init__(self, base_url: str, timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout_seconds: float,
+        id_token_provider: GoogleIdTokenProvider | None = None,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout_seconds = timeout_seconds
+        self._id_token_provider = id_token_provider
 
     # ====================== QUERYING ====================== #
 
@@ -23,7 +30,7 @@ class HttpProductsClient:
         try:
             response = httpx.get(
                 url,
-                headers=self._user_headers(user),
+                headers=self._request_headers(user),
                 timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
@@ -50,7 +57,7 @@ class HttpProductsClient:
             response = httpx.get(
                 url,
                 params=[("ids", product_id) for product_id in product_ids],
-                headers=self._user_headers(user),
+                headers=self._request_headers(user),
                 timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
@@ -66,15 +73,21 @@ class HttpProductsClient:
         body = response.json()
         return [self._parse_product(item) for item in body["data"]]
 
-    # ====================== PRIVATE - PARSING ====================== #
+    # ====================== PRIVATE - HEADERS ====================== #
 
-    @staticmethod
-    def _user_headers(user: User) -> dict[str, str]:
-        return {
+    def _request_headers(self, user: User) -> dict[str, str]:
+        headers = {
             "X-User-ID": user.user_id(),
             "X-User-Profile-ID": user.user_profile_id(),
             "X-User-Role": user.user_role(),
         }
+        if self._id_token_provider is not None:
+            token = self._id_token_provider.fetch_token(self._base_url)
+            if token is not None:
+                headers["Authorization"] = f"Bearer {token}"
+        return headers
+
+    # ====================== PRIVATE - PARSING ====================== #
 
     @staticmethod
     def _parse_product(body: dict[str, Any]) -> Product:
