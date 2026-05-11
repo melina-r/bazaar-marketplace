@@ -7,18 +7,18 @@ from .base import WishlistRouterTestBase
 class TestRemoveItem(WishlistRouterTestBase):
     def test_remove_item_successfully(self, api_client: TestClient) -> None:
         api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(),
             headers=self._customer_headers(),
         )
         api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(product_id="product-2"),
             headers=self._customer_headers(),
         )
 
         response = api_client.delete(
-            "/wishlist/me/items/product-1",
+            "/wishlists/me/items/product-1",
             headers=self._customer_headers(),
         )
 
@@ -28,13 +28,13 @@ class TestRemoveItem(WishlistRouterTestBase):
 
     def test_remove_item_not_found(self, api_client: TestClient) -> None:
         api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(),
             headers=self._customer_headers(),
         )
 
         response = api_client.delete(
-            "/wishlist/me/items/missing",
+            "/wishlists/me/items/missing",
             headers=self._customer_headers(),
         )
 

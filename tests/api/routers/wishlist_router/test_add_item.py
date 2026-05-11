@@ -9,12 +9,12 @@ from .base import WishlistRouterTestBase
 class TestAddItem(WishlistRouterTestBase):
     def test_add_item_creates_wishlist_item(self, api_client: TestClient) -> None:
         response = api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(),
             headers=self._customer_headers(),
         )
 
-        assert response.url == f"{APPLICATION_URL}/wishlist/me/items"
+        assert response.url == f"{APPLICATION_URL}/wishlists/me/items"
         assert response.status_code == status.HTTP_201_CREATED
         assert response.headers["Content-Type"] == "application/json"
 
@@ -26,12 +26,12 @@ class TestAddItem(WishlistRouterTestBase):
 
     def test_add_item_appends_new_product(self, api_client: TestClient) -> None:
         api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(),
             headers=self._customer_headers(),
         )
         response = api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(product_id="product-2"),
             headers=self._customer_headers(),
         )
@@ -43,12 +43,12 @@ class TestAddItem(WishlistRouterTestBase):
 
     def test_add_item_twice_is_idempotent(self, api_client: TestClient) -> None:
         api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(product_id="product-1"),
             headers=self._customer_headers(),
         )
         response = api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(product_id="product-1"),
             headers=self._customer_headers(),
         )
@@ -60,7 +60,7 @@ class TestAddItem(WishlistRouterTestBase):
 
     def test_add_item_missing_product_id_returns_400(self, api_client: TestClient) -> None:
         response = api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json={},
             headers=self._customer_headers(),
         )
@@ -71,7 +71,7 @@ class TestAddItem(WishlistRouterTestBase):
 
     def test_add_item_missing_user_id_header(self, api_client: TestClient) -> None:
         response = api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(),
             headers=self._customer_headers_without_user_id(),
         )
@@ -82,7 +82,7 @@ class TestAddItem(WishlistRouterTestBase):
 
     def test_add_item_missing_user_role_header(self, api_client: TestClient) -> None:
         response = api_client.post(
-            "/wishlist/me/items",
+            "/wishlists/me/items",
             json=self._item_payload(),
             headers=self._customer_headers_without_user_role(),
         )
