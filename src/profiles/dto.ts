@@ -2,8 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** Alineado con `CreateUserProfileRequestSchema` del upstream (campos opcionales, default ""). */
 export class CreateUserProfileRequestDto {
-  @ApiPropertyOptional({ default: '' })
-  username?: string;
+  @ApiProperty({ default: '' })
+  username!: string;
+
+  @ApiProperty()
+  email!: string;
 
   @ApiPropertyOptional({ default: '' })
   firstName?: string;
@@ -22,8 +25,11 @@ export class CreateUserProfileRequestDto {
 }
 
 export class UpdateUserProfileRequestDto {
-  @ApiPropertyOptional({ default: '' })
-  username?: string;
+  @ApiProperty({ default: '' })
+  username!: string;
+
+  @ApiProperty()
+  email!: string;
 
   @ApiPropertyOptional({ default: '' })
   firstName?: string;
@@ -52,6 +58,9 @@ export class UserProfileResponseDto {
 
   @ApiProperty()
   username!: string;
+
+  @ApiProperty()
+  email!: string;
 
   @ApiProperty()
   firstName!: string;
