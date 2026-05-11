@@ -55,7 +55,7 @@
         }
       }
     },
-    "/wishlist/me": {
+    "/wishlists/me": {
       "get": {
         "tags": [
           "Wishlist"
@@ -109,7 +109,7 @@
         }
       }
     },
-    "/wishlist/me/items": {
+    "/wishlists/me/items": {
       "post": {
         "tags": [
           "Wishlist"
@@ -173,7 +173,7 @@
         }
       }
     },
-    "/wishlist/me/items/{product_id}": {
+    "/wishlists/me/items/{product_id}": {
       "delete": {
         "tags": [
           "Wishlist"

@@ -2,23 +2,35 @@ from typing import Any
 
 import httpx
 
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.product import Product
 from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
+from app.services.models.user import User
 
 
 class HttpProductsClient:
     # ====================== PRIVATE - INITIALIZE ====================== #
 
-    def __init__(self, base_url: str, timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout_seconds: float,
+        id_token_provider: GoogleIdTokenProvider | None = None,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout_seconds = timeout_seconds
+        self._id_token_provider = id_token_provider
 
     # ====================== QUERYING ====================== #
 
-    def get_product(self, product_id: str) -> Product:
+    def get_product(self, user: User, product_id: str) -> Product:
         url = f"{self._base_url}/products/{product_id}"
         try:
-            response = httpx.get(url, timeout=self._timeout_seconds)
+            response = httpx.get(
+                url,
+                headers=self._request_headers(user),
+                timeout=self._timeout_seconds,
+            )
         except httpx.RequestError as exc:
             raise ProductsServiceUnavailableError(
                 f"Could not reach products service at '{url}': {exc}"
@@ -26,7 +38,7 @@ class HttpProductsClient:
 
         return self._parse_product(response.json()["data"])
 
-    def get_products(self, product_ids: list[str]) -> list[Product]:
+    def get_products(self, user: User, product_ids: list[str]) -> list[Product]:
         if not product_ids:
             return []
 
@@ -35,6 +47,7 @@ class HttpProductsClient:
             response = httpx.get(
                 url,
                 params=[("ids", product_id) for product_id in product_ids],
+                headers=self._request_headers(user),
                 timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
@@ -50,6 +63,18 @@ class HttpProductsClient:
         body = response.json()
         return [self._parse_product(item) for item in body["data"]]
 
+    def _request_headers(self, user: User) -> dict[str, str]:
+        headers = {
+            "X-User-ID": user.user_id(),
+            "X-User-Profile-ID": user.user_profile_id(),
+            "X-User-Role": user.user_role(),
+        }
+        if self._id_token_provider is not None:
+            token = self._id_token_provider.fetch_token(self._base_url)
+            if token is not None:
+                headers["Authorization"] = f"Bearer {token}"
+        return headers
+
     # ====================== PRIVATE - PARSING ====================== #
 
     @staticmethod
@@ -61,3 +86,11 @@ class HttpProductsClient:
             stock=int(body["stock"]),
             status=str(body["status"]),
         )
+
+    @staticmethod
+    def _user_headers(user: User) -> dict[str, str]:
+        return {
+            "X-User-ID": user.user_id(),
+            "X-User-Profile-ID": user.user_profile_id(),
+            "X-User-Role": user.user_role(),
+        }

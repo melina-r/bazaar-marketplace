@@ -10,7 +10,13 @@
 		},
 		{
 			"key": "x-user-id",
-			"value": "user-e2e-123",
+			"value": "firebase-uid-e2e-123",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "x-user-profile-id",
+			"value": "user-profile-e2e-123",
 			"type": "default",
 			"enabled": true
 		},

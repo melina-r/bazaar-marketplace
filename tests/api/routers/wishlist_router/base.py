@@ -3,7 +3,10 @@ from app.services.models.user_roles import UserRole
 
 class WishlistRouterTestBase:
     def _user_id(self) -> str:
-        return "v4xpr8hLrLR3W5VUTN2zZ3XXKrF3"
+        return "firebase-uid-test"
+
+    def _user_profile_id(self) -> str:
+        return "profile-id-test"
 
     def _role(self) -> UserRole:
         return UserRole.CUSTOMER
@@ -11,12 +14,14 @@ class WishlistRouterTestBase:
     def _customer_headers(self) -> dict:
         return {
             "X-User-ID": self._user_id(),
+            "X-User-Profile-ID": self._user_profile_id(),
             "X-User-Role": self._role(),
         }
 
     def _another_customer_headers(self) -> dict:
         return {
             "X-User-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
+            "X-User-Profile-ID": "profile-id-test",
             "X-User-Role": self._role(),
         }
 
