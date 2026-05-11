@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, status
 from app.api.dependencies.database import DBSessionDependency
 from app.api.schemas.catalog_schemas import CatalogItemResponseSchema, CatalogResponseSchema
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
+from app.services.models.catalog_sort import CatalogSort
 from app.services.models.product_category import ProductCategory
 from app.services.product_service import ProductService
 
@@ -28,6 +29,7 @@ def get_catalog(
     categories: Annotated[list[ProductCategory] | None, Query()] = None,
     min_price: Annotated[float | None, Query(ge=0, alias="minPrice")] = None,
     max_price: Annotated[float | None, Query(ge=0, alias="maxPrice")] = None,
+    sort: Annotated[CatalogSort | None, Query()] = None,
 ) -> CatalogResponseSchema:
     products, total = ProductService(db_session).get_catalog(
         page=page,
@@ -36,6 +38,7 @@ def get_catalog(
         categories=categories,
         min_price=min_price,
         max_price=max_price,
+        sort=sort,
     )
 
     total_pages = ceil(total / page_size) if total > 0 else 0

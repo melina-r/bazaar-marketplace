@@ -1,11 +1,14 @@
 from datetime import datetime
 
-from sqlalchemy import or_
+from sqlalchemy import ColumnElement, func, or_
 from sqlalchemy.orm import Query, Session
+from sqlalchemy.orm.attributes import InstrumentedAttribute
+from sqlalchemy.sql.elements import UnaryExpression
 
 from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.product import Product
 from app.services.models.admin_update_product_data import AdminUpdateProductData
+from app.services.models.catalog_sort import CatalogSort
 from app.services.models.create_product_data import CreateProductData
 from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
@@ -120,30 +123,92 @@ class ProductRepository:
         categories: list[ProductCategory] | None = None,
         min_price: float | None = None,
         max_price: float | None = None,
+        sort: CatalogSort | None = None,
     ) -> tuple[list[Product], int]:
-        query: Query[Product] = (
+        query = self._visible_products_query()
+        query = self._apply_catalog_filters(
+            query,
+            categories=categories,
+            min_price=min_price,
+            max_price=max_price,
+        )
+
+        relevance_score: ColumnElement | None = None
+        if search_term:
+            query = query.filter(self._search_term_filter(search_term))
+            relevance_score = self._relevance_score(search_term)
+
+        total = query.count()
+        items = (
+            query.order_by(*self._catalog_order_by(sort, relevance_score))
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+            .all()
+        )
+        return items, total
+
+    # ====================== PRIVATE - CATALOG QUERY HELPERS ====================== #
+
+    def _visible_products_query(self) -> Query[Product]:
+        return (
             self._db_session.query(Product)
             .filter(Product._status == ProductStatus.ACTIVE)
+            .filter(Product._admin_status == ProductAdminStatus.ALLOWED)
             .filter(Product._stock > 0)
         )
 
+    def _apply_catalog_filters(
+        self,
+        query: Query[Product],
+        categories: list[ProductCategory] | None,
+        min_price: float | None,
+        max_price: float | None,
+    ) -> Query[Product]:
         if categories:
             query = query.filter(Product._category.in_(categories))
         if min_price is not None:
             query = query.filter(Product._unit_price >= min_price)
         if max_price is not None:
             query = query.filter(Product._unit_price <= max_price)
-        if search_term:
-            term = f"%{search_term}%"
-            query = query.filter(
-                or_(Product._title.ilike(term), Product._description.ilike(term)),
-            )
+        return query
 
-        total = query.count()
-        items = (
-            query.order_by(Product._created_at.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-            .all()
+    def _search_term_filter(self, search_term: str) -> ColumnElement[bool]:
+        like_pattern = f"%{search_term}%"
+        return or_(
+            Product._title.ilike(like_pattern),
+            Product._description.ilike(like_pattern),
         )
-        return items, total
+
+    _TITLE_RELEVANCE_BOOST = 5
+
+    def _relevance_score(self, search_term: str) -> ColumnElement:
+        title_hits = self._term_occurrences(Product._title, search_term)
+        description_hits = self._term_occurrences(Product._description, search_term)
+        return title_hits * self._TITLE_RELEVANCE_BOOST + description_hits
+
+    def _term_occurrences(
+        self,
+        column: InstrumentedAttribute[str],
+        search_term: str,
+    ) -> ColumnElement:
+        column_lower = func.lower(column)
+        term_lower = search_term.lower()
+        return (
+            func.length(column_lower) - func.length(func.replace(column_lower, term_lower, ""))
+        ) / len(search_term)
+
+    def _catalog_order_by(
+        self,
+        sort: CatalogSort | None,
+        relevance_score: ColumnElement | None,
+    ) -> list[UnaryExpression]:
+        recency_tiebreaker = Product._created_at.desc()
+        if sort == CatalogSort.PRICE_ASC:
+            return [Product._unit_price.asc(), recency_tiebreaker]
+        if sort == CatalogSort.PRICE_DESC:
+            return [Product._unit_price.desc(), recency_tiebreaker]
+        if sort == CatalogSort.RECENT:
+            return [recency_tiebreaker]
+        if relevance_score is not None:
+            return [relevance_score.desc(), recency_tiebreaker]
+        return [recency_tiebreaker]

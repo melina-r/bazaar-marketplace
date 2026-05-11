@@ -4,6 +4,7 @@ from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.product import Product
 from app.repositories.product_repository import ProductRepository
 from app.services.models.admin_update_product_data import AdminUpdateProductData
+from app.services.models.catalog_sort import CatalogSort
 from app.services.models.create_product_data import CreateProductData
 from app.services.models.product_category import ProductCategory
 from app.services.models.update_product_data import UpdateProductData
@@ -69,6 +70,7 @@ class ProductService:
         categories: list[ProductCategory] | None = None,
         min_price: float | None = None,
         max_price: float | None = None,
+        sort: CatalogSort | None = None,
     ) -> tuple[list[Product], int]:
         return self._product_repository.get_catalog(
             page=page,
@@ -77,6 +79,7 @@ class ProductService:
             categories=categories,
             min_price=min_price,
             max_price=max_price,
+            sort=sort,
         )
 
     # ====================== MANAGING - ADMIN ====================== #
