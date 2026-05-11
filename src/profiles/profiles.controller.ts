@@ -9,12 +9,16 @@ import {
   Put,
   Query,
   Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
   ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -36,6 +40,7 @@ import {
   ErrorResponseDto,
   MultipleUserProfilesResponseDto,
   SingleUserProfileResponseDto,
+  UpdateUserProfileMultipartRequestDto,
   UpdateUserProfileRequestDto,
 } from './dto';
 import { ProfilesClient } from './profiles.client';
@@ -103,22 +108,26 @@ export class ProfilesController {
   @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Update a user profile by ID' })
   @ApiParam({ name: 'user_profile_id', type: Number })
-  @ApiBody({ type: UpdateUserProfileRequestDto })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: UpdateUserProfileMultipartRequestDto })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
   @ApiUnprocessableEntityResponse({
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
+  @UseInterceptors(FileInterceptor('file'))
   updateUserProfileById(
     @Req() req: RequestWithUser,
     @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
     @Body() body: UpdateUserProfileRequestDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
   ) {
     return this.profiles.updateUserProfileById(
       req.user!.uid,
       req.user!.role,
       user_profile_id,
       body,
+      file,
     );
   }
 

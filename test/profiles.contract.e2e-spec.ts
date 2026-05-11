@@ -36,7 +36,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     auth?: string;
     userId?: string;
     userRole?: string;
+    contentType?: string;
     body?: unknown;
+    rawBody?: string;
   }> = [];
 
   beforeAll(async () => {
@@ -47,14 +49,18 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
         const auth = req.headers.authorization;
         const userId = req.headers['x-user-id'] as string | undefined;
         const userRole = req.headers['x-user-role'] as string | undefined;
-        const body = raw ? (JSON.parse(raw) as unknown) : undefined;
+        const contentType = req.headers['content-type'];
+        const isJson = contentType?.includes('application/json') ?? false;
+        const body = raw && isJson ? (JSON.parse(raw) as unknown) : undefined;
         received.push({
           method: req.method ?? '',
           url: req.url ?? '',
           auth,
           userId,
           userRole,
+          contentType,
           body,
+          rawBody: raw || undefined,
         });
 
         const isCreate = req.method === 'POST' && req.url === '/user-profiles';
@@ -330,14 +336,13 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     });
   });
 
-  it('PUT /api/user-profiles/:id → PUT /user-profiles/:id con Authorization de Cloud Run y body forwardeado', async () => {
+  it('PUT /api/user-profiles/:id → PUT /user-profiles/:id con fields multipart forwardeados', async () => {
     received.length = 0;
 
     await request(app.getHttpServer())
       .put('/api/user-profiles/123')
       .set('Authorization', 'Bearer firebase-user-token')
-      .set('Content-Type', 'application/json')
-      .send({ firstName: 'Nuevo' })
+      .field('firstName', 'Nuevo')
       .expect(200);
 
     expect(received).toHaveLength(1);
@@ -346,9 +351,41 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       url: '/user-profiles/123',
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
-      body: { firstName: 'Nuevo' },
     });
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="firstName"');
+    expect(received[0].rawBody).toContain('Nuevo');
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
+  });
+
+  it('PUT /api/user-profiles/:id con archivo → forwardea fields + file image al upstream', async () => {
+    received.length = 0;
+
+    await request(app.getHttpServer())
+      .put('/api/user-profiles/123')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .field('firstName', 'Nuevo')
+      .field('username', 'nuevo_user')
+      .attach('file', Buffer.from('fake-png-bytes'), {
+        filename: 'avatar.png',
+        contentType: 'image/png',
+      })
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'PUT',
+      url: '/user-profiles/123',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+    });
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="firstName"');
+    expect(received[0].rawBody).toContain('Nuevo');
+    expect(received[0].rawBody).toContain('name="username"');
+    expect(received[0].rawBody).toContain('nuevo_user');
+    expect(received[0].rawBody).toContain('name="image"; filename="avatar.png"');
+    expect(received[0].rawBody).toContain('fake-png-bytes');
   });
 
   it('GET /api/admin/user-profiles → GET /admin/user-profiles con query + identidad + Authorization de Cloud Run', async () => {

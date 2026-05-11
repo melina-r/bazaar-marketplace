@@ -41,6 +41,11 @@ export class UpdateUserProfileRequestDto {
   location?: string;
 }
 
+export class UpdateUserProfileMultipartRequestDto extends UpdateUserProfileRequestDto {
+  @ApiPropertyOptional({ type: 'string', format: 'binary' })
+  file?: unknown;
+}
+
 export class UserProfileResponseDto {
   @ApiProperty()
   id!: number;
