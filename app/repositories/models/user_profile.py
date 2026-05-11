@@ -10,6 +10,7 @@ class UserProfile(Base):
 
     user_id: Mapped[Str] = mapped_column(unique=True, nullable=False, index=True)
     username: Mapped[Str] = mapped_column(unique=True, nullable=False)
+    email: Mapped[Str]
     first_name: Mapped[Str]
     last_name: Mapped[Str]
     image_uri: Mapped[Str]

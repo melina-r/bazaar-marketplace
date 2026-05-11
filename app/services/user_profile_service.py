@@ -13,6 +13,11 @@ class UserProfileService:
     def __init__(self, db_session: Session) -> None:
         self._user_profile_repository = UserProfileRepository(db_session)
 
+    # ====================== PRIVATE - DROP ALL ====================== #
+
+    def drop_all(self) -> None:
+        self._user_profile_repository.drop_all()
+
     # ====================== MANAGING ====================== #
 
     def create_user_profile(

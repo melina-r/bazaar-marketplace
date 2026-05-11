@@ -15,6 +15,7 @@ class CreateUserProfileRequestSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     username: str = Field(default="")
+    email: str = Field(default="")
     first_name: str = Field(default="")
     last_name: str = Field(default="")
     image_uri: str = Field(default="")
@@ -30,6 +31,7 @@ class UpdateUserProfileRequestSchema(BaseModel):
     )
 
     username: str = Field(default="")
+    email: str = Field(default="")
     first_name: str = Field(default="")
     last_name: str = Field(default="")
     image_uri: str = Field(default="")
@@ -43,6 +45,7 @@ class UserProfileResponseSchema(BaseModel):
 
     id: int
     username: str
+    email: str
     first_name: str
     last_name: str
     image_uri: str
@@ -56,6 +59,7 @@ class UserProfileResponseSchema(BaseModel):
         return cls(
             id=user_profile.id,
             username=user_profile.username,
+            email=user_profile.email,
             first_name=user_profile.first_name,
             last_name=user_profile.last_name,
             image_uri=user_profile.image_uri,

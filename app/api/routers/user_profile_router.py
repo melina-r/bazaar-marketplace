@@ -32,6 +32,7 @@ def create_user_profile(
         user,
         CreateUserProfileData(
             username=user_profile_data.username,
+            email=user_profile_data.email,
             first_name=user_profile_data.first_name,
             last_name=user_profile_data.last_name,
             image_uri=user_profile_data.image_uri,
@@ -66,6 +67,7 @@ def update_user_profile(
         user_profile_id,
         UpdateUserProfileData(
             username=payload.username,
+            email=payload.email,
             first_name=payload.first_name,
             last_name=payload.last_name,
             image_uri=image_uri,

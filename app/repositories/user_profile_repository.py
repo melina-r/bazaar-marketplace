@@ -22,6 +22,12 @@ class UserProfileRepository:
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
 
+    # ====================== PRIVATE - DROP ALL ====================== #
+
+    def drop_all(self) -> None:
+        self._db_session.query(UserProfile).delete()
+        self._db_session.commit()
+
     # ====================== MANAGING ====================== #
 
     def create_user_profile(
@@ -32,6 +38,7 @@ class UserProfileRepository:
         user_profile = UserProfile(
             user_id=user.user_id(),
             username=user_profile_data.username(),
+            email=user_profile_data.email(),
             first_name=user_profile_data.first_name(),
             last_name=user_profile_data.last_name(),
             image_uri=user_profile_data.image_uri(),
@@ -60,6 +67,7 @@ class UserProfileRepository:
         user_profile = self.get_user_profile_by_user_profile_id(user, user_profile_id)
 
         user_profile.username = user_profile_data.username() or user_profile.username
+        user_profile.email = user_profile_data.email() or user_profile.email
         user_profile.first_name = user_profile_data.first_name() or user_profile.first_name
         user_profile.last_name = user_profile_data.last_name() or user_profile.last_name
         user_profile.image_uri = user_profile_data.image_uri() or user_profile.image_uri
