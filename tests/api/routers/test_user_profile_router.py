@@ -41,6 +41,7 @@ class TestUserProfileRouter:
     def test_create_user_profile_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -62,6 +63,7 @@ class TestUserProfileRouter:
             "data": {
                 "id": response.json()["data"]["id"],
                 "username": create_user_profile_request["username"],
+                "email": create_user_profile_request["email"],
                 "firstName": create_user_profile_request["firstName"],
                 "lastName": create_user_profile_request["lastName"],
                 "imageUri": create_user_profile_request["imageUri"],
@@ -90,6 +92,7 @@ class TestUserProfileRouter:
             "data": {
                 "id": response.json()["data"]["id"],
                 "username": "",
+                "email": "",
                 "firstName": "",
                 "lastName": "",
                 "imageUri": "",
@@ -106,6 +109,7 @@ class TestUserProfileRouter:
     def test_create_user_profile_for_same_user_id_twice(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -202,6 +206,7 @@ class TestUserProfileRouter:
     def test_update_user_profile_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -221,6 +226,7 @@ class TestUserProfileRouter:
 
         update_user_profile_request = {
             "username": "plopez",
+            "email": "plopez@mail.com",
             "firstName": "Pedro",
             "lastName": "Lopez",
             "imageUri": "http://example.com.ar/image.jpg",
@@ -242,6 +248,7 @@ class TestUserProfileRouter:
             "data": {
                 "id": user_profile_id,
                 "username": update_user_profile_request["username"],
+                "email": update_user_profile_request["email"],
                 "firstName": update_user_profile_request["firstName"],
                 "lastName": update_user_profile_request["lastName"],
                 "imageUri": update_user_profile_request["imageUri"],
@@ -423,6 +430,7 @@ class TestUserProfileRouter:
     def test_get_user_profile_by_user_profile_id_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -451,6 +459,7 @@ class TestUserProfileRouter:
             "data": {
                 "id": user_profile_id,
                 "username": create_user_profile_request["username"],
+                "email": create_user_profile_request["email"],
                 "firstName": create_user_profile_request["firstName"],
                 "lastName": create_user_profile_request["lastName"],
                 "imageUri": create_user_profile_request["imageUri"],
@@ -487,6 +496,7 @@ class TestUserProfileRouter:
     ) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -524,6 +534,7 @@ class TestUserProfileRouter:
     ) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -561,6 +572,7 @@ class TestUserProfileRouter:
     ) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -596,6 +608,7 @@ class TestUserProfileRouter:
     def test_get_user_profile_by_user_successfully(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -626,6 +639,7 @@ class TestUserProfileRouter:
             "data": {
                 "id": user_profile_id,
                 "username": create_user_profile_request["username"],
+                "email": create_user_profile_request["email"],
                 "firstName": create_user_profile_request["firstName"],
                 "lastName": create_user_profile_request["lastName"],
                 "imageUri": create_user_profile_request["imageUri"],

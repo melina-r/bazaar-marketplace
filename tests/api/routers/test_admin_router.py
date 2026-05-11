@@ -64,6 +64,7 @@ class TestAdminRouter:
     def test_admin_get_user_profiles_with_user_profiles(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -95,6 +96,7 @@ class TestAdminRouter:
                 {
                     "id": user_profile_id,
                     "username": "jperez",
+                    "email": "jperez@mail.com",
                     "firstName": "Juan",
                     "lastName": "Perez",
                     "imageUri": "http://example.com/image.jpg",
@@ -112,6 +114,7 @@ class TestAdminRouter:
     def test_admin_get_user_profiles_with_no_query_params(self, api_client: TestClient) -> None:
         create_user_profile_request = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -143,6 +146,7 @@ class TestAdminRouter:
                 {
                     "id": user_profile_id,
                     "username": "jperez",
+                    "email": "jperez@mail.com",
                     "firstName": "Juan",
                     "lastName": "Perez",
                     "imageUri": "http://example.com/image.jpg",
@@ -160,6 +164,7 @@ class TestAdminRouter:
     def test_admin_get_user_profles_with_pagination(self, api_client: TestClient) -> None:
         user_profile_data_1 = {
             "username": "jperez",
+            "email": "jperez@mail.com",
             "firstName": "Juan",
             "lastName": "Perez",
             "imageUri": "http://example.com/image.jpg",
@@ -168,6 +173,7 @@ class TestAdminRouter:
         }
         user_profile_data_2 = {
             "username": "plopez",
+            "email": "plopez@mail.com",
             "firstName": "Pedro",
             "lastName": "Lopez",
             "imageUri": "http://example.com.ar/image.jpg",
@@ -209,6 +215,7 @@ class TestAdminRouter:
                 {
                     "id": user_profile_id_2,
                     "username": user_profile_data_2["username"],
+                    "email": user_profile_data_2["email"],
                     "firstName": user_profile_data_2["firstName"],
                     "lastName": user_profile_data_2["lastName"],
                     "imageUri": user_profile_data_2["imageUri"],
@@ -237,6 +244,7 @@ class TestAdminRouter:
                 {
                     "id": user_profile_id_1,
                     "username": user_profile_data_1["username"],
+                    "email": user_profile_data_1["email"],
                     "firstName": user_profile_data_1["firstName"],
                     "lastName": user_profile_data_1["lastName"],
                     "imageUri": user_profile_data_1["imageUri"],

@@ -16,9 +16,9 @@ class TestUserProfileService:
 
     @pytest.fixture(autouse=True)
     def setup(self, db_session: Session) -> Generator[None, None, None]:
-        self.db_session = db_session
+        self._db_session = db_session
         self._user_profile_service: UserProfileService = UserProfileService(
-            db_session=self.db_session,
+            db_session=self._db_session,
         )
 
         yield
@@ -43,6 +43,7 @@ class TestUserProfileService:
     def _create_user_profile_data(self) -> CreateUserProfileData:
         return CreateUserProfileData(
             username="jperez",
+            email="jperez@mail.com",
             first_name="Juan",
             last_name="Perez",
             image_uri="http://example.com/image.jpg",
@@ -53,6 +54,7 @@ class TestUserProfileService:
     def _another_create_user_profile_data(self) -> CreateUserProfileData:
         return CreateUserProfileData(
             username="jlopez",
+            email="jlopez@mail.com",
             first_name="Juan",
             last_name="Lopez",
             image_uri="http://example.com.ar/image.jpg",
@@ -72,6 +74,7 @@ class TestUserProfileService:
 
         assert created_user_profile.id is not None
         assert created_user_profile.username == user_profile_data.username()
+        assert created_user_profile.email == user_profile_data.email()
         assert created_user_profile.first_name == user_profile_data.first_name()
         assert created_user_profile.last_name == user_profile_data.last_name()
         assert created_user_profile.image_uri == user_profile_data.image_uri()
@@ -95,6 +98,7 @@ class TestUserProfileService:
 
         update_user_profile_data = UpdateUserProfileData(
             username="jlopez",
+            email="jlopez@mail.com",
             first_name="Juan",
             last_name="Lopez",
             image_uri="http://example.com.ar/image.jpg",
@@ -121,6 +125,7 @@ class TestUserProfileService:
     def test_update_user_profile_not_found(self) -> None:
         update_user_profile_data = UpdateUserProfileData(
             username="jlopez",
+            email="jlopez@mail.com",
             first_name="Juan",
             last_name="Lopez",
             image_uri="http://example.com.ar/image.jpg",
@@ -146,6 +151,7 @@ class TestUserProfileService:
 
         update_user_profile_data = UpdateUserProfileData(
             username="jlopez",
+            email="jlopez@mail.com",
             first_name="Juan",
             last_name="Lopez",
             image_uri="http://example.com.ar/image.jpg",
