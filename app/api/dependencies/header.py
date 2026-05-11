@@ -5,6 +5,14 @@ from fastapi import Header
 
 from app.services.models.user_role import UserRole
 
+UserIdDependency = Annotated[
+    str,
+    Header(
+        alias="X-User-ID",
+        description="ID del usuario (Firebase UID) inyectado por el API Gateway",
+    ),
+]
+
 UserProfileIdDependency = Annotated[
     str,
     Header(

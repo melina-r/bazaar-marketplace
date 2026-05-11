@@ -6,6 +6,7 @@ import httpx
 from app.clients.models.product import Product
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
+from app.services.models.user import User
 
 
 class HttpProductsClient:
@@ -17,10 +18,14 @@ class HttpProductsClient:
 
     # ====================== QUERYING ====================== #
 
-    def get_product(self, product_id: str) -> Product:
+    def get_product(self, user: User, product_id: str) -> Product:
         url = f"{self._base_url}/products/{product_id}"
         try:
-            response = httpx.get(url, timeout=self._timeout_seconds)
+            response = httpx.get(
+                url,
+                headers=self._user_headers(user),
+                timeout=self._timeout_seconds,
+            )
         except httpx.RequestError as exc:
             raise ProductsServiceUnavailableError(
                 f"Could not reach products service at '{url}': {exc}"
@@ -36,7 +41,7 @@ class HttpProductsClient:
 
         return self._parse_product(response.json()["data"])
 
-    def get_products(self, product_ids: list[str]) -> list[Product]:
+    def get_products(self, user: User, product_ids: list[str]) -> list[Product]:
         if not product_ids:
             return []
 
@@ -45,6 +50,7 @@ class HttpProductsClient:
             response = httpx.get(
                 url,
                 params=[("ids", product_id) for product_id in product_ids],
+                headers=self._user_headers(user),
                 timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
@@ -61,6 +67,14 @@ class HttpProductsClient:
         return [self._parse_product(item) for item in body["data"]]
 
     # ====================== PRIVATE - PARSING ====================== #
+
+    @staticmethod
+    def _user_headers(user: User) -> dict[str, str]:
+        return {
+            "X-User-ID": user.user_id(),
+            "X-User-Profile-ID": user.user_profile_id(),
+            "X-User-Role": user.user_role(),
+        }
 
     @staticmethod
     def _parse_product(body: dict[str, Any]) -> Product:
