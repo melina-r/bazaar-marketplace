@@ -10,3 +10,6 @@ psycopg2-binary
 
 # ========== HTTP Client ========== #
 # httpx==0.28.1
+
+# ========== AWS SDK ========== #
+boto3==1.35.92
