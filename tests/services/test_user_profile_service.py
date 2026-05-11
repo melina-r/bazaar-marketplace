@@ -381,7 +381,7 @@ class TestUserProfileService:
         )
         user_profile_id = created_user_profile.id
 
-        with pytest.raises(PermissionsError, match="Only admins can block user profiles"):
+        with pytest.raises(PermissionsError, match="Only admins can perform this action"):
             self._user_profile_service.admin_block_user_profile(
                 self._another_user(), user_profile_id
             )
@@ -443,7 +443,7 @@ class TestUserProfileService:
         )
         user_profile_id = created_user_profile.id
 
-        with pytest.raises(PermissionsError, match="Only admins can activate user profiles"):
+        with pytest.raises(PermissionsError, match="Only admins can perform this action"):
             self._user_profile_service.admin_activate_user_profile(
                 self._another_user(), user_profile_id
             )
