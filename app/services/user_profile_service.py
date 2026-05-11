@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from app.exceptions.domain_error import DomainError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.user_profile import UserProfile
 from app.repositories.user_profile_repository import AdminUserProfilesPage, UserProfileRepository
@@ -122,7 +123,7 @@ class UserProfileService:
         if user.role() != UserRole.ADMIN:
             raise PermissionsError("Only admins can perform this action")
         if end_date < start_date:
-            raise ValueError("End date must be greater than or equal to start date")
+            raise DomainError("End date must be greater than or equal to start date")
 
         return self._user_profile_repository.get_user_metrics(
             user,
