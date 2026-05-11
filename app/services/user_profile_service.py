@@ -36,9 +36,14 @@ class UserProfileService:
         user_profile_id: int,
         user_profile_data: UpdateUserProfileData,
     ) -> UserProfile:
-        return self._user_profile_repository.update_user_profile(
+        user_profile = self._user_profile_repository.get_user_profile_by_user_profile_id(
             user,
             user_profile_id,
+        )
+
+        return self._user_profile_repository.update_user_profile(
+            user,
+            user_profile,
             user_profile_data,
         )
 
