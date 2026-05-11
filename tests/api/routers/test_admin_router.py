@@ -278,3 +278,215 @@ class TestAdminRouter:
             "detail": "You do not have permission to access this resource",
             "instance": "/admin/user-profiles",
         }
+
+    # ====================== TESTS - ADMIN BLOCK USER PROFILES ====================== #
+
+    def test_admin_block_user_profile(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "email": "jperez@mail.com",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        response = api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/block",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/block"
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.content == b""
+
+    def test_admin_block_user_profile_not_found(self, api_client: TestClient) -> None:
+        non_existent_user_profile_id = 9999
+
+        response = api_client.post(
+            f"/admin/user-profiles/{non_existent_user_profile_id}/block",
+            headers=self._admin_headers(),
+        )
+
+        assert (
+            response.url
+            == f"{APPLICATION_URL}/admin/user-profiles/{non_existent_user_profile_id}/block"
+        )
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": f"User profile '{non_existent_user_profile_id}' not found",
+            "instance": f"/admin/user-profiles/{non_existent_user_profile_id}/block",
+        }
+
+    def test_admin_block_user_profile_forbidden(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "email": "jperez@mail.com",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        response = api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/block",
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/block"
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": "You do not have permission to access this resource",
+            "instance": f"/admin/user-profiles/{user_profile_id}/block",
+        }
+
+    def test_admin_block_its_own_user_profile_forbidden(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "admin_user",
+            "email": "admin@email.com",
+            "firstName": "Admin",
+            "lastName": "User",
+            "imageUri": "http://example.com/admin_image.jpg",
+            "dni": "41234569",
+            "location": "Admin City",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._admin_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        response = api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/block",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/block"
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": "Admins cannot block their own user profile",
+            "instance": f"/admin/user-profiles/{user_profile_id}/block",
+        }
+
+    def test_admin_activate_user_profile(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "email": "jperez@mail.com",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        response = api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/activate",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/activate"
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.content == b""
+
+    def test_admin_activate_user_profile_not_found(self, api_client: TestClient) -> None:
+        non_existent_user_profile_id = 9999
+
+        response = api_client.post(
+            f"/admin/user-profiles/{non_existent_user_profile_id}/activate",
+            headers=self._admin_headers(),
+        )
+
+        assert (
+            response.url
+            == f"{APPLICATION_URL}/admin/user-profiles/{non_existent_user_profile_id}/activate"
+        )
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": f"User profile '{non_existent_user_profile_id}' not found",
+            "instance": f"/admin/user-profiles/{non_existent_user_profile_id}/activate",
+        }
+
+    def test_admin_activate_user_profile_forbidden(self, api_client: TestClient) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "email": "jperez",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        response = api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/activate",
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/activate"
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": "You do not have permission to access this resource",
+            "instance": f"/admin/user-profiles/{user_profile_id}/activate",
+        }
