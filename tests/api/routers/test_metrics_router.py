@@ -91,7 +91,7 @@ class TestMetricsRouter:
             "type": "about:blank",
             "title": "Bad Request",
             "status": status.HTTP_400_BAD_REQUEST,
-            "detail": "query -> startDate: Field required; query -> endDate: Field required; query -> interval: Field required",
+            "detail": "query -> startDate: Field required; query -> endDate: Field required; query -> interval: Field required",  # noqa: E501
             "instance": "/metrics/users",
         }
 

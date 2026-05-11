@@ -1,9 +1,10 @@
 from collections.abc import Generator
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy.orm import Session
 
+from app.exceptions.domain_error import DomainError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.services.models.create_user_profile_data import CreateUserProfileData
@@ -541,7 +542,7 @@ class TestUserProfileService:
         end_date = datetime.now(UTC) - timedelta(days=7)
 
         with pytest.raises(
-            ValueError, match="End date must be greater than or equal to start date"
+            DomainError, match="End date must be greater than or equal to start date"
         ):
             self._user_profile_service.get_user_metrics(
                 self._admin_user(),

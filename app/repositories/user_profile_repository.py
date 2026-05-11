@@ -1,7 +1,6 @@
 from datetime import datetime
 from typing import NamedTuple
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.exceptions.conflict_error import ConflictError
