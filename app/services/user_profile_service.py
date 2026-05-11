@@ -1,11 +1,15 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.user_profile import UserProfile
 from app.repositories.user_profile_repository import AdminUserProfilesPage, UserProfileRepository
 from app.services.models.create_user_profile_data import CreateUserProfileData
+from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
+from app.services.models.user_metrics_result import UserMetricsResult
 from app.services.models.user_role import UserRole
 
 
@@ -105,3 +109,24 @@ class UserProfileService:
         self, user: User, page: int, page_size: int
     ) -> AdminUserProfilesPage:
         return self._user_profile_repository.admin_get_user_profiles(user, page, page_size)
+
+    # ====================== QUERYING - METRICS ====================== #
+
+    def get_user_metrics(
+        self,
+        user: User,
+        start_date: datetime,
+        end_date: datetime,
+        interval: MetricsInterval,
+    ) -> UserMetricsResult:
+        if user.role() != UserRole.ADMIN:
+            raise PermissionsError("Only admins can perform this action")
+        if end_date < start_date:
+            raise ValueError("End date must be greater than or equal to start date")
+
+        return self._user_profile_repository.get_user_metrics(
+            user,
+            start_date,
+            end_date,
+            interval,
+        )

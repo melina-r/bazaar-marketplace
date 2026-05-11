@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy.orm import Session
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.services.models.create_user_profile_data import CreateUserProfileData
+from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
 from app.services.models.user_profile_status import UserProfileStatus
@@ -447,3 +449,145 @@ class TestUserProfileService:
             self._user_profile_service.admin_activate_user_profile(
                 self._another_user(), user_profile_id
             )
+
+    # ====================== TESTS - METRICS ====================== #
+
+    def test_get_user_metrics_when_no_user_profiles(self) -> None:
+        start_date = datetime.now(UTC) - timedelta(days=7)
+        end_date = datetime.now(UTC)
+
+        metrics = self._user_profile_service.get_user_metrics(
+            self._admin_user(),
+            start_date=start_date,
+            end_date=end_date,
+            interval=MetricsInterval.DAILY,
+        )
+
+        assert metrics.total_users_overall() == 0
+        assert metrics.total_users_by_interval() == {}
+
+    def test_get_user_metrics_with_user_profiles(self) -> None:
+        today = datetime.now(UTC)
+        start_date = today - timedelta(days=1)
+        end_date = today + timedelta(days=1)
+
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        metrics = self._user_profile_service.get_user_metrics(
+            self._admin_user(),
+            start_date=start_date,
+            end_date=end_date,
+            interval=MetricsInterval.DAILY,
+        )
+
+        assert metrics.total_users_overall() == 2
+        assert metrics.total_users_by_interval() == {
+            today.date().isoformat(): 2,
+        }
+
+    def test_get_user_metrics_with_user_profiles_out_of_range(self) -> None:
+        today = datetime.now(UTC)
+        start_date = today - timedelta(days=7)
+        end_date = today - timedelta(days=1)
+
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        metrics = self._user_profile_service.get_user_metrics(
+            self._admin_user(),
+            start_date=start_date,
+            end_date=end_date,
+            interval=MetricsInterval.DAILY,
+        )
+
+        assert metrics.total_users_overall() == 0
+        assert metrics.total_users_by_interval() == {}
+
+    def test_get_user_metrics_not_allowed(self) -> None:
+        start_date = datetime.now(UTC) - timedelta(days=7)
+        end_date = datetime.now(UTC)
+
+        with pytest.raises(PermissionsError, match="Only admins can perform this action"):
+            self._user_profile_service.get_user_metrics(
+                self._user(),
+                start_date=start_date,
+                end_date=end_date,
+                interval=MetricsInterval.DAILY,
+            )
+
+    def test_get_user_metrics_with_invalid_dates(self) -> None:
+        start_date = datetime.now(UTC)
+        end_date = datetime.now(UTC) - timedelta(days=7)
+
+        with pytest.raises(
+            ValueError, match="End date must be greater than or equal to start date"
+        ):
+            self._user_profile_service.get_user_metrics(
+                self._admin_user(),
+                start_date=start_date,
+                end_date=end_date,
+                interval=MetricsInterval.DAILY,
+            )
+
+    def test_get_user_metrics_with_user_profiles_and_different_intervals(self) -> None:
+        today = datetime.now(UTC)
+        start_date = today - timedelta(days=30)
+        end_date = today + timedelta(days=1)
+
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        metrics_daily = self._user_profile_service.get_user_metrics(
+            self._admin_user(),
+            start_date=start_date,
+            end_date=end_date,
+            interval=MetricsInterval.DAILY,
+        )
+
+        assert metrics_daily.total_users_overall() == 2
+        assert metrics_daily.total_users_by_interval() == {
+            today.date().isoformat(): 2,
+        }
+
+        metrics_monthly = self._user_profile_service.get_user_metrics(
+            self._admin_user(),
+            start_date=start_date,
+            end_date=end_date,
+            interval=MetricsInterval.MONTHLY,
+        )
+
+        assert metrics_monthly.total_users_overall() == 2
+        assert metrics_monthly.total_users_by_interval() == {
+            today.strftime("%Y-%m"): 2,
+        }
