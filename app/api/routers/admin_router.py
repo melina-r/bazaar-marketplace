@@ -6,7 +6,6 @@ from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.user_profile_schemas import (
     MultipleUserProfilesResponseSchema,
-    SingleUserProfileResponseSchema,
     UserProfileResponseSchema,
 )
 from app.exceptions.permissions_error import PermissionsError

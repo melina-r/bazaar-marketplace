@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
 
-from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.user_profile import UserProfile
 from app.repositories.user_profile_repository import AdminUserProfilesPage, UserProfileRepository
