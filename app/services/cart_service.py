@@ -23,7 +23,7 @@ class CartService:
     # ====================== QUERYING ====================== #
 
     def list_items(self, user: User) -> list[CartItemView]:
-        return self._enrich(self._cart_items_repository.list_items_by_user(user))
+        return self._enrich(user, self._cart_items_repository.list_items_by_user(user))
 
     # ====================== MANAGING ====================== #
 
@@ -31,8 +31,8 @@ class CartService:
         target_quantity = (
             self._existing_quantity(user, item_data.product_id()) + item_data.quantity()
         )
-        self._assert_product_available(item_data.product_id(), target_quantity)
-        return self._enrich(self._cart_items_repository.add_item(user, item_data))
+        self._assert_product_available(user, item_data.product_id(), target_quantity)
+        return self._enrich(user, self._cart_items_repository.add_item(user, item_data))
 
     def update_item_quantity(
         self,
@@ -46,16 +46,16 @@ class CartService:
                 f"for user_profile_id '{user.user_profile_id()}'"
             )
 
-        self._assert_product_available(product_id, item_data.quantity())
+        self._assert_product_available(user, product_id, item_data.quantity())
         return self._enrich(
-            self._cart_items_repository.update_item_quantity(user, product_id, item_data)
+            user, self._cart_items_repository.update_item_quantity(user, product_id, item_data)
         )
 
     def remove_item(self, user: User, product_id: str) -> list[CartItemView]:
-        return self._enrich(self._cart_items_repository.remove_item(user, product_id))
+        return self._enrich(user, self._cart_items_repository.remove_item(user, product_id))
 
     def clear_cart(self, user: User) -> list[CartItemView]:
-        return self._enrich(self._cart_items_repository.clear_cart(user))
+        return self._enrich(user, self._cart_items_repository.clear_cart(user))
 
     # ====================== PRIVATE - QUERYING ====================== #
 
@@ -63,8 +63,8 @@ class CartService:
         item = self._cart_items_repository.find_item(user, product_id)
         return item.quantity if item else 0
 
-    def _assert_product_available(self, product_id: str, target_quantity: int) -> None:
-        product = self._products_service.get_product(product_id)
+    def _assert_product_available(self, user: User, product_id: str, target_quantity: int) -> None:
+        product = self._products_service.get_product(user, product_id)
 
         if product.status != _ACTIVE_STATUS:
             raise NotFoundError(f"Product '{product_id}' not found")
@@ -76,11 +76,11 @@ class CartService:
                 available_quantity=product.stock,
             )
 
-    def _enrich(self, items: list[CartItem]) -> list[CartItemView]:
+    def _enrich(self, user: User, items: list[CartItem]) -> list[CartItemView]:
         if not items:
             return []
 
-        products = self._products_service.get_products([item.product_id for item in items])
+        products = self._products_service.get_products(user, [item.product_id for item in items])
         product_by_id = {product.id: product for product in products}
 
         views: list[CartItemView] = []

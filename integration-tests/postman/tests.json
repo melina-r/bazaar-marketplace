@@ -98,6 +98,7 @@
 					"request": {
 						"method": "GET",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -140,6 +141,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -182,6 +184,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -227,6 +230,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -268,6 +272,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -309,6 +314,7 @@
 					"request": {
 						"method": "GET",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -344,6 +350,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -385,6 +392,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -437,6 +445,7 @@
 					"request": {
 						"method": "GET",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -472,6 +481,7 @@
 					"request": {
 						"method": "PUT",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -513,6 +523,7 @@
 					"request": {
 						"method": "PUT",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -553,6 +564,7 @@
 					"request": {
 						"method": "GET",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -589,6 +601,7 @@
 					"request": {
 						"method": "DELETE",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -623,6 +636,7 @@
 					"request": {
 						"method": "DELETE",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -661,6 +675,7 @@
 					"request": {
 						"method": "PUT",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -735,6 +750,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
@@ -769,6 +785,7 @@
 					"request": {
 						"method": "POST",
 						"header": [
+							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
 							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
 							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
 						],
