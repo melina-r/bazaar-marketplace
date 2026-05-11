@@ -40,6 +40,8 @@ class UserProfileService:
             user,
             user_profile_id,
         )
+        if user_profile.user_id != user.user_id():
+            raise PermissionsError(f"Not allowed to update user profile '{user_profile_id}'")
 
         return self._user_profile_repository.update_user_profile(
             user,

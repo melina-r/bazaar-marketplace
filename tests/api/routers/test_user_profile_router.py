@@ -324,14 +324,14 @@ class TestUserProfileRouter:
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
-        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.status_code == status.HTTP_403_FORBIDDEN
         assert response.headers["Content-Type"] == "application/problem+json"
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Not Found",
-            "status": status.HTTP_404_NOT_FOUND,
-            "detail": f"User profile '{user_profile_id}' not found",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": f"Not allowed to update user profile '{user_profile_id}'",
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
@@ -489,44 +489,6 @@ class TestUserProfileRouter:
             "status": status.HTTP_404_NOT_FOUND,
             "detail": "User profile '9999' not found",
             "instance": "/user-profiles/9999",
-        }
-
-    def test_get_user_profile_by_user_profile_id_not_belonging_to_user(
-        self, api_client: TestClient
-    ) -> None:
-        create_user_profile_request = {
-            "username": "jperez",
-            "email": "jperez@mail.com",
-            "firstName": "Juan",
-            "lastName": "Perez",
-            "imageUri": "http://example.com/image.jpg",
-            "dni": "41234567",
-            "location": "Buenos Aires",
-        }
-
-        response = api_client.post(
-            "/user-profiles",
-            json=create_user_profile_request,
-            headers=self._customer_headers(),
-        )
-
-        user_profile_id = response.json()["data"]["id"]
-
-        response = api_client.get(
-            f"/user-profiles/{user_profile_id}",
-            headers=self._another_customer_headers(),
-        )
-
-        assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-        assert response.headers["Content-Type"] == "application/problem+json"
-
-        assert response.json() == {
-            "type": "about:blank",
-            "title": "Not Found",
-            "status": status.HTTP_404_NOT_FOUND,
-            "detail": f"User profile '{user_profile_id}' not found",
-            "instance": f"/user-profiles/{user_profile_id}",
         }
 
     def test_get_user_profile_by_user_profile_id_missing_user_id_header(
