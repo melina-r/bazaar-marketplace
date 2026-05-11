@@ -243,13 +243,39 @@
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"username\": \"postman_tester\",\n    \"firstName\": \"Post\",\n    \"lastName\": \"Man\",\n    \"location\": \"Córdoba\",\n    \"imageUri\": \"https://example.com/new_avatar.jpg\",\n    \"dni\": \"12345678\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "username",
+									"value": "postman_tester",
+									"type": "text"
+								},
+								{
+									"key": "firstName",
+									"value": "Post",
+									"type": "text"
+								},
+								{
+									"key": "lastName",
+									"value": "Man",
+									"type": "text"
+								},
+								{
+									"key": "location",
+									"value": "Córdoba",
+									"type": "text"
+								},
+								{
+									"key": "imageUri",
+									"value": "https://example.com/new_avatar.jpg",
+									"type": "text"
+								},
+								{
+									"key": "dni",
+									"value": "12345678",
+									"type": "text"
 								}
-							}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/user-profiles/{{saved_profile_id}}",
@@ -486,13 +512,14 @@
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"location\": \"Lugar Secreto\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "location",
+									"value": "Lugar Secreto",
+									"type": "text"
 								}
-							}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/user-profiles/{{saved_profile_id}}",

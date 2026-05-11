@@ -1,6 +1,9 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Form, status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.image_storage import ImageStorageDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.user_profile_schemas import (
     CreateUserProfileRequestSchema,
@@ -49,19 +52,25 @@ def create_user_profile(
 def update_user_profile(
     db_session: DBSessionDependency,
     user: UserDependency,
+    image_storage: ImageStorageDependency,
     user_profile_id: int,
-    user_profile_data: UpdateUserProfileRequestSchema,
+    payload: Annotated[UpdateUserProfileRequestSchema, Form()],
 ) -> SingleUserProfileResponseSchema:
+    image_uri = (
+        image_storage.upload_image(payload.image, profile_id=str(user_profile_id))
+        if payload.image is not None
+        else payload.image_uri
+    )
     user_profile = UserProfileService(db_session).update_user_profile(
         user,
         user_profile_id,
         UpdateUserProfileData(
-            username=user_profile_data.username,
-            first_name=user_profile_data.first_name,
-            last_name=user_profile_data.last_name,
-            image_uri=user_profile_data.image_uri,
-            dni=user_profile_data.dni,
-            location=user_profile_data.location,
+            username=payload.username,
+            first_name=payload.first_name,
+            last_name=payload.last_name,
+            image_uri=image_uri,
+            dni=payload.dni,
+            location=payload.location,
         ),
     )
     return SingleUserProfileResponseSchema(

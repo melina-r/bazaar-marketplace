@@ -16,6 +16,10 @@ warn_unused_ignores = true
 warn_no_return = true
 warn_unreachable = true
 
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true
+
 # ==========================================
 # CONFIGURACIÓN DE RUFF
 # ==========================================
