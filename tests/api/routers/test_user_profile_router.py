@@ -236,7 +236,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers(),
         )
 
@@ -274,7 +274,7 @@ class TestUserProfileRouter:
         non_existing_user_profile_id = 9999
         response = api_client.put(
             f"/user-profiles/{non_existing_user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers(),
         )
 
@@ -319,7 +319,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._another_customer_headers(),
         )
 
@@ -364,7 +364,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers_without_user_id(),
         )
 
@@ -409,7 +409,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers_without_user_role(),
         )
 

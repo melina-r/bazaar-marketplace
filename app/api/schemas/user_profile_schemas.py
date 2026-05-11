@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from fastapi import UploadFile
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -23,7 +24,11 @@ class CreateUserProfileRequestSchema(BaseModel):
 
 
 class UpdateUserProfileRequestSchema(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        arbitrary_types_allowed=True,
+    )
 
     username: str = Field(default="")
     email: str = Field(default="")
@@ -32,6 +37,7 @@ class UpdateUserProfileRequestSchema(BaseModel):
     image_uri: str = Field(default="")
     dni: str = Field(default="")
     location: str = Field(default="")
+    image: UploadFile | None = Field(default=None)
 
 
 class UserProfileResponseSchema(BaseModel):
