@@ -17,7 +17,7 @@ def _to_response(items: list) -> WishlistItemsResponseSchema:
 
 
 @router.get(
-    "/wishlist/me",
+    "/wishlists/me",
     status_code=status.HTTP_200_OK,
     summary="Retrieve the wishlist of the authenticated user",
 )
@@ -30,7 +30,7 @@ def get_my_wishlist(
 
 
 @router.post(
-    "/wishlist/me/items",
+    "/wishlists/me/items",
     status_code=status.HTTP_201_CREATED,
     summary="Add a new item to the wishlist",
 )
@@ -48,7 +48,7 @@ def add_wishlist_item(
 
 
 @router.delete(
-    "/wishlist/me/items/{product_id}",
+    "/wishlists/me/items/{product_id}",
     status_code=status.HTTP_200_OK,
     summary="Remove an item from the wishlist",
     response_model=WishlistItemsResponseSchema,
