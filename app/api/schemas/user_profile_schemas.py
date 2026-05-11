@@ -48,6 +48,7 @@ class PublicUserProfileResponseSchema(BaseModel):
     first_name: str
     last_name: str
     image_uri: str
+    since: datetime
 
     @classmethod
     def from_user_profile(cls, user_profile: UserProfile) -> "PublicUserProfileResponseSchema":
@@ -57,6 +58,7 @@ class PublicUserProfileResponseSchema(BaseModel):
             first_name=user_profile.first_name,
             last_name=user_profile.last_name,
             image_uri=user_profile.image_uri,
+            since=user_profile.created_at,
         )
 
 
