@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import FormData from 'form-data';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
 import type { Role } from '../auth/roles';
 import { ROLE } from '../auth/roles';
@@ -62,11 +63,29 @@ export class ProfilesClient {
     role: Role | undefined,
     user_profile_id: number,
     body: UpdateUserProfileRequestDto,
+    file: Express.Multer.File | undefined,
   ): Promise<SingleUserProfileResponseDto> {
     const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path, {
       user_profile_id,
     });
-    return this.upstream.put<SingleUserProfileResponseDto>(path, body, this.identity(userId, role));
+    const form = new FormData();
+    if (body.username !== undefined) form.append('username', body.username);
+    if (body.firstName !== undefined) form.append('firstName', body.firstName);
+    if (body.lastName !== undefined) form.append('lastName', body.lastName);
+    if (body.imageUri !== undefined) form.append('imageUri', body.imageUri);
+    if (body.dni !== undefined) form.append('dni', body.dni);
+    if (body.location !== undefined) form.append('location', body.location);
+    if (file) {
+      form.append('image', file.buffer, {
+        filename: file.originalname,
+        contentType: file.mimetype,
+      });
+    }
+    return this.upstream.put<SingleUserProfileResponseDto>(
+      path,
+      form,
+      { ...this.identity(userId, role), ...form.getHeaders() },
+    );
   }
 
   adminGetUserProfiles(

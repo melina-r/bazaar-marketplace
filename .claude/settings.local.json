@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gcloud run *)",
+      "Bash(npx tsc *)",
+      "Bash(npx --prefix /home/trinidad/bazaar-mobile-app tsc -p /home/trinidad/bazaar-mobile-app/tsconfig.json --noEmit)"
+    ]
+  }
+}
