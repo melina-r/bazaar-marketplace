@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
 from app.services.models.update_user_profile_data import UpdateUserProfileData
+from app.services.models.user_profile_status import UserProfileStatus
 
 
 class UserProfile(Base):
@@ -34,4 +35,14 @@ class UserProfile(Base):
         self.image_uri = update_data.image_uri() or self.image_uri
         self.dni = update_data.dni() or self.dni
         self.location = update_data.location() or self.location
+        self.updated_at = datetime.now()
+
+    # ====================== BLOCK ====================== #
+
+    def block(self) -> None:
+        self.status = UserProfileStatus.BLOCKED
+        self.updated_at = datetime.now()
+
+    def activate(self) -> None:
+        self.status = UserProfileStatus.ACTIVE
         self.updated_at = datetime.now()

@@ -358,6 +358,7 @@ class TestUserProfileService:
 
         assert blocked_user_profile.id == user_profile_id
         assert blocked_user_profile.username == user_profile_data.username()
+        assert blocked_user_profile.email == user_profile_data.email()
         assert blocked_user_profile.first_name == user_profile_data.first_name()
         assert blocked_user_profile.last_name == user_profile_data.last_name()
         assert blocked_user_profile.image_uri == user_profile_data.image_uri()
@@ -366,3 +367,83 @@ class TestUserProfileService:
         assert blocked_user_profile.status == UserProfileStatus.BLOCKED
         assert blocked_user_profile.created_at == created_user_profile.created_at
         assert blocked_user_profile.updated_at != user_profile_updated_at
+
+    def test_admin_block_user_profile_not_found(self) -> None:
+        with pytest.raises(NotFoundError, match="User profile '9999' not found"):
+            self._user_profile_service.admin_block_user_profile(self._admin_user(), 9999)
+
+    def test_admin_block_user_profile_not_allowed(self) -> None:
+        user_profile_data = self._create_user_profile_data()
+
+        created_user_profile = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data,
+        )
+        user_profile_id = created_user_profile.id
+
+        with pytest.raises(PermissionsError, match="Only admins can block user profiles"):
+            self._user_profile_service.admin_block_user_profile(
+                self._another_user(), user_profile_id
+            )
+
+    def test_admin_block_its_own_user_profile_not_allowed(self) -> None:
+        user_profile_data = self._create_user_profile_data()
+
+        created_user_profile = self._user_profile_service.create_user_profile(
+            self._admin_user(),
+            user_profile_data,
+        )
+        user_profile_id = created_user_profile.id
+
+        with pytest.raises(PermissionsError, match="Admins cannot block their own user profile"):
+            self._user_profile_service.admin_block_user_profile(self._admin_user(), user_profile_id)
+
+    def test_admin_activate_user_profile(self) -> None:
+        user_profile_data = self._create_user_profile_data()
+
+        created_user_profile = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data,
+        )
+        user_profile_id = created_user_profile.id
+        user_profile_updated_at = created_user_profile.updated_at
+
+        self._user_profile_service.admin_block_user_profile(
+            self._admin_user(),
+            user_profile_id,
+        )
+
+        active_user_profile = self._user_profile_service.admin_activate_user_profile(
+            self._admin_user(),
+            user_profile_id,
+        )
+
+        assert active_user_profile.id == user_profile_id
+        assert active_user_profile.username == user_profile_data.username()
+        assert active_user_profile.email == user_profile_data.email()
+        assert active_user_profile.first_name == user_profile_data.first_name()
+        assert active_user_profile.last_name == user_profile_data.last_name()
+        assert active_user_profile.image_uri == user_profile_data.image_uri()
+        assert active_user_profile.dni == user_profile_data.dni()
+        assert active_user_profile.location == user_profile_data.location()
+        assert active_user_profile.status == UserProfileStatus.ACTIVE
+        assert active_user_profile.created_at == created_user_profile.created_at
+        assert active_user_profile.updated_at != user_profile_updated_at
+
+    def test_admin_activate_user_profile_not_found(self) -> None:
+        with pytest.raises(NotFoundError, match="User profile '9999' not found"):
+            self._user_profile_service.admin_activate_user_profile(self._admin_user(), 9999)
+
+    def test_admin_activate_user_profile_not_allowed(self) -> None:
+        user_profile_data = self._create_user_profile_data()
+
+        created_user_profile = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data,
+        )
+        user_profile_id = created_user_profile.id
+
+        with pytest.raises(PermissionsError, match="Only admins can activate user profiles"):
+            self._user_profile_service.admin_activate_user_profile(
+                self._another_user(), user_profile_id
+            )

@@ -73,6 +73,24 @@ class UserProfileRepository:
 
         return user_profile
 
+    # ====================== MANAGING - ADMIN ====================== #
+
+    def admin_block_user_profile(self, user: User, user_profile: UserProfile) -> UserProfile:
+        user_profile.block()
+
+        self._db_session.commit()
+        self._db_session.refresh(user_profile)
+
+        return user_profile
+
+    def admin_activate_user_profile(self, user: User, user_profile: UserProfile) -> UserProfile:
+        user_profile.activate()
+
+        self._db_session.commit()
+        self._db_session.refresh(user_profile)
+
+        return user_profile
+
     # ====================== QUERYING ====================== #
 
     def get_user_profile_by_user_profile_id(
@@ -81,9 +99,7 @@ class UserProfileRepository:
         user_profile_id: int,
     ) -> UserProfile:
         user_profile = (
-            self._db_session.query(UserProfile)
-            .filter(UserProfile.id == user_profile_id, UserProfile.user_id == user.user_id())
-            .first()
+            self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
         )
         if user_profile is None:
             raise NotFoundError(f"User profile '{user_profile_id}' not found")

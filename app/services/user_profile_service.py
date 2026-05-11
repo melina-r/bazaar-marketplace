@@ -1,10 +1,13 @@
 from sqlalchemy.orm import Session
 
+from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.user_profile import UserProfile
 from app.repositories.user_profile_repository import AdminUserProfilesPage, UserProfileRepository
 from app.services.models.create_user_profile_data import CreateUserProfileData
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
+from app.services.models.user_role import UserRole
 
 
 class UserProfileService:
@@ -47,6 +50,39 @@ class UserProfileService:
             user,
             user_profile,
             user_profile_data,
+        )
+
+    # ====================== MANAGING - ADMIN ====================== #
+
+    def admin_block_user_profile(self, user: User, user_profile_id: int) -> UserProfile:
+        if user.role() != UserRole.ADMIN:
+            raise PermissionsError("Only admins can perform this action")
+
+        user_profile = self._user_profile_repository.get_user_profile_by_user_profile_id(
+            user,
+            user_profile_id,
+        )
+
+        if user.user_id() == user_profile.user_id:
+            raise PermissionsError("Admins cannot block their own user profile")
+
+        return self._user_profile_repository.admin_block_user_profile(
+            user,
+            user_profile,
+        )
+
+    def admin_activate_user_profile(self, user: User, user_profile_id: int) -> UserProfile:
+        if user.role() != UserRole.ADMIN:
+            raise PermissionsError("Only admins can perform this action")
+
+        user_profile = self._user_profile_repository.get_user_profile_by_user_profile_id(
+            user,
+            user_profile_id,
+        )
+
+        return self._user_profile_repository.admin_activate_user_profile(
+            user,
+            user_profile,
         )
 
     # ====================== QUERYING ====================== #
