@@ -19,8 +19,12 @@
 					"source.organizeImports": "always"
 				},
 				"mypy-type-checker.cwd": "${workspaceFolder}",
+				"mypy-type-checker.importStrategy": "fromEnvironment",
+				"mypy-type-checker.path": [
+					"mypy"
+				],
 				"[python]": {
-					"analisys.typeCheckingMode": "standard",
+					"python.analysis.typeCheckingMode": "standard",
 					"editor.defaultFormatter": "charliermarsh.ruff"
 				}
 			},
