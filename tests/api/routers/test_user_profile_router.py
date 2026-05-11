@@ -455,15 +455,13 @@ class TestUserProfileRouter:
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
 
-        assert response.json() == {
-            "data": {
-                "id": user_profile_id,
-                "username": create_user_profile_request["username"],
-                "firstName": create_user_profile_request["firstName"],
-                "lastName": create_user_profile_request["lastName"],
-                "imageUri": create_user_profile_request["imageUri"],
-            }
-        }
+        response_data = response.json()["data"]
+        assert response_data["id"] == user_profile_id
+        assert response_data["username"] == create_user_profile_request["username"]
+        assert response_data["firstName"] == create_user_profile_request["firstName"]
+        assert response_data["lastName"] == create_user_profile_request["lastName"]
+        assert response_data["imageUri"] == create_user_profile_request["imageUri"]
+        assert "since" in response_data
 
     def test_get_user_profile_by_user_profile_id_not_found(self, api_client: TestClient) -> None:
         non_existing_user_profile_id = 9999
