@@ -63,9 +63,7 @@ class CartService:
         item = self._cart_items_repository.find_item(user, product_id)
         return item.quantity if item else 0
 
-    def _assert_product_available(
-        self, user: User, product_id: str, target_quantity: int
-    ) -> None:
+    def _assert_product_available(self, user: User, product_id: str, target_quantity: int) -> None:
         product = self._products_service.get_product(user, product_id)
 
         if product.status != _ACTIVE_STATUS:
@@ -82,9 +80,7 @@ class CartService:
         if not items:
             return []
 
-        products = self._products_service.get_products(
-            user, [item.product_id for item in items]
-        )
+        products = self._products_service.get_products(user, [item.product_id for item in items])
         product_by_id = {product.id: product for product in products}
 
         views: list[CartItemView] = []
