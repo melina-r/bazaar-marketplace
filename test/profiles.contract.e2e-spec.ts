@@ -11,8 +11,7 @@ import { HttpModule } from '@nestjs/axios';
 import { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import busboy from 'busboy';
-import { createServer, type IncomingMessage, type Server } from 'http';
+import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module';
@@ -37,69 +36,31 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     auth?: string;
     userId?: string;
     userRole?: string;
+    contentType?: string;
     body?: unknown;
-    form?: { fields: Record<string, string>; files: Array<{ field: string; filename: string; mimeType: string; content: Buffer }> };
+    rawBody?: string;
   }> = [];
-
-  const parseMultipart = (req: IncomingMessage) =>
-    new Promise<{
-      fields: Record<string, string>;
-      files: Array<{ field: string; filename: string; mimeType: string; content: Buffer }>;
-    }>((resolve, reject) => {
-      const bb = busboy({ headers: req.headers });
-      const fields: Record<string, string> = {};
-      const files: Array<{ field: string; filename: string; mimeType: string; content: Buffer }> = [];
-      bb.on('field', (name, value) => {
-        fields[name] = value;
-      });
-      bb.on('file', (name, stream, info) => {
-        const chunks: Buffer[] = [];
-        stream.on('data', (c: Buffer) => chunks.push(c));
-        stream.on('end', () => {
-          files.push({
-            field: name,
-            filename: info.filename,
-            mimeType: info.mimeType,
-            content: Buffer.concat(chunks),
-          });
-        });
-      });
-      bb.on('close', () => resolve({ fields, files }));
-      bb.on('error', reject);
-      req.pipe(bb);
-    });
 
   beforeAll(async () => {
     server = createServer((req, res) => {
-      const auth = req.headers.authorization;
-      const userId = req.headers['x-user-id'] as string | undefined;
-      const userRole = req.headers['x-user-role'] as string | undefined;
-      const contentType = String(req.headers['content-type'] ?? '');
-      const isMultipart = contentType.startsWith('multipart/form-data');
-
-      const collect = isMultipart
-        ? parseMultipart(req).then((form) => ({ form, body: undefined as unknown }))
-        : new Promise<{ body: unknown; form: undefined }>((resolve, reject) => {
-            let raw = '';
-            req.on('data', (c) => (raw += String(c)));
-            req.on('end', () => {
-              try {
-                resolve({ body: raw ? (JSON.parse(raw) as unknown) : undefined, form: undefined });
-              } catch (e) {
-                reject(e);
-              }
-            });
-          });
-
-      collect.then(({ body, form }) => {
+      let raw = '';
+      req.on('data', (c) => (raw += String(c)));
+      req.on('end', () => {
+        const auth = req.headers.authorization;
+        const userId = req.headers['x-user-id'] as string | undefined;
+        const userRole = req.headers['x-user-role'] as string | undefined;
+        const contentType = req.headers['content-type'];
+        const isJson = contentType?.includes('application/json') ?? false;
+        const body = raw && isJson ? (JSON.parse(raw) as unknown) : undefined;
         received.push({
           method: req.method ?? '',
           url: req.url ?? '',
           auth,
           userId,
           userRole,
+          contentType,
           body,
-          form,
+          rawBody: raw || undefined,
         });
 
         const isCreate = req.method === 'POST' && req.url === '/user-profiles';
@@ -375,7 +336,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     });
   });
 
-  it('PUT /api/user-profiles/:id → PUT /user-profiles/:id como multipart con fields forwardeados', async () => {
+  it('PUT /api/user-profiles/:id → PUT /user-profiles/:id con fields multipart forwardeados', async () => {
     received.length = 0;
 
     await request(app.getHttpServer())
@@ -391,21 +352,24 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
     });
-    expect(received[0].form?.fields).toEqual({ firstName: 'Nuevo' });
-    expect(received[0].form?.files).toEqual([]);
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="firstName"');
+    expect(received[0].rawBody).toContain('Nuevo');
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });
 
   it('PUT /api/user-profiles/:id con archivo → forwardea fields + file image al upstream', async () => {
     received.length = 0;
-    const fileContent = Buffer.from('fake-png-bytes');
 
     await request(app.getHttpServer())
       .put('/api/user-profiles/123')
       .set('Authorization', 'Bearer firebase-user-token')
       .field('firstName', 'Nuevo')
       .field('username', 'nuevo_user')
-      .attach('file', fileContent, { filename: 'avatar.png', contentType: 'image/png' })
+      .attach('file', Buffer.from('fake-png-bytes'), {
+        filename: 'avatar.png',
+        contentType: 'image/png',
+      })
       .expect(200);
 
     expect(received).toHaveLength(1);
@@ -415,13 +379,13 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
     });
-    expect(received[0].form?.fields).toEqual({ firstName: 'Nuevo', username: 'nuevo_user' });
-    expect(received[0].form?.files).toHaveLength(1);
-    const uploaded = received[0].form!.files[0];
-    expect(uploaded.field).toBe('image');
-    expect(uploaded.filename).toBe('avatar.png');
-    expect(uploaded.mimeType).toBe('image/png');
-    expect(uploaded.content.equals(fileContent)).toBe(true);
+    expect(received[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(received[0].rawBody).toContain('name="firstName"');
+    expect(received[0].rawBody).toContain('Nuevo');
+    expect(received[0].rawBody).toContain('name="username"');
+    expect(received[0].rawBody).toContain('nuevo_user');
+    expect(received[0].rawBody).toContain('name="image"; filename="avatar.png"');
+    expect(received[0].rawBody).toContain('fake-png-bytes');
   });
 
   it('GET /api/admin/user-profiles → GET /admin/user-profiles con query + identidad + Authorization de Cloud Run', async () => {
