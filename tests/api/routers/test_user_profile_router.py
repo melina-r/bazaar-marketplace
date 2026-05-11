@@ -459,18 +459,11 @@ class TestUserProfileRouter:
             "data": {
                 "id": user_profile_id,
                 "username": create_user_profile_request["username"],
-                "email": create_user_profile_request["email"],
                 "firstName": create_user_profile_request["firstName"],
                 "lastName": create_user_profile_request["lastName"],
                 "imageUri": create_user_profile_request["imageUri"],
-                "dni": create_user_profile_request["dni"],
-                "location": create_user_profile_request["location"],
-                "createdAt": response.json()["data"]["createdAt"],
-                "updatedAt": response.json()["data"]["updatedAt"],
             }
         }
-        assert response.json()["data"]["createdAt"] is not None
-        assert response.json()["data"]["updatedAt"] is not None
 
     def test_get_user_profile_by_user_profile_id_not_found(self, api_client: TestClient) -> None:
         non_existing_user_profile_id = 9999

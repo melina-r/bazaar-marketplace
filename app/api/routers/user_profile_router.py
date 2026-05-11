@@ -4,9 +4,10 @@ from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.user_profile_schemas import (
     CreateUserProfileRequestSchema,
+    FullDataUserProfileResponseSchema,
+    PublicUserProfileResponseSchema,
     SingleUserProfileResponseSchema,
     UpdateUserProfileRequestSchema,
-    UserProfileResponseSchema,
 )
 from app.services.models.create_user_profile_data import CreateUserProfileData
 from app.services.models.update_user_profile_data import UpdateUserProfileData
@@ -38,7 +39,7 @@ def create_user_profile(
         ),
     )
     return SingleUserProfileResponseSchema(
-        data=UserProfileResponseSchema.from_user_profile(user_profile)
+        data=FullDataUserProfileResponseSchema.from_user_profile(user_profile)
     )
 
 
@@ -67,7 +68,7 @@ def update_user_profile(
         ),
     )
     return SingleUserProfileResponseSchema(
-        data=UserProfileResponseSchema.from_user_profile(user_profile)
+        data=FullDataUserProfileResponseSchema.from_user_profile(user_profile)
     )
 
 
@@ -82,7 +83,7 @@ def get_user_profile_by_user_id(
 ) -> SingleUserProfileResponseSchema:
     user_profile = UserProfileService(db_session).get_user_profile_by_user_id(user_id)
     return SingleUserProfileResponseSchema(
-        data=UserProfileResponseSchema.from_user_profile(user_profile)
+        data=FullDataUserProfileResponseSchema.from_user_profile(user_profile)
     )
 
 
@@ -101,5 +102,5 @@ def get_user_profile_by_user_profile_id(
         user_profile_id,
     )
     return SingleUserProfileResponseSchema(
-        data=UserProfileResponseSchema.from_user_profile(user_profile)
+        data=PublicUserProfileResponseSchema.from_user_profile(user_profile)
     )

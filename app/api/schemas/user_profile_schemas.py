@@ -1,4 +1,6 @@
+from abc import abstractmethod
 from datetime import datetime
+from typing import Union
 
 from pydantic import (
     BaseModel,
@@ -34,7 +36,27 @@ class UpdateUserProfileRequestSchema(BaseModel):
     location: str = Field(default="")
 
 
-class UserProfileResponseSchema(BaseModel):
+class PublicUserProfileResponseSchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    id: int
+    username: str
+    first_name: str
+    last_name: str
+    image_uri: str
+
+    @classmethod
+    def from_user_profile(cls, user_profile: UserProfile) -> "PublicUserProfileResponseSchema":
+        return cls(
+            id=user_profile.id,
+            username=user_profile.username,
+            first_name=user_profile.first_name,
+            last_name=user_profile.last_name,
+            image_uri=user_profile.image_uri,
+        )
+
+
+class FullDataUserProfileResponseSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     id: int
@@ -49,7 +71,7 @@ class UserProfileResponseSchema(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def from_user_profile(cls, user_profile: UserProfile) -> "UserProfileResponseSchema":
+    def from_user_profile(cls, user_profile: UserProfile) -> "FullDataUserProfileResponseSchema":
         return cls(
             id=user_profile.id,
             username=user_profile.username,
@@ -65,28 +87,13 @@ class UserProfileResponseSchema(BaseModel):
 
 
 class SingleUserProfileResponseSchema(BaseModel):
-    data: UserProfileResponseSchema
+    data: PublicUserProfileResponseSchema | FullDataUserProfileResponseSchema
 
 
 class MultipleUserProfilesResponseSchema(BaseModel):
-    """Paginated admin list: page metadata plus `data` for the current slice."""
-
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-    data: list[UserProfileResponseSchema] = Field(
-        description=(
-            "Profiles for the requested page, ordered by createdAt descending (newest first)."
-        ),
-    )
-    page: int = Field(
-        description="Current page index (1-based), echoed from the request query parameter `page`.",
-    )
-    page_size: int = Field(
-        description="Page size, echoed from the request query parameter `pageSize`.",
-    )
-    count: int = Field(
-        description=(
-            "Total number of user profiles across all pages. "
-            "Total pages can be derived as ceil(count / pageSize) (or 0 when count is 0)."
-        ),
-    )
+    data: list[PublicUserProfileResponseSchema | FullDataUserProfileResponseSchema]
+    page: int
+    page_size: int
+    count: int
