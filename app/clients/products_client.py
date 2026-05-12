@@ -16,7 +16,7 @@ class HttpProductsClient:
         self,
         base_url: str,
         timeout_seconds: float,
-        id_token_provider: GoogleIdTokenProvider | None = None,
+        id_token_provider: GoogleIdTokenProvider,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout_seconds = timeout_seconds
