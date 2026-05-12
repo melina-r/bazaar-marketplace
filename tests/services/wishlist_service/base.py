@@ -32,6 +32,7 @@ class FakeProductsService:
         return Product(
             id=product_id,
             title=f"Title {product_id}",
+            unit_price=10.0,
             image_uris=[f"http://img/{product_id}.jpg"],
             stock=self._stock_by_product[product_id],
             status=self._status_by_product.get(product_id, "active"),
@@ -42,7 +43,10 @@ class WishlistServiceTestBase:
     @pytest.fixture(autouse=True)
     def setup(self, db_session: Session) -> Generator[None, None, None]:
         self.db_session = db_session
-        self._wishlist_service = WishlistService(db_session=self.db_session)
+        self._wishlist_service = WishlistService(
+            db_session=self.db_session,
+            products_service=FakeProductsService(stock_by_product={}),
+        )
 
         yield
 
