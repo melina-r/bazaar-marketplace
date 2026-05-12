@@ -20,6 +20,9 @@ class TestProduct:
     def _product_seller_id(self) -> str:
         return "1"
 
+    def _product_seller_blocked(self) -> bool:
+        return False
+
     def _product_category(self) -> ProductCategory:
         return ProductCategory.ELECTRONICS
 
@@ -56,6 +59,7 @@ class TestProduct:
         product = Product(
             id=self._product_id(),
             seller_id=self._product_seller_id(),
+            seller_blocked=self._product_seller_blocked(),
             category=self._product_category(),
             title=self._product_title(),
             description=self._product_description(),
@@ -85,6 +89,7 @@ class TestProduct:
         product = Product(
             id=self._product_id(),
             seller_id=self._product_seller_id(),
+            seller_blocked=self._product_seller_blocked(),
             category=self._product_category(),
             title=self._product_title(),
             description=self._product_description(),
@@ -106,6 +111,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category="INVALID_CATEGORY",  # type: ignore
                 title=self._product_title(),
                 description=self._product_description(),
@@ -123,6 +129,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category=self._product_category(),
                 title="",
                 description=self._product_description(),
@@ -140,6 +147,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category=self._product_category(),
                 title=self._product_title(),
                 description="",
@@ -157,6 +165,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category=self._product_category(),
                 title=self._product_title(),
                 description=self._product_description(),
@@ -174,6 +183,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category=self._product_category(),
                 title=self._product_title(),
                 description=self._product_description(),
@@ -191,6 +201,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category=self._product_category(),
                 title=self._product_title(),
                 description=self._product_description(),
@@ -208,6 +219,7 @@ class TestProduct:
             Product(
                 id=self._product_id(),
                 seller_id=self._product_seller_id(),
+                seller_blocked=self._product_seller_blocked(),
                 category=self._product_category(),
                 title=self._product_title(),
                 description=self._product_description(),
