@@ -75,6 +75,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
     location: str
     created_at: datetime
     updated_at: datetime
+    isBlocked: bool = Field(default=False, alias="isBlocked")
 
     @classmethod
     def from_user_profile(cls, user_profile: UserProfile) -> "FullDataUserProfileResponseSchema":
@@ -89,6 +90,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
             location=user_profile.location,
             created_at=user_profile.created_at,
             updated_at=user_profile.updated_at,
+            isBlocked=user_profile.status.upper() == "BLOCKED"
         )
 
 

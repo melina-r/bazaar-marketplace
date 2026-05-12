@@ -71,6 +71,7 @@ class TestUserProfileRouter:
                 "location": create_user_profile_request["location"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["id"] is not None
@@ -100,6 +101,7 @@ class TestUserProfileRouter:
                 "location": "",
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["id"] is not None
@@ -256,6 +258,7 @@ class TestUserProfileRouter:
                 "location": update_user_profile_request["location"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["createdAt"] == created_at
@@ -600,10 +603,45 @@ class TestUserProfileRouter:
                 "location": create_user_profile_request["location"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["createdAt"] == created_at
         assert response.json()["data"]["updatedAt"] == updated_at
+
+    def test_get_user_profile_me_is_blocked_false_for_active_profile(
+        self, api_client: TestClient
+    ) -> None:
+        api_client.post(
+            "/user-profiles",
+            json={"username": "jperez", "email": "jperez@mail.com"},
+            headers=self._customer_headers(),
+        )
+
+        response = api_client.get("/user-profiles/me", headers=self._customer_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["isBlocked"] is False
+
+    def test_get_user_profile_me_is_blocked_true_after_admin_blocks(
+        self, api_client: TestClient
+    ) -> None:
+        create_response = api_client.post(
+            "/user-profiles",
+            json={"username": "jperez", "email": "jperez@mail.com"},
+            headers=self._customer_headers(),
+        )
+        user_profile_id = create_response.json()["data"]["id"]
+
+        api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/block",
+            headers={"X-User-ID": "admin_user_id", "X-User-Role": "admin"},
+        )
+
+        response = api_client.get("/user-profiles/me", headers=self._customer_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["isBlocked"] is True
 
     def test_get_user_profile_by_user_not_found(self, api_client: TestClient) -> None:
         response = api_client.get(
