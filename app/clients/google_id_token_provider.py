@@ -1,38 +1,62 @@
-import os
+import time
+from typing import cast
 
-from google.auth.compute_engine import IDTokenCredentials
-from google.auth.transport.requests import Request
+import google.auth.transport.requests
+import google.oauth2.id_token
+
+from app.logger.application_logger import application_logger
+
+_REFRESH_SAFETY_SECONDS = 300
+_TOKEN_FETCH_TIMEOUT_SECONDS = 3  # Fail fast if Google service is slow
 
 
 class GoogleIdTokenProvider:
     # ====================== PRIVATE - INITIALIZE ====================== #
 
     def __init__(self) -> None:
-        # Cloud Run sets K_SERVICE on every revision; its absence means we
-        # are running locally or in tests and outbound auth does not apply.
-        self._authentication_required = "K_SERVICE" in os.environ
-        self._request = Request()
-        self._credentials: dict[str, IDTokenCredentials] = {}
+        self._tokens: dict[str, tuple[str, float]] = {}
+        self._auth_request = google.auth.transport.requests.Request()
+        self._unavailable = False
 
     # ====================== QUERYING ====================== #
 
     def fetch_token(self, audience: str) -> str | None:
-        if not self._authentication_required:
+        if self._unavailable:
             return None
 
-        credentials = self._credentials.get(audience)
-        if credentials is None:
-            # use_metadata_identity_endpoint=True asks the Cloud Run metadata
-            # server for the ID token directly, avoiding the IAM signBlob API
-            # (which would require roles/iam.serviceAccountTokenCreator).
-            credentials = IDTokenCredentials(
-                self._request,
-                target_audience=audience,
-                use_metadata_identity_endpoint=True,
+        cached = self._tokens.get(audience)
+        if cached is not None:
+            cached_token, expires_at = cached
+            if expires_at - _REFRESH_SAFETY_SECONDS > time.time():
+                return cached_token
+
+        try:
+            start_time = time.time()
+            fresh_token = cast(
+                str, google.oauth2.id_token.fetch_id_token(self._auth_request, audience)
             )
-            self._credentials[audience] = credentials
+            elapsed = time.time() - start_time
 
-        if not credentials.valid:
-            credentials.refresh(self._request)
+            if elapsed > 1.0:
+                application_logger.emit_warning(
+                    f"Google ID token fetch took {elapsed:.2f}s for audience '{audience}'. "
+                    f"Consider pre-fetching tokens to avoid blocking requests."
+                )
 
-        return credentials.token
+        except TimeoutError as exc:
+            self._unavailable = True
+            application_logger.emit_warning(
+                f"Google ID token fetch timeout for audience '{audience}', "
+                f"continuing without authentication: {exc}"
+            )
+            return None
+        except Exception as exc:
+            self._unavailable = True
+            application_logger.emit_warning(
+                f"Could not fetch Google ID token for audience '{audience}', "
+                f"continuing without authentication: {exc}"
+            )
+            return None
+
+        self._tokens[audience] = (fresh_token, time.time() + 3600)
+        return fresh_token
