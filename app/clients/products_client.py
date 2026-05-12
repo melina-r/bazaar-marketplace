@@ -16,7 +16,7 @@ class HttpProductsClient:
         self,
         base_url: str,
         timeout_seconds: float,
-        id_token_provider: GoogleIdTokenProvider | None = None,
+        id_token_provider: GoogleIdTokenProvider = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout_seconds = timeout_seconds
@@ -96,10 +96,14 @@ class HttpProductsClient:
             "X-User-Profile-ID": user.user_profile_id(),
             "X-User-Role": user.user_role(),
         }
-        if self._id_token_provider is not None:
+        try:
             token = self._id_token_provider.fetch_token(self._base_url)
-            if token is not None:
-                headers["Authorization"] = f"Bearer {token}"
+        except Exception as exc:
+            raise ProductsServiceUnavailableError(
+                f"Could not obtain auth token for products service: {exc}"
+            ) from exc
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
         return headers
 
     # ====================== PRIVATE - PARSING ====================== #
