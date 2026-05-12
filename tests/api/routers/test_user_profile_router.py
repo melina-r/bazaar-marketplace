@@ -324,14 +324,14 @@ class TestUserProfileRouter:
         )
 
         assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
-        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.status_code == status.HTTP_403_FORBIDDEN
         assert response.headers["Content-Type"] == "application/problem+json"
 
         assert response.json() == {
             "type": "about:blank",
-            "title": "Not Found",
-            "status": status.HTTP_404_NOT_FOUND,
-            "detail": f"User profile '{user_profile_id}' not found",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": f"Not allowed to update user profile '{user_profile_id}'",
             "instance": f"/user-profiles/{user_profile_id}",
         }
 
@@ -455,22 +455,13 @@ class TestUserProfileRouter:
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
 
-        assert response.json() == {
-            "data": {
-                "id": user_profile_id,
-                "username": create_user_profile_request["username"],
-                "email": create_user_profile_request["email"],
-                "firstName": create_user_profile_request["firstName"],
-                "lastName": create_user_profile_request["lastName"],
-                "imageUri": create_user_profile_request["imageUri"],
-                "dni": create_user_profile_request["dni"],
-                "location": create_user_profile_request["location"],
-                "createdAt": response.json()["data"]["createdAt"],
-                "updatedAt": response.json()["data"]["updatedAt"],
-            }
-        }
-        assert response.json()["data"]["createdAt"] is not None
-        assert response.json()["data"]["updatedAt"] is not None
+        response_data = response.json()["data"]
+        assert response_data["id"] == user_profile_id
+        assert response_data["username"] == create_user_profile_request["username"]
+        assert response_data["firstName"] == create_user_profile_request["firstName"]
+        assert response_data["lastName"] == create_user_profile_request["lastName"]
+        assert response_data["imageUri"] == create_user_profile_request["imageUri"]
+        assert "since" in response_data
 
     def test_get_user_profile_by_user_profile_id_not_found(self, api_client: TestClient) -> None:
         non_existing_user_profile_id = 9999
@@ -489,44 +480,6 @@ class TestUserProfileRouter:
             "status": status.HTTP_404_NOT_FOUND,
             "detail": "User profile '9999' not found",
             "instance": "/user-profiles/9999",
-        }
-
-    def test_get_user_profile_by_user_profile_id_not_belonging_to_user(
-        self, api_client: TestClient
-    ) -> None:
-        create_user_profile_request = {
-            "username": "jperez",
-            "email": "jperez@mail.com",
-            "firstName": "Juan",
-            "lastName": "Perez",
-            "imageUri": "http://example.com/image.jpg",
-            "dni": "41234567",
-            "location": "Buenos Aires",
-        }
-
-        response = api_client.post(
-            "/user-profiles",
-            json=create_user_profile_request,
-            headers=self._customer_headers(),
-        )
-
-        user_profile_id = response.json()["data"]["id"]
-
-        response = api_client.get(
-            f"/user-profiles/{user_profile_id}",
-            headers=self._another_customer_headers(),
-        )
-
-        assert response.url == f"{APPLICATION_URL}/user-profiles/{user_profile_id}"
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-        assert response.headers["Content-Type"] == "application/problem+json"
-
-        assert response.json() == {
-            "type": "about:blank",
-            "title": "Not Found",
-            "status": status.HTTP_404_NOT_FOUND,
-            "detail": f"User profile '{user_profile_id}' not found",
-            "instance": f"/user-profiles/{user_profile_id}",
         }
 
     def test_get_user_profile_by_user_profile_id_missing_user_id_header(

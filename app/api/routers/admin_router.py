@@ -5,8 +5,8 @@ from fastapi import APIRouter, Query, status
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.user_profile_schemas import (
+    FullDataUserProfileResponseSchema,
     MultipleUserProfilesResponseSchema,
-    UserProfileResponseSchema,
 )
 from app.exceptions.permissions_error import PermissionsError
 from app.services.models.user_role import UserRole
@@ -54,10 +54,48 @@ def admin_get_user_profiles(
     )
     return MultipleUserProfilesResponseSchema(
         data=[
-            UserProfileResponseSchema.from_user_profile(user_profile)
+            FullDataUserProfileResponseSchema.from_user_profile(user_profile)
             for user_profile in admin_page.profiles
         ],
         page=page,
         page_size=page_size,
         count=admin_page.total_count,
+    )
+
+
+@router.post(
+    "/admin/user-profiles/{user_profile_id}/block",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Block a user profile (Admin only)",
+)
+def admin_block_user_profile(
+    user_profile_id: int,
+    db_session: DBSessionDependency,
+    user: UserDependency,
+) -> None:
+    if user.role() != UserRole.ADMIN:
+        raise PermissionsError("You do not have permission to access this resource")
+
+    UserProfileService(db_session).admin_block_user_profile(
+        user,
+        user_profile_id,
+    )
+
+
+@router.post(
+    "/admin/user-profiles/{user_profile_id}/activate",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Activate a user profile (Admin only)",
+)
+def admin_activate_user_profile(
+    user_profile_id: int,
+    db_session: DBSessionDependency,
+    user: UserDependency,
+) -> None:
+    if user.role() != UserRole.ADMIN:
+        raise PermissionsError("You do not have permission to access this resource")
+
+    UserProfileService(db_session).admin_activate_user_profile(
+        user,
+        user_profile_id,
     )

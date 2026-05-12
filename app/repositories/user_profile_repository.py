@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import NamedTuple
 
 from sqlalchemy.orm import Session
@@ -9,6 +8,7 @@ from app.repositories.models.user_profile import UserProfile
 from app.services.models.create_user_profile_data import CreateUserProfileData
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
+from app.services.models.user_profile_status import UserProfileStatus
 
 
 class AdminUserProfilesPage(NamedTuple):
@@ -44,6 +44,7 @@ class UserProfileRepository:
             image_uri=user_profile_data.image_uri(),
             dni=user_profile_data.dni(),
             location=user_profile_data.location(),
+            status=UserProfileStatus.ACTIVE,
         )
 
         try:
@@ -61,19 +62,28 @@ class UserProfileRepository:
     def update_user_profile(
         self,
         user: User,
-        user_profile_id: int,
+        user_profile: UserProfile,
         user_profile_data: UpdateUserProfileData,
     ) -> UserProfile:
-        user_profile = self.get_user_profile_by_user_profile_id(user, user_profile_id)
+        user_profile.syncronize_with(user_profile_data)
 
-        user_profile.username = user_profile_data.username() or user_profile.username
-        user_profile.email = user_profile_data.email() or user_profile.email
-        user_profile.first_name = user_profile_data.first_name() or user_profile.first_name
-        user_profile.last_name = user_profile_data.last_name() or user_profile.last_name
-        user_profile.image_uri = user_profile_data.image_uri() or user_profile.image_uri
-        user_profile.dni = user_profile_data.dni() or user_profile.dni
-        user_profile.location = user_profile_data.location() or user_profile.location
-        user_profile.updated_at = datetime.now()
+        self._db_session.commit()
+        self._db_session.refresh(user_profile)
+
+        return user_profile
+
+    # ====================== MANAGING - ADMIN ====================== #
+
+    def admin_block_user_profile(self, user: User, user_profile: UserProfile) -> UserProfile:
+        user_profile.block()
+
+        self._db_session.commit()
+        self._db_session.refresh(user_profile)
+
+        return user_profile
+
+    def admin_activate_user_profile(self, user: User, user_profile: UserProfile) -> UserProfile:
+        user_profile.activate()
 
         self._db_session.commit()
         self._db_session.refresh(user_profile)
@@ -88,9 +98,7 @@ class UserProfileRepository:
         user_profile_id: int,
     ) -> UserProfile:
         user_profile = (
-            self._db_session.query(UserProfile)
-            .filter(UserProfile.id == user_profile_id, UserProfile.user_id == user.user_id())
-            .first()
+            self._db_session.query(UserProfile).filter(UserProfile.id == user_profile_id).first()
         )
         if user_profile is None:
             raise NotFoundError(f"User profile '{user_profile_id}' not found")
