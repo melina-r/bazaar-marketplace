@@ -1,6 +1,7 @@
 from fastapi import APIRouter, status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.products_client import ProductsServiceDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.wishlist_schemas import (
     AddWishlistItemRequestSchema,
@@ -23,9 +24,24 @@ def _to_response(items: list) -> WishlistItemsResponseSchema:
 )
 def get_my_wishlist(
     db_session: DBSessionDependency,
+    products_service: ProductsServiceDependency,
     user: UserDependency,
 ) -> WishlistItemsResponseSchema:
-    wishlist_items = WishlistService(db_session).list_items(user)
+    wishlist_items = WishlistService(db_session, products_service).list_items(user)
+    return _to_response(wishlist_items)
+
+
+@router.get(
+    "/wishlists/me/items",
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve the items's details in the wishlist of the authenticated user",
+)
+def get_my_wishlist_items(
+    db_session: DBSessionDependency,
+    products_service: ProductsServiceDependency,
+    user: UserDependency,
+) -> WishlistItemsResponseSchema:
+    wishlist_items = WishlistService(db_session, products_service).list_items_enriched(user)
     return _to_response(wishlist_items)
 
 
@@ -36,14 +52,15 @@ def get_my_wishlist(
 )
 def add_wishlist_item(
     db_session: DBSessionDependency,
+    products_service: ProductsServiceDependency,
     user: UserDependency,
     product_data: AddWishlistItemRequestSchema,
 ) -> WishlistItemsResponseSchema:
-    _ = WishlistService(db_session).add_item(
+    _ = WishlistService(db_session, products_service).add_item(
         user,
         AddWishlistItemData(product_id=product_data.product_id),
     )
-    wishlist_items = WishlistService(db_session).list_items(user)
+    wishlist_items = WishlistService(db_session, products_service).list_items(user)
     return _to_response(wishlist_items)
 
 
@@ -57,6 +74,7 @@ def remove_wishlist_item(
     db_session: DBSessionDependency,
     user: UserDependency,
     product_id: str,
+    products_service: ProductsServiceDependency,
 ) -> WishlistItemsResponseSchema:
-    wishlist_items = WishlistService(db_session).remove_item(user, product_id)
+    wishlist_items = WishlistService(db_session, products_service).remove_item(user, product_id)
     return _to_response(wishlist_items)
