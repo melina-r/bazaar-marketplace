@@ -22,7 +22,14 @@ class GoogleIdTokenProvider:
 
         credentials = self._credentials.get(audience)
         if credentials is None:
-            credentials = IDTokenCredentials(self._request, target_audience=audience)
+            # use_metadata_identity_endpoint=True asks the Cloud Run metadata
+            # server for the ID token directly, avoiding the IAM signBlob API
+            # (which would require roles/iam.serviceAccountTokenCreator).
+            credentials = IDTokenCredentials(
+                self._request,
+                target_audience=audience,
+                use_metadata_identity_endpoint=True,
+            )
             self._credentials[audience] = credentials
 
         if not credentials.valid:
