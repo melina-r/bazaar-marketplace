@@ -12,15 +12,17 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { ApiCartIdentityHeaders } from '../auth/cart-identity-headers.swagger';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
-import type { RequestWithProfile } from '../profiles/request-with-profile';
 import { AddWishlistItemRequestDto, WishlistItemsResponseDto } from './dto';
 import { ErrorResponseDto } from 'src/common/dto/error-response.dto';
 import { WishlistsClient } from './wishlists.client';
+
+type WishlistsRequest = AuthenticatedRequest & { profileId: number };
 
 @ApiTags('Wishlists')
 @ApiBearerAuth('firebase')
@@ -39,8 +41,20 @@ export class WishlistsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  getMyWishlist(@Req() req: RequestWithProfile) {
-    return this.wishlists.getMyWishlist(req.profileId, req.user!.role);
+  getMyWishlist(@Req() req: WishlistsRequest) {
+    return this.wishlists.getMyWishlist(req.user.uid, req.profileId, req.user.role);
+  }
+
+  @Get('me/items')
+  @ApiCartIdentityHeaders()
+  @ApiOperation({ summary: "Retrieve the items's details in the wishlist of the authenticated user" })
+  @ApiOkResponse({ type: WishlistItemsResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  getMyWishlistItems(@Req() req: WishlistsRequest) {
+    return this.wishlists.getMyWishlistItems(req.user.uid, req.profileId, req.user.role);
   }
 
   @Post('me/items')
@@ -52,8 +66,8 @@ export class WishlistsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  addItemToMyWishlist(@Req() req: RequestWithProfile, @Body() body: AddWishlistItemRequestDto) {
-    return this.wishlists.addItemToWishlist(body.productId, req.profileId, req.user!.role);
+  addItemToMyWishlist(@Req() req: WishlistsRequest, @Body() body: AddWishlistItemRequestDto) {
+    return this.wishlists.addItemToWishlist(req.user.uid, body.productId, req.profileId, req.user.role);
   }
 
   @Delete('me/items/:product_id')
@@ -66,7 +80,7 @@ export class WishlistsController {
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  removeItemFromMyWishlist(@Req() req: RequestWithProfile, @Param('product_id') product_id: string) {
-    return this.wishlists.removeItemFromWishlist(product_id, req.profileId, req.user!.role);
+  removeItemFromMyWishlist(@Req() req: WishlistsRequest, @Param('product_id') product_id: string) {
+    return this.wishlists.removeItemFromWishlist(req.user.uid, product_id, req.profileId, req.user.role);
   }
 }

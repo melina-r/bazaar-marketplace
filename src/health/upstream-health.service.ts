@@ -7,6 +7,7 @@ export enum UpstreamProbeService {
   products = 'products',
   profiles = 'profiles',
   carts = 'carts',
+  wishlists = 'wishlists',
 }
 
 export type UpstreamProbeKind = 'livez' | 'readyz';
@@ -26,6 +27,10 @@ const UPSTREAM_ENV_BY_SERVICE: Record<
   [UpstreamProbeService.carts]: {
     urlEnv: 'CARTS_UPSTREAM_URL',
     audienceEnv: 'CARTS_AUDIENCE',
+  },
+  [UpstreamProbeService.wishlists]: {
+    urlEnv: 'WISHLISTS_UPSTREAM_URL',
+    audienceEnv: 'WISHLISTS_AUDIENCE',
   },
 };
 

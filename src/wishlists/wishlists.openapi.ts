@@ -1,5 +1,6 @@
 export const BAZAAR_WISHLISTS_UPSTREAM = {
   getMyWishlist: { method: 'get', path: '/wishlists/me' },
+  getMyWishlistItems: { method: 'get', path: '/wishlists/me/items' },
   addItemToMyWishlist: { method: 'post', path: '/wishlists/me/items' },
   removeItemFromMyWishlist: { method: 'delete', path: '/wishlists/me/items/{product_id}' },
 } as const;

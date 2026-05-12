@@ -363,6 +363,100 @@
           }
         }
       }
+    },
+    "/admin/user-profiles/{user_profile_id}/block": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Block a user profile (Admin only)",
+        "operationId": "admin_block_user_profile_admin_user_profiles__user_profile_id__block_post",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "title": "User Profile Id" }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": { "description": "Successful Response" },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/user-profiles/{user_profile_id}/activate": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Activate a user profile (Admin only)",
+        "operationId": "admin_activate_user_profile_admin_user_profiles__user_profile_id__activate_post",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "title": "User Profile Id" }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": { "description": "Successful Response" },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

@@ -3,6 +3,8 @@ import {
   Controller,
   DefaultValuePipe,
   Get,
+  HttpCode,
+  HttpStatus,
   HttpException,
   Param,
   ParseIntPipe,
@@ -26,6 +28,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -46,6 +49,7 @@ import {
   UpdateUserProfileMultipartRequestDto,
   UpdateUserProfileRequestDto,
 } from './dto';
+import type { ProfileMultipartUploadedFile } from './profile-upload.types';
 import { ProfilesClient } from './profiles.client';
 
 @ApiTags('User Profile')
@@ -139,7 +143,7 @@ export class ProfilesController {
     @Req() req: RequestWithUser,
     @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
     @Body() body: UpdateUserProfileRequestDto,
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile() file: ProfileMultipartUploadedFile | undefined,
   ) {
     return this.profiles.updateUserProfileById(
       req.user!.uid,
@@ -190,5 +194,43 @@ export class ProfilesController {
       clampedPage,
       clampedPageSize,
     );
+  }
+
+  @Post('admin/user-profiles/:user_profile_id/block')
+  @UseGuards(RolesGuard)
+  @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiIdentityHeaders()
+  @ApiOperation({ summary: 'Block a user profile (Admin only)' })
+  @ApiParam({ name: 'user_profile_id', type: Number })
+  @ApiNoContentResponse({ description: 'Perfil bloqueado' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  async adminBlockUserProfile(
+    @Req() req: RequestWithUser,
+    @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
+  ): Promise<void> {
+    await this.profiles.adminBlockUserProfile(req.user!.uid, req.user!.role, user_profile_id);
+  }
+
+  @Post('admin/user-profiles/:user_profile_id/activate')
+  @UseGuards(RolesGuard)
+  @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiIdentityHeaders()
+  @ApiOperation({ summary: 'Activate a user profile (Admin only)' })
+  @ApiParam({ name: 'user_profile_id', type: Number })
+  @ApiNoContentResponse({ description: 'Perfil activado' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  async adminActivateUserProfile(
+    @Req() req: RequestWithUser,
+    @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
+  ): Promise<void> {
+    await this.profiles.adminActivateUserProfile(req.user!.uid, req.user!.role, user_profile_id);
   }
 }

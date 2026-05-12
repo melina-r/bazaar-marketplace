@@ -66,11 +66,18 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
           body,
         });
 
-        const isGet = req.method === 'GET' && req.url === '/wishlists/me';
+        const isGetMe = req.method === 'GET' && req.url === '/wishlists/me';
+        const isGetItems = req.method === 'GET' && req.url === '/wishlists/me/items';
         const isAdd = req.method === 'POST' && req.url === '/wishlists/me/items';
         const isRemove = req.method === 'DELETE' && /^\/wishlists\/me\/items\/.+/.test(req.url ?? '');
 
-        if (isGet) {
+        if (isGetMe) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(WISHLIST_FIXTURE));
+          return;
+        }
+
+        if (isGetItems) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(WISHLIST_FIXTURE));
           return;
@@ -159,7 +166,30 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       method: 'GET',
       url: '/wishlists/me',
       auth: 'Bearer e2e-id-token',
+      userId: 'u1',
       profileId: String(PROFILE_ID),
+      role: 'customer',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-user-token');
+  });
+
+  it('GET /api/wishlists/me/items → GET /wishlists/me/items con Authorization de Cloud Run', async () => {
+    received.length = 0;
+
+    await request(app.getHttpServer())
+      .get('/api/wishlists/me/items')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200)
+      .expect(WISHLIST_FIXTURE);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/wishlists/me/items',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'customer',
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });
@@ -179,7 +209,9 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       method: 'POST',
       url: '/wishlists/me/items',
       auth: 'Bearer e2e-id-token',
+      userId: 'u1',
       profileId: String(PROFILE_ID),
+      role: 'customer',
       body: { productId: '123' },
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
@@ -201,7 +233,9 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       method: 'DELETE',
       url: '/wishlists/me/items/123',
       auth: 'Bearer e2e-id-token',
+      userId: 'u1',
       profileId: String(PROFILE_ID),
+      role: 'customer',
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });
