@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import cast
 
 from sqlalchemy.orm import Session
@@ -69,17 +68,12 @@ class WishlistService:
                 views.append(
                     WishlistItemView(
                         id=str(cast(int, item.id)),
-                        user_id=cast(str, item.user_id),
                         product_id=product_id,
-                        quantity=1,
                         title=product.title,
                         unit_price=product.unit_price,
                         image_uris=product.image_uris,
                         stock=product.stock,
                         status=product.status,
-                        line_total=round(product.unit_price, 2),
-                        created_at=cast(datetime, item.created_at),
-                        updated_at=cast(datetime, item.updated_at),
                     )
                 )
 
