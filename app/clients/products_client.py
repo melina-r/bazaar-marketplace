@@ -96,14 +96,10 @@ class HttpProductsClient:
             "X-User-Profile-ID": user.user_profile_id(),
             "X-User-Role": user.user_role(),
         }
-        try:
+        if self._id_token_provider is not None:
             token = self._id_token_provider.fetch_token(self._base_url)
-        except Exception as exc:
-            raise ProductsServiceUnavailableError(
-                f"Could not obtain auth token for products service: {exc}"
-            ) from exc
-        if token is not None:
-            headers["Authorization"] = f"Bearer {token}"
+            if token is not None:
+                headers["Authorization"] = f"Bearer {token}"
         return headers
 
     # ====================== PRIVATE - PARSING ====================== #
