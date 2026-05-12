@@ -39,54 +39,6 @@ class CreateProductRequestSchema(BaseModel):
         return value
 
 
-class CreateProductJsonSchema(BaseModel):
-    """Cuerpo JSON para crear producto (p. ej. Newman / gateway) sin subir archivos."""
-
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        populate_by_name=True,
-    )
-
-    category: ProductCategory = Field()
-    title: str = Field(..., min_length=3, max_length=120)
-    description: str = Field(..., max_length=1000)
-    unit_price: float = Field(..., ge=0.01)
-    initial_stock: int = Field(..., gt=0)
-    status: ProductStatus = Field(default=ProductStatus.ACTIVE)
-    image_uris: list[HttpUrl] = Field(..., min_length=1, max_length=5)
-
-    @field_validator("unit_price", "initial_stock", mode="before")
-    @classmethod
-    def _reject_bool(cls, value: object) -> object:
-        if isinstance(value, bool):
-            raise ValueError("must be a number, not a boolean")
-        return value
-
-
-class UpdateProductJsonSchema(BaseModel):
-    """Cuerpo JSON para actualizar producto con URIs ya resueltas."""
-
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        populate_by_name=True,
-    )
-
-    category: ProductCategory = Field()
-    title: str = Field(..., min_length=3, max_length=120)
-    description: str = Field(..., max_length=1000)
-    unit_price: float = Field(..., ge=0.01)
-    stock: int = Field(..., ge=0)
-    status: ProductStatus = Field()
-    image_uris: list[HttpUrl] = Field(..., min_length=1, max_length=5)
-
-    @field_validator("unit_price", "stock", mode="before")
-    @classmethod
-    def _reject_bool(cls, value: object) -> object:
-        if isinstance(value, bool):
-            raise ValueError("must be a number, not a boolean")
-        return value
-
-
 class UpdateProductRequestSchema(BaseModel):
     model_config = ConfigDict(
         alias_generator=to_camel,

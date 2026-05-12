@@ -4,14 +4,13 @@ from fastapi import UploadFile
 
 from app.exceptions.invalid_input_error import InvalidInputError
 
-
-class ImageUploadBackend(Protocol):
-    def upload_images(self, files: list[UploadFile], profile_id: str) -> list[str]: ...
-
-
 MIN_PRODUCT_IMAGES = 1
 MAX_PRODUCT_IMAGES = 5
 NEW_IMAGE_PREFIX = "__new__:"
+
+
+class ImageUploadBackend(Protocol):
+    def upload_images(self, files: list[UploadFile], profile_id: str) -> list[str]: ...
 
 
 def assert_image_count(count: int) -> None:

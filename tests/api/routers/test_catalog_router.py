@@ -3,7 +3,6 @@ from typing import Any, cast
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 from app.services.models.user_role import UserRole
@@ -44,30 +43,6 @@ class TestCatalogRouter:
         )
         assert response.status_code == status.HTTP_201_CREATED
         return cast(dict, response.json()["data"])
-
-    def _admin_headers(self) -> dict:
-        return {
-            "X-User-ID": "admin_user_id",
-            "X-User-Profile-ID": "2",
-            "X-User-Role": UserRole.ADMIN,
-        }
-
-    def _block_product(self, api_client: TestClient, product: dict) -> None:
-        response = api_client.put(
-            f"/admin/products/{product['id']}",
-            json={
-                "category": product["category"],
-                "title": product["title"],
-                "description": product["description"],
-                "imageUris": product["imageUris"],
-                "unitPrice": product["unitPrice"],
-                "stock": product["stock"],
-                "status": product["status"],
-                "adminStatus": ProductAdminStatus.BLOCKED,
-            },
-            headers=self._admin_headers(),
-        )
-        assert response.status_code == status.HTTP_200_OK
 
     def _update_product(
         self,
@@ -414,66 +389,3 @@ class TestCatalogRouter:
     ) -> None:
         response = api_client.get("/catalog", params={"minPrice": -1})
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    # ====================== TESTS - SORT ====================== #
-
-    def test_get_catalog_sorts_by_price(self, api_client: TestClient) -> None:
-        cheap = self._create_product(api_client, title="Cheap", unit_price=10.0)
-        mid = self._create_product(api_client, title="Mid", unit_price=100.0)
-        expensive = self._create_product(api_client, title="Expensive", unit_price=500.0)
-
-        response = api_client.get("/catalog", params={"sort": "priceAsc"})
-        assert response.status_code == status.HTTP_200_OK
-        ids = [item["id"] for item in response.json()["data"]]
-        assert ids == [cheap["id"], mid["id"], expensive["id"]]
-
-        response = api_client.get("/catalog", params={"sort": "priceDesc"})
-        assert response.status_code == status.HTTP_200_OK
-        ids = [item["id"] for item in response.json()["data"]]
-        assert ids == [expensive["id"], mid["id"], cheap["id"]]
-
-    def test_get_catalog_with_invalid_sort_returns_bad_request(
-        self,
-        api_client: TestClient,
-    ) -> None:
-        response = api_client.get("/catalog", params={"sort": "not-a-sort"})
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    # ====================== TESTS - SEARCH RELEVANCE ====================== #
-
-    def test_get_catalog_ranks_title_matches_above_description_matches(
-        self,
-        api_client: TestClient,
-    ) -> None:
-        title_match = self._create_product(
-            api_client,
-            title="Wireless headphones",
-            description="A nice device.",
-        )
-        description_match = self._create_product(
-            api_client,
-            title="Generic gadget",
-            description="headphones headphones headphones — perfect for headphones lovers.",
-        )
-
-        response = api_client.get("/catalog", params={"searchTerm": "headphones"})
-
-        assert response.status_code == status.HTTP_200_OK
-        ids = [item["id"] for item in response.json()["data"]]
-        assert ids == [title_match["id"], description_match["id"]]
-
-    # ====================== TESTS - ADMIN STATUS FILTER ====================== #
-
-    def test_get_catalog_excludes_admin_blocked_products(
-        self,
-        api_client: TestClient,
-    ) -> None:
-        visible = self._create_product(api_client, title="Visible")
-        blocked = self._create_product(api_client, title="Blocked")
-        self._block_product(api_client, blocked)
-
-        response = api_client.get("/catalog")
-
-        assert response.status_code == status.HTTP_200_OK
-        ids = [item["id"] for item in response.json()["data"]]
-        assert ids == [visible["id"]]

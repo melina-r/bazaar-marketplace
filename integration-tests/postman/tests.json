@@ -123,15 +123,42 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Smartphone Premium\",\n  \"description\": \"E2E premium smartphone with quantumkeyword features.\",\n  \"imageUris\": [\"http://example.com/phone.jpg\"],\n  \"unitPrice\": 499.99,\n  \"initialStock\": 100\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Smartphone Premium",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium smartphone with quantumkeyword features.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "499.99",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "100",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -178,15 +205,42 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"fashion\",\n  \"title\": \"E2E Cotton T-Shirt\",\n  \"description\": \"E2E comfortable t-shirt.\",\n  \"imageUris\": [\"http://example.com/tshirt.jpg\"],\n  \"unitPrice\": 19.99,\n  \"initialStock\": 50\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Cotton T-Shirt",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E comfortable t-shirt.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "19.99",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "50",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -535,15 +589,42 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Smartphone Premium\",\n  \"description\": \"E2E premium smartphone with quantumkeyword features.\",\n  \"imageUris\": [\"http://example.com/phone.jpg\"],\n  \"unitPrice\": 0,\n  \"initialStock\": 100\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Smartphone Premium",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium smartphone with quantumkeyword features.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "100",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -597,15 +678,42 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"electronics\",\n    \"title\": \"Auriculares Bluetooth\",\n    \"description\": \"Auriculares con cancelación de ruido.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\"\n    ],\n    \"unitPrice\": 150.0,\n    \"initialStock\": 0\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "0",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -660,15 +768,37 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"ELECTRONICS\",\n    \"description\": \"Auriculares con cancelación de ruido.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\"\n    ],\n    \"unitPrice\": 150.0,\n    \"initialStock\": 10\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "ELECTRONICS",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -701,7 +831,7 @@
 									"    var jsonData = pm.response.json();",
 									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
 									"    // Verificamos que el error apunte al campo imageUris",
-									"    pm.expect(jsonData.detail).to.include(\"imageUris\");",
+									"    pm.expect(jsonData.detail).to.include(\"images\");",
 									"});"
 								],
 								"type": "text/javascript",
@@ -723,78 +853,67 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"electronics\",\n    \"title\": \"Auriculares Bluetooth\",\n    \"description\": \"Auriculares con cancelación de ruido.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\",\n        \"http://example.com/img2.jpg\",\n        \"http://example.com/img3.jpg\",\n        \"http://example.com/img4.jpg\",\n        \"http://example.com/img5.jpg\",\n        \"http://example.com/img6.jpg\"\n    ],\n    \"unitPrice\": 150.0,\n    \"initialStock\": 10\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/products",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"products"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
 							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "2.12 POST /products devuelve 400 por URLs de imágenes inválidas",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"pm.test(\"Status code is 400 Bad Request\", function () {",
-									"    pm.response.to.have.status(400);",
-									"});",
-									"",
-									"pm.test(\"Content type is application/problem+json\", function () {",
-									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
-									"});",
-									"",
-									"pm.test(\"Error detail mentions invalid URL validation\", function () {",
-									"    var jsonData = pm.response.json();",
-									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
-									"    // Verificamos que el error apunte a que la URL de imageUris no es válida",
-									"    pm.expect(jsonData.detail).to.include(\"imageUris\");",
-									"});"
-								],
-								"type": "text/javascript",
-								"packages": {}
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "X-User-ID",
-								"value": "{{x-user-id}}"
-							},
-							{
-								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}"
-							},
-							{
-								"key": "X-User-Role",
-								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"electronics\",\n    \"title\": \"Auriculares Bluetooth\",\n    \"description\": \"Auriculares con cancelación de ruido.\",\n    \"imageUris\": [\n        \"esto-no-es-un-link-valido\"\n    ],\n    \"unitPrice\": 150.0,\n    \"initialStock\": 10\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -849,15 +968,42 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"electronics\",\n    \"title\": \"Este es un título de producto exageradamente largo que supera por mucho el límite de ciento veinte caracteres que hemos establecido en la validación para asegurar que la base de datos no explote.\",\n    \"description\": \"Auriculares con cancelación de ruido.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\"\n    ],\n    \"unitPrice\": 150.0,\n    \"initialStock\": 10\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Este es un título de producto exageradamente largo que supera por mucho el límite de ciento veinte caracteres que hemos establecido en la validación para asegurar que la base de datos no explote.",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -912,15 +1058,42 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"frutas_y_verduras\",\n    \"title\": \"Auriculares Bluetooth\",\n    \"description\": \"Auriculares con cancelación de ruido.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\"\n    ],\n    \"unitPrice\": 150.0,\n    \"initialStock\": 10\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "frutas_y_verduras",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products",
@@ -973,15 +1146,47 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"electronics\",\n    \"title\": \"E2E Smartphone Premium updated\",\n    \"description\": \"E2E premium smartphone with quantumkeyword features.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\"\n    ],\n    \"unitPrice\": 160.0,\n    \"stock\": 15,\n    \"status\": \"active\"\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Smartphone Premium updated",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium smartphone with quantumkeyword features.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "160.0",
+									"type": "text"
+								},
+								{
+									"key": "stock",
+									"value": "15",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "active",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products/{{productId1}}",
@@ -1037,15 +1242,47 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"category\": \"electronics\",\n    \"title\": \"Auriculares Bluetooth Premium\",\n    \"description\": \"Intentando actualizar un producto fantasma.\",\n    \"imageUris\": [\n        \"http://example.com/img1.jpg\"\n    ],\n    \"unitPrice\": 160.0,\n    \"stock\": 15,\n    \"status\": \"paused\"\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth Premium",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Intentando actualizar un producto fantasma.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "160.0",
+									"type": "text"
+								},
+								{
+									"key": "stock",
+									"value": "15",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "paused",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products/999999",
@@ -1326,15 +1563,47 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"fashion\",\n  \"title\": \"E2E Cotton T-Shirt\",\n  \"description\": \"E2E comfortable t-shirt.\",\n  \"imageUris\": [\"http://example.com/tshirt.jpg\"],\n  \"unitPrice\": 19.99,\n  \"stock\": 50,\n  \"status\": \"paused\"\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Cotton T-Shirt",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E comfortable t-shirt.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "19.99",
+									"type": "text"
+								},
+								{
+									"key": "stock",
+									"value": "50",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "paused",
+									"type": "text"
+								}
+							]
 						},
 						"url": {
 							"raw": "{{base_url}}/products/{{productId2}}",
@@ -1500,10 +1769,6 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"url": {
@@ -1516,8 +1781,39 @@
 							]
 						},
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Cheap Charger\",\n  \"description\": \"E2E basic charger.\",\n  \"imageUris\": [\n    \"http://example.com/charger.jpg\"\n  ],\n  \"unitPrice\": 10.0,\n  \"initialStock\": 50\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Cheap Charger",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E basic charger.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "10.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "50",
+									"type": "text"
+								}
+							]
 						}
 					},
 					"response": []
@@ -1725,10 +2021,6 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"url": {
@@ -1741,8 +2033,39 @@
 							]
 						},
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Quantumkeyword Speaker\",\n  \"description\": \"E2E premium audio device.\",\n  \"imageUris\": [\n    \"http://example.com/speaker.jpg\"\n  ],\n  \"unitPrice\": 250.0,\n  \"initialStock\": 30\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Quantumkeyword Speaker",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium audio device.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "250.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "30",
+									"type": "text"
+								}
+							]
 						}
 					},
 					"response": []
@@ -1945,10 +2268,6 @@
 							{
 								"key": "X-User-Role",
 								"value": "{{x-user-customer-role}}"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
 							}
 						],
 						"url": {
@@ -1961,8 +2280,39 @@
 							]
 						},
 						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"fashion\",\n  \"title\": \"E2E Fashion Jacket\",\n  \"description\": \"E2E stylish jacket.\",\n  \"imageUris\": [\n    \"http://example.com/jacket.jpg\"\n  ],\n  \"unitPrice\": 79.99,\n  \"initialStock\": 20\n}"
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Fashion Jacket",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E stylish jacket.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "79.99",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "20",
+									"type": "text"
+								}
+							]
 						}
 					},
 					"response": []

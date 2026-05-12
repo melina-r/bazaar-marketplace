@@ -96,6 +96,16 @@
             "description": "Rol del usuario inyectado por el API Gateway"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductRequestSchema"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -114,22 +124,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "description": "Enviar **application/json** con `imageUris` (URLs ya resueltas), o **multipart/form-data** con los mismos campos en camelCase y uno o m\u00e1s archivos en la parte `images`.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductJsonSchema"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductRequestSchema"
               }
             }
           }
@@ -270,6 +264,16 @@
             "description": "Rol del usuario inyectado por el API Gateway"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductRequestSchema"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -288,22 +292,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "description": "Enviar **application/json** con `imageUris` finales, o **multipart/form-data** con campos en camelCase, listas `existingImageUris` / `imageOrder` y archivos opcionales en `images`.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductJsonSchema"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductRequestSchema"
               }
             }
           }
@@ -547,22 +535,6 @@
                 }
               ],
               "title": "Maxprice"
-            }
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/CatalogSort"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sort"
             }
           }
         ],
@@ -1026,14 +998,57 @@
         ],
         "title": "CatalogResponseSchema"
       },
-      "CatalogSort": {
-        "type": "string",
-        "enum": [
-          "priceAsc",
-          "priceDesc",
-          "recent"
+      "CreateProductRequestSchema": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description"
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0.01,
+            "title": "Unitprice"
+          },
+          "initialStock": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Initialstock"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus",
+            "default": "active"
+          },
+          "images": {
+            "items": {
+              "type": "string",
+              "format": "binary"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "title",
+          "description",
+          "unitPrice",
+          "initialStock",
+          "images"
         ],
-        "title": "CatalogSort"
+        "title": "CreateProductRequestSchema"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1240,6 +1255,75 @@
         ],
         "title": "SingleProductResponseSchema"
       },
+      "UpdateProductRequestSchema": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description"
+          },
+          "existingImageUris": {
+            "items": {
+              "type": "string",
+              "maxLength": 2083,
+              "minLength": 1,
+              "format": "uri"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Existingimageuris"
+          },
+          "imageOrder": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Imageorder"
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0.01,
+            "title": "Unitprice"
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stock"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus"
+          },
+          "images": {
+            "items": {
+              "type": "string",
+              "format": "binary"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "title",
+          "description",
+          "unitPrice",
+          "stock",
+          "status"
+        ],
+        "title": "UpdateProductRequestSchema"
+      },
       "UserRole": {
         "type": "string",
         "enum": [
@@ -1280,237 +1364,6 @@
           "type"
         ],
         "title": "ValidationError"
-      },
-      "CreateProductJsonSchema": {
-        "description": "Cuerpo JSON para crear producto (p. ej. Newman / gateway) sin subir archivos.",
-        "properties": {
-          "category": {
-            "$ref": "#/components/schemas/ProductCategory"
-          },
-          "title": {
-            "maxLength": 120,
-            "minLength": 3,
-            "title": "Title",
-            "type": "string"
-          },
-          "description": {
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
-          },
-          "unitPrice": {
-            "minimum": 0.01,
-            "title": "Unitprice",
-            "type": "number"
-          },
-          "initialStock": {
-            "exclusiveMinimum": 0,
-            "title": "Initialstock",
-            "type": "integer"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProductStatus",
-            "default": "active"
-          },
-          "imageUris": {
-            "items": {
-              "format": "uri",
-              "maxLength": 2083,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Imageuris",
-            "type": "array"
-          }
-        },
-        "required": [
-          "category",
-          "title",
-          "description",
-          "unitPrice",
-          "initialStock",
-          "imageUris"
-        ],
-        "title": "CreateProductJsonSchema",
-        "type": "object"
-      },
-      "CreateProductRequestSchema": {
-        "properties": {
-          "category": {
-            "$ref": "#/components/schemas/ProductCategory"
-          },
-          "title": {
-            "maxLength": 120,
-            "minLength": 3,
-            "title": "Title",
-            "type": "string"
-          },
-          "description": {
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
-          },
-          "unitPrice": {
-            "minimum": 0.01,
-            "title": "Unitprice",
-            "type": "number"
-          },
-          "initialStock": {
-            "exclusiveMinimum": 0,
-            "title": "Initialstock",
-            "type": "integer"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProductStatus",
-            "default": "active"
-          },
-          "images": {
-            "items": {
-              "format": "binary",
-              "type": "string"
-            },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Images",
-            "type": "array"
-          }
-        },
-        "required": [
-          "category",
-          "title",
-          "description",
-          "unitPrice",
-          "initialStock",
-          "images"
-        ],
-        "title": "CreateProductRequestSchema",
-        "type": "object"
-      },
-      "UpdateProductJsonSchema": {
-        "description": "Cuerpo JSON para actualizar producto con URIs ya resueltas.",
-        "properties": {
-          "category": {
-            "$ref": "#/components/schemas/ProductCategory"
-          },
-          "title": {
-            "maxLength": 120,
-            "minLength": 3,
-            "title": "Title",
-            "type": "string"
-          },
-          "description": {
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
-          },
-          "unitPrice": {
-            "minimum": 0.01,
-            "title": "Unitprice",
-            "type": "number"
-          },
-          "stock": {
-            "minimum": 0,
-            "title": "Stock",
-            "type": "integer"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProductStatus"
-          },
-          "imageUris": {
-            "items": {
-              "format": "uri",
-              "maxLength": 2083,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Imageuris",
-            "type": "array"
-          }
-        },
-        "required": [
-          "category",
-          "title",
-          "description",
-          "unitPrice",
-          "stock",
-          "status",
-          "imageUris"
-        ],
-        "title": "UpdateProductJsonSchema",
-        "type": "object"
-      },
-      "UpdateProductRequestSchema": {
-        "properties": {
-          "category": {
-            "$ref": "#/components/schemas/ProductCategory"
-          },
-          "title": {
-            "maxLength": 120,
-            "minLength": 3,
-            "title": "Title",
-            "type": "string"
-          },
-          "description": {
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
-          },
-          "existingImageUris": {
-            "items": {
-              "format": "uri",
-              "maxLength": 2083,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 5,
-            "title": "Existingimageuris",
-            "type": "array"
-          },
-          "imageOrder": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 5,
-            "title": "Imageorder",
-            "type": "array"
-          },
-          "unitPrice": {
-            "minimum": 0.01,
-            "title": "Unitprice",
-            "type": "number"
-          },
-          "stock": {
-            "minimum": 0,
-            "title": "Stock",
-            "type": "integer"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProductStatus"
-          },
-          "images": {
-            "items": {
-              "format": "binary",
-              "type": "string"
-            },
-            "maxItems": 5,
-            "title": "Images",
-            "type": "array"
-          }
-        },
-        "required": [
-          "category",
-          "title",
-          "description",
-          "unitPrice",
-          "stock",
-          "status"
-        ],
-        "title": "UpdateProductRequestSchema",
-        "type": "object"
       }
     }
   }

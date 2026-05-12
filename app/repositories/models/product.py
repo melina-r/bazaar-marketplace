@@ -1,6 +1,7 @@
 import json
 from datetime import datetime
 
+from sqlalchemy import Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.repositories.models.base_model import AutoDateTime, Base, Float, Int, IntPK, LargeStr, Str
@@ -20,7 +21,7 @@ class Product(Base):
     _category: Mapped[Str] = mapped_column("category", nullable=False)
     _title: Mapped[Str] = mapped_column("title", nullable=False)
     _description: Mapped[LargeStr] = mapped_column("description", nullable=False)
-    _image_uris: Mapped[Str] = mapped_column("image_uris", nullable=False)
+    _image_uris: Mapped[str] = mapped_column("image_uris", Text(), nullable=False)
     _unit_price: Mapped[Float] = mapped_column("unit_price", nullable=False)
     _stock: Mapped[Int] = mapped_column("stock", nullable=False)
     _status: Mapped[Str] = mapped_column("status", nullable=False)
