@@ -17,8 +17,8 @@ import { useUserProfiles } from '@/app/lib/query/use-admin-user-profiles-directo
 import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 export type UsersDirectoryProps = {
-  onViewUser?: (user: AdminUserProfileRow) => void
-  onMoreActions?: (user: AdminUserProfileRow) => void
+  /** Pedido del admin para alternar el estado del usuario (abrirá el modal de confirmación). */
+  onAdminStatusActionClick?: (user: AdminUserProfileRow) => void
 }
 
 const USERS_LIST_ERROR_DESCRIPTION =
@@ -39,7 +39,7 @@ type DirectoryBodyKind = 'error' | 'empty' | 'table'
  * Pantalla/sección “Usuarios” (directorio): header + toolbar (filtros + actualizar) + tabla con paginado.
  * La tabla en sí vive en `UsersTable` (sin toolbar).
  */
-export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProps) {
+export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
 
@@ -125,8 +125,7 @@ export function UsersDirectory({ onViewUser, onMoreActions }: UsersDirectoryProp
           viewPage={viewPage}
           denominator={denominator}
           onPageChange={setPage}
-          onViewUser={onViewUser}
-          onMoreActions={onMoreActions}
+          onAdminStatusActionClick={onAdminStatusActionClick}
           bodyLoading={bodyLoading}
         />
       )

@@ -79,6 +79,24 @@ export const Degraded: Story = {
   },
 }
 
+export const Wishlist: Story = {
+  args: {
+    kind: 'wishlist',
+    name: 'Wishlist',
+    region: 'sa-east-1',
+    uptimeLabel: '99.7%',
+    latencyMs: 64,
+    health: 'ok',
+    spark: [0.32, 0.36, 0.42, 0.48, 0.5, 0.55],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(/wishlist/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/uptime\s+99\.7%/i)).toBeInTheDocument()
+    await expect(canvas.getByText('64ms')).toBeInTheDocument()
+  },
+}
+
 export const ModoOscuro: Story = {
   parameters: { themeControllerProvider: false },
   decorators: [

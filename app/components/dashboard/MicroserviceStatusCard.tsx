@@ -1,6 +1,7 @@
 'use client'
 
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
+import FavoriteRounded from '@mui/icons-material/FavoriteRounded'
 import HubRounded from '@mui/icons-material/HubRounded'
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
 import LanguageRounded from '@mui/icons-material/LanguageRounded'
@@ -22,7 +23,7 @@ import { TrendPulse } from '@/app/components/dashboard/TrendPulse'
 
 export type MicroserviceHealth = 'ok' | 'degraded'
 
-export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts'
+export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts' | 'wishlist'
 
 function showRegionChip(region: string | undefined): region is string {
   const t = (region ?? '').trim()
@@ -53,6 +54,8 @@ function IconForKind({ kind }: { kind: MicroserviceKind }) {
       return <PeopleRounded sx={sx} aria-hidden />
     case 'carts':
       return <ShoppingCartRounded sx={sx} aria-hidden />
+    case 'wishlist':
+      return <FavoriteRounded sx={sx} aria-hidden />
     default:
       return <HubRounded sx={sx} aria-hidden />
   }

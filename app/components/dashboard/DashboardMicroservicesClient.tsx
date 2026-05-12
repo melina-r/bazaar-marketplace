@@ -48,6 +48,12 @@ const DASHBOARD_MICROSERVICE_PROBE_SLOTS = [
     name: 'Carritos',
     bffUrl: bffGatewayAdminReadyzPath('carts'),
   },
+  {
+    probeKey: 'wishlists' as const,
+    kind: 'wishlist' as const,
+    name: 'Wishlist',
+    bffUrl: bffGatewayAdminReadyzPath('wishlists'),
+  },
 ] as const
 
 /** Una query por probe; cada tarjeta puede pasar de skeleton a datos en cuanto responde, sin esperar al resto. */

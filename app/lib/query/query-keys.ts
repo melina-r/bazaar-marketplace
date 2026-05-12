@@ -4,6 +4,7 @@ export const adminQueryKeys = {
   productDetail: (productId: string) => ['admin', 'product-detail', productId] as const,
   userProfiles: (endpoint: string) => ['admin', 'user-profiles', endpoint] as const,
   /** Probe BFF (`/api/gateway/health` o `readyz` por servicio) — una clave por tarjeta del dashboard. */
-  dashboardMicroserviceProbe: (probeKey: 'gateway' | 'products' | 'profiles' | 'carts') =>
-    ['admin', 'dashboard', 'microservice-probe', probeKey] as const,
+  dashboardMicroserviceProbe: (
+    probeKey: 'gateway' | 'products' | 'profiles' | 'carts' | 'wishlists',
+  ) => ['admin', 'dashboard', 'microservice-probe', probeKey] as const,
 }

@@ -11,6 +11,16 @@ export function bffAdminProductDetailPath(productId: string): string {
 }
 export const BFF_ADMIN_USER_PROFILES_LIST = '/api/gateway/admin/user-profiles' as const
 
+/** Bloqueo administrativo de un perfil (proxea a `POST /api/admin/user-profiles/{id}/block`). */
+export function bffAdminUserProfileBlockPath(userProfileId: number | string): string {
+  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/block`
+}
+
+/** Activación administrativa de un perfil (proxea a `POST /api/admin/user-profiles/{id}/activate`). */
+export function bffAdminUserProfileActivatePath(userProfileId: number | string): string {
+  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/activate`
+}
+
 /** Health del gateway (mismo origen; el Route Handler proxea a `GET /health` upstream). */
 export const BFF_GATEWAY_HEALTH = '/api/gateway/health' as const
 

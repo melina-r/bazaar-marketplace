@@ -10,6 +10,7 @@ export type GatewayMicroserviceProbes = {
   products: MicroserviceProbeSummary
   profiles: MicroserviceProbeSummary
   carts: MicroserviceProbeSummary
+  wishlists: MicroserviceProbeSummary
 }
 
 function sparkFromLatency(latencyMs: number): number[] {
@@ -39,13 +40,14 @@ export function microserviceCardFromProbe(
   return rowFromProbe(meta, probe)
 }
 
-/** Resultado de los cuatro `fetch` al BFF (`/api/gateway/health` + `readyz` por servicio). */
+/** Resultado de los `fetch` al BFF (`/api/gateway/health` + `readyz` por servicio). */
 export function mapProbesToMicroserviceItems(probes: GatewayMicroserviceProbes): MicroserviceStatusCardProps[] {
   return [
     rowFromProbe({ kind: 'gateway', name: 'API Gateway' }, probes.gateway),
     rowFromProbe({ kind: 'catalog', name: 'Catálogo (productos)' }, probes.products),
     rowFromProbe({ kind: 'profiles', name: 'Perfiles' }, probes.profiles),
     rowFromProbe({ kind: 'carts', name: 'Carritos' }, probes.carts),
+    rowFromProbe({ kind: 'wishlist', name: 'Wishlist' }, probes.wishlists),
   ]
 }
 
@@ -87,6 +89,15 @@ export function getDecorativeMicroserviceItems(): MicroserviceStatusCardProps[] 
       latencyMs: 180,
       health: 'ok',
       spark: [0.45, 0.5, 0.52, 0.54, 0.53, 0.56],
+    },
+    {
+      kind: 'wishlist',
+      name: 'Wishlist',
+      region: MICROSERVICES_REGION_CAPTION,
+      uptimeLabel: '99.7%',
+      latencyMs: 64,
+      health: 'ok',
+      spark: [0.32, 0.36, 0.42, 0.48, 0.5, 0.55],
     },
   ]
 }

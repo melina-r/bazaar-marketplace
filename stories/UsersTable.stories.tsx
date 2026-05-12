@@ -7,11 +7,17 @@ import { parseAdminUserProfilesGatewayResponse } from '@/app/lib/user-profiles-g
 import { adminUserProfilesListFixture } from '@/app/lib/fixtures/admin-user-profiles-list'
 import { stitchListaUsersHandler, stitchListaUsersResponse } from '@/stories/msw/users-admin-stitch-list'
 
+const isBlockedByUsername: Record<string, boolean> = {
+  'ana.martinez': false,
+  'ops.alt': true,
+}
+
 const sampleProfilesMixed = {
   data: [
     {
       id: 1,
       username: 'ana.martinez',
+      email: 'ana.martinez@bazaar.test',
       firstName: 'Ana',
       lastName: 'Martínez',
       imageUri: 'https://picsum.photos/seed/ana/128/128',
@@ -19,10 +25,12 @@ const sampleProfilesMixed = {
       location: 'CABA, AR',
       createdAt: '2022-06-01T00:00:00.000Z',
       updatedAt: '2024-03-10T09:00:00.000Z',
+      isBlocked: isBlockedByUsername['ana.martinez'],
     },
     {
       id: 2,
       username: 'ops.alt',
+      email: 'ops.alt@bazaar.test',
       firstName: 'Ops',
       lastName: 'Alt',
       imageUri: 'https://picsum.photos/seed/ops/128/128',
@@ -30,6 +38,7 @@ const sampleProfilesMixed = {
       location: 'Córdoba, AR',
       createdAt: '2021-12-12T00:00:00.000Z',
       updatedAt: '2024-02-01T13:00:00.000Z',
+      isBlocked: isBlockedByUsername['ops.alt'],
     },
   ],
   page: 1,
@@ -44,8 +53,7 @@ const meta = {
     layout: 'padded',
   },
   args: {
-    onViewUser: fn(),
-    onMoreActions: fn(),
+    onAdminStatusActionClick: fn(),
   },
 } satisfies Meta<typeof UsersDirectory>
 
@@ -75,7 +83,9 @@ export const ListaStitch: Story = {
     await expect(canvas.getByText('@laura.mitre')).toBeInTheDocument()
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/5/)
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/128/)
-    await expect(canvas.getAllByRole('button', { name: /^ver$/i }).length).toBeGreaterThanOrEqual(1)
+    // Acción única por fila según `adminStatus`: la fixture tiene mezcla allowed/blocked.
+    await expect(canvas.getByRole('button', { name: /bloquear a laura mitre/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /desbloquear a marcos d/i })).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /actualizar/i }))
     await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
   },
@@ -85,6 +95,7 @@ const seisPerfiles = {
   data: Array.from({ length: 6 }, (_, i) => ({
     id: 1000 + i,
     username: `usuario.${i + 1}`,
+    email: `usuario.${i + 1}@bazaar.test`,
     firstName: `Usuario`,
     lastName: `${i + 1}`,
     imageUri: `https://picsum.photos/seed/u${i + 1}/128/128`,
@@ -92,6 +103,7 @@ const seisPerfiles = {
     location: 'AR',
     createdAt: '2023-01-01T00:00:00.000Z',
     updatedAt: '2023-01-02T00:00:00.000Z',
+    isBlocked: i % 2 !== 0,
   })),
   page: 1,
   pageSize: 5,
@@ -242,7 +254,7 @@ export const Cargando: Story = {
   },
 }
 
-export const VerYMenu: Story = {
+export const AccionBloquearDesbloquear: Story = {
   parameters: {
     msw: {
       handlers: [stitchListaUsersHandler],
@@ -251,11 +263,15 @@ export const VerYMenu: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText('Laura Mitre')
-    const ver = canvas.getAllByRole('button', { name: /^ver$/i })[0]
-    await userEvent.click(ver)
-    await expect(args.onViewUser).toHaveBeenCalled()
 
-    await userEvent.click(canvas.getByRole('button', { name: /más acciones para marcos/i }))
-    await expect(args.onMoreActions).toHaveBeenCalled()
+    // Laura está `allowed` ⇒ aparece "Bloquear".
+    const bloquearLaura = canvas.getByRole('button', { name: /bloquear a laura mitre/i })
+    await userEvent.click(bloquearLaura)
+    await expect(args.onAdminStatusActionClick).toHaveBeenCalledTimes(1)
+
+    // Marcos está `blocked` ⇒ aparece "Desbloquear".
+    const desbloquearMarcos = canvas.getByRole('button', { name: /desbloquear a marcos d/i })
+    await userEvent.click(desbloquearMarcos)
+    await expect(args.onAdminStatusActionClick).toHaveBeenCalledTimes(2)
   },
 }

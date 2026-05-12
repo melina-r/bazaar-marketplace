@@ -17,8 +17,8 @@ export type UsersTableProps = {
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
-  onViewUser?: (user: AdminUserProfileRow) => void
-  onMoreActions?: (user: AdminUserProfileRow) => void
+  /** Acción única por fila: alternar `adminStatus` (bloquear/desbloquear) abriendo el modal. */
+  onAdminStatusActionClick?: (user: AdminUserProfileRow) => void
   bodyLoading?: boolean
 }
 
@@ -33,8 +33,7 @@ export function UsersTable({
   viewPage,
   denominator,
   onPageChange,
-  onViewUser,
-  onMoreActions,
+  onAdminStatusActionClick,
   bodyLoading = false,
 }: UsersTableProps) {
   const theme = useTheme()
@@ -69,8 +68,7 @@ export function UsersTable({
         viewPage={viewPage}
         denominator={denominator}
         onPageChange={onPageChange}
-        onViewUser={onViewUser}
-        onMoreActions={onMoreActions}
+        onAdminStatusActionClick={onAdminStatusActionClick}
         bodyLoading={bodyLoading}
         theme={theme}
         nc={nc}

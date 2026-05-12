@@ -46,6 +46,9 @@ export default defineConfig({
         'app/**/productos/ProductosPageClient.tsx',
         // El segmento `(backoffice)` rompe globs con paréntesis; este patrón sí matchea el listado.
         '**/productos/page.tsx',
+        // Idem para la página/cliente de usuarios (cubiertas por la story de integración Usuarios).
+        '**/usuarios/page.tsx',
+        '**/usuarios/UsuariosPageClient.tsx',
         // Fixture helper sin valor de coverage en stories.
         'app/lib/fixtures/admin-product-detail.ts',
         // Depende de `next/navigation` fuera del App Router completo.
@@ -69,6 +72,7 @@ export default defineConfig({
         // Detalle admin + moderación: dependen de `bffFetch` y del cliente de detalle (excluidos arriba).
         'app/lib/admin-product-detail-gateway.ts',
         'app/lib/admin-product-catalog-moderation.ts',
+        'app/lib/admin-user-profile-moderation.ts',
         // Solo referenciados desde `app/api/**` (ya fuera de cobertura).
         'app/lib/fixtures/admin-users-list.ts',
         'app/lib/gateway/admin-users-dto.ts',
@@ -98,6 +102,7 @@ export default defineConfig({
         // Login Firebase: modos/states que Storybook no recorre al 100 %.
         'app/components/Login.tsx',
         'app/components/table/product-table/ProductAdminModerationDialog.tsx',
+        'app/components/table/user-table/UserAdminModerationDialog.tsx',
         'app/components/table/user-table/ui/UsersTableData.tsx',
         // Parsers Zod + mapeo gateway: ya cubiertos por historias de parsers; el umbral global no gana con duplicar métricas aquí.
         'app/lib/products-gateway-response.ts',

@@ -2,6 +2,10 @@
  * Normaliza respuesta del gateway para perfiles de usuario admin.
  *
  * OpenAPI: `MultipleUserProfilesResponseDto` → `{ data, page, pageSize, count }`.
+ *
+ * Estado de bloqueo: el gateway emite `isBlocked: boolean` por perfil
+ * (default `false`). En el dominio del frontend lo mapeamos al enum
+ * `adminStatus: 'allowed' | 'blocked'`, que ya usa la UI/la mutación.
  */
 
 import type { components } from '@/app/lib/gateway/openapi-types'
@@ -12,9 +16,12 @@ import { z } from 'zod'
 export type GatewayUserProfile = components['schemas']['UserProfileResponseDto']
 export type GatewayAdminUserProfilesResponse = components['schemas']['MultipleUserProfilesResponseDto']
 
+export type AdminUserAdminStatus = 'allowed' | 'blocked'
+
 export type AdminUserProfileRow = {
   id: number
   username: string
+  email?: string
   firstName: string
   lastName: string
   imageUri?: string
@@ -22,13 +29,15 @@ export type AdminUserProfileRow = {
   location: string
   createdAt: string
   updatedAt: string
+  adminStatus: AdminUserAdminStatus
 }
 
 export type AdminUserProfilesPage = BffPaginatedList<AdminUserProfileRow>
 
-const gatewayUserProfileSchema: z.ZodType<GatewayUserProfile> = z.object({
+const gatewayUserProfileSchema = z.object({
   id: z.number(),
   username: z.string(),
+  email: z.string().optional(),
   firstName: z.string(),
   lastName: z.string(),
   imageUri: z.string(),
@@ -36,7 +45,12 @@ const gatewayUserProfileSchema: z.ZodType<GatewayUserProfile> = z.object({
   location: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  // Default `false` en el OpenAPI; lo dejamos opcional para tolerar respuestas
+  // viejas del gateway antes de que el campo esté garantizado.
+  isBlocked: z.boolean().optional(),
 })
+
+type GatewayUserProfileParsed = z.infer<typeof gatewayUserProfileSchema>
 
 const gatewayAdminUserProfilesResponseSchema = z.object({
   data: z.array(gatewayUserProfileSchema),
@@ -45,10 +59,11 @@ const gatewayAdminUserProfilesResponseSchema = z.object({
   pageSize: z.number().int().optional(),
 })
 
-function mapGatewayUserProfileToRow(p: GatewayUserProfile): AdminUserProfileRow {
+function mapGatewayUserProfileToRow(p: GatewayUserProfileParsed): AdminUserProfileRow {
   return {
     id: p.id,
     username: p.username.trim(),
+    email: optionalTrimmed(p.email),
     firstName: p.firstName.trim(),
     lastName: p.lastName.trim(),
     imageUri: optionalTrimmed(p.imageUri),
@@ -56,6 +71,7 @@ function mapGatewayUserProfileToRow(p: GatewayUserProfile): AdminUserProfileRow 
     location: p.location.trim(),
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
+    adminStatus: p.isBlocked === true ? 'blocked' : 'allowed',
   }
 }
 

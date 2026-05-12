@@ -1,101 +1,129 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { http, HttpResponse, delay } from 'msw'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import Box from '@mui/material/Box'
+import { UsuariosPageClient } from '@/app/(backoffice)/usuarios/UsuariosPageClient'
+import { adminUserProfilesListFixture } from '@/app/lib/fixtures/admin-user-profiles-list'
 
-import { AdminShell } from '@/app/components/AdminShell'
-import { DashboardHeader } from '@/app/components/DashboardHeader'
-import { Sidebar } from '@/app/components/Sidebar'
-import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
-import { delay, http, HttpResponse } from 'msw'
-
-import { stitchListaUsersResponse } from '@/stories/msw/users-admin-stitch-list'
-
-function UsuariosPageComposition() {
-  return (
-    <AdminShell
-      sidebar={
-        <Sidebar
-          activeItem="users"
-          onNavigate={fn()}
-          onCollapsedChange={fn()}
-        />
-      }
-    >
-      <DashboardHeader
-        searchPlaceholder="Buscar por nombre o email…"
-        userName="Curador Senior"
-        userRole="Admin · Panel"
-        onSearchChange={fn()}
-        onNotificationsClick={fn()}
-        onMarkAllNotificationsRead={fn()}
-        onViewAllNotifications={fn()}
-        onNotificationItemClick={fn()}
-        onProfileClick={fn()}
-        onSettingsClick={fn()}
-        onLogoutClick={fn()}
-      />
-      <Box
-        sx={{
-          flex: 1,
-          overflow: 'auto',
-          px: { xs: 2, sm: 3 },
-          pb: 3,
-          width: '100%',
-        }}
-      >
-        <UsersDirectory onViewUser={fn()} onMoreActions={fn()} />
-      </Box>
-    </AdminShell>
-  )
-}
+const okListHandler = http.get('/api/gateway/admin/user-profiles', () =>
+  HttpResponse.json(adminUserProfilesListFixture),
+)
 
 const meta = {
   title: 'Bazaar/Pages/Usuarios (integración)',
-  component: UsuariosPageComposition,
+  component: UsuariosPageClient,
   parameters: {
     layout: 'fullscreen',
-    msw: {
-      handlers: [
-        http.get('/api/gateway/admin/user-profiles', async () => {
-          await delay(1600)
-          return HttpResponse.json(stitchListaUsersResponse)
-        }),
-      ],
-    },
   },
-} satisfies Meta<typeof UsuariosPageComposition>
+} satisfies Meta<typeof UsuariosPageClient>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {
+export const BloquearUsuarioOk: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        okListHandler,
+        http.post('/api/gateway/admin/user-profiles/:id/block', async () => {
+          await delay(120)
+          return new HttpResponse(null, { status: 204 })
+        }),
+      ],
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
 
-    await expect(canvas.getByRole('button', { name: /^usuarios$/i })).toHaveAttribute('aria-current', 'page')
+    await canvas.findByText('Laura Mitre')
 
-    await expect(canvas.getByRole('textbox', { name: /buscar en el panel/i })).toHaveAttribute(
-      'placeholder',
-      'Buscar por nombre o email…',
-    )
+    await userEvent.click(canvas.getByRole('button', { name: /bloquear a laura mitre/i }))
+    const dialog = await doc.findByRole('dialog', { name: /bloquear usuario/i })
+    await expect(within(dialog).getByText(/laura mitre/i)).toBeInTheDocument()
 
-    await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
-    await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
+    await userEvent.click(within(dialog).getByRole('button', { name: /^bloquear$/i }))
 
-    await userEvent.click(canvas.getByRole('button', { name: /cambiar tema/i }))
-    await expect(await doc.findByRole('menu', { name: /selector de tema/i })).toBeInTheDocument()
-    await userEvent.click(doc.getByRole('menuitem', { name: /cozy light/i }))
+    await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
+    const toast = await doc.findByText(/usuario bloqueado correctamente/i, {}, { timeout: 4000 })
+    await expect(toast).toBeInTheDocument()
+  },
+}
 
-    await userEvent.click(canvas.getByRole('button', { name: /menú de usuario/i }))
-    await expect(await doc.findByText(/mi perfil/i)).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
+export const DesbloquearUsuarioOk: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        okListHandler,
+        http.post('/api/gateway/admin/user-profiles/:id/activate', async () => {
+          await delay(120)
+          return new HttpResponse(null, { status: 204 })
+        }),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = within(canvasElement.ownerDocument.body)
 
-    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i }, { timeout: 4000 })
-    await expect(table).toBeInTheDocument()
-    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 6000 })).toBeInTheDocument()
-    await expect(canvas.getByRole('heading', { name: /^usuarios$/i, level: 2 })).toBeInTheDocument()
+    await canvas.findByText('Marcos Díaz')
+
+    await userEvent.click(canvas.getByRole('button', { name: /desbloquear a marcos d/i }))
+    const dialog = await doc.findByRole('dialog', { name: /desbloquear usuario/i })
+    await userEvent.click(within(dialog).getByRole('button', { name: /^desbloquear$/i }))
+
+    await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
+    const toast = await doc.findByText(/usuario desbloqueado correctamente/i, {}, { timeout: 4000 })
+    await expect(toast).toBeInTheDocument()
+  },
+}
+
+export const CancelarConfirmacion: Story = {
+  parameters: { msw: { handlers: [okListHandler] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = within(canvasElement.ownerDocument.body)
+
+    await canvas.findByText('Laura Mitre')
+    await userEvent.click(canvas.getByRole('button', { name: /bloquear a laura mitre/i }))
+    const dialog = await doc.findByRole('dialog', { name: /bloquear usuario/i })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: /^cancelar$/i }))
+    await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
+    await expect(doc.queryByText(/usuario bloqueado correctamente/i)).not.toBeInTheDocument()
+  },
+}
+
+export const ErrorAlBloquear: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        okListHandler,
+        http.post('/api/gateway/admin/user-profiles/:id/block', () =>
+          HttpResponse.json(
+            {
+              type: 'about:blank',
+              title: 'Validation error',
+              status: 422,
+              detail: 'No se pudo bloquear: el usuario está en proceso de baja.',
+              instance: '/api/admin/user-profiles/101/block',
+            },
+            { status: 422 },
+          ),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = within(canvasElement.ownerDocument.body)
+
+    await canvas.findByText('Laura Mitre')
+    await userEvent.click(canvas.getByRole('button', { name: /bloquear a laura mitre/i }))
+    const dialog = await doc.findByRole('dialog', { name: /bloquear usuario/i })
+    await userEvent.click(within(dialog).getByRole('button', { name: /^bloquear$/i }))
+
+    const toast = await doc.findByText(/no se pudo bloquear: el usuario est/i, {}, { timeout: 6000 })
+    await expect(toast).toBeInTheDocument()
   },
 }

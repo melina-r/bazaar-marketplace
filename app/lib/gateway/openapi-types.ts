@@ -299,6 +299,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/user-profiles/{user_profile_id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a user profile (Admin only) */
+        post: operations["ProfilesController_adminBlockUserProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/user-profiles/{user_profile_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a user profile (Admin only) */
+        post: operations["ProfilesController_adminActivateUserProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/carts/me": {
         parameters: {
             query?: never;
@@ -347,6 +381,58 @@ export interface paths {
         post?: never;
         /** Remove an item from the authenticated user's cart */
         delete: operations["CartsController_removeItemFromMyCart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the wishlist of the authenticated user */
+        get: operations["WishlistsController_getMyWishlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/me/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the items's details in the wishlist of the authenticated user */
+        get: operations["WishlistsController_getMyWishlistItems"];
+        put?: never;
+        /** Add an item to the authenticated user's wishlist */
+        post: operations["WishlistsController_addItemToMyWishlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/me/items/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an item from the authenticated user's wishlist */
+        delete: operations["WishlistsController_removeItemFromMyWishlist"];
         options?: never;
         head?: never;
         patch?: never;
@@ -526,6 +612,7 @@ export interface components {
         CreateUserProfileRequestDto: {
             /** @default  */
             username: string;
+            email: string;
             /** @default  */
             firstName: string;
             /** @default  */
@@ -540,6 +627,7 @@ export interface components {
         UserProfileResponseDto: {
             id: number;
             username: string;
+            email: string;
             firstName: string;
             lastName: string;
             imageUri: string;
@@ -549,13 +637,16 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @default false */
+            isBlocked: boolean;
         };
         SingleUserProfileResponseDto: {
             data: components["schemas"]["UserProfileResponseDto"];
         };
-        UpdateUserProfileRequestDto: {
+        UpdateUserProfileMultipartRequestDto: {
             /** @default  */
             username: string;
+            email: string;
             /** @default  */
             firstName: string;
             /** @default  */
@@ -566,6 +657,8 @@ export interface components {
             dni: string;
             /** @default  */
             location: string;
+            /** Format: binary */
+            file?: string;
         };
         MultipleUserProfilesResponseDto: {
             /** @description Perfiles de la página solicitada, ordenados por createdAt descendente (más recientes primero). */
@@ -604,6 +697,21 @@ export interface components {
         };
         UpdateCartItemRequestDto: {
             quantity: number;
+        };
+        WishlistItemResponseDto: {
+            id: number;
+            userId: string;
+            productId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WishlistItemsResponseDto: {
+            data: components["schemas"]["WishlistItemResponseDto"][];
+        };
+        AddWishlistItemRequestDto: {
+            productId: string;
         };
     };
     responses: never;
@@ -1123,8 +1231,8 @@ export interface operations {
                     "application/json": components["schemas"]["SingleUserProfileResponseDto"];
                 };
             };
-            /** @description User profile not found */
-            404: {
+            /** @description User profile not found or blocked */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1203,7 +1311,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateUserProfileRequestDto"];
+                "multipart/form-data": components["schemas"]["UpdateUserProfileMultipartRequestDto"];
             };
         };
         responses: {
@@ -1264,10 +1372,80 @@ export interface operations {
             };
         };
     };
+    ProfilesController_adminBlockUserProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                user_profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil bloqueado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ProfilesController_adminActivateUserProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                user_profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil activado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     CartsController_getMyCart: {
         parameters: {
             query?: never;
             header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
                 /** @description ID del perfil del usuario inyectado por el API Gateway */
                 "X-User-Profile-ID": string;
                 /** @description Rol del usuario inyectado por el API Gateway */
@@ -1308,6 +1486,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
                 /** @description ID del perfil del usuario inyectado por el API Gateway */
                 "X-User-Profile-ID": string;
                 /** @description Rol del usuario inyectado por el API Gateway */
@@ -1348,6 +1528,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
                 /** @description ID del perfil del usuario inyectado por el API Gateway */
                 "X-User-Profile-ID": string;
                 /** @description Rol del usuario inyectado por el API Gateway */
@@ -1392,6 +1574,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
                 /** @description ID del perfil del usuario inyectado por el API Gateway */
                 "X-User-Profile-ID": string;
                 /** @description Rol del usuario inyectado por el API Gateway */
@@ -1447,6 +1631,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
                 /** @description ID del perfil del usuario inyectado por el API Gateway */
                 "X-User-Profile-ID": string;
                 /** @description Rol del usuario inyectado por el API Gateway */
@@ -1494,12 +1680,195 @@ export interface operations {
             };
         };
     };
+    WishlistsController_getMyWishlist: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemsResponseDto"];
+                };
+            };
+            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    WishlistsController_getMyWishlistItems: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemsResponseDto"];
+                };
+            };
+            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    WishlistsController_addItemToMyWishlist: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddWishlistItemRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemsResponseDto"];
+                };
+            };
+            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    WishlistsController_removeItemFromMyWishlist: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemsResponseDto"];
+                };
+            };
+            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Item not found in wishlist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     UpstreamHealthController_livez: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                service: "products" | "profiles" | "carts";
+                service: "products" | "profiles" | "carts" | "wishlists";
             };
             cookie?: never;
         };
@@ -1533,7 +1902,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                service: "products" | "profiles" | "carts";
+                service: "products" | "profiles" | "carts" | "wishlists";
             };
             cookie?: never;
         };

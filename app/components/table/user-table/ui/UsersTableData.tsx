@@ -1,9 +1,9 @@
 'use client'
 
-import MoreVert from '@mui/icons-material/MoreVert'
+import BlockIcon from '@mui/icons-material/Block'
+import LockOpenIcon from '@mui/icons-material/LockOpen'
 
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -39,8 +39,8 @@ export type UsersTableDataProps = {
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
-  onViewUser?: (user: AdminUserProfileRow) => void
-  onMoreActions?: (user: AdminUserProfileRow) => void
+  /** Pedido del admin para alternar el `adminStatus` del usuario (bloquear/desbloquear). */
+  onAdminStatusActionClick?: (user: AdminUserProfileRow) => void
   /** Solo el tbody muestra skeleton; cabecera y pie siguen visibles. */
   bodyLoading?: boolean
   theme: Theme
@@ -56,8 +56,7 @@ export function UsersTableData({
   viewPage,
   denominator,
   onPageChange,
-  onViewUser,
-  onMoreActions,
+  onAdminStatusActionClick,
   bodyLoading = false,
   theme,
   nc,
@@ -139,30 +138,45 @@ export function UsersTableData({
                 </TableCell>
                 <TableCell align="right">
                   <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end">
-                    <Button
-                      type="button"
-                      variant="text"
-                      onClick={() => onViewUser?.(u)}
-                      sx={{
-                        fontWeight: 800,
-                        fontSize: 12,
-                        letterSpacing: '0.1em',
-                        textTransform: 'uppercase',
-                        minWidth: 0,
-                        px: 0.5,
-                        color: 'primary.main',
-                      }}
-                    >
-                      VER
-                    </Button>
-                    <IconButton
-                      size="small"
-                      aria-label={`Más acciones para ${u.firstName} ${u.lastName}`}
-                      onClick={() => onMoreActions?.(u)}
-                      sx={{ color: nc.on_surface_variant }}
-                    >
-                      <MoreVert fontSize="small" />
-                    </IconButton>
+                    {u.adminStatus === 'blocked' ? (
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        color="primary"
+                        size="small"
+                        startIcon={<LockOpenIcon fontSize="small" aria-hidden />}
+                        onClick={() => onAdminStatusActionClick?.(u)}
+                        aria-label={`Desbloquear a ${u.firstName} ${u.lastName}`}
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: 12,
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                          borderRadius: 2,
+                        }}
+                      >
+                        Desbloquear
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        color="error"
+                        size="small"
+                        startIcon={<BlockIcon fontSize="small" aria-hidden />}
+                        onClick={() => onAdminStatusActionClick?.(u)}
+                        aria-label={`Bloquear a ${u.firstName} ${u.lastName}`}
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: 12,
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                          borderRadius: 2,
+                        }}
+                      >
+                        Bloquear
+                      </Button>
+                    )}
                   </Stack>
                 </TableCell>
               </TableRow>

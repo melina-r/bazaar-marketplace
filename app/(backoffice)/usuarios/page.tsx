@@ -1,5 +1,5 @@
-import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
+import { UsuariosPageClient } from '@/app/(backoffice)/usuarios/UsuariosPageClient'
 
 export default function UsuariosPage() {
-  return <UsersDirectory />
+  return <UsuariosPageClient />
 }

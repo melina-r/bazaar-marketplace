@@ -29,12 +29,14 @@ export const CargandoTarjetas: Story = {
       { loading: true, kind: 'catalog', name: 'Catálogo (productos)' },
       { loading: true, kind: 'profiles', name: 'Perfiles' },
       { loading: true, kind: 'carts', name: 'Carritos' },
+      { loading: true, kind: 'wishlist', name: 'Wishlist' },
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByLabelText(/cargando estado de api gateway/i)).toBeInTheDocument()
     await expect(canvas.getByLabelText(/cargando estado de carritos/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/cargando estado de wishlist/i)).toBeInTheDocument()
   },
 }
 
@@ -77,6 +79,15 @@ export const Default: Story = {
         health: 'ok',
         spark: [0.45, 0.5, 0.52, 0.54, 0.53, 0.56],
       },
+      {
+        kind: 'wishlist',
+        name: 'Wishlist',
+        region: MICROSERVICES_REGION_CAPTION,
+        uptimeLabel: '99.7%',
+        latencyMs: 64,
+        health: 'ok',
+        spark: [0.32, 0.36, 0.42, 0.48, 0.5, 0.55],
+      },
     ],
   },
   play: async ({ canvasElement }) => {
@@ -84,6 +95,7 @@ export const Default: Story = {
     await expect(canvas.getByText(/microservicios/i)).toBeInTheDocument()
     await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
     await expect(canvas.getByText('Catálogo de productos')).toBeInTheDocument()
-    await expect(canvas.getAllByText(MICROSERVICES_REGION_CAPTION).length).toBe(4)
+    await expect(canvas.getByText('Wishlist')).toBeInTheDocument()
+    await expect(canvas.getAllByText(MICROSERVICES_REGION_CAPTION).length).toBe(5)
   },
 }
