@@ -27,6 +27,18 @@ export class WishlistsClient {
     );
   }
 
+  async getMyWishlistItems(
+    userId: string,
+    profileId: number,
+    role: Role,
+  ): Promise<WishlistItemsResponseDto> {
+    const headers = this.identity(userId, profileId, role);
+    return this.upstream.get<WishlistItemsResponseDto>(
+      BAZAAR_WISHLISTS_UPSTREAM.getMyWishlistItems.path,
+      headers,
+    );
+  }
+
   async addItemToWishlist(
     userId: string,
     productId: string,
