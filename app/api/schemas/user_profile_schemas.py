@@ -90,7 +90,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
             location=user_profile.location,
             created_at=user_profile.created_at,
             updated_at=user_profile.updated_at,
-            isBlocked=user_profile.status.upper() == "BLOCKED"
+            isBlocked=user_profile.status.upper() == "BLOCKED",
         )
 
 
