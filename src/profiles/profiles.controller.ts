@@ -5,12 +5,14 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  HttpException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query,
   Req,
+  UnauthorizedException,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -29,6 +31,7 @@ import {
   ApiNoContentResponse,
   ApiQuery,
   ApiTags,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
@@ -82,13 +85,29 @@ export class ProfilesController {
   @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Retrieve the user profile of the authenticated user' })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
-  @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'User profile not found or blocked',
+    type: ErrorResponseDto,
+  })
   @ApiUnprocessableEntityResponse({
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
   })
-  getMyUserProfile(@Req() req: RequestWithUser) {
-    return this.profiles.getMyUserProfile(req.user!.uid, req.user!.role);
+  async getMyUserProfile(@Req() req: RequestWithUser) {
+    try {
+      const result = await this.profiles.getMyUserProfile(req.user!.uid, req.user!.role);
+      // Never allow access to profiles/me if profile is blocked or does not exists
+      // If user does not exixsts shouldnt happen on prod because of FirebaseAuthGuard, but just in case we handle it.
+      if (result.data?.isBlocked) {
+        throw new UnauthorizedException('User profile is blocked');
+      }
+      return result;
+    } catch (error: any) {
+      if (error instanceof HttpException && error.getStatus() === 404) {
+        throw new UnauthorizedException('User profile not found');
+      }
+      throw error;
+    }
   }
 
   @Get('user-profiles/:user_profile_id')

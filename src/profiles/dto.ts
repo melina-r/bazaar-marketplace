@@ -82,6 +82,9 @@ export class UserProfileResponseDto {
 
   @ApiProperty({ format: 'date-time' })
   updatedAt!: string;
+
+  @ApiPropertyOptional({ default: false })
+  isBlocked?: boolean;
 }
 
 export class SingleUserProfileResponseDto {
