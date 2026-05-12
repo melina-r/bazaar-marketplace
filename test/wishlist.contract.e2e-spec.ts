@@ -159,7 +159,9 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       method: 'GET',
       url: '/wishlists/me',
       auth: 'Bearer e2e-id-token',
+      userId: 'u1',
       profileId: String(PROFILE_ID),
+      role: 'customer',
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });
@@ -179,7 +181,9 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       method: 'POST',
       url: '/wishlists/me/items',
       auth: 'Bearer e2e-id-token',
+      userId: 'u1',
       profileId: String(PROFILE_ID),
+      role: 'customer',
       body: { productId: '123' },
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
@@ -201,7 +205,9 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       method: 'DELETE',
       url: '/wishlists/me/items/123',
       auth: 'Bearer e2e-id-token',
+      userId: 'u1',
       profileId: String(PROFILE_ID),
+      role: 'customer',
     });
     expect(received[0].auth).not.toBe('Bearer firebase-user-token');
   });

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
 import { BAZAAR_WISHLISTS_UPSTREAM } from './wishlists.openapi';
 import type { WishlistItemsResponseDto } from './dto';
@@ -16,10 +16,11 @@ export class WishlistsClient {
   }
 
   async getMyWishlist(
+    userId: string | undefined,
     profileId: number,
     role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
-    const headers = this.identity(profileId, role);
+    const headers = this.identity(userId, profileId, role);
     return this.upstream.get<WishlistItemsResponseDto>(
       BAZAAR_WISHLISTS_UPSTREAM.getMyWishlist.path,
       headers,
@@ -27,11 +28,12 @@ export class WishlistsClient {
   }
 
   async addItemToWishlist(
+    userId: string | undefined,
     productId: string,
     profileId: number,
     role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
-    const headers = this.identity(profileId, role);
+    const headers = this.identity(userId, profileId, role);
     return this.upstream.post<WishlistItemsResponseDto>(
       BAZAAR_WISHLISTS_UPSTREAM.addItemToMyWishlist.path,
       { productId },
@@ -40,24 +42,37 @@ export class WishlistsClient {
   }
 
   async removeItemFromWishlist(
+    userId: string | undefined,
     productId: string,
     profileId: number,
     role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
-    const headers = this.identity(profileId, role);
+    const headers = this.identity(userId, profileId, role);
     const template = BAZAAR_WISHLISTS_UPSTREAM.removeItemFromMyWishlist.path;
     const path = this.upstream.buildPath(template, { product_id: productId });
     return this.upstream.delete<WishlistItemsResponseDto>(path, headers);
   }
 
   private identity(
+    userId: string | undefined,
     profileId: number,
     role: Role | undefined,
   ): Record<string, string> {
-    const headers: Record<string, string> = { 'X-User-Profile-ID': String(profileId) };
-    if (role) {
-      headers['X-User-Role'] = role;
+    const missing: string[] = [];
+    if (!userId) missing.push('userId');
+    if (profileId === undefined || profileId === null) missing.push('profileId');
+    if (!role) missing.push('role');
+
+    if (missing.length > 0) {
+      throw new BadRequestException(
+        `Missing authenticated identity for wishlists upstream: ${missing.join(', ')}`,
+      );
     }
-    return headers;
+
+    return {
+      'X-User-ID': userId,
+      'X-User-Profile-ID': String(profileId),
+      'X-User-Role': role,
+    };
   }
 }
