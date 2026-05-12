@@ -45,6 +45,18 @@ export class WishlistsController {
     return this.wishlists.getMyWishlist(req.user.uid, req.profileId, req.user.role);
   }
 
+  @Get('me/items')
+  @ApiCartIdentityHeaders()
+  @ApiOperation({ summary: "Retrieve the items's details in the wishlist of the authenticated user" })
+  @ApiOkResponse({ type: WishlistItemsResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  getMyWishlistItems(@Req() req: WishlistsRequest) {
+    return this.wishlists.getMyWishlistItems(req.user.uid, req.profileId, req.user.role);
+  }
+
   @Post('me/items')
   @ApiCartIdentityHeaders()
   @ApiOperation({ summary: "Add an item to the authenticated user's wishlist" })
