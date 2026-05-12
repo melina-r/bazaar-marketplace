@@ -70,6 +70,7 @@ export class ProfilesClient {
     });
     const form = new FormData();
     if (body.username !== undefined) form.append('username', body.username);
+    if (body.email !== undefined) form.append('email', body.email);
     if (body.firstName !== undefined) form.append('firstName', body.firstName);
     if (body.lastName !== undefined) form.append('lastName', body.lastName);
     if (body.imageUri !== undefined) form.append('imageUri', body.imageUri);
