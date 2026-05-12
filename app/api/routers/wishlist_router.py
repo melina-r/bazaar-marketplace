@@ -5,16 +5,13 @@ from app.api.dependencies.products_client import ProductsServiceDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.wishlist_schemas import (
     AddWishlistItemRequestSchema,
+    WishlistItemsEnrichedResponseSchema,
     WishlistItemsResponseSchema,
 )
 from app.services.models.add_wishlist_item_data import AddWishlistItemData
 from app.services.wishlist_service import WishlistService
 
 router: APIRouter = APIRouter(tags=["Wishlist"])
-
-
-def _to_response(items: list) -> WishlistItemsResponseSchema:
-    return WishlistItemsResponseSchema.from_wishlist_items(items)
 
 
 @router.get(
@@ -28,7 +25,7 @@ def get_my_wishlist(
     user: UserDependency,
 ) -> WishlistItemsResponseSchema:
     wishlist_items = WishlistService(db_session, products_service).list_items(user)
-    return _to_response(wishlist_items)
+    return WishlistItemsResponseSchema.from_wishlist_items(wishlist_items)
 
 
 @router.get(
@@ -40,9 +37,9 @@ def get_my_wishlist_items(
     db_session: DBSessionDependency,
     products_service: ProductsServiceDependency,
     user: UserDependency,
-) -> WishlistItemsResponseSchema:
+) -> WishlistItemsEnrichedResponseSchema:
     wishlist_items = WishlistService(db_session, products_service).list_items_enriched(user)
-    return _to_response(wishlist_items)
+    return WishlistItemsEnrichedResponseSchema.from_wishlist_item_views(wishlist_items)
 
 
 @router.post(
@@ -61,7 +58,7 @@ def add_wishlist_item(
         AddWishlistItemData(product_id=product_data.product_id),
     )
     wishlist_items = WishlistService(db_session, products_service).list_items(user)
-    return _to_response(wishlist_items)
+    return WishlistItemsResponseSchema.from_wishlist_items(wishlist_items)
 
 
 @router.delete(
@@ -77,4 +74,4 @@ def remove_wishlist_item(
     products_service: ProductsServiceDependency,
 ) -> WishlistItemsResponseSchema:
     wishlist_items = WishlistService(db_session, products_service).remove_item(user, product_id)
-    return _to_response(wishlist_items)
+    return WishlistItemsResponseSchema.from_wishlist_items(wishlist_items)
