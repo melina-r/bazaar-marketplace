@@ -1,3 +1,6 @@
+from datetime import datetime
+from typing import cast
+
 from sqlalchemy.orm import Session
 
 from app.repositories.models.wishlist_item import WishlistItem
@@ -38,28 +41,30 @@ class WishlistService:
         if not items:
             return []
 
-        products = self._products_service.get_products(user, [item.product_id for item in items])
+        product_ids = [cast(str, item.product_id) for item in items]
+        products = self._products_service.get_products(user, product_ids)
         product_by_id = {product.id: product for product in products}
 
         views: list[WishlistItemView] = []
         for item in items:
-            product = product_by_id.get(item.product_id)
+            product_id = cast(str, item.product_id)
+            product = product_by_id.get(product_id)
             if product is None:
                 continue
             views.append(
                 WishlistItemView(
-                    id=item.id,
-                    user_profile_id=item.user_profile_id,
-                    product_id=item.product_id,
-                    quantity=item.quantity,
+                    id=str(cast(int, item.id)),
+                    user_id=cast(str, item.user_id),
+                    product_id=product_id,
+                    quantity=1,
                     title=product.title,
                     unit_price=product.unit_price,
                     image_uris=product.image_uris,
                     stock=product.stock,
                     status=product.status,
-                    line_total=round(product.unit_price * item.quantity, 2),
-                    created_at=item.created_at,
-                    updated_at=item.updated_at,
+                    line_total=round(product.unit_price, 2),
+                    created_at=cast(datetime, item.created_at),
+                    updated_at=cast(datetime, item.updated_at),
                 )
             )
         return views

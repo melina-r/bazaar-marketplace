@@ -82,6 +82,7 @@ class HttpProductsClient:
         return Product(
             id=str(body["id"]),
             title=body["title"],
+            unit_price=float(body["unitPrice"]),
             image_uris=list(body["imageUris"]),
             stock=int(body["stock"]),
             status=str(body["status"]),
