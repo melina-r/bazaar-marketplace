@@ -4,6 +4,7 @@ import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-h
 import type { Role } from '../auth/roles';
 import { ROLE } from '../auth/roles';
 import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
+import type { ProfileMultipartUploadedFile } from './profile-upload.types';
 import type {
   CreateUserProfileRequestDto,
   MultipleUserProfilesResponseDto,
@@ -63,7 +64,7 @@ export class ProfilesClient {
     role: Role | undefined,
     user_profile_id: number,
     body: UpdateUserProfileRequestDto,
-    file: Express.Multer.File | undefined,
+    file: ProfileMultipartUploadedFile | undefined,
   ): Promise<SingleUserProfileResponseDto> {
     const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.updateUserProfileById.path, {
       user_profile_id,
@@ -82,11 +83,32 @@ export class ProfilesClient {
         contentType: file.mimetype,
       });
     }
-    return this.upstream.put<SingleUserProfileResponseDto>(
-      path,
-      form,
-      { ...this.identity(userId, role), ...form.getHeaders() },
-    );
+    return this.upstream.put<SingleUserProfileResponseDto>(path, form, {
+      ...this.identity(userId, role),
+      ...form.getHeaders(),
+    });
+  }
+
+  async adminBlockUserProfile(
+    userId: string,
+    role: Role | undefined,
+    user_profile_id: number,
+  ): Promise<void> {
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.adminBlockUserProfile.path, {
+      user_profile_id,
+    });
+    await this.upstream.post<unknown>(path, undefined, this.identity(userId, role));
+  }
+
+  async adminActivateUserProfile(
+    userId: string,
+    role: Role | undefined,
+    user_profile_id: number,
+  ): Promise<void> {
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.adminActivateUserProfile.path, {
+      user_profile_id,
+    });
+    await this.upstream.post<unknown>(path, undefined, this.identity(userId, role));
   }
 
   adminGetUserProfiles(
