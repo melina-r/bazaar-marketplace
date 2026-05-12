@@ -16,9 +16,9 @@ export class WishlistsClient {
   }
 
   async getMyWishlist(
-    userId: string | undefined,
+    userId: string,
     profileId: number,
-    role: Role | undefined,
+    role: Role,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     return this.upstream.get<WishlistItemsResponseDto>(
@@ -28,10 +28,10 @@ export class WishlistsClient {
   }
 
   async addItemToWishlist(
-    userId: string | undefined,
+    userId: string,
     productId: string,
     profileId: number,
-    role: Role | undefined,
+    role: Role,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     return this.upstream.post<WishlistItemsResponseDto>(
@@ -42,10 +42,10 @@ export class WishlistsClient {
   }
 
   async removeItemFromWishlist(
-    userId: string | undefined,
+    userId: string,
     productId: string,
     profileId: number,
-    role: Role | undefined,
+    role: Role,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     const template = BAZAAR_WISHLISTS_UPSTREAM.removeItemFromMyWishlist.path;
@@ -54,9 +54,9 @@ export class WishlistsClient {
   }
 
   private identity(
-    userId: string | undefined,
+    userId: string,
     profileId: number,
-    role: Role | undefined,
+    role: Role,
   ): Record<string, string> {
     const missing: string[] = [];
     if (!userId) missing.push('userId');
