@@ -69,6 +69,11 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
         const isPut = req.method === 'PUT' && /^\/user-profiles\/\d+$/.test(req.url ?? '');
         const isAdminList =
           req.method === 'GET' && (req.url ?? '').startsWith('/admin/user-profiles');
+        const urlPath = (req.url ?? '').split('?')[0] ?? '';
+        const isAdminBlock =
+          req.method === 'POST' && /^\/admin\/user-profiles\/\d+\/block$/.test(urlPath);
+        const isAdminActivate =
+          req.method === 'POST' && /^\/admin\/user-profiles\/\d+\/activate$/.test(urlPath);
 
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
@@ -87,6 +92,12 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
               },
             }),
           );
+          return;
+        }
+
+        if (isAdminBlock || isAdminActivate) {
+          res.writeHead(204);
+          res.end();
           return;
         }
 
@@ -405,6 +416,52 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     expect(received[0]).toMatchObject({
       method: 'GET',
       url: '/admin/user-profiles?page=1&pageSize=20',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      userRole: ROLE.ADMIN,
+    });
+  });
+
+  it('POST /api/admin/user-profiles/:id/block → upstream POST .../block, 204', async () => {
+    received.length = 0;
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'u1',
+      email: 'e@e.com',
+      role: ROLE.ADMIN,
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/admin/user-profiles/42/block')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(204);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'POST',
+      url: '/admin/user-profiles/42/block',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      userRole: ROLE.ADMIN,
+    });
+  });
+
+  it('POST /api/admin/user-profiles/:id/activate → upstream POST .../activate, 204', async () => {
+    received.length = 0;
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'u1',
+      email: 'e@e.com',
+      role: ROLE.SUPERADMIN,
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/admin/user-profiles/7/activate')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(204);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'POST',
+      url: '/admin/user-profiles/7/activate',
       auth: 'Bearer e2e-id-token',
       userId: 'u1',
       userRole: ROLE.ADMIN,
