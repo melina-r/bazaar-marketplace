@@ -13,7 +13,7 @@ class EnvironmentConfiguration(BaseSettings):
 
     products_service_url: str = Field(alias="PRODUCTS_SERVICE_URL", default="")
     products_service_timeout_seconds: float = Field(
-        alias="PRODUCTS_SERVICE_TIMEOUT_SECONDS", default=5.0
+        alias="PRODUCTS_SERVICE_TIMEOUT_SECONDS", default=30.0
     )
 
     # PostgreSQL configuration
