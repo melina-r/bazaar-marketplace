@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,14 +35,14 @@ class UserProfile(Base):
         self.image_uri = update_data.image_uri() or self.image_uri
         self.dni = update_data.dni() or self.dni
         self.location = update_data.location() or self.location
-        self.updated_at = datetime.now()
+        self.updated_at = datetime.now(UTC)
 
     # ====================== BLOCK ====================== #
 
     def block(self) -> None:
         self.status = UserProfileStatus.BLOCKED
-        self.updated_at = datetime.now()
+        self.updated_at = datetime.now(UTC)
 
     def activate(self) -> None:
         self.status = UserProfileStatus.ACTIVE
-        self.updated_at = datetime.now()
+        self.updated_at = datetime.now(UTC)
