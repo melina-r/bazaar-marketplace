@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import NamedTuple
 
 from sqlalchemy.orm import Session
@@ -6,8 +7,10 @@ from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.user_profile import UserProfile
 from app.services.models.create_user_profile_data import CreateUserProfileData
+from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user import User
+from app.services.models.user_metrics_result import UserMetricsResult
 from app.services.models.user_profile_status import UserProfileStatus
 
 
@@ -129,3 +132,67 @@ class UserProfileRepository:
             .all()
         )
         return AdminUserProfilesPage(profiles=profiles, total_count=total_count)
+
+    # ====================== QUERYING - METRICS ====================== #
+
+    def _get_total_users_overall(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+    ) -> int:
+        return (
+            self._db_session.query(UserProfile)
+            .filter(UserProfile.created_at >= start_date, UserProfile.created_at <= end_date)
+            .count()
+        )
+
+    def _get_total_users_by_interval(
+        self, start_date: datetime, end_date: datetime, interval: MetricsInterval
+    ) -> dict[str, int]:
+        profiles = (
+            self._db_session.query(UserProfile.created_at)
+            .filter(UserProfile.created_at >= start_date, UserProfile.created_at <= end_date)
+            .all()
+        )
+
+        counts: dict = {}
+        for profile in profiles:
+            dt: datetime = profile.created_at
+
+            if interval == MetricsInterval.DAILY:
+                # Agrupamos por YYYY-MM-DD
+                key = dt.strftime("%Y-%m-%d")
+            elif interval == MetricsInterval.WEEKLY:
+                # Agrupamos por Año-Semana
+                key = dt.strftime("%Y-W%W")
+            elif interval == MetricsInterval.MONTHLY:
+                # Agrupamos por YYYY-MM
+                key = dt.strftime("%Y-%m")
+            elif interval == MetricsInterval.YEARLY:
+                # Agrupamos por YYYY
+                key = dt.strftime("%Y")
+            else:
+                raise ValueError(f"Invalid interval: {interval}")
+
+            counts[key] = counts.get(key, 0) + 1
+
+        return counts
+
+    def get_user_metrics(
+        self,
+        user: User,
+        start_date: datetime,
+        end_date: datetime,
+        interval: MetricsInterval,
+    ) -> UserMetricsResult:
+        return UserMetricsResult(
+            total_users_overall=self._get_total_users_overall(
+                start_date,
+                end_date,
+            ),
+            total_users_by_interval=self._get_total_users_by_interval(
+                start_date,
+                end_date,
+                interval,
+            ),
+        )

@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.schemas.error_response import ErrorResponse
 from app.exceptions.conflict_error import ConflictError
+from app.exceptions.domain_error import DomainError
 from app.exceptions.invalid_input_error import InvalidInputError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
@@ -48,6 +49,20 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
         application_logger.emit_warning(
             f"Request validation error occurred: '[{error_class}] {detail}'"
+        )
+
+        return _build_json_error_response(
+            status.HTTP_400_BAD_REQUEST,
+            detail,
+            request.url.path,
+        )
+
+    @app.exception_handler(DomainError)
+    async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_warning(
+            f"Domain error occurred: '[{error_class}] {detail}'",
         )
 
         return _build_json_error_response(
