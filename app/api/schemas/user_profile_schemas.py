@@ -66,7 +66,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     id: int
-    uid: str
+    user_id: str
     username: str
     email: str
     first_name: str
@@ -82,7 +82,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
     def from_user_profile(cls, user_profile: UserProfile) -> "FullDataUserProfileResponseSchema":
         return cls(
             id=user_profile.id,
-            uid=user_profile.user_id,
+            user_id=user_profile.user_id,
             username=user_profile.username,
             email=user_profile.email,
             first_name=user_profile.first_name,

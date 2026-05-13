@@ -20,9 +20,12 @@ class TestUserProfileRouter:
             "X-User-Role": self._role(),
         }
 
+    def _another_user_id(self) -> str:
+        return "jtyj812a1692b3c4d5e6f7g8h9i0"
+
     def _another_customer_headers(self) -> dict:
         return {
-            "X-User-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
+            "X-User-ID": self._another_user_id(),
             "X-User-Role": self._role(),
         }
 
@@ -59,9 +62,11 @@ class TestUserProfileRouter:
         assert response.status_code == status.HTTP_201_CREATED
         assert response.headers["Content-Type"] == "application/json"
 
+        assert "userId" in response.json()["data"]
         assert response.json() == {
             "data": {
                 "id": response.json()["data"]["id"],
+                "userId": self._user_id(),
                 "username": create_user_profile_request["username"],
                 "email": create_user_profile_request["email"],
                 "firstName": create_user_profile_request["firstName"],
@@ -92,6 +97,7 @@ class TestUserProfileRouter:
         assert response.json() == {
             "data": {
                 "id": response.json()["data"]["id"],
+                "userId": self._user_id(),
                 "username": "",
                 "email": "",
                 "firstName": "",
@@ -249,6 +255,7 @@ class TestUserProfileRouter:
         assert response.json() == {
             "data": {
                 "id": user_profile_id,
+                "userId": self._user_id(),
                 "username": update_user_profile_request["username"],
                 "email": update_user_profile_request["email"],
                 "firstName": update_user_profile_request["firstName"],
@@ -594,6 +601,7 @@ class TestUserProfileRouter:
         assert response.json() == {
             "data": {
                 "id": user_profile_id,
+                "userId": self._user_id(),
                 "username": create_user_profile_request["username"],
                 "email": create_user_profile_request["email"],
                 "firstName": create_user_profile_request["firstName"],
