@@ -63,3 +63,6 @@ class ProductStatusHistoryRecord(Base):
 
     def new_status(self) -> str:
         return self._new_status
+
+    def created_at(self) -> datetime:
+        return self._created_at

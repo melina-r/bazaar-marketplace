@@ -91,7 +91,7 @@ class ProductService:
         product_id: int,
         product_data: AdminUpdateProductData,
     ) -> Product:
-        if user.is_admin() is False:
+        if not user.is_admin():
             raise PermissionsError("Admin role required")
 
         product = self._product_repository.get_product_by_product_id(user, product_id)
@@ -105,7 +105,7 @@ class ProductService:
     # ====================== QUERYING - ADMIN ====================== #
 
     def admin_get_product_by_product_id(self, user: User, product_id: int) -> Product:
-        if user.is_admin() is False:
+        if not user.is_admin():
             raise PermissionsError("Admin role required")
         return self._product_repository.get_product_by_product_id(user, product_id)
 
@@ -115,7 +115,7 @@ class ProductService:
         page: int,
         page_size: int,
     ) -> tuple[list[Product], int]:
-        if user.is_admin() is False:
+        if not user.is_admin():
             raise PermissionsError("Admin role required")
         return self._product_repository.get_products(user, page, page_size)
 
@@ -124,7 +124,7 @@ class ProductService:
         user: User,
         product_id: int,
     ) -> list[ProductStatusHistoryRecord]:
-        if user.is_admin() is False:
+        if not user.is_admin():
             raise PermissionsError("Admin role required")
         return self._product_repository.get_product_status_history(user, product_id)
 

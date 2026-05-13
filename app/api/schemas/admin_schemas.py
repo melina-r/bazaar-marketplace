@@ -13,6 +13,7 @@ from pydantic.alias_generators import to_camel
 
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.repositories.models.product import Product
+from app.repositories.models.product_status_history_record import ProductStatusHistoryRecord
 from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
@@ -76,3 +77,29 @@ class SingleAdminProductResponseSchema(BaseModel):
 class MultipleAdminProductsResponseSchema(BaseModel):
     data: list[AdminProductResponseSchema]
     pagination: PaginationResponseSchema
+
+
+class ProductStatusHistoryRecordSchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    changed_by: str
+    field_name: str
+    old_status: str
+    new_status: str
+    changed_at: datetime
+
+    @classmethod
+    def from_status_history_record(
+        cls, record: "ProductStatusHistoryRecord"
+    ) -> "ProductStatusHistoryRecordSchema":
+        return cls(
+            changed_by=record.changed_by(),
+            field_name=record.field_name(),
+            old_status=record.old_status(),
+            new_status=record.new_status(),
+            changed_at=record.created_at(),
+        )
+
+
+class ProductStatusHistoryResponseSchema(BaseModel):
+    data: list[ProductStatusHistoryRecordSchema]
