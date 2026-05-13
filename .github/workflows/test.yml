@@ -43,14 +43,64 @@ jobs:
       - name: Run e2e tests
         run: npm run test:e2e
 
+  # Compara snapshots del gateway con docs/openapi.json en main de cada servicio.
+  # Con "Access" en Settings → Actions → General de cada repo bazaar-* (accesible desde la org),
+  # el GITHUB_TOKEN alcanza para el segundo checkout. Opcional: secret OPENAPI_UPSTREAM_REPOS_TOKEN (PAT).
+  openapi-upstream-drift:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'push' ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action)
+      )
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - upstream_repo: bazaar-profiles
+            gateway_snapshot: src/profiles/profile-service-openapi.json
+          - upstream_repo: bazaar-products
+            gateway_snapshot: src/products/products-service-openapi.json
+          - upstream_repo: bazaar-carts
+            gateway_snapshot: src/carts/carts-service-openapi.json
+          - upstream_repo: bazaar-wishlists
+            gateway_snapshot: src/wishlists/wishlists-service-openapi.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.upstream_repo }}
+          ref: main
+          path: _upstream/${{ matrix.upstream_repo }}
+          token: ${{ secrets.OPENAPI_UPSTREAM_REPOS_TOKEN || github.token }}
+      - name: Compare gateway snapshot to upstream docs/openapi.json (main)
+        run: |
+          set -euo pipefail
+          upstream="_upstream/${{ matrix.upstream_repo }}/docs/openapi.json"
+          snap="${{ matrix.gateway_snapshot }}"
+          if [[ ! -f "$upstream" ]]; then
+            echo "::error::Missing $upstream — ensure OpenAPI is generated and committed on main in ${{ matrix.upstream_repo }}."
+            exit 1
+          fi
+          if ! diff -q "$upstream" "$snap"; then
+            echo "::error::Gateway snapshot $snap is out of sync with ${{ github.repository_owner }}/${{ matrix.upstream_repo }} @ main (docs/openapi.json). Copy upstream file into the gateway repo and commit."
+            diff -u "$snap" "$upstream" | head -n 200 || true
+            exit 1
+          fi
+          echo "OK: $snap matches $upstream"
+
   docker-build:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, openapi-upstream-drift]
     # Si `test` se omite (p. ej. pull_request synchronize mismo-repo), el build va en el workflow del `push`.
     if: >
       always() &&
       needs.test.result != 'failure' &&
       needs.test.result != 'cancelled' &&
+      needs.openapi-upstream-drift.result != 'failure' &&
+      needs.openapi-upstream-drift.result != 'cancelled' &&
       (
         (github.event_name == 'push' && github.ref != 'refs/heads/main') ||
         (
@@ -58,6 +108,7 @@ jobs:
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.base_ref == 'main' &&
           needs.test.result == 'success' &&
+          needs.openapi-upstream-drift.result == 'success' &&
           contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action)
         )
       )
@@ -67,8 +118,12 @@ jobs:
         run: docker build --platform linux/amd64 -f Dockerfile -t bazaar-gateway:ci .
 
   deploy:
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, openapi-upstream-drift]
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.test.result == 'success' &&
+      needs.openapi-upstream-drift.result == 'success'
     uses: 2026-1c-grupo18/bazaar-gh-actions/.github/workflows/deploy-cloud-run.yml@main
     secrets:
       workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
