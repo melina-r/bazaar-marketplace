@@ -11,7 +11,7 @@ class UserProfile(Base):
     __tablename__ = "user_profiles"
 
     id: Mapped[IntPK]
-
+    
     user_id: Mapped[Str] = mapped_column(unique=True, nullable=False, index=True)
     username: Mapped[Str] = mapped_column(unique=True, nullable=False)
     email: Mapped[Str]
