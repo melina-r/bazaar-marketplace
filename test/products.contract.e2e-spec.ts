@@ -375,10 +375,10 @@ describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
     ]);
   });
 
-  it('GET /api/products/me → 404 cuando el usuario no tiene perfil', async () => {
+  it('GET /api/products/me → 401 cuando el usuario no tiene perfil', async () => {
     await request(app.getHttpServer())
       .get('/api/products/me')
       .set('Authorization', 'Bearer firebase-token')
-      .expect(404);
+      .expect(401);
   });
 });

@@ -25,7 +25,7 @@ export class ProfileResolverGuard implements CanActivate {
     }
 
     // On cache miss, fetch from Profiles service and cache it for future use
-    const { data } = await this.profiles.getMyUserProfile(uid, req.user?.role);
+    const { data } = await this.profiles.requireMyUserProfile(uid, req.user?.role);
 
     // If the email in the profile service is different from Firebase, update it to keep them in sync
     const firebaseEmail = req.user?.email;

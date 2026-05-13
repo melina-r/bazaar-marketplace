@@ -9,6 +9,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
@@ -32,6 +33,7 @@ import {
 @UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
 @Roles(ROLE.CUSTOMER)
 @ApiForbiddenResponse({ description: 'Solo usuarios con rol customer pueden operar el carrito.' })
+@ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class CartsController {
   constructor(private readonly carts: CartsClient) {}
 
