@@ -59,8 +59,8 @@ class UserProfileService:
     # ====================== MANAGING - ADMIN ====================== #
 
     def admin_block_user_profile(self, user: User, user_profile_id: int) -> UserProfile:
-        if user.role() != UserRole.ADMIN:
-            raise PermissionsError("Only admins can perform this action")
+        if not user.is_admin():
+            raise PermissionsError("Admin role required")
 
         user_profile = self._user_profile_repository.get_user_profile_by_user_profile_id(
             user,
@@ -76,8 +76,8 @@ class UserProfileService:
         )
 
     def admin_activate_user_profile(self, user: User, user_profile_id: int) -> UserProfile:
-        if user.role() != UserRole.ADMIN:
-            raise PermissionsError("Only admins can perform this action")
+        if not user.is_admin():
+            raise PermissionsError("Admin role required")
 
         user_profile = self._user_profile_repository.get_user_profile_by_user_profile_id(
             user,
@@ -107,9 +107,23 @@ class UserProfileService:
     # ====================== QUERYING - ADMIN ====================== #
 
     def admin_get_user_profiles(
-        self, user: User, page: int, page_size: int
+        self,
+        user: User,
+        page: int,
+        page_size: int,
+        optional_name: str | None,
+        optional_email: str | None,
     ) -> AdminUserProfilesPage:
-        return self._user_profile_repository.admin_get_user_profiles(user, page, page_size)
+        if not user.is_admin():
+            raise PermissionsError("Admin role required")
+
+        return self._user_profile_repository.admin_get_user_profiles(
+            user,
+            page,
+            page_size,
+            optional_name,
+            optional_email,
+        )
 
     # ====================== QUERYING - METRICS ====================== #
 
@@ -121,7 +135,7 @@ class UserProfileService:
         interval: MetricsInterval,
     ) -> UserMetricsResult:
         if user.role() != UserRole.ADMIN:
-            raise PermissionsError("Only admins can perform this action")
+            raise PermissionsError("Admin role required")
         if end_date < start_date:
             raise DomainError("End date must be greater than or equal to start date")
 

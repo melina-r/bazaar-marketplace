@@ -9,7 +9,6 @@ from app.api.schemas.user_profile_schemas import (
     MultipleUserProfilesResponseSchema,
 )
 from app.exceptions.permissions_error import PermissionsError
-from app.services.models.user_role import UserRole
 from app.services.user_profile_service import UserProfileService
 
 router = APIRouter(tags=["Admin"])
@@ -27,13 +26,7 @@ router = APIRouter(tags=["Admin"])
 def admin_get_user_profiles(
     db_session: DBSessionDependency,
     user: UserDependency,
-    page: Annotated[
-        int,
-        Query(
-            ge=1,
-            description="Page index (1-based).",
-        ),
-    ] = 1,
+    page: Annotated[int, Query(ge=1, description="Page index (1-based).")] = 1,
     page_size: Annotated[
         int,
         Query(
@@ -43,14 +36,19 @@ def admin_get_user_profiles(
             description="Page size. Total pages ≈ ceil(count / pageSize).",
         ),
     ] = 20,
+    # add user name and email filters
+    name: Annotated[str | None, Query(description="Filter by name.")] = None,
+    email: Annotated[str | None, Query(description="Filter by email.")] = None,
 ) -> MultipleUserProfilesResponseSchema:
-    if user.role() != UserRole.ADMIN:
+    if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
     admin_page = UserProfileService(db_session).admin_get_user_profiles(
         user,
         page,
         page_size,
+        name,
+        email,
     )
     return MultipleUserProfilesResponseSchema(
         data=[
@@ -73,7 +71,7 @@ def admin_block_user_profile(
     db_session: DBSessionDependency,
     user: UserDependency,
 ) -> None:
-    if user.role() != UserRole.ADMIN:
+    if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
     UserProfileService(db_session).admin_block_user_profile(
@@ -92,7 +90,7 @@ def admin_activate_user_profile(
     db_session: DBSessionDependency,
     user: UserDependency,
 ) -> None:
-    if user.role() != UserRole.ADMIN:
+    if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
     UserProfileService(db_session).admin_activate_user_profile(
