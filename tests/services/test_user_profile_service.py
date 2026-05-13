@@ -241,9 +241,11 @@ class TestUserProfileService:
 
     def test_admin_get_user_profiles_when_no_user_profiles(self) -> None:
         admin_page = self._user_profile_service.admin_get_user_profiles(
-            self._user(),
+            self._admin_user(),
             page=1,
             page_size=10,
+            optional_name=None,
+            optional_email=None,
         )
 
         assert admin_page.profiles == []
@@ -266,6 +268,8 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
+            optional_name=None,
+            optional_email=None,
         )
 
         assert len(admin_page.profiles) == 2
@@ -308,6 +312,8 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=1,
+            optional_name=None,
+            optional_email=None,
         )
 
         assert len(admin_page_1.profiles) == 1
@@ -327,6 +333,8 @@ class TestUserProfileService:
             self._admin_user(),
             page=2,
             page_size=1,
+            optional_name=None,
+            optional_email=None,
         )
 
         assert len(admin_page_2.profiles) == 1
@@ -341,6 +349,140 @@ class TestUserProfileService:
         assert admin_page_2.profiles[0].location == user_profile_data_1.location()
         assert admin_page_2.profiles[0].created_at == created_user_profile_1.created_at
         assert admin_page_2.profiles[0].updated_at == created_user_profile_1.updated_at
+
+    def test_admin_get_user_profiles_not_allowed(self) -> None:
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._user_profile_service.admin_get_user_profiles(
+                self._user(),
+                page=1,
+                page_size=10,
+                optional_name=None,
+                optional_email=None,
+            )
+
+    def test_admin_get_user_profiles_with_name_filter(self) -> None:
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        created_user_profile_1 = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        admin_page = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=10,
+            optional_name="perez",
+            optional_email=None,
+        )
+
+        assert len(admin_page.profiles) == 1
+        assert admin_page.total_count == 2
+
+        assert admin_page.profiles[0].id == created_user_profile_1.id
+        assert admin_page.profiles[0].username == user_profile_data_1.username()
+        assert admin_page.profiles[0].first_name == user_profile_data_1.first_name()
+        assert admin_page.profiles[0].last_name == user_profile_data_1.last_name()
+        assert admin_page.profiles[0].image_uri == user_profile_data_1.image_uri()
+        assert admin_page.profiles[0].dni == user_profile_data_1.dni()
+        assert admin_page.profiles[0].location == user_profile_data_1.location()
+        assert admin_page.profiles[0].created_at == created_user_profile_1.created_at
+        assert admin_page.profiles[0].updated_at == created_user_profile_1.updated_at
+
+    def test_admin_get_user_profiles_with_email_filter(self) -> None:
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        created_user_profile_1 = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        admin_page = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=10,
+            optional_name=None,
+            optional_email="jperez",
+        )
+
+        assert len(admin_page.profiles) == 1
+
+        assert admin_page.profiles[0].id == created_user_profile_1.id
+        assert admin_page.profiles[0].username == user_profile_data_1.username()
+        assert admin_page.profiles[0].first_name == user_profile_data_1.first_name()
+        assert admin_page.profiles[0].last_name == user_profile_data_1.last_name()
+        assert admin_page.profiles[0].image_uri == user_profile_data_1.image_uri()
+        assert admin_page.profiles[0].dni == user_profile_data_1.dni()
+        assert admin_page.profiles[0].location == user_profile_data_1.location()
+        assert admin_page.profiles[0].created_at == created_user_profile_1.created_at
+        assert admin_page.profiles[0].updated_at == created_user_profile_1.updated_at
+
+    def test_admin_get_user_profiles_with_name_and_email_filter(self) -> None:
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        created_user_profile_1 = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        admin_page = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=10,
+            optional_name="perez",
+            optional_email="jperez",
+        )
+
+        assert len(admin_page.profiles) == 1
+
+        assert admin_page.profiles[0].id == created_user_profile_1.id
+        assert admin_page.profiles[0].username == user_profile_data_1.username()
+        assert admin_page.profiles[0].first_name == user_profile_data_1.first_name()
+        assert admin_page.profiles[0].last_name == user_profile_data_1.last_name()
+        assert admin_page.profiles[0].image_uri == user_profile_data_1.image_uri()
+        assert admin_page.profiles[0].dni == user_profile_data_1.dni()
+        assert admin_page.profiles[0].location == user_profile_data_1.location()
+        assert admin_page.profiles[0].created_at == created_user_profile_1.created_at
+        assert admin_page.profiles[0].updated_at == created_user_profile_1.updated_at
+
+    def test_admin_get_user_profiles_with_name_and_email_filter_no_match(self) -> None:
+        user_profile_data_1 = self._create_user_profile_data()
+        user_profile_data_2 = self._another_create_user_profile_data()
+
+        self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data_1,
+        )
+        self._user_profile_service.create_user_profile(
+            self._another_user(),
+            user_profile_data_2,
+        )
+
+        admin_page = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=10,
+            optional_name="nonexistent",
+            optional_email="nonexistent",
+        )
+
+        assert len(admin_page.profiles) == 0
+        assert admin_page.total_count == 2
 
     # ====================== TESTS - ADMIN - BLOCK USER PROFILES ====================== #
 
@@ -384,7 +526,7 @@ class TestUserProfileService:
         )
         user_profile_id = created_user_profile.id
 
-        with pytest.raises(PermissionsError, match="Only admins can perform this action"):
+        with pytest.raises(PermissionsError, match="Admin role required"):
             self._user_profile_service.admin_block_user_profile(
                 self._another_user(), user_profile_id
             )
@@ -446,7 +588,7 @@ class TestUserProfileService:
         )
         user_profile_id = created_user_profile.id
 
-        with pytest.raises(PermissionsError, match="Only admins can perform this action"):
+        with pytest.raises(PermissionsError, match="Admin role required"):
             self._user_profile_service.admin_activate_user_profile(
                 self._another_user(), user_profile_id
             )
@@ -529,7 +671,7 @@ class TestUserProfileService:
         start_date = datetime.now(UTC) - timedelta(days=7)
         end_date = datetime.now(UTC)
 
-        with pytest.raises(PermissionsError, match="Only admins can perform this action"):
+        with pytest.raises(PermissionsError, match="Admin role required"):
             self._user_profile_service.get_user_metrics(
                 self._user(),
                 start_date=start_date,

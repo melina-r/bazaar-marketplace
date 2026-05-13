@@ -26,13 +26,7 @@ router = APIRouter(tags=["Admin"])
 def admin_get_user_profiles(
     db_session: DBSessionDependency,
     user: UserDependency,
-    page: Annotated[
-        int,
-        Query(
-            ge=1,
-            description="Page index (1-based).",
-        ),
-    ] = 1,
+    page: Annotated[int, Query(ge=1, description="Page index (1-based).")] = 1,
     page_size: Annotated[
         int,
         Query(
@@ -42,6 +36,9 @@ def admin_get_user_profiles(
             description="Page size. Total pages ≈ ceil(count / pageSize).",
         ),
     ] = 20,
+    # add user name and email filters
+    name: Annotated[str | None, Query(description="Filter by name.")] = None,
+    email: Annotated[str | None, Query(description="Filter by email.")] = None,
 ) -> MultipleUserProfilesResponseSchema:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
@@ -50,6 +47,8 @@ def admin_get_user_profiles(
         user,
         page,
         page_size,
+        name,
+        email,
     )
     return MultipleUserProfilesResponseSchema(
         data=[

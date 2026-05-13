@@ -120,17 +120,29 @@ class UserProfileRepository:
     # ====================== QUERYING - ADMIN ====================== #
 
     def admin_get_user_profiles(
-        self, user: User, page: int, page_size: int
+        self,
+        user: User,
+        page: int,
+        page_size: int,
+        optional_name: str | None,
+        optional_email: str | None,
     ) -> AdminUserProfilesPage:
-        total_count = self._db_session.query(UserProfile).count()
+        query = self._db_session.query(UserProfile)
+
+        if optional_name is not None:
+            query = query.filter(
+                UserProfile.first_name.ilike(f"%{optional_name}%")
+                | UserProfile.last_name.ilike(f"%{optional_name}%")
+            )
+        if optional_email is not None:
+            query = query.filter(UserProfile.email.ilike(f"%{optional_email}%"))
+
         offset = (page - 1) * page_size
+
         profiles = (
-            self._db_session.query(UserProfile)
-            .order_by(UserProfile.created_at.desc())
-            .offset(offset)
-            .limit(page_size)
-            .all()
+            query.order_by(UserProfile.created_at.desc()).offset(offset).limit(page_size).all()
         )
+        total_count = self._db_session.query(UserProfile).count()
         return AdminUserProfilesPage(profiles=profiles, total_count=total_count)
 
     # ====================== QUERYING - METRICS ====================== #
