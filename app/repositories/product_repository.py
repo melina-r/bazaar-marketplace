@@ -7,6 +7,7 @@ from sqlalchemy.sql.elements import UnaryExpression
 
 from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.product import Product
+from app.repositories.models.product_status_history_record import ProductStatusHistoryRecord
 from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.catalog_sort import CatalogSort
 from app.services.models.create_product_data import CreateProductData
@@ -60,7 +61,7 @@ class ProductRepository:
         product: Product,
         product_data: UpdateProductData,
     ) -> Product:
-        product.syncronize_with(product_data)
+        product.syncronize_with(user, product_data)
 
         self._db_session.commit()
         self._db_session.refresh(product)
@@ -75,7 +76,7 @@ class ProductRepository:
         product: Product,
         product_data: AdminUpdateProductData,
     ) -> Product:
-        product.admin_syncronize_with(product_data)
+        product.admin_syncronize_with(user, product_data)
 
         self._db_session.commit()
         self._db_session.refresh(product)
@@ -237,3 +238,13 @@ class ProductRepository:
         self._db_session.commit()
         for product in products:
             self._db_session.refresh(product)
+
+    # ====================== MANAGING - PRODUCT STATUS HISTORY RECORD ====================== #
+
+    def get_product_status_history(
+        self,
+        user: User,
+        product_id: int,
+    ) -> list[ProductStatusHistoryRecord]:
+        product = self.get_product_by_product_id(user, product_id)
+        return product.status_history()

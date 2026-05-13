@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.product import Product
+from app.repositories.models.product_status_history_record import ProductStatusHistoryRecord
 from app.repositories.product_repository import ProductRepository
 from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.catalog_sort import CatalogSort
@@ -90,6 +91,9 @@ class ProductService:
         product_id: int,
         product_data: AdminUpdateProductData,
     ) -> Product:
+        if user.is_admin() is False:
+            raise PermissionsError("Admin role required")
+
         product = self._product_repository.get_product_by_product_id(user, product_id)
 
         return self._product_repository.admin_update_product(
@@ -101,6 +105,8 @@ class ProductService:
     # ====================== QUERYING - ADMIN ====================== #
 
     def admin_get_product_by_product_id(self, user: User, product_id: int) -> Product:
+        if user.is_admin() is False:
+            raise PermissionsError("Admin role required")
         return self._product_repository.get_product_by_product_id(user, product_id)
 
     def admin_get_products(
@@ -109,7 +115,18 @@ class ProductService:
         page: int,
         page_size: int,
     ) -> tuple[list[Product], int]:
+        if user.is_admin() is False:
+            raise PermissionsError("Admin role required")
         return self._product_repository.get_products(user, page, page_size)
+
+    def admin_get_product_status_history(
+        self,
+        user: User,
+        product_id: int,
+    ) -> list[ProductStatusHistoryRecord]:
+        if user.is_admin() is False:
+            raise PermissionsError("Admin role required")
+        return self._product_repository.get_product_status_history(user, product_id)
 
     # ====================== MANAGING - SELLER ====================== #
 
