@@ -20,9 +20,12 @@ class TestAdminRouter:
             "X-User-Role": self._role(),
         }
 
+    def _another_user_id(self) -> str:
+        return "jtyj812a1692b3c4d5e6f7g8h9i0"
+
     def _another_customer_headers(self) -> dict:
         return {
-            "X-User-ID": "jtyj812a1692b3c4d5e6f7g8h9i0",
+            "X-User-ID": self._another_user_id(),
             "X-User-Role": self._role(),
         }
 
@@ -95,6 +98,7 @@ class TestAdminRouter:
             "data": [
                 {
                     "id": user_profile_id,
+                    "userId": self._user_id(),
                     "username": "jperez",
                     "email": "jperez@mail.com",
                     "firstName": "Juan",
@@ -146,6 +150,7 @@ class TestAdminRouter:
             "data": [
                 {
                     "id": user_profile_id,
+                    "userId": self._user_id(),
                     "username": "jperez",
                     "email": "jperez@mail.com",
                     "firstName": "Juan",
@@ -216,6 +221,7 @@ class TestAdminRouter:
             "data": [
                 {
                     "id": user_profile_id_2,
+                    "userId": self._another_user_id(),
                     "username": user_profile_data_2["username"],
                     "email": user_profile_data_2["email"],
                     "firstName": user_profile_data_2["firstName"],
@@ -246,6 +252,7 @@ class TestAdminRouter:
             "data": [
                 {
                     "id": user_profile_id_1,
+                    "userId": self._user_id(),
                     "username": user_profile_data_1["username"],
                     "email": user_profile_data_1["email"],
                     "firstName": user_profile_data_1["firstName"],
