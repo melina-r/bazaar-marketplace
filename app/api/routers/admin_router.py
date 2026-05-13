@@ -9,7 +9,6 @@ from app.api.schemas.user_profile_schemas import (
     MultipleUserProfilesResponseSchema,
 )
 from app.exceptions.permissions_error import PermissionsError
-from app.services.models.user_role import UserRole
 from app.services.user_profile_service import UserProfileService
 
 router = APIRouter(tags=["Admin"])
@@ -44,7 +43,7 @@ def admin_get_user_profiles(
         ),
     ] = 20,
 ) -> MultipleUserProfilesResponseSchema:
-    if user.role() != UserRole.ADMIN:
+    if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
     admin_page = UserProfileService(db_session).admin_get_user_profiles(
@@ -73,7 +72,7 @@ def admin_block_user_profile(
     db_session: DBSessionDependency,
     user: UserDependency,
 ) -> None:
-    if user.role() != UserRole.ADMIN:
+    if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
     UserProfileService(db_session).admin_block_user_profile(
@@ -92,7 +91,7 @@ def admin_activate_user_profile(
     db_session: DBSessionDependency,
     user: UserDependency,
 ) -> None:
-    if user.role() != UserRole.ADMIN:
+    if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
     UserProfileService(db_session).admin_activate_user_profile(
