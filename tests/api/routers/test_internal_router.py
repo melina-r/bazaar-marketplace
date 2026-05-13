@@ -3,9 +3,7 @@ from typing import Any
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
-from app.services.models.product_status import ProductStatus
 from app.services.models.user_role import UserRole
 from tests.conftest import APPLICATION_URL
 
