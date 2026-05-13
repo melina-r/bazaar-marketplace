@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 import { proxyGateway } from '@/app/lib/gateway-bff'
-import { getFirebaseAuth } from '@/app/lib/firebase/client';
+import { getAdminAuth } from '@/app/lib/firebase/admin';
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
   // Firebase block
   try {
-    getFirebaseAuth()
+    await getAdminAuth()
     .updateUser(user_block_uid, {
       disabled: true,
     })
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
 
   try {
-    getFirebaseAuth()
+    await getAdminAuth()
     .revokeRefreshTokens(user_block_uid)
   } catch (error) {
     console.error('Error revoking user tokens in Firebase:', error);
