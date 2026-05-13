@@ -18,6 +18,11 @@ class EnvironmentConfiguration(BaseSettings):
     pg_db: str = Field(alias="PG_DB")
     pg_db_test: str = Field(alias="PG_DB_TEST", default="db_test")
 
+    aws_region: str = Field(alias="AWS_REGION", default="")
+    aws_s3_bucket: str = Field(alias="AWS_S3_BUCKET", default="")
+    aws_access_key_id: str = Field(alias="AWS_ACCESS_KEY_ID", default="")
+    aws_secret_access_key: str = Field(alias="AWS_SECRET_ACCESS_KEY", default="")
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(

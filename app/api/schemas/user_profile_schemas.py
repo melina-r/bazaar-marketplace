@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from fastapi import UploadFile
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -23,7 +24,11 @@ class CreateUserProfileRequestSchema(BaseModel):
 
 
 class UpdateUserProfileRequestSchema(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        arbitrary_types_allowed=True,
+    )
 
     username: str = Field(default="")
     email: str = Field(default="")
@@ -32,6 +37,7 @@ class UpdateUserProfileRequestSchema(BaseModel):
     image_uri: str = Field(default="")
     dni: str = Field(default="")
     location: str = Field(default="")
+    image: UploadFile | None = Field(default=None)
 
 
 class PublicUserProfileResponseSchema(BaseModel):
@@ -42,6 +48,7 @@ class PublicUserProfileResponseSchema(BaseModel):
     first_name: str
     last_name: str
     image_uri: str
+    since: datetime
 
     @classmethod
     def from_user_profile(cls, user_profile: UserProfile) -> "PublicUserProfileResponseSchema":
@@ -51,6 +58,7 @@ class PublicUserProfileResponseSchema(BaseModel):
             first_name=user_profile.first_name,
             last_name=user_profile.last_name,
             image_uri=user_profile.image_uri,
+            since=user_profile.created_at,
         )
 
 
@@ -67,6 +75,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
     location: str
     created_at: datetime
     updated_at: datetime
+    isBlocked: bool = Field(default=False, alias="isBlocked")
 
     @classmethod
     def from_user_profile(cls, user_profile: UserProfile) -> "FullDataUserProfileResponseSchema":
@@ -81,6 +90,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
             location=user_profile.location,
             created_at=user_profile.created_at,
             updated_at=user_profile.updated_at,
+            isBlocked=user_profile.status.upper() == "BLOCKED",
         )
 
 

@@ -71,6 +71,7 @@ class TestUserProfileRouter:
                 "location": create_user_profile_request["location"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["id"] is not None
@@ -100,6 +101,7 @@ class TestUserProfileRouter:
                 "location": "",
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["id"] is not None
@@ -236,7 +238,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers(),
         )
 
@@ -256,6 +258,7 @@ class TestUserProfileRouter:
                 "location": update_user_profile_request["location"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["createdAt"] == created_at
@@ -274,7 +277,7 @@ class TestUserProfileRouter:
         non_existing_user_profile_id = 9999
         response = api_client.put(
             f"/user-profiles/{non_existing_user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers(),
         )
 
@@ -319,7 +322,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._another_customer_headers(),
         )
 
@@ -364,7 +367,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers_without_user_id(),
         )
 
@@ -409,7 +412,7 @@ class TestUserProfileRouter:
 
         response = api_client.put(
             f"/user-profiles/{user_profile_id}",
-            json=update_user_profile_request,
+            data=update_user_profile_request,
             headers=self._customer_headers_without_user_role(),
         )
 
@@ -455,15 +458,13 @@ class TestUserProfileRouter:
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
 
-        assert response.json() == {
-            "data": {
-                "id": user_profile_id,
-                "username": create_user_profile_request["username"],
-                "firstName": create_user_profile_request["firstName"],
-                "lastName": create_user_profile_request["lastName"],
-                "imageUri": create_user_profile_request["imageUri"],
-            }
-        }
+        response_data = response.json()["data"]
+        assert response_data["id"] == user_profile_id
+        assert response_data["username"] == create_user_profile_request["username"]
+        assert response_data["firstName"] == create_user_profile_request["firstName"]
+        assert response_data["lastName"] == create_user_profile_request["lastName"]
+        assert response_data["imageUri"] == create_user_profile_request["imageUri"]
+        assert "since" in response_data
 
     def test_get_user_profile_by_user_profile_id_not_found(self, api_client: TestClient) -> None:
         non_existing_user_profile_id = 9999
@@ -602,10 +603,45 @@ class TestUserProfileRouter:
                 "location": create_user_profile_request["location"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
+                "isBlocked": False,
             }
         }
         assert response.json()["data"]["createdAt"] == created_at
         assert response.json()["data"]["updatedAt"] == updated_at
+
+    def test_get_user_profile_me_is_blocked_false_for_active_profile(
+        self, api_client: TestClient
+    ) -> None:
+        api_client.post(
+            "/user-profiles",
+            json={"username": "jperez", "email": "jperez@mail.com"},
+            headers=self._customer_headers(),
+        )
+
+        response = api_client.get("/user-profiles/me", headers=self._customer_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["isBlocked"] is False
+
+    def test_get_user_profile_me_is_blocked_true_after_admin_blocks(
+        self, api_client: TestClient
+    ) -> None:
+        create_response = api_client.post(
+            "/user-profiles",
+            json={"username": "jperez", "email": "jperez@mail.com"},
+            headers=self._customer_headers(),
+        )
+        user_profile_id = create_response.json()["data"]["id"]
+
+        api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/block",
+            headers={"X-User-ID": "admin_user_id", "X-User-Role": "admin"},
+        )
+
+        response = api_client.get("/user-profiles/me", headers=self._customer_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["isBlocked"] is True
 
     def test_get_user_profile_by_user_not_found(self, api_client: TestClient) -> None:
         response = api_client.get(

@@ -7,8 +7,10 @@ from fastapi.responses import JSONResponse
 from app.api.schemas.error_response import ErrorResponse
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.domain_error import DomainError
+from app.exceptions.invalid_input_error import InvalidInputError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
+from app.exceptions.storage_error import StorageError
 from app.logger.application_logger import application_logger
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
@@ -107,6 +109,34 @@ def register_exception_handlers(app: FastAPI) -> None:
 
         return _build_json_error_response(
             status.HTTP_409_CONFLICT,
+            detail,
+            request.url.path,
+        )
+
+    @app.exception_handler(InvalidInputError)
+    async def invalid_input_handler(request: Request, exc: InvalidInputError) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_warning(
+            f"Invalid input: '[{error_class}] {detail}'",
+        )
+
+        return _build_json_error_response(
+            status.HTTP_400_BAD_REQUEST,
+            detail,
+            request.url.path,
+        )
+
+    @app.exception_handler(StorageError)
+    async def storage_error_handler(request: Request, exc: StorageError) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_error(
+            f"Storage error: '[{error_class}] {detail}'",
+        )
+
+        return _build_json_error_response(
+            status.HTTP_502_BAD_GATEWAY,
             detail,
             request.url.path,
         )
