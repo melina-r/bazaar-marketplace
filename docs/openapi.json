@@ -536,6 +536,22 @@
               ],
               "title": "Maxprice"
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CatalogSort"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
           }
         ],
         "responses": {
@@ -997,6 +1013,15 @@
           "pagination"
         ],
         "title": "CatalogResponseSchema"
+      },
+      "CatalogSort": {
+        "type": "string",
+        "enum": [
+          "priceAsc",
+          "priceDesc",
+          "recent"
+        ],
+        "title": "CatalogSort"
       },
       "CreateProductRequestSchema": {
         "properties": {
