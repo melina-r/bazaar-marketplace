@@ -4,6 +4,7 @@ export const adminUserProfilesListFixture: components['schemas']['MultipleUserPr
   data: [
     {
       id: 101,
+      userId: 'fixture-uid-laura',
       username: 'laura.mitre',
       email: 'laura.mitre@bazaar.test',
       firstName: 'Laura',
@@ -17,6 +18,7 @@ export const adminUserProfilesListFixture: components['schemas']['MultipleUserPr
     },
     {
       id: 102,
+      userId: 'fixture-uid-marcos',
       username: 'marcos.diaz',
       email: 'marcos.diaz@bazaar.test',
       firstName: 'Marcos',
@@ -30,6 +32,7 @@ export const adminUserProfilesListFixture: components['schemas']['MultipleUserPr
     },
     {
       id: 103,
+      userId: 'fixture-uid-sofia',
       username: 'sofia.ocampo',
       email: 'sofia.ocampo@bazaar.test',
       firstName: 'Sofía',
@@ -43,6 +46,7 @@ export const adminUserProfilesListFixture: components['schemas']['MultipleUserPr
     },
     {
       id: 104,
+      userId: 'fixture-uid-leo',
       username: 'leo.gomez',
       email: 'leo.gomez@bazaar.test',
       firstName: 'Leo',
@@ -56,6 +60,7 @@ export const adminUserProfilesListFixture: components['schemas']['MultipleUserPr
     },
     {
       id: 105,
+      userId: 'fixture-uid-nina',
       username: 'nina.rios',
       email: 'nina.rios@bazaar.test',
       firstName: 'Nina',

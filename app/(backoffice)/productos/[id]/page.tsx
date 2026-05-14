@@ -1,4 +1,11 @@
-import { ProductoDetallePageClient } from '@/app/(backoffice)/productos/[id]/ProductoDetallePageClient'
+import dynamic from 'next/dynamic'
+
+import { BackofficeRouteLoading } from '@/app/(backoffice)/BackofficeRouteLoading'
+
+const ProductoDetallePageClient = dynamic(
+  () => import('./ProductoDetallePageClient').then((m) => m.ProductoDetallePageClient),
+  { loading: () => <BackofficeRouteLoading /> },
+)
 
 /**
  * Detalle de producto.
@@ -10,4 +17,3 @@ export default async function ProductoDetallePage({ params }: { params: Promise<
 
   return <ProductoDetallePageClient productId={id} />
 }
-

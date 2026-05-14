@@ -68,7 +68,6 @@ function ProductDetailPageComposition() {
   return (
     <AdminShell sidebar={<Sidebar activeItem="products" onNavigate={fn()} />}>
       <DashboardHeader
-        onSearchChange={fn()}
         onNotificationsClick={fn()}
         onMarkAllNotificationsRead={fn()}
         onViewAllNotifications={fn()}

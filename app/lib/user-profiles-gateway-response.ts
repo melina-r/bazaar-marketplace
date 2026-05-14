@@ -2,10 +2,12 @@
  * Normaliza respuesta del gateway para perfiles de usuario admin.
  *
  * OpenAPI: `MultipleUserProfilesResponseDto` → `{ data, page, pageSize, count }`.
+ * Cada ítem puede ser `PublicUserProfileResponseDto` o `FullDataUserProfileResponseDto`.
  *
- * Estado de bloqueo: el gateway emite `isBlocked: boolean` por perfil
- * (default `false`). En el dominio del frontend lo mapeamos al enum
- * `adminStatus: 'allowed' | 'blocked'`, que ya usa la UI/la mutación.
+ * Filtros de listado (query): `page`, `pageSize`, `name`, `email` (ver `ProfilesController_adminGetUserProfiles`).
+ *
+ * Estado de bloqueo: en `FullDataUserProfileResponseDto` viene `isBlocked`; lo mapeamos a
+ * `adminStatus: 'allowed' | 'blocked'` para la UI. En vista pública no hay dato de bloqueo → `allowed`.
  */
 
 import type { components } from '@/app/lib/gateway/openapi-types'
@@ -13,7 +15,10 @@ import type { BffPaginatedList } from '@/app/lib/gateway/bff-paginated-list'
 import { optionalTrimmed } from '@/app/lib/gateway/optional-string'
 import { z } from 'zod'
 
-export type GatewayUserProfile = components['schemas']['UserProfileResponseDto']
+export type GatewayAdminListProfileItem =
+  | components['schemas']['PublicUserProfileResponseDto']
+  | components['schemas']['FullDataUserProfileResponseDto']
+
 export type GatewayAdminUserProfilesResponse = components['schemas']['MultipleUserProfilesResponseDto']
 
 export type AdminUserAdminStatus = 'allowed' | 'blocked'
@@ -34,10 +39,11 @@ export type AdminUserProfileRow = {
 
 export type AdminUserProfilesPage = BffPaginatedList<AdminUserProfileRow>
 
-const gatewayUserProfileSchema = z.object({
+const fullDataListItemSchema = z.object({
   id: z.number(),
+  userId: z.string(),
   username: z.string(),
-  email: z.string().optional(),
+  email: z.string(),
   firstName: z.string(),
   lastName: z.string(),
   imageUri: z.string(),
@@ -45,21 +51,28 @@ const gatewayUserProfileSchema = z.object({
   location: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  // Default `false` en el OpenAPI; lo dejamos opcional para tolerar respuestas
-  // viejas del gateway antes de que el campo esté garantizado.
   isBlocked: z.boolean().optional(),
 })
 
-type GatewayUserProfileParsed = z.infer<typeof gatewayUserProfileSchema>
+const publicListItemSchema = z.object({
+  id: z.number(),
+  username: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  imageUri: z.string(),
+  since: z.string(),
+})
+
+const gatewayListItemSchema = z.union([fullDataListItemSchema, publicListItemSchema])
 
 const gatewayAdminUserProfilesResponseSchema = z.object({
-  data: z.array(gatewayUserProfileSchema),
+  data: z.array(gatewayListItemSchema),
   count: z.number(),
   page: z.number().int().optional(),
   pageSize: z.number().int().optional(),
 })
 
-function mapGatewayUserProfileToRow(p: GatewayUserProfileParsed): AdminUserProfileRow {
+function mapFullDataToRow(p: z.infer<typeof fullDataListItemSchema>): AdminUserProfileRow {
   return {
     id: p.id,
     username: p.username.trim(),
@@ -75,6 +88,27 @@ function mapGatewayUserProfileToRow(p: GatewayUserProfileParsed): AdminUserProfi
   }
 }
 
+function mapPublicToRow(p: z.infer<typeof publicListItemSchema>): AdminUserProfileRow {
+  return {
+    id: p.id,
+    username: p.username.trim(),
+    email: undefined,
+    firstName: p.firstName.trim(),
+    lastName: p.lastName.trim(),
+    imageUri: optionalTrimmed(p.imageUri),
+    dni: '—',
+    location: '',
+    createdAt: p.since,
+    updatedAt: p.since,
+    adminStatus: 'allowed',
+  }
+}
+
+function mapListItemToRow(item: z.infer<typeof gatewayListItemSchema>): AdminUserProfileRow {
+  if ('since' in item) return mapPublicToRow(item)
+  return mapFullDataToRow(item)
+}
+
 /**
  * Convierte el envelope del gateway a `BffPaginatedList`.
  * `page` / `pageSize` vienen del body cuando el gateway los envía; si no, se infieren.
@@ -84,7 +118,7 @@ export function parseAdminUserProfilesGatewayResponse(json: unknown): AdminUserP
   if (!parsed.success) return { rows: [], total: 0, page: 1, pageSize: 1 }
 
   const { data, count, page: bodyPage, pageSize: bodyPageSize } = parsed.data
-  const rows = data.map(mapGatewayUserProfileToRow)
+  const rows = data.map(mapListItemToRow)
   const page = bodyPage !== undefined ? Math.max(1, bodyPage) : 1
   const pageSize =
     bodyPageSize !== undefined ? Math.max(1, bodyPageSize) : Math.max(rows.length || 1, 1)

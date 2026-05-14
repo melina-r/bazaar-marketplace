@@ -16,6 +16,7 @@ const sampleProfilesMixed = {
   data: [
     {
       id: 1,
+      userId: 'uid-ana',
       username: 'ana.martinez',
       email: 'ana.martinez@bazaar.test',
       firstName: 'Ana',
@@ -29,6 +30,7 @@ const sampleProfilesMixed = {
     },
     {
       id: 2,
+      userId: 'uid-ops',
       username: 'ops.alt',
       email: 'ops.alt@bazaar.test',
       firstName: 'Ops',
@@ -59,6 +61,33 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+export const BuscadorPorNombre: Story = {
+  name: 'Buscador (query `name`)',
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/gateway/admin/user-profiles', ({ request }) => {
+          const url = new URL(request.url)
+          const name = url.searchParams.get('name')
+          if (name) {
+            expect(name).toBe('Laura')
+          }
+          return HttpResponse.json(adminUserProfilesListFixture)
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const search = await canvas.findByRole(
+      'searchbox',
+      { name: /buscar usuarios por nombre o email/i },
+      { timeout: 10_000 },
+    )
+    await userEvent.type(search, 'Laura')
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
+  },
+}
 
 export const ListaStitch: Story = {
   name: 'Lista (mock Stitch)',
@@ -94,6 +123,7 @@ export const ListaStitch: Story = {
 const seisPerfiles = {
   data: Array.from({ length: 6 }, (_, i) => ({
     id: 1000 + i,
+    userId: `fixture-uid-${i}`,
     username: `usuario.${i + 1}`,
     email: `usuario.${i + 1}@bazaar.test`,
     firstName: `Usuario`,
@@ -182,6 +212,25 @@ export const ParserBordes: Story = {
       page: -1,
     })
     await expect(pageInferiorUmbral.page).toBe(1)
+
+    const vistaPublica = parseAdminUserProfilesGatewayResponse({
+      data: [
+        {
+          id: 99,
+          username: 'solo.publico',
+          firstName: 'Vista',
+          lastName: 'Pública',
+          imageUri: '',
+          since: '2020-01-01T00:00:00.000Z',
+        },
+      ],
+      count: 1,
+      page: 1,
+      pageSize: 1,
+    })
+    await expect(vistaPublica.rows).toHaveLength(1)
+    await expect(vistaPublica.rows[0].dni).toBe('—')
+    await expect(vistaPublica.rows[0].adminStatus).toBe('allowed')
   },
 }
 

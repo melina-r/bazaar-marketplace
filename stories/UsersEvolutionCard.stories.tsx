@@ -66,7 +66,7 @@ export const ModoOscuro: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/LUN/i)).toBeInTheDocument()
+    await expect(await canvas.findByText(/LUN/i, {}, { timeout: 12_000 })).toBeInTheDocument()
   },
 }
 

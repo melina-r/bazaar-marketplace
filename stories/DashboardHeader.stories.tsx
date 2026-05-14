@@ -38,11 +38,8 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
 
-    await expect(canvas.getByPlaceholderText(/buscar productos/i)).toBeInTheDocument()
+    expect(canvas.queryByRole('textbox', { name: /buscar en el panel/i })).not.toBeInTheDocument()
     await expect(canvas.getByText('Curador Jefe')).toBeInTheDocument()
-
-    await userEvent.type(canvas.getByRole('textbox', { name: /buscar en el panel/i }), 'orden')
-    await expect(args.onSearchChange).toHaveBeenCalled()
 
     await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
     await expect(args.onNotificationsClick).toHaveBeenCalled()
@@ -58,5 +55,18 @@ export const Default: Story = {
     await expect(await doc.findByText('Mi Perfil')).toBeInTheDocument()
     await userEvent.click(doc.getByRole('menuitem', { name: /cerrar sesión/i }))
     await expect(args.onLogoutClick).toHaveBeenCalled()
+  },
+}
+
+/** Buscador global (hoy desactivado en el shell; se mantiene la historia para regresiones). */
+export const ConBusquedaGlobal: Story = {
+  args: {
+    showGlobalSearch: true,
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByPlaceholderText(/buscar productos/i)).toBeInTheDocument()
+    await userEvent.type(canvas.getByRole('textbox', { name: /buscar en el panel/i }), 'orden')
+    await expect(args.onSearchChange).toHaveBeenCalled()
   },
 }

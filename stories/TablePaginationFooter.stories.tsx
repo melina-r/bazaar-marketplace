@@ -38,3 +38,18 @@ export const Mobile: Story = {
   },
 }
 
+/** Una sola página: no se muestra el control de paginación. */
+export const UnaSolaPagina: Story = {
+  args: {
+    shownCount: 3,
+    totalCount: 3,
+    pageCount: 1,
+    page: 1,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent('Mostrando 3 de 3 usuarios')
+    expect(canvas.queryByRole('button', { name: /go to page 2/i })).not.toBeInTheDocument()
+  },
+}
+

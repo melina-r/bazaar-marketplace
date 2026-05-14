@@ -4,10 +4,15 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
-import Lottie from 'lottie-react'
+import dynamic from 'next/dynamic'
 
 /** Ver `app/assets/lottie/ATTRIBUTION.txt` por licencia del JSON (export LottieFiles). */
 import tiendaSplashAnimation from '@/app/assets/lottie/Tienda.json'
+
+const Lottie = dynamic(() => import('lottie-react').then((mod) => mod.default), {
+  ssr: false,
+  loading: () => <Box sx={{ width: '100%', height: '100%' }} />,
+})
 
 export type SessionLoadingSplashProps = {
   /**

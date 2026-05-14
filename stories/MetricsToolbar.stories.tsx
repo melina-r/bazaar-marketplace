@@ -43,7 +43,7 @@ export const Default: Story = {
   },
 }
 
-/** Ejercita `onPeriodChange?.` / `onExportCsvClick?.` cuando no hay handlers. */
+/** Período sin `onPeriodChange`; sin `onExportCsvClick` no se muestra Exportar CSV. */
 export const SinCallbacks: Story = {
   args: {
     onPeriodChange: undefined,
@@ -52,7 +52,7 @@ export const SinCallbacks: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: /90 días/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /exportar csv/i }))
+    expect(canvas.queryByRole('button', { name: /exportar csv/i })).not.toBeInTheDocument()
   },
 }
 

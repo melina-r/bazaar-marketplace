@@ -3,11 +3,14 @@ import type { ReactNode } from 'react'
 import { expect, within } from 'storybook/test'
 
 import Box from '@mui/material/Box'
+import { http, HttpResponse } from 'msw'
 
 import DashboardPage from '@/app/(backoffice)/page'
 import MetricasPage from '@/app/(backoffice)/metricas/page'
 import OrdenesPage from '@/app/(backoffice)/ordenes/page'
 import UsuariosPage from '@/app/(backoffice)/usuarios/page'
+
+import { adminUserMetricsFixture } from '@/app/lib/fixtures/admin-user-metrics'
 
 import { PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT, ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
 import { adminProductsListHandler } from '@/stories/msw/admin-products-list'
@@ -30,6 +33,7 @@ function PageWrap({ children }: { children: ReactNode }) {
 }
 
 export const Dashboard: Story = {
+  parameters: { msw: { handlers: [stitchListaUsersHandler] } },
   render: () => (
     <PageWrap>
       <DashboardPage />
@@ -37,7 +41,9 @@ export const Dashboard: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { name: /^panel$/i })).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: /^panel$/i }, { timeout: 12_000 })).toBeInTheDocument()
+    await expect(await canvas.findByText('128', {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(canvas.getByText(/perfiles en el directorio/i)).toBeInTheDocument()
     await expect(canvas.getByText(/microservicios/i)).toBeInTheDocument()
     // Mientras los probes están `pending`, las tarjetas son skeleton (el nombre va solo al `aria-label`).
     await expect(await canvas.findByText('API Gateway', {}, { timeout: 12_000 })).toBeInTheDocument()
@@ -53,7 +59,9 @@ export const Usuarios: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('heading', { name: /^usuarios$/i, level: 2 })).toBeInTheDocument()
+    await expect(
+      await canvas.findByRole('heading', { name: /^usuarios$/i, level: 2 }, { timeout: 12_000 }),
+    ).toBeInTheDocument()
   },
 }
 
@@ -84,6 +92,19 @@ export const Ordenes: Story = {
 }
 
 export const Metricas: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/gateway/admin/metrics/users', ({ request }) => {
+          const url = new URL(request.url)
+          expect(url.searchParams.get('interval')).toBeTruthy()
+          expect(url.searchParams.get('startDate')).toBeTruthy()
+          expect(url.searchParams.get('endDate')).toBeTruthy()
+          return HttpResponse.json(adminUserMetricsFixture)
+        }),
+      ],
+    },
+  },
   render: () => (
     <PageWrap>
       <MetricasPage />
@@ -91,7 +112,8 @@ export const Metricas: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: /exportar csv/i })).toBeInTheDocument()
-    await expect(canvas.getByText(/evolución de usuarios/i)).toBeInTheDocument()
+    await expect(await canvas.findByText(/evolución de usuarios/i, {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(await canvas.findByText(/1\.284/, {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(await canvas.findByRole('button', { name: /^7 días$/i }, { timeout: 12_000 })).toBeInTheDocument()
   },
 }
