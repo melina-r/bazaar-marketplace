@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import FormData from 'form-data';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
 import type { Role } from '../auth/roles';
@@ -46,6 +46,24 @@ export class ProfilesClient {
       BAZAAR_PROFILES_UPSTREAM.getMyUserProfile.path,
       this.identity(userId, role),
     );
+  }
+
+  // Deny access to profiles/me if profile is blocked or does not exists
+  // Not existing user shouldnt happen on prod because of FirebaseAuthGuard, but just in case we handle it. Usefulll for testing.
+  async requireMyUserProfile(userId: string, role?: Role): Promise<SingleUserProfileResponseDto> {
+    let result: SingleUserProfileResponseDto;
+    try {
+      result = await this.getMyUserProfile(userId, role);
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.NOT_FOUND) {
+        throw new UnauthorizedException('User profile not found');
+      }
+      throw error;
+    }
+    if (result.data?.isBlocked) {
+      throw new UnauthorizedException('User profile is blocked');
+    }
+    return result;
   }
 
   getUserProfileById(

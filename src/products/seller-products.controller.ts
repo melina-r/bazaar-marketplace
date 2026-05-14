@@ -25,6 +25,7 @@ import {
   ApiParam,
   ApiQuery,
   ApiTags,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
@@ -55,6 +56,7 @@ function parseProductIdsQuery(ids: string | string[] | undefined): number[] {
 @ApiBearerAuth('firebase')
 @Controller('api')
 @UseGuards(FirebaseAuthGuard, ProfileResolverGuard)
+@ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class SellerProductsController {
   constructor(private readonly products: ProductsClient) {}
 

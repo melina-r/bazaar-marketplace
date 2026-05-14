@@ -9,6 +9,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
@@ -30,6 +31,7 @@ type WishlistsRequest = AuthenticatedRequest & { profileId: number };
 @UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
 @Roles(ROLE.CUSTOMER)
 @ApiForbiddenResponse({ description: 'Solo usuarios con rol customer pueden operar la lista de deseos.' })
+@ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class WishlistsController {
   constructor(private readonly wishlists: WishlistsClient) {}
 

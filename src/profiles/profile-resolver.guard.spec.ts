@@ -23,11 +23,11 @@ function createHttpContext(req: Partial<RequestWithUser>): ExecutionContext {
 describe('ProfileResolverGuard', () => {
   let guard: ProfileResolverGuard;
   let cache: jest.Mocked<Pick<Cache, 'get' | 'set'>>;
-  let profiles: jest.Mocked<Pick<ProfilesClient, 'getMyUserProfile'>>;
+  let profiles: jest.Mocked<Pick<ProfilesClient, 'requireMyUserProfile'>>;
 
   beforeEach(() => {
     cache = { get: jest.fn(), set: jest.fn() };
-    profiles = { getMyUserProfile: jest.fn() };
+    profiles = { requireMyUserProfile: jest.fn() };
     guard = new ProfileResolverGuard(cache as Cache, profiles as ProfilesClient);
   });
 
@@ -40,22 +40,22 @@ describe('ProfileResolverGuard', () => {
     const req: Partial<RequestWithUser> = { user: { uid: 'firebase-uid' } };
     await expect(guard.canActivate(createHttpContext(req))).resolves.toBe(true);
     expect((req as RequestWithProfile).profileId).toBe(42);
-    expect(profiles.getMyUserProfile).not.toHaveBeenCalled();
+    expect(profiles.requireMyUserProfile).not.toHaveBeenCalled();
   });
 
   it('fetches from profiles service, caches the result and sets profileId on cache miss', async () => {
     cache.get.mockResolvedValue(undefined);
-    profiles.getMyUserProfile.mockResolvedValue({ data: { id: 7 } } as any);
+    profiles.requireMyUserProfile.mockResolvedValue({ data: { id: 7 } } as any);
     const req: Partial<RequestWithUser> = { user: { uid: 'firebase-uid' } };
     await expect(guard.canActivate(createHttpContext(req))).resolves.toBe(true);
-    expect(profiles.getMyUserProfile).toHaveBeenCalledWith('firebase-uid', undefined);
+    expect(profiles.requireMyUserProfile).toHaveBeenCalledWith('firebase-uid', undefined);
     expect(cache.set).toHaveBeenCalledWith('firebase-uid', 7);
     expect((req as RequestWithProfile).profileId).toBe(7);
   });
 
   it('propagates error when profiles service throws on cache miss', async () => {
     cache.get.mockResolvedValue(undefined);
-    profiles.getMyUserProfile.mockRejectedValue(new Error('not found'));
+    profiles.requireMyUserProfile.mockRejectedValue(new Error('not found'));
     await expect(
       guard.canActivate(createHttpContext({ user: { uid: 'firebase-uid' } })),
     ).rejects.toThrow('not found');

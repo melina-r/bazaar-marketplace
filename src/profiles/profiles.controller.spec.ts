@@ -9,38 +9,36 @@ import { ProfilesController } from './profiles.controller';
 
 describe('ProfilesController.getMyUserProfile', () => {
   let controller: ProfilesController;
-  let profiles: jest.Mocked<Pick<ProfilesClient, 'getMyUserProfile'>>;
+  let profiles: jest.Mocked<Pick<ProfilesClient, 'requireMyUserProfile'>>;
 
   const req = { user: { uid: 'firebase-uid', role: 'customer' } } as unknown as RequestWithUser;
 
   beforeEach(() => {
-    profiles = { getMyUserProfile: jest.fn() };
+    profiles = { requireMyUserProfile: jest.fn() };
     controller = new ProfilesController(profiles as ProfilesClient);
   });
 
   it('returns the profile when found and not blocked', async () => {
     const profile = { data: { id: 1, username: 'john', isBlocked: false } };
-    profiles.getMyUserProfile.mockResolvedValue(profile as any);
+    profiles.requireMyUserProfile.mockResolvedValue(profile as any);
     await expect(controller.getMyUserProfile(req)).resolves.toEqual(profile);
   });
 
-  it('throws UnauthorizedException when profile is blocked', async () => {
-    profiles.getMyUserProfile.mockResolvedValue({ data: { id: 1, isBlocked: true } } as any);
-    const err = await controller.getMyUserProfile(req).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(UnauthorizedException);
-    expect((err as UnauthorizedException).message).toBe('User profile is blocked');
+  it('propagates UnauthorizedException when profile is blocked', async () => {
+    const err = new UnauthorizedException('User profile is blocked');
+    profiles.requireMyUserProfile.mockRejectedValue(err);
+    await expect(controller.getMyUserProfile(req)).rejects.toBe(err);
   });
 
-  it('throws UnauthorizedException when profiles service returns 404', async () => {
-    profiles.getMyUserProfile.mockRejectedValue(new HttpException('Not Found', 404));
-    const err = await controller.getMyUserProfile(req).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(UnauthorizedException);
-    expect((err as UnauthorizedException).message).toBe('User profile not found');
+  it('propagates UnauthorizedException when profiles service returns 404', async () => {
+    const err = new UnauthorizedException('User profile not found');
+    profiles.requireMyUserProfile.mockRejectedValue(err);
+    await expect(controller.getMyUserProfile(req)).rejects.toBe(err);
   });
 
   it('rethrows non-404 errors from the profiles service as-is', async () => {
     const original = new HttpException('Service Unavailable', 503);
-    profiles.getMyUserProfile.mockRejectedValue(original);
+    profiles.requireMyUserProfile.mockRejectedValue(original);
     await expect(controller.getMyUserProfile(req)).rejects.toBe(original);
   });
 });
