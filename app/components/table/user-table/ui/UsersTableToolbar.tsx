@@ -1,7 +1,13 @@
 'use client'
 
+import Clear from '@mui/icons-material/Clear'
+import Search from '@mui/icons-material/Search'
+
 import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
 import { alpha, type Theme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
@@ -13,9 +19,19 @@ export type UsersTableToolbarProps = {
   fetching: boolean
   onRefresh: () => void
   nc: StitchNamedColors
+  /** Texto del buscador (nombre o email); se sincroniza con el padre. */
+  searchValue: string
+  onSearchChange: (value: string) => void
 }
 
-export function UsersTableToolbar({ loaded, fetching, onRefresh, nc }: UsersTableToolbarProps) {
+export function UsersTableToolbar({
+  loaded,
+  fetching,
+  onRefresh,
+  nc,
+  searchValue,
+  onSearchChange,
+}: UsersTableToolbarProps) {
   return (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
@@ -23,7 +39,43 @@ export function UsersTableToolbar({ loaded, fetching, onRefresh, nc }: UsersTabl
       alignItems={{ xs: 'stretch', sm: 'center' }}
       justifyContent="space-between"
     >
-      <span />
+      <TextField
+        type="search"
+        value={searchValue}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder="Buscar por nombre o email…"
+        inputProps={{ 'aria-label': 'Buscar usuarios por nombre o email' }}
+        size="small"
+        sx={{
+          flex: 1,
+          maxWidth: { sm: 420 },
+          '& .MuiOutlinedInput-root': {
+            borderRadius: `${bazaarStitchShapeBorderRadiusPx}px`,
+            bgcolor: nc.surface_container_lowest,
+          },
+        }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search sx={{ color: nc.on_surface_variant }} fontSize="small" aria-hidden />
+              </InputAdornment>
+            ),
+            endAdornment: searchValue ? (
+              <InputAdornment position="end">
+                <IconButton
+                  size="small"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => onSearchChange('')}
+                  edge="end"
+                >
+                  <Clear fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            ) : null,
+          },
+        }}
+      />
       <Button
         type="button"
         variant="contained"
@@ -56,4 +108,3 @@ export function UsersTableToolbar({ loaded, fetching, onRefresh, nc }: UsersTabl
     </Stack>
   )
 }
-

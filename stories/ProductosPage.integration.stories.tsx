@@ -23,10 +23,8 @@ function ProductosPageComposition() {
       }
     >
       <DashboardHeader
-        searchPlaceholder="Buscar productos…"
         userName="Curador Senior"
         userRole="Admin · Panel"
-        onSearchChange={fn()}
         onNotificationsClick={fn()}
         onMarkAllNotificationsRead={fn()}
         onViewAllNotifications={fn()}
@@ -75,11 +73,6 @@ export const Default: Story = {
     const doc = within(canvasElement.ownerDocument.body)
 
     await expect(canvas.getByRole('button', { name: /^productos$/i })).toHaveAttribute('aria-current', 'page')
-
-    await expect(canvas.getByRole('textbox', { name: /buscar en el panel/i })).toHaveAttribute(
-      'placeholder',
-      'Buscar productos…',
-    )
 
     await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
     await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()

@@ -2,12 +2,25 @@
 
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
+import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
-import { BarChart } from '@mui/x-charts/BarChart'
+import dynamic from 'next/dynamic'
 
 import { MetricsCardShell } from './MetricsCardShell'
+
+const UsersEvolutionBarChart = dynamic(
+  () => import('./UsersEvolutionBarChart').then((mod) => mod.UsersEvolutionBarChart),
+  {
+    ssr: false,
+    loading: () => (
+      <Box sx={{ height: 230, display: 'flex', alignItems: 'center', justifyContent: 'center', px: 1 }}>
+        <Skeleton variant="rounded" width="100%" height={168} animation="wave" sx={{ borderRadius: 2 }} />
+      </Box>
+    ),
+  },
+)
 
 export type UsersEvolutionPoint = { label: string; value: number }
 
@@ -16,6 +29,8 @@ export type UsersEvolutionCardProps = {
   badgeText?: string
   title?: string
   subtitle?: string
+  /** Pie del gráfico; por defecto aviso de datos simulados (historias / demo). */
+  footnote?: string
 }
 
 export function UsersEvolutionCard({
@@ -23,6 +38,7 @@ export function UsersEvolutionCard({
   badgeText = '+12.4% vs prev.',
   title = 'Evolución de Usuarios',
   subtitle = 'Crecimiento orgánico semanal',
+  footnote = '*Datos simulados para UI. Conectaremos a la API cuando esté lista.',
 }: UsersEvolutionCardProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -55,53 +71,13 @@ export function UsersEvolutionCard({
             py: 1.5,
           }}
         >
-          <BarChart
-            height={230}
-            hideLegend
-            sx={{
-              // Gridlines suaves
-              '& .MuiChartsGrid-line': {
-                stroke: alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.18 : 0.35),
-                strokeDasharray: '3 6',
-              },
-              // Ejes y ticks
-              '& .MuiChartsAxis-line': { stroke: alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.2 : 0.45) },
-              '& .MuiChartsAxis-tick': { stroke: alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.2 : 0.45) },
-              // Barras
-              '& .MuiBarElement-root': {
-                filter: `drop-shadow(0px 16px 30px ${alpha(nc.inverse_surface, theme.palette.mode === 'dark' ? 0.22 : 0.08)})`,
-              },
-              '& .MuiBarElement-root.Mui-highlighted': {
-                filter: `drop-shadow(0px 22px 44px ${alpha(nc.primary, theme.palette.mode === 'dark' ? 0.22 : 0.16)})`,
-              },
-            }}
-            xAxis={[
-              {
-                scaleType: 'band',
-                data: points.map((p) => p.label),
-                tickLabelStyle: { fontFamily: theme.typography.fontFamily, fontWeight: 800, fill: nc.on_surface_variant },
-              },
-            ]}
-            yAxis={[
-              {
-                tickLabelStyle: { fontFamily: theme.typography.fontFamily, fontWeight: 700, fill: nc.on_surface_variant },
-              },
-            ]}
-            series={[
-              {
-                data: points.map((p) => p.value),
-                color: alpha(nc.primary_container, theme.palette.mode === 'dark' ? 0.75 : 0.92),
-                highlightScope: { highlight: 'item', fade: 'global' },
-              },
-            ]}
-            margin={{ left: 36, right: 18, top: 12, bottom: 28 }}
-            borderRadius={14}
-            grid={{ horizontal: true }}
-          />
+          <UsersEvolutionBarChart points={points} />
         </Box>
-        <Typography variant="caption" sx={{ color: nc.on_surface_variant, fontWeight: 600 }}>
-          *Datos simulados para UI. Conectaremos a la API cuando esté lista.
-        </Typography>
+        {footnote ? (
+          <Typography variant="caption" sx={{ color: nc.on_surface_variant, fontWeight: 600 }}>
+            {footnote}
+          </Typography>
+        ) : null}
       </Stack>
     </MetricsCardShell>
   )

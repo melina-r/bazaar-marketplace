@@ -89,23 +89,25 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
         </Stack>
       </Box>
 
-      <Button
-        variant="contained"
-        startIcon={<DownloadOutlined aria-hidden />}
-        onClick={onExportCsvClick}
-        sx={{
-          alignSelf: { xs: 'stretch', md: 'center' },
-          px: 2.5,
-          py: 1.25,
-          borderRadius: 999,
-          backgroundImage: theme.stitch.mainCtaGradient,
-          boxShadow: theme.stitch.editorialShadow,
-          fontWeight: 900,
-          '&:hover': { backgroundImage: theme.stitch.mainCtaGradient, opacity: 0.96 },
-        }}
-      >
-        Exportar CSV
-      </Button>
+      {onExportCsvClick ? (
+        <Button
+          variant="contained"
+          startIcon={<DownloadOutlined aria-hidden />}
+          onClick={onExportCsvClick}
+          sx={{
+            alignSelf: { xs: 'stretch', md: 'center' },
+            px: 2.5,
+            py: 1.25,
+            borderRadius: 999,
+            backgroundImage: theme.stitch.mainCtaGradient,
+            boxShadow: theme.stitch.editorialShadow,
+            fontWeight: 900,
+            '&:hover': { backgroundImage: theme.stitch.mainCtaGradient, opacity: 0.96 },
+          }}
+        >
+          Exportar CSV
+        </Button>
+      ) : null}
     </Stack>
   )
 }

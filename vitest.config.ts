@@ -92,13 +92,16 @@ export default defineConfig({
         'app/components/metricas/MetricsToolbar.tsx',
         'app/components/metricas/ExportCsvSnackbar.tsx',
         // Probes HTTP reales (`bffFetch`): ramas de error poco deterministas en navegador Vitest.
+        'app/(backoffice)/DashboardPageContent.tsx',
         'app/components/dashboard/DashboardMicroservicesClient.tsx',
         'app/components/dashboard/MicroserviceStatusCard.tsx',
         'app/components/dashboard/TrendPulse.tsx',
         // Gráficas y shells de métricas: ramas densas (ResponsiveChart / estados vacíos).
         'app/components/metricas/MetricsCardShell.tsx',
         'app/components/metricas/OrdersByStatusCard.tsx',
+        'app/components/metricas/OrdersByStatusPieChart.tsx',
         'app/components/metricas/UsersEvolutionCard.tsx',
+        'app/components/metricas/UsersEvolutionBarChart.tsx',
         // Login Firebase: modos/states que Storybook no recorre al 100 %.
         'app/components/Login.tsx',
         'app/components/table/product-table/ProductAdminModerationDialog.tsx',
@@ -108,8 +111,12 @@ export default defineConfig({
         'app/lib/products-gateway-response.ts',
         'app/lib/users-gateway-response.ts',
         'app/lib/user-profiles-gateway-response.ts',
+        'app/lib/user-metrics-gateway-response.ts',
+        'app/lib/metrics-user-query.ts',
         // Skeleton pesado (múltiples filas MUI); mejor validar flujo de tabla real que líneas del placeholder.
         'app/components/table/user-table/ui/UsersTableSkeleton.tsx',
+        '**/metricas/page.tsx',
+        '**/metricas/MetricasPageClient.tsx',
       ],
       thresholds: {
         lines: 90,

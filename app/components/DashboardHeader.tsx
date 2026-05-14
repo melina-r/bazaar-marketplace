@@ -14,6 +14,8 @@ import { ThemeMenu } from '@/app/components/ThemeMenu'
 import { UserMenu } from '@/app/components/UserMenu'
 
 export type DashboardHeaderProps = {
+  /** Si es `true`, muestra el buscador global (hoy desactivado en el shell hasta conectarlo al BFF). */
+  showGlobalSearch?: boolean
   /** Texto del buscador (controlado opcionalmente con `searchValue`). */
   searchPlaceholder?: string
   searchValue?: string
@@ -38,6 +40,7 @@ export type DashboardHeaderProps = {
  * La marca vive en la sidebar.
  */
 export function DashboardHeader({
+  showGlobalSearch = false,
   searchPlaceholder = 'Buscar productos, órdenes…',
   searchValue,
   onSearchChange,
@@ -73,54 +76,56 @@ export function DashboardHeader({
         direction={{ xs: 'column', md: 'row' }}
         spacing={{ xs: 2, md: 2.5 }}
         alignItems={{ xs: 'stretch', md: 'center' }}
-        justifyContent="space-between"
+        justifyContent={showGlobalSearch ? 'space-between' : 'flex-end'}
         width="100%"
       >
-        <Box
-          sx={{
-            width: { xs: '100%', md: 'min(46%, 520px)' },
-            maxWidth: { md: 560 },
-            flexShrink: 0,
-            minWidth: 0,
-          }}
-        >
-          <OutlinedInput
-            placeholder={searchPlaceholder}
-            value={searchValue}
-            onChange={(e) => onSearchChange?.(e.target.value)}
-            inputProps={{ 'aria-label': 'Buscar en el panel' }}
-            fullWidth
-            size="medium"
-            startAdornment={
-              <InputAdornment position="start">
-                <SearchOutlined sx={{ color: 'text.secondary', fontSize: 22 }} aria-hidden />
-              </InputAdornment>
-            }
+        {showGlobalSearch ? (
+          <Box
             sx={{
-              borderRadius: 999,
-              bgcolor: nc.surface_container,
-              fontFamily: theme.typography.fontFamily,
-              '& .MuiOutlinedInput-input': {
-                py: 1.1,
-                typography: 'body2',
-                '&::placeholder': {
-                  color: alpha(nc.on_surface_variant, 0.72),
-                  opacity: 1,
-                },
-              },
-              '& .MuiOutlinedInput-notchedOutline': {
-                borderColor: alpha(nc.outline_variant, 0.55),
-              },
-              '&:hover .MuiOutlinedInput-notchedOutline': {
-                borderColor: alpha(nc.outline_variant, 0.85),
-              },
-              '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                borderColor: alpha(nc.outline, 0.65),
-                borderWidth: '1px',
-              },
+              width: { xs: '100%', md: 'min(46%, 520px)' },
+              maxWidth: { md: 560 },
+              flexShrink: 0,
+              minWidth: 0,
             }}
-          />
-        </Box>
+          >
+            <OutlinedInput
+              placeholder={searchPlaceholder}
+              value={searchValue}
+              onChange={(e) => onSearchChange?.(e.target.value)}
+              inputProps={{ 'aria-label': 'Buscar en el panel' }}
+              fullWidth
+              size="medium"
+              startAdornment={
+                <InputAdornment position="start">
+                  <SearchOutlined sx={{ color: 'text.secondary', fontSize: 22 }} aria-hidden />
+                </InputAdornment>
+              }
+              sx={{
+                borderRadius: 999,
+                bgcolor: nc.surface_container,
+                fontFamily: theme.typography.fontFamily,
+                '& .MuiOutlinedInput-input': {
+                  py: 1.1,
+                  typography: 'body2',
+                  '&::placeholder': {
+                    color: alpha(nc.on_surface_variant, 0.72),
+                    opacity: 1,
+                  },
+                },
+                '& .MuiOutlinedInput-notchedOutline': {
+                  borderColor: alpha(nc.outline_variant, 0.55),
+                },
+                '&:hover .MuiOutlinedInput-notchedOutline': {
+                  borderColor: alpha(nc.outline_variant, 0.85),
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: alpha(nc.outline, 0.65),
+                  borderWidth: '1px',
+                },
+              }}
+            />
+          </Box>
+        ) : null}
 
         <Stack
           direction="row"

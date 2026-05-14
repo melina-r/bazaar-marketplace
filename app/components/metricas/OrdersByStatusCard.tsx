@@ -1,12 +1,21 @@
 'use client'
 
 import Box from '@mui/material/Box'
+import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
-import { PieChart } from '@mui/x-charts/PieChart'
+import dynamic from 'next/dynamic'
 
 import { MetricsCardShell } from './MetricsCardShell'
+
+const OrdersByStatusPieChart = dynamic(
+  () => import('./OrdersByStatusPieChart').then((mod) => mod.OrdersByStatusPieChart),
+  {
+    ssr: false,
+    loading: () => <Skeleton variant="circular" width={220} height={220} animation="wave" sx={{ flexShrink: 0 }} />,
+  },
+)
 
 export type OrdersStatusSlice = {
   label: string
@@ -66,36 +75,13 @@ export function OrdersByStatusCard({
     <MetricsCardShell title={title} subtitle={subtitle}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems="center">
         <Box sx={{ position: 'relative', width: 220, height: 220, flexShrink: 0 }}>
-          <PieChart
-            width={220}
-            height={220}
-            hideLegend
-            sx={{
-              '& .MuiPieArc-root': {
-                filter: `drop-shadow(0px 18px 34px ${alpha(nc.inverse_surface, theme.palette.mode === 'dark' ? 0.25 : 0.08)})`,
-              },
-              '& .MuiPieArc-root.Mui-highlighted': {
-                filter: `drop-shadow(0px 22px 44px ${alpha(nc.primary, theme.palette.mode === 'dark' ? 0.25 : 0.16)})`,
-              },
-            }}
-            series={[
-              {
-                innerRadius: 62,
-                outerRadius: 86,
-                paddingAngle: 4,
-                cornerRadius: 10,
-                startAngle: -90,
-                endAngle: 270,
-                highlightScope: { highlight: 'item', fade: 'global' },
-                data: normalized.map((s, idx) => ({
-                  id: idx,
-                  // Valor absoluto para el tooltip (cantidad).
-                  value: Math.max(0, s.count),
-                  label: s.label,
-                  color: colors[idx % colors.length],
-                })),
-              },
-            ]}
+          <OrdersByStatusPieChart
+            data={normalized.map((s, idx) => ({
+              id: idx,
+              value: Math.max(0, s.count),
+              label: s.label,
+              color: colors[idx % colors.length],
+            }))}
           />
 
           <Box

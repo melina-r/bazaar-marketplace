@@ -58,27 +58,29 @@ export function TablePaginationFooter({
         </Box>{' '}
         {itemLabel}
       </Typography>
-      <Pagination
-        count={pageCount}
-        page={page}
-        onChange={(_, p) => onPageChange(p)}
-        disabled={paginationDisabled}
-        color="primary"
-        shape="rounded"
-        siblingCount={1}
-        boundaryCount={1}
-        sx={{
-          '& .MuiPaginationItem-root': {
-            fontWeight: 700,
-            borderRadius: `${bazaarStitchShapeBorderRadiusPx}px`,
-          },
-          '& .Mui-selected': {
-            bgcolor: 'primary.main',
-            color: nc.on_primary,
-            '&:hover': { bgcolor: 'primary.dark' },
-          },
-        }}
-      />
+      {pageCount > 1 ? (
+        <Pagination
+          count={pageCount}
+          page={page}
+          onChange={(_, p) => onPageChange(p)}
+          disabled={paginationDisabled}
+          color="primary"
+          shape="rounded"
+          siblingCount={1}
+          boundaryCount={1}
+          sx={{
+            '& .MuiPaginationItem-root': {
+              fontWeight: 700,
+              borderRadius: `${bazaarStitchShapeBorderRadiusPx}px`,
+            },
+            '& .Mui-selected': {
+              bgcolor: 'primary.main',
+              color: nc.on_primary,
+              '&:hover': { bgcolor: 'primary.dark' },
+            },
+          }}
+        />
+      ) : null}
     </Stack>
   )
 }
