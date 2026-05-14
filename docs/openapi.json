@@ -69,21 +69,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -132,21 +121,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -197,21 +175,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -281,21 +248,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -363,21 +319,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -442,9 +387,9 @@
             "type": "string",
             "title": "Id"
           },
-          "userProfileId": {
+          "userId": {
             "type": "string",
-            "title": "Userprofileid"
+            "title": "Userid"
           },
           "productId": {
             "type": "string",
@@ -468,44 +413,17 @@
             },
             "type": "array",
             "title": "Imageuris"
-          },
-          "stock": {
-            "type": "integer",
-            "title": "Stock"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "lineTotal": {
-            "type": "number",
-            "title": "Linetotal"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Createdat"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updatedat"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "userProfileId",
+          "userId",
           "productId",
           "quantity",
           "title",
           "unitPrice",
-          "imageUris",
-          "stock",
-          "status",
-          "lineTotal",
-          "createdAt",
-          "updatedAt"
+          "imageUris"
         ],
         "title": "CartItemResponseSchema"
       },
@@ -517,16 +435,11 @@
             },
             "type": "array",
             "title": "Data"
-          },
-          "total": {
-            "type": "number",
-            "title": "Total"
           }
         },
         "type": "object",
         "required": [
-          "data",
-          "total"
+          "data"
         ],
         "title": "CartItemsResponseSchema"
       },
