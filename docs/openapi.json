@@ -61,7 +61,7 @@
           "Wishlist"
         ],
         "summary": "Retrieve the wishlist of the authenticated user",
-        "operationId": "get_my_wishlist_wishlists_me_get",
+        "operationId": "get_my_wishlist_wishlist_me_get",
         "parameters": [
           {
             "name": "X-User-ID",
@@ -69,21 +69,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -121,75 +110,12 @@
       }
     },
     "/wishlists/me/items": {
-      "get": {
-        "tags": [
-          "Wishlist"
-        ],
-        "summary": "Retrieve the items's details in the wishlist of the authenticated user",
-        "operationId": "get_my_wishlist_items_wishlists_me_items_get",
-        "parameters": [
-          {
-            "name": "X-User-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
-              "title": "X-User-Id"
-            },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Role",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/UserRole",
-              "description": "Rol del usuario inyectado por el API Gateway"
-            },
-            "description": "Rol del usuario inyectado por el API Gateway"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WishlistItemsEnrichedResponseSchema"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": [
           "Wishlist"
         ],
         "summary": "Add a new item to the wishlist",
-        "operationId": "add_wishlist_item_wishlists_me_items_post",
+        "operationId": "add_wishlist_item_wishlist_me_items_post",
         "parameters": [
           {
             "name": "X-User-ID",
@@ -197,21 +123,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -264,7 +179,7 @@
           "Wishlist"
         ],
         "summary": "Remove an item from the wishlist",
-        "operationId": "remove_wishlist_item_wishlists_me_items__product_id__delete",
+        "operationId": "remove_wishlist_item_wishlist_me_items__product_id__delete",
         "parameters": [
           {
             "name": "product_id",
@@ -281,21 +196,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "ID del usuario (Firebase UID) inyectado por el API Gateway",
+              "description": "ID del usuario inyectado por el API Gateway",
               "title": "X-User-Id"
             },
-            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID del perfil del usuario inyectado por el API Gateway"
+            "description": "ID del usuario inyectado por el API Gateway"
           },
           {
             "name": "X-User-Role",
@@ -403,52 +307,6 @@
         ],
         "title": "ValidationError"
       },
-      "WishlistItemEnrichedResponseSchema": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "productId": {
-            "type": "string",
-            "title": "Productid"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "unitPrice": {
-            "type": "number",
-            "title": "Unitprice"
-          },
-          "imageUris": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Imageuris"
-          },
-          "stock": {
-            "type": "integer",
-            "title": "Stock"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "productId",
-          "title",
-          "unitPrice",
-          "imageUris",
-          "stock",
-          "status"
-        ],
-        "title": "WishlistItemEnrichedResponseSchema"
-      },
       "WishlistItemResponseSchema": {
         "properties": {
           "id": {
@@ -483,22 +341,6 @@
           "updatedAt"
         ],
         "title": "WishlistItemResponseSchema"
-      },
-      "WishlistItemsEnrichedResponseSchema": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/WishlistItemEnrichedResponseSchema"
-            },
-            "type": "array",
-            "title": "Data"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "WishlistItemsEnrichedResponseSchema"
       },
       "WishlistItemsResponseSchema": {
         "properties": {
