@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import status
 from fastapi.testclient import TestClient
 
+from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 from app.services.models.user_role import UserRole
@@ -89,6 +90,47 @@ class TestProductRouter:
 
     def _another_product_stock(self) -> int:
         return 200
+
+    def _admin_headers(self) -> dict:
+        return {
+            "X-User-ID": "admin_user_id",
+            "X-User-Profile-ID": "3",
+            "X-User-Role": UserRole.ADMIN,
+        }
+
+    def _block_product(self, api_client: TestClient, product_id: int) -> None:
+        response = api_client.put(
+            f"/admin/products/{product_id}",
+            json={
+                "category": str(self._product_category()),
+                "title": self._product_title(),
+                "description": self._product_description(),
+                "imageUris": self._product_image_uris(),
+                "unitPrice": self._product_unit_price(),
+                "stock": self._product_stock(),
+                "status": str(ProductStatus.ACTIVE),
+                "adminStatus": str(ProductAdminStatus.BLOCKED),
+            },
+            headers=self._admin_headers(),
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+    def _unblock_product(self, api_client: TestClient, product_id: int) -> None:
+        response = api_client.put(
+            f"/admin/products/{product_id}",
+            json={
+                "category": str(self._product_category()),
+                "title": self._product_title(),
+                "description": self._product_description(),
+                "imageUris": self._product_image_uris(),
+                "unitPrice": self._product_unit_price(),
+                "stock": self._product_stock(),
+                "status": str(ProductStatus.ACTIVE),
+                "adminStatus": str(ProductAdminStatus.ALLOWED),
+            },
+            headers=self._admin_headers(),
+        )
+        assert response.status_code == status.HTTP_200_OK
 
     # ====================== TESTS - CREATE PRODUCT ====================== #
 
@@ -1384,3 +1426,171 @@ class TestProductRouter:
             ),
             "instance": "/products",
         }
+
+    # ====================== TESTS - BLOCKED STATUS IN RESPONSE ====================== #
+
+    def test_get_product_by_id_shows_blocked_status_when_admin_blocked(
+        self, api_client: TestClient
+    ) -> None:
+        create_data: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_data,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        assert create_response.status_code == status.HTTP_201_CREATED
+        product_id = create_response.json()["data"]["id"]
+
+        self._block_product(api_client, product_id)
+
+        response = api_client.get(
+            f"/products/{product_id}",
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["status"] == str(ProductAdminStatus.BLOCKED)
+
+    def test_get_product_by_id_shows_original_status_when_admin_unblocked(
+        self, api_client: TestClient
+    ) -> None:
+        create_data: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_data,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        assert create_response.status_code == status.HTTP_201_CREATED
+        product_id = create_response.json()["data"]["id"]
+
+        self._block_product(api_client, product_id)
+        self._unblock_product(api_client, product_id)
+
+        response = api_client.get(
+            f"/products/{product_id}",
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["status"] == str(ProductStatus.ACTIVE)
+
+    def test_get_products_of_user_shows_blocked_status_when_admin_blocked(
+        self, api_client: TestClient
+    ) -> None:
+        create_data: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_data,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        assert create_response.status_code == status.HTTP_201_CREATED
+        product_id = create_response.json()["data"]["id"]
+
+        self._block_product(api_client, product_id)
+
+        response = api_client.get("/products/me", headers=self._customer_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        products = response.json()["data"]
+        blocked = next(p for p in products if p["id"] == product_id)
+        assert blocked["status"] == str(ProductAdminStatus.BLOCKED)
+
+    def test_get_products_by_ids_shows_blocked_status_when_admin_blocked(
+        self, api_client: TestClient
+    ) -> None:
+        create_data: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        create_response = api_client.post(
+            "/products",
+            data=create_data,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        assert create_response.status_code == status.HTTP_201_CREATED
+        product_id = create_response.json()["data"]["id"]
+
+        self._block_product(api_client, product_id)
+
+        response = api_client.get(
+            "/products",
+            params={"ids": product_id},
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.json()["data"]) == 1
+        assert response.json()["data"][0]["status"] == str(ProductAdminStatus.BLOCKED)
+
+    def test_get_products_by_ids_blocked_and_allowed_products_show_correct_statuses(
+        self, api_client: TestClient
+    ) -> None:
+        blocked_data: dict[str, Any] = {
+            "category": self._product_category(),
+            "title": self._product_title(),
+            "description": self._product_description(),
+            "unitPrice": self._product_unit_price(),
+            "initialStock": self._product_stock(),
+        }
+        allowed_data: dict[str, Any] = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "unitPrice": self._another_product_unit_price(),
+            "initialStock": self._another_product_stock(),
+        }
+        blocked_create = api_client.post(
+            "/products",
+            data=blocked_data,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        allowed_create = api_client.post(
+            "/products",
+            data=allowed_data,
+            files=self._image_files(2),
+            headers=self._customer_headers(),
+        )
+        assert blocked_create.status_code == status.HTTP_201_CREATED
+        assert allowed_create.status_code == status.HTTP_201_CREATED
+
+        blocked_id = blocked_create.json()["data"]["id"]
+        allowed_id = allowed_create.json()["data"]["id"]
+
+        self._block_product(api_client, blocked_id)
+
+        response = api_client.get(
+            "/products",
+            params=[("ids", blocked_id), ("ids", allowed_id)],
+            headers=self._customer_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        by_id = {p["id"]: p for p in response.json()["data"]}
+        assert by_id[blocked_id]["status"] == str(ProductAdminStatus.BLOCKED)
+        assert by_id[allowed_id]["status"] == str(ProductStatus.ACTIVE)

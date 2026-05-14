@@ -12,6 +12,7 @@ from pydantic import (
 from pydantic.alias_generators import to_camel
 
 from app.repositories.models.product import Product
+from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 
@@ -94,7 +95,9 @@ class ProductResponseSchema(BaseModel):
             image_uris=product.image_uris(),
             unit_price=product.unit_price(),
             stock=product.stock(),
-            status=product.status(),
+            status=ProductAdminStatus.BLOCKED
+            if product.admin_status() == ProductAdminStatus.BLOCKED
+            else product.status(),
             created_at=product.created_at(),
             updated_at=product.updated_at(),
         )
