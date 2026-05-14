@@ -2,14 +2,16 @@ import json
 from datetime import datetime
 
 from sqlalchemy import Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.repositories.models.base_model import AutoDateTime, Base, Float, Int, IntPK, LargeStr, Str
+from app.repositories.models.product_status_history_record import ProductStatusHistoryRecord
 from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.product_admin_status import ProductAdminStatus
 from app.services.models.product_category import ProductCategory
 from app.services.models.product_status import ProductStatus
 from app.services.models.update_product_data import UpdateProductData
+from app.services.models.user import User
 
 
 class Product(Base):
@@ -27,6 +29,11 @@ class Product(Base):
     _stock: Mapped[Int] = mapped_column("stock", nullable=False)
     _status: Mapped[Str] = mapped_column("status", nullable=False)
     _admin_status: Mapped[Str] = mapped_column("admin_status", nullable=False)
+    _status_history: Mapped[list["ProductStatusHistoryRecord"]] = relationship(
+        "ProductStatusHistoryRecord",
+        back_populates="_product",
+        order_by="desc(ProductStatusHistoryRecord._created_at)",
+    )
 
     _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
     _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
@@ -122,6 +129,9 @@ class Product(Base):
     def status(self) -> str:
         return self._status
 
+    def status_history(self) -> list[ProductStatusHistoryRecord]:
+        return self._status_history
+
     def created_at(self) -> datetime:
         return self._created_at
 
@@ -130,26 +140,56 @@ class Product(Base):
 
     # ====================== SYNC ====================== #
 
-    def syncronize_with(self, update_data: UpdateProductData) -> None:
+    def syncronize_with(self, user: User, update_data: UpdateProductData) -> None:
         self._category = update_data.category()
         self._title = update_data.title()
         self._description = update_data.description()
         self._image_uris = self._encode_image_uris(update_data.image_uris())
         self._unit_price = update_data.unit_price()
         self._stock = update_data.stock()
-        self._status = update_data.status()
+        self._syncronize_status(user, update_data.status())
         self._updated_at = datetime.now()
 
-    def admin_syncronize_with(self, update_data: AdminUpdateProductData) -> None:
+    def admin_syncronize_with(self, user: User, update_data: AdminUpdateProductData) -> None:
         self._category = update_data.category()
         self._title = update_data.title()
         self._description = update_data.description()
         self._image_uris = self._encode_image_uris(update_data.image_uris())
         self._unit_price = update_data.unit_price()
         self._stock = update_data.stock()
-        self._status = update_data.status()
-        self._admin_status = update_data.admin_status()
+        self._syncronize_admin_status(user, update_data.admin_status())
+        self._syncronize_status(user, update_data.status())
         self._updated_at = datetime.now()
+
+    def _syncronize_status(self, user: User, new_status: ProductStatus) -> None:
+        if new_status != self._status:
+            self._status_history.append(
+                ProductStatusHistoryRecord(
+                    id=None,
+                    product_id=self._id,
+                    changed_by=user.profile_id(),
+                    field_name="status",
+                    old_status=self._status,
+                    new_status=new_status,
+                )
+            )
+            self._status = new_status
+
+    def _syncronize_admin_status(self, user: User, new_admin_status: ProductAdminStatus) -> None:
+        if new_admin_status != self._admin_status:
+            self._status_history.append(
+                ProductStatusHistoryRecord(
+                    id=None,
+                    product_id=self._id,
+                    changed_by=user.profile_id(),
+                    field_name="admin_status",
+                    old_status=self._admin_status,
+                    new_status=new_admin_status,
+                )
+            )
+            self._admin_status = new_admin_status
+
+    # ====================== BLOCK/ACTIVATE ====================== #
 
     def block_seller(self) -> None:
         self._seller_blocked = True

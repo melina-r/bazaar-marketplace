@@ -20,3 +20,6 @@ class User:
 
     def role(self) -> UserRole:
         return self._user_role
+
+    def is_admin(self) -> bool:
+        return self._user_role == UserRole.ADMIN

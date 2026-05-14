@@ -686,7 +686,7 @@ class TestProductService:
         update_product_data = self._admin_update_product_data()
 
         updated_product = self._product_service.admin_update_product(
-            self._user(),
+            self._admin_user(),
             created_product.id(),
             update_product_data,
         )
@@ -710,7 +710,7 @@ class TestProductService:
 
         with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
             self._product_service.admin_update_product(
-                self._user(),
+                self._admin_user(),
                 product_id=non_existent_product_id,
                 product_data=update_product_data,
             )
@@ -732,7 +732,7 @@ class TestProductService:
         )
 
         updated_product = self._product_service.admin_update_product(
-            self._user(),
+            self._admin_user(),
             created_product.id(),
             update_product_data,
         )
@@ -757,13 +757,31 @@ class TestProductService:
         )
 
         updated_product = self._product_service.admin_update_product(
-            self._user(),
+            self._admin_user(),
             created_product.id(),
             update_product_data,
         )
 
         assert updated_product.id() == created_product.id()
         assert updated_product.stock() == 10**8
+
+    def test_admin_update_product_requires_admin_role(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        update_product_data = self._admin_update_product_data()
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._product_service.admin_update_product(
+                User(
+                    user_id="customer_user_id",
+                    user_profile_id="customer_profile_id",
+                    user_role=UserRole.CUSTOMER,
+                ),
+                created_product.id(),
+                update_product_data,
+            )
 
     # ====================== TESTS - ADMIN GET PRODUCT BY ID ====================== #
 
@@ -773,7 +791,7 @@ class TestProductService:
         created_product = self._product_service.create_product(self._user(), product_data)
 
         fetched_product = self._product_service.admin_get_product_by_product_id(
-            self._user(),
+            self._admin_user(),
             created_product.id(),
         )
 
@@ -794,15 +812,30 @@ class TestProductService:
 
         with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
             self._product_service.admin_get_product_by_product_id(
-                self._user(),
+                self._admin_user(),
                 non_existent_product_id,
+            )
+
+    def test_admin_get_product_by_id_requires_admin_role(self) -> None:
+        product_data = self._create_product_data()
+
+        created_product = self._product_service.create_product(self._user(), product_data)
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._product_service.admin_get_product_by_product_id(
+                User(
+                    user_id="customer_user_id",
+                    user_profile_id="customer_profile_id",
+                    user_role=UserRole.CUSTOMER,
+                ),
+                created_product.id(),
             )
 
     # ====================== TESTS - ADMIN GET PRODUCTS ====================== #
 
     def test_admin_get_products_with_no_products(self) -> None:
         products, total = self._product_service.admin_get_products(
-            self._user(), page=1, page_size=20
+            self._admin_user(), page=1, page_size=20
         )
 
         assert len(products) == 0
@@ -827,7 +860,7 @@ class TestProductService:
         )
 
         products, total = self._product_service.admin_get_products(
-            self._user(), page=1, page_size=20
+            self._admin_user(), page=1, page_size=20
         )
 
         returned_ids = sorted(product.id() for product in products)
@@ -852,13 +885,13 @@ class TestProductService:
         ]
 
         page_1, total_1 = self._product_service.admin_get_products(
-            self._user(), page=1, page_size=2
+            self._admin_user(), page=1, page_size=2
         )
         page_2, total_2 = self._product_service.admin_get_products(
-            self._user(), page=2, page_size=2
+            self._admin_user(), page=2, page_size=2
         )
         page_3, total_3 = self._product_service.admin_get_products(
-            self._user(), page=3, page_size=2
+            self._admin_user(), page=3, page_size=2
         )
 
         assert total_1 == 5
@@ -867,6 +900,18 @@ class TestProductService:
         assert [p.id() for p in page_1] == [created[4].id(), created[3].id()]
         assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
         assert [p.id() for p in page_3] == [created[0].id()]
+
+    def test_admin_get_products_requires_admin_role(self) -> None:
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._product_service.admin_get_products(
+                User(
+                    user_id="customer_user_id",
+                    user_profile_id="customer_profile_id",
+                    user_role=UserRole.CUSTOMER,
+                ),
+                page=1,
+                page_size=20,
+            )
 
     # ====================== TESTS - BLOCK/ACTIVATE SELLER ====================== #
 
@@ -879,7 +924,7 @@ class TestProductService:
         self._product_service.block_seller(self._admin_user(), self._user().profile_id())
 
         fetched_product = self._product_service.admin_get_product_by_product_id(
-            self._user(),
+            self._admin_user(),
             product.id(),
         )
 
@@ -897,10 +942,219 @@ class TestProductService:
         self._product_service.activate_seller(self._admin_user(), self._user().profile_id())
 
         fetched_product = self._product_service.admin_get_product_by_product_id(
-            self._user(),
+            self._admin_user(),
             product.id(),
         )
 
         assert fetched_product.seller_blocked() is False
         assert fetched_product.status() == ProductStatus.ACTIVE
         assert fetched_product.admin_status() == ProductAdminStatus.ALLOWED
+
+    # ====================== TESTS - STATUS HISTORY ====================== #
+
+    def test_update_product_status_creates_history_record(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        update_data = UpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=ProductStatus.PAUSED,
+        )
+        self._product_service.update_product(self._user(), created_product.id(), update_data)
+
+        history = self._product_service.admin_get_product_status_history(
+            self._admin_user(), created_product.id()
+        )
+
+        assert len(history) == 1
+        assert history[0].changed_by() == self._user().profile_id()
+        assert history[0].field_name() == "status"
+        assert history[0].old_status() == ProductStatus.ACTIVE
+        assert history[0].new_status() == ProductStatus.PAUSED
+
+    def test_admin_update_product_status_creates_history_record(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        update_data = AdminUpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=ProductStatus.ACTIVE,
+            admin_status=ProductAdminStatus.BLOCKED,
+        )
+        self._product_service.admin_update_product(
+            self._admin_user(), created_product.id(), update_data
+        )
+
+        history = self._product_service.admin_get_product_status_history(
+            self._admin_user(), created_product.id()
+        )
+
+        assert len(history) == 1
+        assert history[0].changed_by() == self._admin_user().profile_id()
+        assert history[0].field_name() == "admin_status"
+        assert history[0].old_status() == ProductAdminStatus.ALLOWED
+        assert history[0].new_status() == ProductAdminStatus.BLOCKED
+
+    def test_get_product_status_history_returns_multiple_records_in_order(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        update_data_1 = UpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=ProductStatus.PAUSED,
+        )
+        self._product_service.update_product(
+            self._user(),
+            created_product.id(),
+            update_data_1,
+        )
+
+        update_data_2 = AdminUpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=ProductStatus.PAUSED,
+            admin_status=ProductAdminStatus.BLOCKED,
+        )
+        self._product_service.admin_update_product(
+            self._admin_user(),
+            created_product.id(),
+            update_data_2,
+        )
+
+        history = self._product_service.admin_get_product_status_history(
+            self._admin_user(), created_product.id()
+        )
+
+        assert len(history) == 2
+
+        assert history[0].changed_by() == self._admin_user().profile_id()
+        assert history[0].field_name() == "admin_status"
+        assert history[0].old_status() == ProductAdminStatus.ALLOWED
+        assert history[0].new_status() == ProductAdminStatus.BLOCKED
+
+        assert history[1].changed_by() == self._user().profile_id()
+        assert history[1].field_name() == "status"
+        assert history[1].old_status() == ProductStatus.ACTIVE
+        assert history[1].new_status() == ProductStatus.PAUSED
+
+    def test_update_product_without_changing_status_does_not_create_history_record(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        update_data = UpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=created_product.status(),  # type: ignore
+        )
+        self._product_service.update_product(self._user(), created_product.id(), update_data)
+
+        history = self._product_service.admin_get_product_status_history(
+            self._admin_user(), created_product.id()
+        )
+
+        assert len(history) == 0
+
+    def test_admin_update_product_without_changing_status_does_not_create_history(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        update_data = AdminUpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=created_product.status(),  # type: ignore
+            admin_status=created_product.admin_status(),  # type: ignore
+        )
+        self._product_service.admin_update_product(
+            self._admin_user(), created_product.id(), update_data
+        )
+
+        history = self._product_service.admin_get_product_status_history(
+            self._admin_user(), created_product.id()
+        )
+
+        assert len(history) == 0
+
+    def test_admin_update_product_changing_both_statuses_creates_two_history_records(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        update_data = AdminUpdateProductData(
+            category=created_product.category(),  # type: ignore
+            title=created_product.title(),
+            description=created_product.description(),
+            image_uris=created_product.image_uris(),
+            unit_price=created_product.unit_price(),
+            stock=created_product.stock(),
+            status=ProductStatus.PAUSED,
+            admin_status=ProductAdminStatus.BLOCKED,
+        )
+        self._product_service.admin_update_product(
+            self._admin_user(), created_product.id(), update_data
+        )
+
+        history = self._product_service.admin_get_product_status_history(
+            self._admin_user(), created_product.id()
+        )
+
+        assert len(history) == 2
+
+        assert history[0].changed_by() == self._admin_user().profile_id()
+        assert history[0].field_name() == "status"
+        assert history[0].old_status() == ProductStatus.ACTIVE
+        assert history[0].new_status() == ProductStatus.PAUSED
+
+        assert history[1].changed_by() == self._admin_user().profile_id()
+        assert history[1].field_name() == "admin_status"
+        assert history[1].old_status() == ProductAdminStatus.ALLOWED
+        assert history[1].new_status() == ProductAdminStatus.BLOCKED
+
+    def test_get_product_status_history_requires_admin_role(self) -> None:
+        created_product = self._product_service.create_product(
+            self._user(), self._create_product_data()
+        )
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._product_service.admin_get_product_status_history(
+                self._user(), created_product.id()
+            )
+
+    def test_get_product_status_history_throws_not_found_for_nonexistent_product(self) -> None:
+        non_existent_product_id = 9999
+
+        with pytest.raises(NotFoundError, match=f"Product '{non_existent_product_id}' not found"):
+            self._product_service.admin_get_product_status_history(
+                self._admin_user(), non_existent_product_id
+            )

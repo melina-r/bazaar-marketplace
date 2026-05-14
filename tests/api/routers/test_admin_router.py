@@ -36,10 +36,13 @@ class TestAdminRouter:
             "X-User-Role": self._role(),
         }
 
+    def _admin_profile_id(self) -> str:
+        return "3"
+
     def _admin_headers(self) -> dict:
         return {
             "X-User-ID": "admin_user_id",
-            "X-User-Profile-ID": "3",
+            "X-User-Profile-ID": self._admin_profile_id(),
             "X-User-Role": UserRole.ADMIN,
         }
 
@@ -740,4 +743,136 @@ class TestAdminRouter:
             "status": status.HTTP_403_FORBIDDEN,
             "detail": "You do not have permission to access this resource",
             "instance": "/admin/products",
+        }
+
+    # ====================== TESTS - GET PRODUCT STATUS HISTORY ====================== #
+
+    def test_admin_get_product_status_history_with_no_changes(self, api_client: TestClient) -> None:
+        create_response = self._post_new_product(api_client)
+
+        product_id = create_response.json()["data"]["id"]
+
+        response = api_client.get(
+            f"/admin/products/{product_id}/status-history",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/products/{product_id}/status-history"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert response.json() == {"data": []}
+
+    def test_admin_get_product_status_history_with_multiple_changes(
+        self, api_client: TestClient
+    ) -> None:
+        create_response = self._post_new_product(api_client)
+
+        product_id = create_response.json()["data"]["id"]
+
+        update_product_request: dict[str, Any] = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "existingImageUris": self._another_product_image_uris(),
+            "unitPrice": self._another_product_unit_price(),
+            "stock": self._another_product_stock(),
+            "status": ProductStatus.PAUSED,
+        }
+        response = api_client.put(
+            f"products/{product_id}",
+            data=update_product_request,
+            headers=self._customer_headers(),
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+        admin_update_product_request = {
+            "category": self._another_product_category(),
+            "title": self._another_product_title(),
+            "description": self._another_product_description(),
+            "imageUris": self._another_product_image_uris(),
+            "unitPrice": self._another_product_unit_price(),
+            "stock": self._another_product_stock(),
+            "status": ProductStatus.PAUSED,
+            "adminStatus": ProductAdminStatus.BLOCKED,
+        }
+        response = api_client.put(
+            f"/admin/products/{product_id}",
+            json=admin_update_product_request,
+            headers=self._admin_headers(),
+        )
+        assert response.status_code == status.HTTP_200_OK
+
+        response = api_client.get(
+            f"/admin/products/{product_id}/status-history",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/products/{product_id}/status-history"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+
+        assert len(response.json()["data"]) == 2
+
+        assert response.json() == {
+            "data": [
+                {
+                    "changedBy": self._admin_profile_id(),
+                    "fieldName": "admin_status",
+                    "oldStatus": str(ProductAdminStatus.ALLOWED),
+                    "newStatus": str(ProductAdminStatus.BLOCKED),
+                    "changedAt": response.json()["data"][0]["changedAt"],
+                },
+                {
+                    "changedBy": self._user_profile_id(),
+                    "fieldName": "status",
+                    "oldStatus": str(ProductStatus.ACTIVE),
+                    "newStatus": str(ProductStatus.PAUSED),
+                    "changedAt": response.json()["data"][1]["changedAt"],
+                },
+            ]
+        }
+
+    def test_admin_get_product_status_history_forbidden_for_customer(
+        self, api_client: TestClient
+    ) -> None:
+        create_response = self._post_new_product(api_client)
+
+        product_id = create_response.json()["data"]["id"]
+
+        response = api_client.get(
+            f"/admin/products/{product_id}/status-history",
+            headers=self._customer_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/products/{product_id}/status-history"
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": "You do not have permission to access this resource",
+            "instance": f"/admin/products/{product_id}/status-history",
+        }
+
+    def test_admin_get_product_status_history_nonexistent_product(
+        self, api_client: TestClient
+    ) -> None:
+        response = api_client.get(
+            "/admin/products/9999/status-history",
+            headers=self._admin_headers(),
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/products/9999/status-history"
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.headers["Content-Type"] == "application/problem+json"
+
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": "Product '9999' not found",
+            "instance": "/admin/products/9999/status-history",
         }
