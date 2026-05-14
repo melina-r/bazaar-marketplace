@@ -146,8 +146,8 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
-              "schema": {
+            "application/x-www-form-urlencoded": {
+                "schema": {
                 "$ref": "#/components/schemas/UpdateUserProfileRequestSchema"
               }
             }
@@ -319,6 +319,28 @@
             "description": "Page size. Total pages \u2248 ceil(count / pageSize)."
           },
           {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "description": "Filter by name.",
+              "title": "Name"
+            },
+            "description": "Filter by name."
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "description": "Filter by email.",
+              "title": "Email"
+            },
+            "description": "Filter by email."
+          },
+          {
             "name": "X-User-ID",
             "in": "header",
             "required": true,
@@ -457,6 +479,72 @@
           }
         }
       }
+    },
+    "/metrics/users": {
+      "get": {
+        "tags": ["Metrics"],
+        "summary": "Get user metrics (Admin only)",
+        "operationId": "get_user_metrics_metrics_users_get",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date-time", "title": "Startdate" }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date-time", "title": "Enddate" }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/MetricsInterval" }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User metrics aggregated by interval.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserMetricsResponseSchema" }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -464,6 +552,7 @@
       "CreateUserProfileRequestSchema": {
         "properties": {
           "username": { "type": "string", "title": "Username", "default": "" },
+          "email": { "type": "string", "title": "Email", "default": "" },
           "firstName": { "type": "string", "title": "Firstname", "default": "" },
           "lastName": { "type": "string", "title": "Lastname", "default": "" },
           "imageUri": { "type": "string", "title": "Imageuri", "default": "" },
@@ -472,6 +561,37 @@
         },
         "type": "object",
         "title": "CreateUserProfileRequestSchema"
+      },
+      "FullDataUserProfileResponseSchema": {
+        "properties": {
+          "id": { "type": "integer", "title": "Id" },
+          "userId": { "type": "string", "title": "Userid" },
+          "username": { "type": "string", "title": "Username" },
+          "email": { "type": "string", "title": "Email" },
+          "firstName": { "type": "string", "title": "Firstname" },
+          "lastName": { "type": "string", "title": "Lastname" },
+          "imageUri": { "type": "string", "title": "Imageuri" },
+          "dni": { "type": "string", "title": "Dni" },
+          "location": { "type": "string", "title": "Location" },
+          "createdAt": { "type": "string", "format": "date-time", "title": "Createdat" },
+          "updatedAt": { "type": "string", "format": "date-time", "title": "Updatedat" },
+          "isBlocked": { "type": "boolean", "title": "Isblocked", "default": false }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "username",
+          "email",
+          "firstName",
+          "lastName",
+          "imageUri",
+          "dni",
+          "location",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "FullDataUserProfileResponseSchema"
       },
       "HTTPValidationError": {
         "properties": {
@@ -484,38 +604,53 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "MetricsInterval": {
+        "type": "string",
+        "enum": ["daily", "weekly", "monthly", "yearly"],
+        "title": "MetricsInterval"
+      },
       "MultipleUserProfilesResponseSchema": {
         "properties": {
           "data": {
-            "items": { "$ref": "#/components/schemas/UserProfileResponseSchema" },
+            "items": {
+              "anyOf": [
+                { "$ref": "#/components/schemas/PublicUserProfileResponseSchema" },
+                { "$ref": "#/components/schemas/FullDataUserProfileResponseSchema" }
+              ]
+            },
             "type": "array",
-            "title": "Data",
-            "description": "Profiles for the requested page, ordered by createdAt descending (newest first)."
+            "title": "Data"
           },
-          "page": {
-            "type": "integer",
-            "title": "Page",
-            "description": "Current page index (1-based), echoed from the request query parameter `page`."
-          },
-          "pageSize": {
-            "type": "integer",
-            "title": "Pagesize",
-            "description": "Page size, echoed from the request query parameter `pageSize`."
-          },
-          "count": {
-            "type": "integer",
-            "title": "Count",
-            "description": "Total number of user profiles across all pages. Total pages can be derived as ceil(count / pageSize) (or 0 when count is 0)."
-          }
+          "page": { "type": "integer", "title": "Page" },
+          "pageSize": { "type": "integer", "title": "Pagesize" },
+          "count": { "type": "integer", "title": "Count" }
         },
         "type": "object",
         "required": ["data", "page", "pageSize", "count"],
-        "title": "MultipleUserProfilesResponseSchema",
-        "description": "Paginated admin list: page metadata plus `data` for the current slice."
+        "title": "MultipleUserProfilesResponseSchema"
+      },
+      "PublicUserProfileResponseSchema": {
+        "properties": {
+          "id": { "type": "integer", "title": "Id" },
+          "username": { "type": "string", "title": "Username" },
+          "firstName": { "type": "string", "title": "Firstname" },
+          "lastName": { "type": "string", "title": "Lastname" },
+          "imageUri": { "type": "string", "title": "Imageuri" },
+          "since": { "type": "string", "format": "date-time", "title": "Since" }
+        },
+        "type": "object",
+        "required": ["id", "username", "firstName", "lastName", "imageUri", "since"],
+        "title": "PublicUserProfileResponseSchema"
       },
       "SingleUserProfileResponseSchema": {
         "properties": {
-          "data": { "$ref": "#/components/schemas/UserProfileResponseSchema" }
+          "data": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/PublicUserProfileResponseSchema" },
+              { "$ref": "#/components/schemas/FullDataUserProfileResponseSchema" }
+            ],
+            "title": "Data"
+          }
         },
         "type": "object",
         "required": ["data"],
@@ -524,40 +659,32 @@
       "UpdateUserProfileRequestSchema": {
         "properties": {
           "username": { "type": "string", "title": "Username", "default": "" },
+          "email": { "type": "string", "title": "Email", "default": "" },
           "firstName": { "type": "string", "title": "Firstname", "default": "" },
           "lastName": { "type": "string", "title": "Lastname", "default": "" },
           "imageUri": { "type": "string", "title": "Imageuri", "default": "" },
           "dni": { "type": "string", "title": "Dni", "default": "" },
-          "location": { "type": "string", "title": "Location", "default": "" }
+          "location": { "type": "string", "title": "Location", "default": "" },
+          "image": {
+            "anyOf": [{ "type": "string", "format": "binary" }, { "type": "null" }],
+            "title": "Image"
+          }
         },
         "type": "object",
         "title": "UpdateUserProfileRequestSchema"
       },
-      "UserProfileResponseSchema": {
+      "UserMetricsResponseSchema": {
         "properties": {
-          "id": { "type": "integer", "title": "Id" },
-          "username": { "type": "string", "title": "Username" },
-          "firstName": { "type": "string", "title": "Firstname" },
-          "lastName": { "type": "string", "title": "Lastname" },
-          "imageUri": { "type": "string", "title": "Imageuri" },
-          "dni": { "type": "string", "title": "Dni" },
-          "location": { "type": "string", "title": "Location" },
-          "createdAt": { "type": "string", "format": "date-time", "title": "Createdat" },
-          "updatedAt": { "type": "string", "format": "date-time", "title": "Updatedat" }
+          "total_users_overall": { "type": "integer", "title": "Total Users Overall" },
+          "total_users_by_interval": {
+            "additionalProperties": { "type": "integer" },
+            "type": "object",
+            "title": "Total Users By Interval"
+          }
         },
         "type": "object",
-        "required": [
-          "id",
-          "username",
-          "firstName",
-          "lastName",
-          "imageUri",
-          "dni",
-          "location",
-          "createdAt",
-          "updatedAt"
-        ],
-        "title": "UserProfileResponseSchema"
+        "required": ["total_users_overall", "total_users_by_interval"],
+        "title": "UserMetricsResponseSchema"
       },
       "UserRole": {
         "type": "string",

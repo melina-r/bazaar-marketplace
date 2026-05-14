@@ -7,9 +7,11 @@ import { BAZAAR_PROFILES_UPSTREAM } from './profiles.openapi';
 import type { ProfileMultipartUploadedFile } from './profile-upload.types';
 import type {
   CreateUserProfileRequestDto,
+  MetricsInterval,
   MultipleUserProfilesResponseDto,
   SingleUserProfileResponseDto,
   UpdateUserProfileRequestDto,
+  UserMetricsResponseDto,
 } from './dto';
 
 @Injectable()
@@ -60,7 +62,7 @@ export class ProfilesClient {
       }
       throw error;
     }
-    if (result.data?.isBlocked) {
+    if ('isBlocked' in result.data && result.data.isBlocked) {
       throw new UnauthorizedException('User profile is blocked');
     }
     return result;
@@ -134,10 +136,28 @@ export class ProfilesClient {
     role: Role | undefined,
     page = 1,
     pageSize = 20,
+    filters?: { name?: string; email?: string },
   ): Promise<MultipleUserProfilesResponseDto> {
-    const path = `${BAZAAR_PROFILES_UPSTREAM.adminGetUserProfiles.path}?page=${encodeURIComponent(
-      String(page),
-    )}&pageSize=${encodeURIComponent(String(pageSize))}`;
+    const params = new URLSearchParams();
+    params.set('page', String(page));
+    params.set('pageSize', String(pageSize));
+    if (filters?.name !== undefined) params.set('name', filters.name);
+    if (filters?.email !== undefined) params.set('email', filters.email);
+    const path = `${BAZAAR_PROFILES_UPSTREAM.adminGetUserProfiles.path}?${params.toString()}`;
     return this.upstream.get<MultipleUserProfilesResponseDto>(path, this.identity(userId, role));
+  }
+
+  adminGetUserMetrics(
+    userId: string,
+    role: Role | undefined,
+    query: { startDate: string; endDate: string; interval: MetricsInterval },
+  ): Promise<UserMetricsResponseDto> {
+    const params = new URLSearchParams({
+      startDate: query.startDate,
+      endDate: query.endDate,
+      interval: query.interval,
+    });
+    const path = `${BAZAAR_PROFILES_UPSTREAM.getUserMetrics.path}?${params.toString()}`;
+    return this.upstream.get<UserMetricsResponseDto>(path, this.identity(userId, role));
   }
 }

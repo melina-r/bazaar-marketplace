@@ -74,6 +74,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
           req.method === 'POST' && /^\/admin\/user-profiles\/\d+\/block$/.test(urlPath);
         const isAdminActivate =
           req.method === 'POST' && /^\/admin\/user-profiles\/\d+\/activate$/.test(urlPath);
+        const isMetrics = req.method === 'GET' && urlPath === '/metrics/users';
 
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
@@ -81,7 +82,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
             JSON.stringify({
               data: {
                 id: 1,
+                userId: 'u1',
                 username: 'u',
+                email: 'e@e.com',
                 firstName: 'f',
                 lastName: 'l',
                 imageUri: 'img',
@@ -89,6 +92,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                 location: 'loc',
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
+                isBlocked: false,
               },
             }),
           );
@@ -107,7 +111,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
             JSON.stringify({
               data: {
                 id: 123,
+                userId: 'u1',
                 username: 'u',
+                email: 'e@e.com',
                 firstName: 'f',
                 lastName: 'l',
                 imageUri: 'img',
@@ -115,6 +121,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                 location: 'loc',
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
+                isBlocked: false,
               },
             }),
           );
@@ -127,7 +134,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
             JSON.stringify({
               data: {
                 id: 123,
+                userId: 'u1',
                 username: 'u',
+                email: 'e@e.com',
                 firstName: 'f',
                 lastName: 'l',
                 imageUri: 'img',
@@ -135,6 +144,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                 location: 'loc',
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
+                isBlocked: false,
               },
             }),
           );
@@ -147,7 +157,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
             JSON.stringify({
               data: {
                 id: 99,
+                userId: 'u1',
                 username: 'me',
+                email: 'e@e.com',
                 firstName: 'f',
                 lastName: 'l',
                 imageUri: 'img',
@@ -155,6 +167,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                 location: 'loc',
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
+                isBlocked: false,
               },
             }),
           );
@@ -168,7 +181,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
               data: [
                 {
                   id: 1,
+                  userId: 'u1',
                   username: 'u',
+                  email: 'e@e.com',
                   firstName: 'f',
                   lastName: 'l',
                   imageUri: 'img',
@@ -176,11 +191,23 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                   location: 'loc',
                   createdAt: new Date().toISOString(),
                   updatedAt: new Date().toISOString(),
+                  isBlocked: false,
                 },
               ],
               page: 1,
               pageSize: 20,
               count: 1,
+            }),
+          );
+          return;
+        }
+
+        if (isMetrics) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              total_users_overall: 10,
+              total_users_by_interval: { '2026-01-01': 3 },
             }),
           );
           return;
@@ -422,6 +449,27 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     });
   });
 
+  it('GET /api/admin/user-profiles → reenvía name y email al upstream', async () => {
+    received.length = 0;
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'u1',
+      email: 'e@e.com',
+      role: ROLE.ADMIN,
+    });
+
+    await request(app.getHttpServer())
+      .get('/api/admin/user-profiles?page=1&pageSize=10&name=Ana&email=a%40b.com')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0].method).toBe('GET');
+    expect(received[0].url).toContain('page=1');
+    expect(received[0].url).toContain('pageSize=10');
+    expect(received[0].url).toContain('name=Ana');
+    expect(received[0].url).toContain('email=a%40b.com');
+  });
+
   it('POST /api/admin/user-profiles/:id/block → upstream POST .../block, 204', async () => {
     received.length = 0;
     tokenVerifier.verifyIdToken.mockResolvedValueOnce({
@@ -466,5 +514,34 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       userId: 'u1',
       userRole: ROLE.ADMIN,
     });
+  });
+
+  it('GET /api/admin/metrics/users → GET /metrics/users con query e identidad admin', async () => {
+    received.length = 0;
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'u1',
+      email: 'e@e.com',
+      role: ROLE.ADMIN,
+    });
+
+    const q = 'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
+    const res = await request(app.getHttpServer())
+      .get(`/api/admin/metrics/users?${q}`)
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(res.body).toEqual({
+      total_users_overall: 10,
+      total_users_by_interval: { '2026-01-01': 3 },
+    });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      userRole: ROLE.ADMIN,
+    });
+    expect(received[0].url).toMatch(/^\/metrics\/users\?/);
+    expect(received[0].url).toContain('interval=daily');
   });
 });

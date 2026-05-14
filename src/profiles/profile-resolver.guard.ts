@@ -29,8 +29,14 @@ export class ProfileResolverGuard implements CanActivate {
 
     // If the email in the profile service is different from Firebase, update it to keep them in sync
     const firebaseEmail = req.user?.email;
-    if (firebaseEmail && data.email !== firebaseEmail) {
-      await this.profiles.updateUserProfileById(uid, req.user?.role, data.id, { ...data, email: firebaseEmail }, undefined);
+    if (firebaseEmail && (!('email' in data) || data.email !== firebaseEmail)) {
+      await this.profiles.updateUserProfileById(
+        uid,
+        req.user?.role,
+        data.id,
+        { ...data, email: firebaseEmail },
+        undefined,
+      );
     }
 
     (req as RequestWithProfile).profileId = data.id;

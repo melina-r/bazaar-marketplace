@@ -11,6 +11,7 @@ export const BAZAAR_PROFILES_UPSTREAM = {
     method: 'post',
     path: '/admin/user-profiles/{user_profile_id}/activate',
   },
+  getUserMetrics: { method: 'get', path: '/metrics/users' },
 } as const;
 
 export type BazaarProfilesUpstreamOperation =
