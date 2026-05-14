@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.products_client import ProductsServiceDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.user_profile_schemas import (
     FullDataUserProfileResponseSchema,
@@ -70,14 +71,13 @@ def admin_block_user_profile(
     user_profile_id: int,
     db_session: DBSessionDependency,
     user: UserDependency,
+    products_service: ProductsServiceDependency,
 ) -> None:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
-    UserProfileService(db_session).admin_block_user_profile(
-        user,
-        user_profile_id,
-    )
+    UserProfileService(db_session).admin_block_user_profile(user, user_profile_id)
+    products_service.block_user_products(user, user_profile_id)
 
 
 @router.post(
@@ -89,11 +89,10 @@ def admin_activate_user_profile(
     user_profile_id: int,
     db_session: DBSessionDependency,
     user: UserDependency,
+    products_service: ProductsServiceDependency,
 ) -> None:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
-    UserProfileService(db_session).admin_activate_user_profile(
-        user,
-        user_profile_id,
-    )
+    UserProfileService(db_session).admin_activate_user_profile(user, user_profile_id)
+    products_service.activate_user_products(user, user_profile_id)

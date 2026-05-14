@@ -1,8 +1,9 @@
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pytest_httpx import HTTPXMock
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -66,3 +67,30 @@ def api_client(app: FastAPI) -> Generator[TestClient, None, None]:
         raise_server_exceptions=False,
     ) as api_client:
         yield api_client
+
+
+def _products_action_url(action: str, user_profile_id: int) -> str:
+    return (
+        f"{environment_configuration.products_service_url}"
+        f"/internal/user-profiles/{user_profile_id}/{action}"
+    )
+
+
+@pytest.fixture
+def mock_products_block(httpx_mock: HTTPXMock) -> Callable[..., str]:
+    def _mock(user_profile_id: int, status_code: int = 204) -> str:
+        url = _products_action_url("block", user_profile_id)
+        httpx_mock.add_response(url=url, method="POST", status_code=status_code)
+        return url
+
+    return _mock
+
+
+@pytest.fixture
+def mock_products_activate(httpx_mock: HTTPXMock) -> Callable[..., str]:
+    def _mock(user_profile_id: int, status_code: int = 204) -> str:
+        url = _products_action_url("activate", user_profile_id)
+        httpx_mock.add_response(url=url, method="POST", status_code=status_code)
+        return url
+
+    return _mock

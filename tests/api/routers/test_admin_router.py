@@ -1,5 +1,8 @@
+from collections.abc import Callable
+
 from fastapi import status
 from fastapi.testclient import TestClient
+from pytest_httpx import HTTPXMock
 
 from app.services.models.user_role import UserRole
 from tests.conftest import APPLICATION_URL
@@ -326,7 +329,12 @@ class TestAdminRouter:
 
     # ====================== TESTS - ADMIN BLOCK USER PROFILES ====================== #
 
-    def test_admin_block_user_profile(self, api_client: TestClient) -> None:
+    def test_admin_block_user_profile(
+        self,
+        api_client: TestClient,
+        httpx_mock: HTTPXMock,
+        mock_products_block: Callable[..., str],
+    ) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "email": "jperez@mail.com",
@@ -345,6 +353,8 @@ class TestAdminRouter:
 
         user_profile_id = response.json()["data"]["id"]
 
+        products_url = mock_products_block(user_profile_id)
+
         response = api_client.post(
             f"/admin/user-profiles/{user_profile_id}/block",
             headers=self._admin_headers(),
@@ -353,6 +363,11 @@ class TestAdminRouter:
         assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/block"
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert response.content == b""
+
+        outbound = httpx_mock.get_requests(url=products_url, method="POST")
+        assert len(outbound) == 1
+        assert outbound[0].headers["X-User-ID"] == "admin_user_id"
+        assert outbound[0].headers["X-User-Role"] == UserRole.ADMIN
 
     def test_admin_block_user_profile_not_found(self, api_client: TestClient) -> None:
         non_existent_user_profile_id = 9999
@@ -449,7 +464,12 @@ class TestAdminRouter:
             "instance": f"/admin/user-profiles/{user_profile_id}/block",
         }
 
-    def test_admin_activate_user_profile(self, api_client: TestClient) -> None:
+    def test_admin_activate_user_profile(
+        self,
+        api_client: TestClient,
+        httpx_mock: HTTPXMock,
+        mock_products_activate: Callable[..., str],
+    ) -> None:
         create_user_profile_request = {
             "username": "jperez",
             "email": "jperez@mail.com",
@@ -468,6 +488,8 @@ class TestAdminRouter:
 
         user_profile_id = response.json()["data"]["id"]
 
+        products_url = mock_products_activate(user_profile_id)
+
         response = api_client.post(
             f"/admin/user-profiles/{user_profile_id}/activate",
             headers=self._admin_headers(),
@@ -476,6 +498,11 @@ class TestAdminRouter:
         assert response.url == f"{APPLICATION_URL}/admin/user-profiles/{user_profile_id}/activate"
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert response.content == b""
+
+        outbound = httpx_mock.get_requests(url=products_url, method="POST")
+        assert len(outbound) == 1
+        assert outbound[0].headers["X-User-ID"] == "admin_user_id"
+        assert outbound[0].headers["X-User-Role"] == UserRole.ADMIN
 
     def test_admin_activate_user_profile_not_found(self, api_client: TestClient) -> None:
         non_existent_user_profile_id = 9999
@@ -535,3 +562,39 @@ class TestAdminRouter:
             "detail": "You do not have permission to access this resource",
             "instance": f"/admin/user-profiles/{user_profile_id}/activate",
         }
+
+    def test_admin_block_user_profile_propagates_products_service_failure(
+        self,
+        api_client: TestClient,
+        mock_products_block: Callable[..., str],
+    ) -> None:
+        create_user_profile_request = {
+            "username": "jperez",
+            "email": "jperez@mail.com",
+            "firstName": "Juan",
+            "lastName": "Perez",
+            "imageUri": "http://example.com/image.jpg",
+            "dni": "41234567",
+            "location": "Buenos Aires",
+        }
+
+        response = api_client.post(
+            "/user-profiles",
+            json=create_user_profile_request,
+            headers=self._customer_headers(),
+        )
+
+        user_profile_id = response.json()["data"]["id"]
+
+        mock_products_block(user_profile_id, status_code=500)
+
+        response = api_client.post(
+            f"/admin/user-profiles/{user_profile_id}/block",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert response.json()["status"] == status.HTTP_503_SERVICE_UNAVAILABLE
+        assert response.json()["title"] == "Service Unavailable"
+        assert "products service" in response.json()["detail"].lower()

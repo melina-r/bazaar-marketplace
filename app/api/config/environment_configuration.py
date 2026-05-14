@@ -23,6 +23,12 @@ class EnvironmentConfiguration(BaseSettings):
     aws_access_key_id: str = Field(alias="AWS_ACCESS_KEY_ID", default="")
     aws_secret_access_key: str = Field(alias="AWS_SECRET_ACCESS_KEY", default="")
 
+    products_service_url: str = Field(alias="PRODUCTS_SERVICE_URL", default="")
+    products_service_timeout_seconds: float = Field(
+        alias="PRODUCTS_SERVICE_TIMEOUT_SECONDS",
+        default=5.0,
+    )
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(

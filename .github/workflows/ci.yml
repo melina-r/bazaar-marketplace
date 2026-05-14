@@ -64,10 +64,10 @@ jobs:
       PG_PORT: 5432
       PG_DB: db
       PG_DB_TEST: db_test
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
 
     steps:
     - uses: actions/checkout@v4
-    
     - name: Set up Python 3.12
       uses: actions/setup-python@v5
       with:
