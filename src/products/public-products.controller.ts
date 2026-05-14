@@ -8,7 +8,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from '../profiles/dto';
-import { CatalogResponseDto, ProductCategory, ProductDetailResponseDto } from './dto';
+import { CatalogResponseDto, ProductCategory, ProductDetailResponseDto, CatalogSort } from './dto';
 import { ProductsClient } from './products.client';
 import type { CatalogQuery } from './products.client';
 
@@ -26,6 +26,7 @@ export class PublicProductsController {
   @ApiQuery({ name: 'categories', required: false, isArray: true, enum: ProductCategory })
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
+  @ApiQuery({ name: 'sort', required: false, enum: CatalogSort })
   @ApiOkResponse({ type: CatalogResponseDto })
   getCatalog(@Query() query: CatalogQuery) {
     return this.products.getCatalog(query);

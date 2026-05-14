@@ -456,6 +456,15 @@
               "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }],
               "title": "Maxprice"
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [{ "$ref": "#/components/schemas/CatalogSort" }, { "type": "null" }],
+              "title": "Sort"
+            }
           }
         ],
         "responses": {
@@ -614,6 +623,71 @@
         }
       }
     },
+    "/admin/products/{product_id}/status-history": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Admin get product status history",
+        "operationId": "get_product_status_history_admin_products__product_id__status_history_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "title": "Product Id" }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProductStatusHistoryResponseSchema" }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/products": {
       "get": {
         "tags": ["Admin"],
@@ -685,6 +759,122 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/user-profiles/{seller_id}/block": {
+      "post": {
+        "tags": ["Internal"],
+        "summary": "Block a seller and all their products",
+        "operationId": "block_seller_internal_user_profiles__seller_id__block_post",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "title": "Seller Id" }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": { "description": "Successful Response" },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/user-profiles/{seller_id}/activate": {
+      "post": {
+        "tags": ["Internal"],
+        "summary": "Activate a seller and all their products",
+        "operationId": "activate_seller_internal_user_profiles__seller_id__activate_post",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "title": "Seller Id" }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": { "description": "Successful Response" },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -795,6 +985,11 @@
         "required": ["data", "pagination"],
         "title": "CatalogResponseSchema"
       },
+      "CatalogSort": {
+        "type": "string",
+        "enum": ["priceAsc", "priceDesc", "recent"],
+        "title": "CatalogSort"
+      },
       "CreateProductRequestSchema": {
         "properties": {
           "category": { "$ref": "#/components/schemas/ProductCategory" },
@@ -876,6 +1071,30 @@
         "type": "string",
         "enum": ["allowed", "blocked"],
         "title": "ProductAdminStatus"
+      },
+      "ProductStatusHistoryRecordSchema": {
+        "properties": {
+          "changedBy": { "type": "string", "title": "Changedby" },
+          "fieldName": { "type": "string", "title": "Fieldname" },
+          "oldStatus": { "type": "string", "title": "Oldstatus" },
+          "newStatus": { "type": "string", "title": "Newstatus" },
+          "changedAt": { "type": "string", "format": "date-time", "title": "Changedat" }
+        },
+        "type": "object",
+        "required": ["changedBy", "fieldName", "oldStatus", "newStatus", "changedAt"],
+        "title": "ProductStatusHistoryRecordSchema"
+      },
+      "ProductStatusHistoryResponseSchema": {
+        "properties": {
+          "data": {
+            "items": { "$ref": "#/components/schemas/ProductStatusHistoryRecordSchema" },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ProductStatusHistoryResponseSchema"
       },
       "ProductCategory": {
         "type": "string",

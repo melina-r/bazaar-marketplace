@@ -31,6 +31,7 @@ import {
   AdminProductResponseDto,
   AdminUpdateProductRequestDto,
   MultipleAdminProductsResponseDto,
+  ProductStatusHistoryResponseDto,
 } from '../products/dto';
 import { ProductsClient } from '../products/products.client';
 
@@ -71,6 +72,24 @@ export class AdminProductsController {
         page: Number.isFinite(pageNum) ? pageNum : undefined,
         pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
       },
+    );
+  }
+
+  @Get(':product_id/status-history')
+  @ApiProductsIdentityHeaders()
+  @ApiOperation({ summary: 'Historial de cambios de estado del producto (admin)' })
+  @ApiParam({ name: 'product_id', type: Number })
+  @ApiOkResponse({ type: ProductStatusHistoryResponseDto })
+  @ApiForbiddenResponse({ description: 'Sin rol admin' })
+  getAdminProductStatusHistory(
+    @Req() req: RequestWithUser,
+    @Param('product_id', ParseIntPipe) product_id: number,
+  ): Promise<ProductStatusHistoryResponseDto> {
+    return this.products.adminGetProductStatusHistory(
+      req.user!.uid,
+      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      product_id,
     );
   }
 

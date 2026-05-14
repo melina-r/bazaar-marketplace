@@ -19,6 +19,9 @@ export type BazaarProductsUpstreamRoutes = Readonly<{
   adminListProducts: UpstreamOperation;
   adminGetProduct: UpstreamOperation;
   adminUpdateProduct: UpstreamOperation;
+  adminGetProductStatusHistory: UpstreamOperation;
+  internalBlockSeller: UpstreamOperation;
+  internalActivateSeller: UpstreamOperation;
 }>;
 
 export const BAZAAR_PRODUCTS_UPSTREAM: BazaarProductsUpstreamRoutes = {
@@ -31,6 +34,12 @@ export const BAZAAR_PRODUCTS_UPSTREAM: BazaarProductsUpstreamRoutes = {
   adminListProducts: { method: 'get', path: '/admin/products' },
   adminGetProduct: { method: 'get', path: '/admin/products/{product_id}' },
   adminUpdateProduct: { method: 'put', path: '/admin/products/{product_id}' },
+  adminGetProductStatusHistory: {
+    method: 'get',
+    path: '/admin/products/{product_id}/status-history',
+  },
+  internalBlockSeller: { method: 'post', path: '/internal/user-profiles/{seller_id}/block' },
+  internalActivateSeller: { method: 'post', path: '/internal/user-profiles/{seller_id}/activate' },
 };
 
 export type BazaarProductsUpstreamOperation =

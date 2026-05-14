@@ -11,6 +11,7 @@ import type {
   MultipleAdminProductsResponseDto,
   MultipleProductsResponseDto,
   ProductDetailResponseDto,
+  ProductStatusHistoryResponseDto,
   SingleAdminProductUpstreamResponse,
   SingleProductUpstreamResponse,
   UpdateProductRequestDto,
@@ -27,6 +28,7 @@ export type CatalogQuery = {
   categories?: string | string[];
   minPrice?: string | string[];
   maxPrice?: string | string[];
+  sort?: string | string[];
 };
 
 @Injectable()
@@ -165,6 +167,48 @@ export class ProductsClient {
       this.identity(userId, profileId, role),
     );
     return wrapped.data;
+  }
+
+  async adminGetProductStatusHistory(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    productId: number,
+  ): Promise<ProductStatusHistoryResponseDto> {
+    const path = this.upstream.buildPath(
+      BAZAAR_PRODUCTS_UPSTREAM.adminGetProductStatusHistory.path,
+      {
+        product_id: productId,
+      },
+    );
+    return this.upstream.get<ProductStatusHistoryResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
+  }
+
+  async internalBlockSeller(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    sellerId: string,
+  ): Promise<void> {
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.internalBlockSeller.path, {
+      seller_id: sellerId,
+    });
+    await this.upstream.post<unknown>(path, undefined, this.identity(userId, profileId, role));
+  }
+
+  async internalActivateSeller(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    sellerId: string,
+  ): Promise<void> {
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.internalActivateSeller.path, {
+      seller_id: sellerId,
+    });
+    await this.upstream.post<unknown>(path, undefined, this.identity(userId, profileId, role));
   }
 
   async getProduct(productId: number): Promise<ProductDetailResponseDto> {

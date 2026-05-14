@@ -17,6 +17,13 @@ export enum ProductCategory {
   OTHER = 'other',
 }
 
+/** Orden del catálogo (upstream `CatalogSort`). */
+export enum CatalogSort {
+  PRICE_ASC = 'priceAsc',
+  PRICE_DESC = 'priceDesc',
+  RECENT = 'recent',
+}
+
 export class CreateProductRequestDto {
   @ApiProperty({ enum: ProductCategory })
   category!: ProductCategory;
@@ -128,6 +135,28 @@ export class CatalogResponseDto {
 
   @ApiProperty({ type: PaginationResponseDto })
   pagination!: PaginationResponseDto;
+}
+
+export class ProductStatusHistoryRecordDto {
+  @ApiProperty()
+  changedBy!: string;
+
+  @ApiProperty()
+  fieldName!: string;
+
+  @ApiProperty()
+  oldStatus!: string;
+
+  @ApiProperty()
+  newStatus!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  changedAt!: string;
+}
+
+export class ProductStatusHistoryResponseDto {
+  @ApiProperty({ type: [ProductStatusHistoryRecordDto] })
+  data!: ProductStatusHistoryRecordDto[];
 }
 
 export class ProductDetailResponseDto {
