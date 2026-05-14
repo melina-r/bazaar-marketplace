@@ -18,6 +18,7 @@ class Product(Base):
     _id: Mapped[IntPK] = mapped_column("id")
 
     _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False)
+    _seller_blocked: Mapped[bool] = mapped_column("seller_blocked", nullable=False, default=False)
     _category: Mapped[Str] = mapped_column("category", nullable=False)
     _title: Mapped[Str] = mapped_column("title", nullable=False)
     _description: Mapped[LargeStr] = mapped_column("description", nullable=False)
@@ -45,6 +46,7 @@ class Product(Base):
         self,
         id: int | None,
         seller_id: str,
+        seller_blocked: bool,
         category: ProductCategory,
         title: str,
         description: str,
@@ -73,6 +75,7 @@ class Product(Base):
 
         self._id = id  # type: ignore
         self._seller_id = seller_id
+        self._seller_blocked = seller_blocked
         self._category = category
         self._title = title
         self._description = description
@@ -91,6 +94,9 @@ class Product(Base):
 
     def seller_id(self) -> str:
         return self._seller_id
+
+    def seller_blocked(self) -> bool:
+        return self._seller_blocked
 
     def category(self) -> str:
         return self._category
@@ -143,4 +149,12 @@ class Product(Base):
         self._stock = update_data.stock()
         self._status = update_data.status()
         self._admin_status = update_data.admin_status()
+        self._updated_at = datetime.now()
+
+    def block_seller(self) -> None:
+        self._seller_blocked = True
+        self._updated_at = datetime.now()
+
+    def activate_seller(self) -> None:
+        self._seller_blocked = False
         self._updated_at = datetime.now()

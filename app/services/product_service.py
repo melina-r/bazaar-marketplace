@@ -110,3 +110,11 @@ class ProductService:
         page_size: int,
     ) -> tuple[list[Product], int]:
         return self._product_repository.get_products(user, page, page_size)
+
+    # ====================== MANAGING - SELLER ====================== #
+
+    def block_seller(self, user: User, seller_id: str) -> None:
+        self._product_repository.block_seller(user, seller_id)
+
+    def activate_seller(self, user: User, seller_id: str) -> None:
+        self._product_repository.activate_seller(user, seller_id)

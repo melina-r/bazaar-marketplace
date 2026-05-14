@@ -45,6 +45,13 @@ class TestProductService:
             self._role(),
         )
 
+    def _admin_user(self) -> User:
+        return User(
+            user_id="admin_user_id",
+            user_profile_id="admin_user_profile_id",
+            user_role=UserRole.ADMIN,
+        )
+
     def _product_category(self) -> ProductCategory:
         return ProductCategory.ELECTRONICS
 
@@ -127,6 +134,7 @@ class TestProductService:
 
         assert created_product.id() is not None
         assert created_product.seller_id() == self._user_profile_id()
+        assert created_product.seller_blocked() is False
         assert created_product.category() == product_data.category()
         assert created_product.title() == product_data.title()
         assert created_product.description() == product_data.description()
@@ -652,6 +660,21 @@ class TestProductService:
         assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
         assert [p.id() for p in page_3] == [created[0].id()]
 
+    def test_get_catalog_excludes_products_from_blocked_sellers(self) -> None:
+        product = self._create_catalog_product(title="From blocked seller")
+
+        products, total = self._product_service.get_catalog(page=1, page_size=20)
+
+        assert total == 1
+        assert products[0].id() == product.id()
+
+        self._product_service.block_seller(self._admin_user(), product.seller_id())
+
+        products, total = self._product_service.get_catalog(page=1, page_size=20)
+
+        assert total == 0
+        assert products == []
+
     # ====================== TESTS - ADMIN UPDATE PRODUCT ====================== #
 
     def test_admin_update_product(self) -> None:
@@ -844,3 +867,40 @@ class TestProductService:
         assert [p.id() for p in page_1] == [created[4].id(), created[3].id()]
         assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
         assert [p.id() for p in page_3] == [created[0].id()]
+
+    # ====================== TESTS - BLOCK/ACTIVATE SELLER ====================== #
+
+    def test_block_seller_updates_all_seller_products(self) -> None:
+        product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+
+        self._product_service.block_seller(self._admin_user(), self._user().profile_id())
+
+        fetched_product = self._product_service.admin_get_product_by_product_id(
+            self._user(),
+            product.id(),
+        )
+
+        assert fetched_product.seller_blocked() is True
+        assert fetched_product.status() == ProductStatus.ACTIVE
+        assert fetched_product.admin_status() == ProductAdminStatus.ALLOWED
+
+    def test_activate_seller_updates_all_seller_products(self) -> None:
+        product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+
+        self._product_service.block_seller(self._admin_user(), self._user().profile_id())
+        self._product_service.activate_seller(self._admin_user(), self._user().profile_id())
+
+        fetched_product = self._product_service.admin_get_product_by_product_id(
+            self._user(),
+            product.id(),
+        )
+
+        assert fetched_product.seller_blocked() is False
+        assert fetched_product.status() == ProductStatus.ACTIVE
+        assert fetched_product.admin_status() == ProductAdminStatus.ALLOWED
