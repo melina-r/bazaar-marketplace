@@ -38,17 +38,17 @@ async function postAdminUserProfileModeration(path: string, fallbackError: strin
 }
 
 /** Bloquea administrativamente un perfil (`POST /api/admin/user-profiles/{id}/block`). */
-export async function blockAdminUserProfile(userProfileId: number | string): Promise<void> {
+export async function blockAdminUserProfile(userProfileId: number | string, userId: string): Promise<void> {
   await postAdminUserProfileModeration(
-    bffAdminUserProfileBlockPath(userProfileId),
+    bffAdminUserProfileBlockPath(userProfileId, userId),
     'No se pudo bloquear el usuario',
   )
 }
 
 /** Activa (desbloquea) administrativamente un perfil (`POST .../activate`). */
-export async function activateAdminUserProfile(userProfileId: number | string): Promise<void> {
+export async function activateAdminUserProfile(userProfileId: number | string, userId: string): Promise<void> {
   await postAdminUserProfileModeration(
-    bffAdminUserProfileActivatePath(userProfileId),
+    bffAdminUserProfileActivatePath(userProfileId, userId),
     'No se pudo activar el usuario',
   )
 }
@@ -56,11 +56,12 @@ export async function activateAdminUserProfile(userProfileId: number | string): 
 /** Ruta para el `adminStatus` objetivo elegido en el modal. */
 export async function setAdminUserProfileAdminStatus(
   userProfileId: number | string,
+  userId: string,
   target: AdminUserAdminStatus,
 ): Promise<void> {
   if (target === 'blocked') {
-    await blockAdminUserProfile(userProfileId)
+    await blockAdminUserProfile(userProfileId, userId)
     return
   }
-  await activateAdminUserProfile(userProfileId)
+  await activateAdminUserProfile(userProfileId, userId)
 }

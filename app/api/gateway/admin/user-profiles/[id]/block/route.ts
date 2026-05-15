@@ -1,35 +1,33 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
-import { proxyGateway } from '@/app/lib/gateway-bff'
+import { proxyGateway, proxyGatewayGet } from '@/app/lib/gateway-bff'
 import { getAdminAuth } from '@/app/lib/firebase/admin';
+import { BFF_ADMIN_USER_PROFILES_LIST } from '@/app/lib/query/bff-paths';
 
-export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string, uid: string }> }) {
   const { id } = await ctx.params
-  const upstream_profile = await proxyGateway(
-    `/api/user-profiles/${encodeURIComponent(id)}`,
-    req,
-    { method: 'GET' },
-  )
 
-  if (!upstream_profile) {
-    return new NextResponse(JSON.stringify({ error: 'User profile not found' }), {
-      status: 404,
-      headers: { 'content-type': 'application/json; charset=utf-8' },
+  const { searchParams } = new URL(req.url)
+  const uid = searchParams.get('userId') 
+
+  console.log('Received request for profile:', id, 'with Firebase UID:', uid)
+
+  if (!uid) {
+    return new NextResponse(JSON.stringify({ error: 'Missing userId parameter' }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
     })
   }
-
-  const profile_body = await upstream_profile.json()
-  const user_block_uid = profile_body.user_id
 
   // Firebase block
   try {
     await getAdminAuth()
-    .updateUser(user_block_uid, {
+    .updateUser(uid, {
       disabled: true,
     })
   } catch (error) {
-    console.error('Error disabling user in Firebase:', error);
+    console.error(`Error disabling user in Firebase for ID ${id}:`, error);
     return new NextResponse(JSON.stringify({ error: 'Failed to disable user in Firebase' }), {
       status: 500,
       headers: { 'content-type': 'application/json; charset=utf-8' },
@@ -38,15 +36,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
   try {
     await getAdminAuth()
-    .revokeRefreshTokens(user_block_uid)
+    .revokeRefreshTokens(uid)
   } catch (error) {
-    console.error('Error revoking user tokens in Firebase:', error);
+    console.error(`Error revoking user tokens in Firebase for ID ${id}:`, error);
     return new NextResponse(JSON.stringify({ error: 'Failed to revoke user tokens in Firebase' }), {
       status: 500,
       headers: { 'content-type': 'application/json; charset=utf-8' },
     })
   }
-  console.log(`User with UID ${user_block_uid} has been disabled in Firebase and their tokens revoked.`);
+  console.log(`User with UID ${uid} has been disabled in Firebase and their tokens revoked.`);
 
   // Profile block
   const upstream = await proxyGateway(

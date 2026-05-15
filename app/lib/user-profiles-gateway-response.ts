@@ -25,6 +25,7 @@ export type AdminUserAdminStatus = 'allowed' | 'blocked'
 
 export type AdminUserProfileRow = {
   id: number
+  userId: string;
   username: string
   email?: string
   firstName: string
@@ -85,6 +86,7 @@ function mapFullDataToRow(p: z.infer<typeof fullDataListItemSchema>): AdminUserP
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
     adminStatus: p.isBlocked === true ? 'blocked' : 'allowed',
+    userId: p.userId,
   }
 }
 
@@ -101,6 +103,7 @@ function mapPublicToRow(p: z.infer<typeof publicListItemSchema>): AdminUserProfi
     createdAt: p.since,
     updatedAt: p.since,
     adminStatus: 'allowed',
+    userId: '',
   }
 }
 

@@ -1,32 +1,28 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
-import { proxyGateway } from '@/app/lib/gateway-bff'
+import { proxyGateway, proxyGatewayGet } from '@/app/lib/gateway-bff'
 import { getAdminAuth } from '@/app/lib/firebase/admin'
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params
 
   // Firebase unblock
-  const upstream_profile = await proxyGateway(
-    `/api/user-profiles/${encodeURIComponent(id)}`,
-    req,
-    { method: 'GET' },
-  )
+  const { searchParams } = new URL(req.url)
+  const uid = searchParams.get('userId') 
 
-  if (!upstream_profile) {
-    return new NextResponse(JSON.stringify({ error: 'User profile not found' }), {
-      status: 404,
-      headers: { 'content-type': 'application/json; charset=utf-8' },
+  console.log('Received request for profile:', id, 'with Firebase UID:', uid)
+
+  if (!uid) {
+    return new NextResponse(JSON.stringify({ error: 'Missing userId parameter' }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
     })
   }
 
-  const profile_body = await upstream_profile.json()
-  const user_block_uid = profile_body.user_id
-
   try {
     await getAdminAuth()
-    .updateUser(user_block_uid, {
+    .updateUser(uid, {
       disabled: false,
     })
   } catch (error) {
@@ -36,7 +32,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       headers: { 'content-type': 'application/json; charset=utf-8' },
     })
   }
-  console.log(`User with UID ${user_block_uid} has been enabled in Firebase.`);
+  console.log(`User with UID ${uid} has been enabled in Firebase.`);
 
   // Profile unblock
   const upstream = await proxyGateway(
