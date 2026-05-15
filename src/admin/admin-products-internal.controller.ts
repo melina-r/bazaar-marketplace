@@ -21,12 +21,17 @@ import { ProductsClient } from '../products/products.client';
 const ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID = 0;
 
 /**
- * Bloqueo/activación de vendedor en el gateway (`/api/admin/user-profiles/...`).
+ * Bloqueo/activación de vendedor en el gateway (`/api/admin/sellers/...`).
  * El upstream sigue siendo `/internal/user-profiles/...` en bazaar-products.
+ *
+ * Nota: el path anterior `/api/admin/user-profiles/:id/block` colisionaba con
+ * `ProfilesController.adminBlockUserProfile`, que ya hace cascade a products
+ * vía bazaar-profiles. Se renombra a `/api/admin/sellers/...` para evitar el
+ * conflicto y dejar este controller como acceso "solo products".
  */
 @ApiTags('Admin — Seller block / activate')
 @ApiBearerAuth('firebase')
-@Controller('api/admin/user-profiles')
+@Controller('api/admin/sellers')
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
 export class AdminProductsInternalController {
