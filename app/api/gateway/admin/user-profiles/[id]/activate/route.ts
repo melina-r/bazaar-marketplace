@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
-import { proxyGateway, proxyGatewayGet } from '@/app/lib/gateway-bff'
 import { getAdminAuth } from '@/app/lib/firebase/admin'
 import { block_profile, unblock_profile } from '../common/profile_block'
 

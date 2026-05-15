@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { block_user_in_firebase } from '../common/firebase_block';
 import { block_profile, unblock_profile } from '../common/profile_block';
 
-export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string, uid: string }> }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params
   const uid = new URL(req.url).searchParams.get('userId');
 

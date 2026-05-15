@@ -6,14 +6,14 @@ export async function block_user_in_firebase(uid: string): Promise<void> {
     .updateUser(uid, {
       disabled: true,
     })
-  } catch (error) {
+  } catch {
     throw new Error('Failed to disable user in Firebase')
   }
 
   try {
     await getAdminAuth()
     .revokeRefreshTokens(uid)
-  } catch (error) {
+  } catch {
     throw new Error('Failed to revoke user tokens in Firebase')
   }
 }
@@ -24,7 +24,7 @@ export async function unblock_user_in_firebase(uid: string): Promise<void> {
     .updateUser(uid, {
       disabled: false,
     })
-  } catch (error) {
+  } catch {
     throw new Error('Failed to enable user in Firebase')
   }
 }
