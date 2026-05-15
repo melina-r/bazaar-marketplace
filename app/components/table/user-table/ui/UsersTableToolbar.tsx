@@ -40,11 +40,12 @@ export function UsersTableToolbar({
       justifyContent="space-between"
     >
       <TextField
-        type="search"
+        type="text"
+        inputMode="search"
         value={searchValue}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder="Buscar por nombre o email…"
-        inputProps={{ 'aria-label': 'Buscar usuarios por nombre o email' }}
+        inputProps={{ 'aria-label': 'Buscar usuarios por nombre o email', role: 'searchbox' }}
         size="small"
         sx={{
           flex: 1,
