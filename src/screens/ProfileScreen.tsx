@@ -40,6 +40,10 @@ export const ProfileScreen = ({ navigation }: Props) => {
     fetchProfile();
   }, []);
 
+  useEffect(() => {
+    setImageLoadError(false);
+  }, [profile?.imageUri]);
+
   if (isLoading) {
     return <LoadingSpinner />;
   }
@@ -63,7 +67,7 @@ export const ProfileScreen = ({ navigation }: Props) => {
       iconColor: colors.tertiary,
       label: 'Wishlist',
       subtitle: 'All items saved',
-      onPress: () => {},
+      onPress: () => navigation.getParent()?.navigate('WishlistStack' as never),
     },
     {
       icon: 'star',
@@ -87,7 +91,7 @@ export const ProfileScreen = ({ navigation }: Props) => {
       iconColor: colors.tertiary,
       label: 'Seller Dashboard',
       subtitle: 'Stock and sales configuration',
-      onPress: () => {},
+      onPress: () => navigation.navigate('SellerDashboard'),
     },
   ];
 
@@ -106,7 +110,7 @@ export const ProfileScreen = ({ navigation }: Props) => {
             <View style={styles.avatarCircle}>
               {profile?.imageUri && !imageLoadError ? (
                 <Image
-                  source={{ uri: profile.imageUri }}
+                  source={{ uri: `${profile.imageUri}?v=${profile.updatedAt}` }}
                   style={styles.avatarImage}
                   onError={() => setImageLoadError(true)}
                 />

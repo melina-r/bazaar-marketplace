@@ -2,7 +2,7 @@ import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { RootNavigator } from './src/navigation';
-import { LoadingSpinner } from './src/shared/components';
+import { LoadingSpinner, AppToast } from './src/shared/components';
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
@@ -28,6 +28,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <RootNavigator />
+      <AppToast />
     </SafeAreaProvider>
   );
 }

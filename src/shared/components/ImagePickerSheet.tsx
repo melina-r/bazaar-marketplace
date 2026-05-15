@@ -9,8 +9,25 @@ import {
   Alert,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, elevation } from '../../styles/theme';
+
+const MAX_IMAGE_WIDTH = 600;
+const COMPRESSION_QUALITY = 0.5;
+
+const compressImage = async (uri: string): Promise<string> => {
+  try {
+    const result = await manipulateAsync(
+      uri,
+      [{ resize: { width: MAX_IMAGE_WIDTH } }],
+      { compress: COMPRESSION_QUALITY, format: SaveFormat.JPEG },
+    );
+    return result.uri;
+  } catch {
+    return uri;
+  }
+};
 
 type Props = {
   visible: boolean;
@@ -32,7 +49,8 @@ export const ImagePickerSheet = ({ visible, onClose, onImageSelected }: Props) =
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]) {
-      onImageSelected(result.assets[0].uri);
+      const compressedUri = await compressImage(result.assets[0].uri);
+      onImageSelected(compressedUri);
       onClose();
     }
   };
@@ -49,7 +67,8 @@ export const ImagePickerSheet = ({ visible, onClose, onImageSelected }: Props) =
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]) {
-      onImageSelected(result.assets[0].uri);
+      const compressedUri = await compressImage(result.assets[0].uri);
+      onImageSelected(compressedUri);
       onClose();
     }
   };

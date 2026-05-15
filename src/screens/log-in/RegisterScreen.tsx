@@ -9,11 +9,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { AuthStackParamList } from '../navigation/types';
-import { colors, typography, spacing, radius, components } from '../styles/theme';
-import { GoogleButton, TermsModal, LoadingSpinner } from '../shared/components';
-import { useAuthStore } from '../store/useAuthStore';
-import { ApiError } from '../services/api';
+import { AuthStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, radius, components } from '../../styles/theme';
+import { GoogleButton, TermsModal, LoadingSpinner } from '../../shared/components';
+import { useAuthStore } from '../../store/useAuthStore';
+import { UsernameAlreadyTakenError } from '../../services/api';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Register'>;
@@ -41,10 +41,6 @@ export const RegisterScreen = ({ navigation }: Props) => {
       setTermsError(true);
       return;
     }
-    if (password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-      setPasswordError('Password must be at least 8 characters, include a number and an uppercase letter.');
-      return;
-    }
     if (password !== confirmPassword) {
       setPasswordError('Passwords do not match.');
       return;
@@ -57,14 +53,14 @@ export const RegisterScreen = ({ navigation }: Props) => {
     try {
       await register(email, password, username);
     } catch (error: any) {
-      if (error instanceof ApiError && error.status === 500) {
+      if (error instanceof UsernameAlreadyTakenError) {
         setUsernameError('This username is already taken. Please choose a different one.');
       } else if (error?.code === 'auth/email-already-in-use') {
         setEmailError('An account with this email already exists.');
       } else if (error?.code === 'auth/invalid-email') {
         setEmailError('Please enter a valid email address.');
-      } else if (error?.code === 'auth/weak-password') {
-        setPasswordError('Password must be at least 6 characters.');
+      } else if (error?.code === 'auth/weak-password' || error?.code === 'auth/password-does-not-meet-requirements') {
+        setPasswordError('Password does not meet requirements. Please choose a stronger password.');
       } else {
         console.error('Error in registration:', error.code, error.message);
       }

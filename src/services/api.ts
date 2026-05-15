@@ -1,6 +1,12 @@
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 const DEFAULT_TIMEOUT_MS = 15000;
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export const setUnauthorizedHandler = (handler: () => void) => {
+  unauthorizedHandler = handler;
+};
+
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | Record<string, unknown>;
   authToken?: string;
@@ -18,6 +24,39 @@ export class ApiError extends Error {
     this.data = data;
   }
 }
+
+export class UsernameAlreadyTakenError extends ApiError {
+  constructor() {
+    super('Username already taken', 409);
+    this.name = 'UsernameAlreadyTakenError';
+  }
+}
+
+// Gateway sometimes loses the upstream `detail` and returns useless placeholders.
+const USELESS_DETAILS = new Set(['Http Exception', 'Internal Server Error', '']);
+
+export const getApiErrorMessage = (
+  err: unknown,
+  fallback: string,
+  overrides?: Record<number, string>,
+): string => {
+  if (err instanceof ApiError) {
+    if (overrides && overrides[err.status]) return overrides[err.status];
+
+    const data = err.data;
+    if (
+      data &&
+      typeof data === 'object' &&
+      'detail' in data &&
+      typeof (data as { detail: unknown }).detail === 'string'
+    ) {
+      const detail = (data as { detail: string }).detail.trim();
+      if (detail && !USELESS_DETAILS.has(detail)) return detail;
+    }
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+};
 
 const isJsonBody = (body: unknown): body is Record<string, unknown> => {
   return !!body && typeof body === 'object' && !(body instanceof FormData);
@@ -93,7 +132,10 @@ const request = async <T>(path: string, options: RequestOptions = {}): Promise<T
     console.log('[API] Response body:', data);
 
     if (!response.ok) {
-      console.error(`[API] Error ${response.status}:`, data);
+      console.log(`[API] Error ${response.status}:`, data);
+      if (response.status === 401) {
+        unauthorizedHandler?.();
+      }
       throw new ApiError(`Request failed with status ${response.status}`, response.status, data);
     }
 

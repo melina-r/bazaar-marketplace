@@ -8,18 +8,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { AuthStackParamList } from '../navigation/types';
-import { colors, typography, spacing, components } from '../styles/theme';
+import { AuthStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, components } from '../../styles/theme';
+import { useGuestStore } from '../../store/useGuestStore';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Welcome'>;
 };
 
-export const WelcomeScreen = ({ navigation }: Props) => (
+export const WelcomeScreen = ({ navigation }: Props) => {
+  const enterAsGuest = useGuestStore((s) => s.enterAsGuest);
+
+  return (
   <SafeAreaView style={styles.container}>
     <View style={styles.logoContainer}>
       <Image
-        source={require('../../assets/tentative-logo.png')}
+        source={require('../../../assets/tentative-logo.png')}
         style={styles.logo}
         resizeMode="contain"
       />
@@ -52,12 +56,13 @@ export const WelcomeScreen = ({ navigation }: Props) => (
         <Text style={components.button.TertiaryText}>Sign In</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity activeOpacity={0.7}>
+      <TouchableOpacity activeOpacity={0.7} onPress={enterAsGuest}>
         <Text style={styles.guestText}>Continue as Guest →</Text>
       </TouchableOpacity>
     </View>
   </SafeAreaView>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   container: {

@@ -13,9 +13,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
-import { AuthStackParamList } from '../navigation/types';
-import { colors, typography, spacing, radius, elevation } from '../styles/theme';
-import { useAuthStore } from '../store/useAuthStore';
+import { AuthStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, radius, elevation } from '../../styles/theme';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'ForgotPassword'>;

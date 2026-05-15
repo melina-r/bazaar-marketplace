@@ -12,9 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
-import { ProfileStackParamList } from '../navigation/types';
-import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
-import { useAuthStore } from '../store/useAuthStore';
+import { ProfileStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, radius, elevation, components } from '../../styles/theme';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditAccount'>;
@@ -38,6 +38,8 @@ export const EditAccountScreen = ({ navigation }: Props) => {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const emailReady = newEmail.trim() !== '' && newEmail.trim() !== email && emailPassword.length > 0;
   const passwordReady = currentPassword.length > 0 && newPassword.length > 0 && confirmPassword.length > 0;
@@ -47,12 +49,14 @@ export const EditAccountScreen = ({ navigation }: Props) => {
       setNewEmail('');
       setEmailPassword('');
       setIsChangingEmail(false);
+      setEmailError(null);
     } else {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setIsChangingPassword(false);
       setIsChangingEmail(true);
+      setPasswordError(null);
     }
   };
 
@@ -62,11 +66,13 @@ export const EditAccountScreen = ({ navigation }: Props) => {
       setNewPassword('');
       setConfirmPassword('');
       setIsChangingPassword(false);
+      setPasswordError(null);
     } else {
       setNewEmail('');
       setEmailPassword('');
       setIsChangingEmail(false);
       setIsChangingPassword(true);
+      setEmailError(null);
     }
   };
 
@@ -82,14 +88,21 @@ export const EditAccountScreen = ({ navigation }: Props) => {
         setNewEmail('');
         setEmailPassword('');
         setIsChangingEmail(false);
+        setEmailError(null);
       } catch (error: any) {
-        Alert.alert('Error', error.message);
+        if (error?.code === 'auth/wrong-password') {
+          setEmailError('Current password is incorrect.');
+        } else if (error?.code === 'auth/email-already-in-use') {
+          setEmailError('That email is already in use.');
+        } else {
+          setEmailError(error?.message || 'Something went wrong. Please try again later.');
+        }
       }
     }
 
     if (passwordReady) {
       if (newPassword !== confirmPassword) {
-        Alert.alert('Error', 'New passwords do not match.');
+        setPasswordError('New passwords do not match.');
         return;
       }
       try {
@@ -99,8 +112,15 @@ export const EditAccountScreen = ({ navigation }: Props) => {
         setNewPassword('');
         setConfirmPassword('');
         setIsChangingPassword(false);
+        setPasswordError(null);
       } catch (error: any) {
-        Alert.alert('Error', error.message);
+        if (error?.code === 'auth/wrong-password') {
+          setPasswordError('Current password is incorrect.');
+        } else if (error?.code === 'auth/weak-password' || error?.code === 'auth/password-does-not-meet-requirements') {
+          setPasswordError('Password must be at least 6 characters long and include at least one uppercase letter, one lowercase letter, and one special character.');
+        } else {
+          setPasswordError(error?.message || 'Something went wrong. Please try again later.');
+        }
       }
     }
   };
@@ -127,11 +147,11 @@ return (
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Account</Text>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.pageTitle}>Account</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <Text style={styles.pageSubtitle}>Manage your email and password</Text>
 
         {/* ── Email ── */}
         <View style={styles.card}>
@@ -153,8 +173,8 @@ return (
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={styles.input}
-                  value={newEmail}
-                  onChangeText={setNewEmail}
+                    value={newEmail}
+                    onChangeText={(t) => { setNewEmail(t); setEmailError(null); }}
                   placeholder="new@email.com"
                   placeholderTextColor={colors.textHint}
                   keyboardType="email-address"
@@ -166,8 +186,8 @@ return (
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={styles.input}
-                  value={emailPassword}
-                  onChangeText={setEmailPassword}
+                    value={emailPassword}
+                    onChangeText={(t) => { setEmailPassword(t); setEmailError(null); }}
                   placeholder="••••••••"
                   placeholderTextColor={colors.textHint}
                   secureTextEntry={!showEmailPassword}
@@ -176,6 +196,11 @@ return (
                   <Text style={styles.eyeToggle}>{showEmailPassword ? 'Hide' : 'Show'}</Text>
                 </TouchableOpacity>
               </View>
+                {emailError ? (
+                  <View style={components.error.banner}>
+                    <Text style={components.error.text}>{emailError}</Text>
+                  </View>
+                ) : null}
             </View>
           )}
         </View>
@@ -206,8 +231,8 @@ return (
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={styles.input}
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
+                    value={currentPassword}
+                    onChangeText={(t) => { setCurrentPassword(t); setPasswordError(null); }}
                   placeholder="••••••••"
                   placeholderTextColor={colors.textHint}
                   secureTextEntry={!showCurrent}
@@ -221,8 +246,8 @@ return (
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={styles.input}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
+                    value={newPassword}
+                    onChangeText={(t) => { setNewPassword(t); setPasswordError(null); }}
                   placeholder="••••••••"
                   placeholderTextColor={colors.textHint}
                   secureTextEntry={!showNew}
@@ -236,8 +261,8 @@ return (
               <View style={styles.inputWrapper}>
                 <TextInput
                   style={styles.input}
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
+                    value={confirmPassword}
+                    onChangeText={(t) => { setConfirmPassword(t); setPasswordError(null); }}
                   placeholder="••••••••"
                   placeholderTextColor={colors.textHint}
                   secureTextEntry={!showConfirm}
@@ -246,8 +271,28 @@ return (
                   <Text style={styles.eyeToggle}>{showConfirm ? 'Hide' : 'Show'}</Text>
                 </TouchableOpacity>
               </View>
+                {passwordError ? (
+                  <View style={components.error.banner}>
+                    <Text style={components.error.text}>{passwordError}</Text>
+                  </View>
+                ) : null}
             </View>
           )}
+        </View>
+
+        {/* ── PIN Security ── */}
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={styles.optionRow}
+            onPress={() => navigation.navigate('PinAccessVerification')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.optionLeft}>
+              <Ionicons name="key-outline" size={20} color={colors.primary} />
+              <Text style={styles.optionLabel}>Configure / Remove PIN</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textVariant} />
+          </TouchableOpacity>
         </View>
 
         {/* ── Log out ── */}
@@ -286,21 +331,25 @@ const styles = StyleSheet.create({
   // Header
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.md,
   },
   backButton: {
     padding: spacing.xs,
   },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
+  pageTitle: {
     ...typography.headlineSm,
     color: colors.primary,
+    marginRight: spacing.lg,
   },
-  headerSpacer: {
-    width: 32,
+  pageSubtitle: {
+    ...typography.bodyMd,
+    textAlign: 'right',
+    color: colors.textVariant,
+    marginTop: spacing.xs,
+    marginRight: spacing.xs,
+    marginBottom: spacing.xl,
   },
 
   // Scroll
@@ -322,9 +371,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   fieldLabel: {
-    ...typography.labelSm,
-    color: colors.textHint,
-    marginBottom: spacing.xs,
+    ...typography.labelMd,
+    color: colors.primary,
+    marginBottom: spacing.sm,
   },
   fieldLabelSpaced: {
     marginTop: spacing.lg,
@@ -379,7 +428,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.mainBackground,
+    backgroundColor: colors.cardBackground,
     borderRadius: radius.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,

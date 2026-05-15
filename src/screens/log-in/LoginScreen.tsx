@@ -9,10 +9,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { AuthStackParamList } from '../navigation/types';
-import { colors, typography, spacing, radius, components } from '../styles/theme';
-import { GoogleButton } from '../shared/components';
-import { useAuthStore } from '../store/useAuthStore';
+import { AuthStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, radius, components } from '../../styles/theme';
+import { GoogleButton } from '../../shared/components';
+import { PinLoginModal } from '../../features/auth/components';
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Login'>;
@@ -24,8 +25,13 @@ export const LoginScreen = ({ navigation }: Props) => {
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [pinModalVisible, setPinModalVisible] = useState(false);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [isPinSubmitting, setIsPinSubmitting] = useState(false);
 
   const login = useAuthStore((state) => state.login);
+  const loginWithPin = useAuthStore((state) => state.loginWithPin);
 
   const handleSignIn = async () => {
     setLoginError('');
@@ -34,6 +40,8 @@ export const LoginScreen = ({ navigation }: Props) => {
     } catch (error: any) {
       if (error?.code === 'auth/invalid-credential') {
         setLoginError('Incorrect email or password. Please try again.');
+      } else if (error?.code === 'auth/user-disabled') {
+        setLoginError('This account has been disabled. Please contact support.');
       } else {
         console.error('Error in login:', error.code, error.message);
       }
@@ -42,6 +50,42 @@ export const LoginScreen = ({ navigation }: Props) => {
 
   const handleForgotPassword = () => {
     navigation.navigate('ForgotPassword', { email: email.trim() || undefined });
+  };
+
+  const handleOpenPinModal = () => {
+    setPin('');
+    setPinError('');
+    setPinModalVisible(true);
+  };
+
+  const handleClosePinModal = () => {
+    setPinModalVisible(false);
+    setPin('');
+    setPinError('');
+  };
+
+  const handlePinSubmit = async () => {
+    if (pin.length !== 6) {
+      setPinError('Enter a valid 6-digit PIN.');
+      return;
+    }
+
+    setIsPinSubmitting(true);
+    setPinError('');
+
+    try {
+      await loginWithPin(pin);
+      handleClosePinModal();
+    } catch (error: any) {
+      console.error('Error in PIN login:', error);
+      if (error?.code === 'auth/user-disabled') {
+        setPinError('This account has been disabled. Please contact support.');
+      } else {
+        setPinError(error instanceof Error ? error.message : 'Could not validate PIN.');
+      }
+    } finally {
+      setIsPinSubmitting(false);
+    }
   };
 
   return (
@@ -116,6 +160,14 @@ export const LoginScreen = ({ navigation }: Props) => {
 
         <GoogleButton />
 
+        <TouchableOpacity
+          style={styles.pinButton}
+          onPress={handleOpenPinModal}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.pinButtonText}>Login with PIN</Text>
+        </TouchableOpacity>
+
         {/* Footer */}
         <TouchableOpacity onPress={() => navigation.navigate('Register')} style={styles.registerRow}>
           <Text style={styles.registerText}>
@@ -126,6 +178,16 @@ export const LoginScreen = ({ navigation }: Props) => {
 
 
       </ScrollView>
+
+      <PinLoginModal
+        visible={pinModalVisible}
+        pin={pin}
+        pinError={pinError}
+        submitting={isPinSubmitting}
+        onPinChange={setPin}
+        onClose={handleClosePinModal}
+        onSubmit={handlePinSubmit}
+      />
     </SafeAreaView>
   );
 };
@@ -217,6 +279,18 @@ const styles = StyleSheet.create({
     color: colors.textVariant,
     textAlign: 'center',
     marginBottom: spacing.lg,
+  },
+  pinButton: {
+    marginTop: spacing.md,
+    backgroundColor: colors.primary,
+    borderRadius: radius.xl,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinButtonText: {
+    ...typography.ButtonMd,
+    color: colors.onPrimary,
   },
 
   // Footer

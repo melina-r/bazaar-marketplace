@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import { createProfile as createProfileService, getProfileInformation, updateProfileInformation } from '../services/profileService';
-import { Profile, UpdateProfileParams } from '../types';
+import { ProfileData, UpdateProfileParams } from '../types';
+import { getApiErrorMessage } from '../../../services/api';
 
 interface ProfileStore {
   id: number | null;
-  profile: Profile | null;
+  profile: ProfileData | null;
   isLoading: boolean;
   error: string | null;
-  createProfile: (username: string, token: string) => Promise<void>;
+  createProfile: (username: string, email: string, token: string) => Promise<void>;
   fetchProfile: () => Promise<void>;
   updateProfile: (params: UpdateProfileParams) => Promise<void>;
 }
@@ -18,8 +19,8 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   isLoading: false,
   error: null,
 
-  createProfile: async (username, token) => {
-    const data = await createProfileService(username, token);
+  createProfile: async (username, email, token) => {
+    const data = await createProfileService(username, email, token);
     set({ id: data.id, profile: data });
   },
 
@@ -29,7 +30,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       const data = await getProfileInformation();
       set({ id: data.id, profile: data });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : 'Could not load profile.' });
+      set({ error: getApiErrorMessage(err, 'Could not load profile.') });
     } finally {
       set({ isLoading: false });
     }
@@ -39,7 +40,8 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     const { id, profile } = get();
     if (!id) throw new Error('No profile id.');
     const username = profile?.username ?? '';
-    const data = await updateProfileInformation({ username, ...params }, String(id));
-    set({ profile: data });
+    const email = profile?.email ?? '';
+    const updated = await updateProfileInformation({ username, email, ...params }, String(id));
+    set({ id: updated.id, profile: updated });
   },
 }));

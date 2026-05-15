@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { User } from 'firebase/auth';
 import * as authService from '../features/auth/services/authService';
+import * as pinAuthService from '../features/auth/services/pinAuthService';
 
 interface AuthStore {
   user: User | null;
@@ -14,6 +15,10 @@ interface AuthStore {
   logout: () => Promise<void>;
   changeEmail: (newEmail: string, currentPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  loginWithPin: (pin: string) => Promise<void>;
+  verifyPasswordForPinFlow: (password: string) => Promise<void>;
+  savePin: (pin: string, email: string, password: string) => Promise<void>;
+  removePin: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthStore>((set, get) => ({
@@ -55,5 +60,27 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const user = get().user;
     if (!user) throw new Error('No active session.');
     await authService.changePassword(user, currentPassword, newPassword);
+  },
+
+  loginWithPin: async (pin) => {
+    await pinAuthService.loginWithPin(pin);
+  },
+
+  verifyPasswordForPinFlow: async (password) => {
+    const user = get().user;
+    if (!user) throw new Error('No active session.');
+    await pinAuthService.verifyPasswordForPinFlow(user, password);
+  },
+
+  savePin: async (pin, email, password) => {
+    const user = get().user;
+    if (!user) throw new Error('No active session.');
+    await pinAuthService.savePin(pin, email, password);
+  },
+
+  removePin: async () => {
+    const user = get().user;
+    if (!user) throw new Error('No active session.');
+    await pinAuthService.removePin(user);
   },
 }));

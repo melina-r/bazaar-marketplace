@@ -23,9 +23,11 @@ export const colors = {
 
   // ── Brand palette ──────────────────────────
   primary: '#006D77',          // Teal — anchor color
-  primaryContainer: '#E1F5EE', // Teal light surface
+  primaryContainer: '#ecf7f3', // Teal light surface
   primaryFixed: '#9FE1CB',     // Teal glow (focus states)
   onPrimary: '#FAF7F0',        // Text on teal backgrounds
+  onPrimaryMuted: 'rgba(250, 247, 240, 0.75)',  // Secondary text on teal backgrounds
+  onPrimarySubtle: 'rgba(250, 247, 240, 0.6)',  // Hint/label text on teal backgrounds
 
   secondary: '#FFB703',        // Saffron — CTAs only
   secondaryContainer: '#FAEEDA',
@@ -45,11 +47,12 @@ export const colors = {
   text: '#191C1D',        // Primary text — never pure black
   textVariant: '#5F5E5A', // Secondary / muted text
   textHint: '#888780',    // Hints, placeholders
-  textError: '#B42318',   // Error messages
+  textError: '#ad1307',   // Error messages
 
   // ── Borders ────────────────────────────────
   outline: 'rgba(25, 28, 29, 0.15)',        // Ghost borders — accessibility only
   outlineVariant: 'rgba(25, 28, 29, 0.08)', // Ultra-subtle dividers
+  selectOverlay: 'rgba(0, 109, 119, 0.35)', // Selection overlay on gallery cells
 
   // ── Overlays & Shadows ─────────────────────
   overlay: 'rgba(25, 28, 29, 0.4)',          // Modal/sheet backdrops

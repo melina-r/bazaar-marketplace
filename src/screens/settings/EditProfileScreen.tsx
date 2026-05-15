@@ -7,19 +7,35 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
-import { ProfileStackParamList } from '../navigation/types';
-import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
-import { useProfileStore } from '../features/profile/store/useProfileStore';
-import { LoadingSpinner, ImagePickerSheet } from '../shared/components';
-import { uploadProfileImage } from '../features/profile/services/profileImageService';
+import { ProfileStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, radius, elevation, components } from '../../styles/theme';
+import { useProfileStore } from '../../features/profile/store/useProfileStore';
+import { LoadingSpinner, ImagePickerSheet } from '../../shared/components';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'EditProfile'>;
+};
+
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  gif: 'image/gif',
+};
+
+const inferImageMeta = (uri: string): { name: string; type: string } => {
+  const ext = (uri.split('?')[0].split('.').pop() || 'jpg').toLowerCase();
+  return {
+    name: `profile.${ext}`,
+    type: MIME_BY_EXT[ext] ?? 'image/jpeg',
+  };
 };
 
 export const EditProfileScreen = ({ navigation }: Props) => {
@@ -31,7 +47,6 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   const [dni, setDni] = useState('');
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [imageLoadError, setImageLoadError] = useState(false);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [showImagePicker, setShowImagePicker] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -47,22 +62,16 @@ export const EditProfileScreen = ({ navigation }: Props) => {
   }, [profile]);
 
   const initials = [firstName[0], lastName[0]].filter(Boolean).join('').toUpperCase();
-  const displayImageUri = selectedImageUri ?? profile?.imageUri ?? null;
+  const serverImageUri = profile?.imageUri
+    ? `${profile.imageUri}?v=${profile.updatedAt}`
+    : null;
+  const displayImageUri = selectedImageUri ?? serverImageUri ?? null;
   const showImage = !!displayImageUri && !imageLoadError;
 
-  const handleImageSelected = async (uri: string) => {
-    setIsUploadingImage(true);
+  const handleImageSelected = (uri: string) => {
     setImageLoadError(false);
     setSaveError(null);
-    try {
-      const uploadedUrl = await uploadProfileImage(uri);
-      setSelectedImageUri(uploadedUrl);
-    } catch (err) {
-      console.error('[Profile] image upload failed:', err);
-      setSaveError('Could not upload photo. Please try again.');
-    } finally {
-      setIsUploadingImage(false);
-    }
+    setSelectedImageUri(uri);
   };
 
   const validate = () => {
@@ -81,7 +90,13 @@ export const EditProfileScreen = ({ navigation }: Props) => {
     setIsSaving(true);
     setSaveError(null);
     try {
-      const params = { firstName, lastName, location, dni, ...(selectedImageUri ? { imageUri: selectedImageUri } : {}) };
+      const params = {
+        firstName,
+        lastName,
+        location,
+        dni,
+        ...(selectedImageUri ? { image: { uri: selectedImageUri, ...inferImageMeta(selectedImageUri) } } : {}),
+      };
       await updateProfile(params);
       navigation.goBack();
     } catch (err) {
@@ -102,23 +117,20 @@ export const EditProfileScreen = ({ navigation }: Props) => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Profile</Text>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.pageTitle}>Edit Profile</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <Text style={styles.pageSubtitle}>Update your name, photo and location</Text>
         {/* Avatar */}
         <View style={styles.avatarSection}>
           <TouchableOpacity
             onPress={() => setShowImagePicker(true)}
             activeOpacity={0.8}
-            disabled={isUploadingImage}
           >
             <View style={styles.avatarCard}>
               <View style={styles.avatarCircle}>
-                {isUploadingImage ? (
-                  <ActivityIndicator size="large" color={colors.primary} />
-                ) : showImage ? (
+                {showImage ? (
                   <Image
                     source={{ uri: displayImageUri! }}
                     style={styles.avatarImage}
@@ -144,10 +156,10 @@ export const EditProfileScreen = ({ navigation }: Props) => {
         />
 
         {/* First Name */}
-        <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>FIRST NAME</Text>
+        <Text style={styles.label}>First Name</Text>
+        <View style={styles.inputWrapper}>
           <TextInput
-            style={styles.fieldInput}
+            style={styles.input}
             value={firstName}
             onChangeText={(v) => { setFirstName(v); setFieldErrors((e) => ({ ...e, firstName: undefined })); }}
             placeholder="Your first name"
@@ -161,10 +173,10 @@ export const EditProfileScreen = ({ navigation }: Props) => {
         )}
 
         {/* Last Name */}
-        <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>LAST NAME</Text>
+        <Text style={[styles.label, styles.labelSpaced]}>Last Name</Text>
+        <View style={styles.inputWrapper}>
           <TextInput
-            style={styles.fieldInput}
+            style={styles.input}
             value={lastName}
             onChangeText={(v) => { setLastName(v); setFieldErrors((e) => ({ ...e, lastName: undefined })); }}
             placeholder="Your last name"
@@ -178,10 +190,10 @@ export const EditProfileScreen = ({ navigation }: Props) => {
         )}
 
         {/* Location */}
-        <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>LOCATION</Text>
+        <Text style={[styles.label, styles.labelSpaced]}>Location</Text>
+        <View style={styles.inputWrapper}>
           <TextInput
-            style={styles.fieldInput}
+            style={styles.input}
             value={location}
             onChangeText={setLocation}
             placeholder="City, Country"
@@ -190,10 +202,10 @@ export const EditProfileScreen = ({ navigation }: Props) => {
         </View>
 
         {/* DNI */}
-        <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>ID / DNI</Text>
+        <Text style={[styles.label, styles.labelSpaced]}>ID / DNI</Text>
+        <View style={styles.inputWrapper}>
           <TextInput
-            style={styles.fieldInput}
+            style={styles.input}
             value={dni}
             onChangeText={(v) => { setDni(v); setFieldErrors((e) => ({ ...e, dni: undefined })); }}
             placeholder="Passport or national ID"
@@ -234,21 +246,25 @@ const styles = StyleSheet.create({
   // Header
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.md,
   },
   backButton: {
     padding: spacing.xs,
   },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
+  pageTitle: {
     ...typography.headlineSm,
     color: colors.primary,
+    marginRight: spacing.lg,
   },
-  headerSpacer: {
-    width: 32,
+  pageSubtitle: {
+    ...typography.bodyMd,
+    textAlign: 'right',
+    color: colors.textVariant,
+    marginTop: spacing.xs,
+    marginRight: spacing.xs,
+    marginBottom: spacing.xl,
   },
 
   // Avatar
@@ -307,27 +323,29 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
   },
 
-  // Field cards — one per field
-  fieldCard: {
+  // Fields
+  label: {
+    ...typography.labelMd,
+    color: colors.primary,
+    marginBottom: spacing.sm,
+  },
+  labelSpaced: {
+    marginTop: spacing.lg,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.cardBackground,
-    ...elevation.none,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    marginBottom: spacing.md,
   },
-  fieldLabel: {
-    ...typography.labelSm,
-    color: colors.textHint,
-    marginBottom: spacing.xs,
-  },
-  fieldInput: {
+  input: {
+    flex: 1,
     ...typography.bodyLg,
     color: colors.text,
-    padding: 0,
   },
   // Save
   saveButton: {

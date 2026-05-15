@@ -1,18 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
-import { ProfileStackParamList } from '../navigation/types';
-import { colors, typography, spacing, radius, elevation } from '../styles/theme';
-import { useAuthStore } from '../store/useAuthStore';
-import { useProfileStore } from '../features/profile/store/useProfileStore';
+import { ProfileStackParamList } from '../../navigation/types';
+import { colors, typography, spacing, radius, elevation } from '../../styles/theme';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useProfileStore } from '../../features/profile/store/useProfileStore';
 
 type Props = {
   navigation: StackNavigationProp<ProfileStackParamList, 'Settings'>;
@@ -24,7 +25,9 @@ export const SettingsScreen = ({ navigation }: Props) => {
   const profile = useProfileStore((state) => state.profile);
 
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || '—';
-  const initials = [profile?.firstName?.[0], profile?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
+  const initials = [profile?.firstName?.[0], profile?.lastName?.[0]].filter(Boolean).join('').toUpperCase();
+  const [imageLoadError, setImageLoadError] = useState(false);
+  const showImage = !!profile?.imageUri && !imageLoadError;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -33,11 +36,10 @@ export const SettingsScreen = ({ navigation }: Props) => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.pageTitle}>Settings</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Text style={styles.pageTitle}>Settings</Text>
         <Text style={styles.pageSubtitle}>Update your profile and preferences</Text>
 
         {/* ── Information ── */}
@@ -49,7 +51,17 @@ export const SettingsScreen = ({ navigation }: Props) => {
           <View style={styles.divider} />
           <View style={styles.profileRow}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              {showImage ? (
+                <Image
+                  source={{ uri: `${profile!.imageUri}?v=${profile!.updatedAt}` }}
+                  style={styles.avatarImage}
+                  onError={() => setImageLoadError(true)}
+                />
+              ) : initials ? (
+                <Text style={styles.avatarInitials}>{initials}</Text>
+              ) : (
+                <Ionicons name="person" size={20} color={colors.primary} />
+              )}
             </View>
             <Text style={styles.profileName} numberOfLines={1}>
               {name}
@@ -106,38 +118,31 @@ const styles = StyleSheet.create({
   // Header
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.md,
   },
   backButton: {
     padding: spacing.xs,
   },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
-    ...typography.titleMd,
+  pageTitle: {
+    ...typography.headlineSm,
     color: colors.primary,
-    letterSpacing: 2,
+    marginRight: spacing.lg,
   },
-  headerSpacer: {
-    width: 32,
+  pageSubtitle: {
+    ...typography.bodyMd,
+    textAlign: 'right',
+    color: colors.textVariant,
+    marginTop: spacing.xs,
+    marginRight: spacing.xs,
+    marginBottom: spacing.xl,
   },
 
   // Scroll
   scroll: {
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xxxl,
-  },
-  pageTitle: {
-    ...typography.headlineMd,
-    color: colors.primary,
-    marginBottom: spacing.xs,
-  },
-  pageSubtitle: {
-    ...typography.bodyMd,
-    color: colors.textVariant,
-    marginBottom: spacing.xl,
   },
 
   // Cards
@@ -187,6 +192,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryContainer,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   avatarInitials: {
     ...typography.bodySm,
