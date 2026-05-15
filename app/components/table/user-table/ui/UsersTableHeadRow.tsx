@@ -34,6 +34,9 @@ export function UsersTableHeadRow({ headCellSx }: UsersTableHeadRowProps) {
           </Typography>
         </Stack>
       </TableCell>
+      <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 200 }}>
+        Email
+      </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 120 }}>
         DNI
       </TableCell>

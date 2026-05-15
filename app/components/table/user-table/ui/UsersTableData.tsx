@@ -122,6 +122,11 @@ export function UsersTableData({
                   </Stack>
                 </TableCell>
                 <TableCell>
+                  <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                    {u.email?.trim() ? u.email : '—'}
+                  </Typography>
+                </TableCell>
+                <TableCell>
                   <Typography variant="body2" sx={{ wordBreak: 'break-word', fontWeight: 700 }}>
                     {u.dni}
                   </Typography>

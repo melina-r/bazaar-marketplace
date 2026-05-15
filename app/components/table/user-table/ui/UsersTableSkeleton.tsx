@@ -47,6 +47,9 @@ export function UsersTableBodySkeleton({ nc, skeletonBarSx, rowCount = DEFAULT_S
             </Stack>
           </TableCell>
           <TableCell>
+            <Skeleton variant="rounded" width="88%" height={18} animation="wave" sx={skeletonBarSx} />
+          </TableCell>
+          <TableCell>
             <Skeleton variant="rounded" width={96} height={18} animation="wave" sx={skeletonBarSx} />
           </TableCell>
           <TableCell>
