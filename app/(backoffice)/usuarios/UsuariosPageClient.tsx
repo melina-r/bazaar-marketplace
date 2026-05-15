@@ -40,12 +40,14 @@ export function UsuariosPageClient() {
   const moderationMutation = useMutation({
     mutationFn: async ({
       userProfileId,
+      userId,
       target,
     }: {
       userProfileId: number
+      userId: string
       target: 'allowed' | 'blocked'
     }) => {
-      await setAdminUserProfileAdminStatus(userProfileId, target)
+      await setAdminUserProfileAdminStatus(userProfileId, userId, target)
     },
     onSuccess: async (_, variables) => {
       closeModeration()
@@ -74,7 +76,7 @@ export function UsuariosPageClient() {
   const confirmModeration = useCallback(() => {
     if (!moderation.open) return
     const target = moderation.mode === 'block' ? 'blocked' : 'allowed'
-    moderationMutation.mutate({ userProfileId: moderation.user.id, target })
+    moderationMutation.mutate({ userProfileId: moderation.user.id, userId: moderation.user.userId, target })
   }, [moderation, moderationMutation])
 
   return (

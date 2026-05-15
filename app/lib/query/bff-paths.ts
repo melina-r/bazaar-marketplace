@@ -26,13 +26,13 @@ export function bffAdminUserMetricsPath(params: {
 }
 
 /** Bloqueo administrativo de un perfil (proxea a `POST /api/admin/user-profiles/{id}/block`). */
-export function bffAdminUserProfileBlockPath(userProfileId: number | string): string {
-  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/block`
+export function bffAdminUserProfileBlockPath(userProfileId: number | string, userId: string): string {
+  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/block/?userId=${encodeURIComponent(userId)}`
 }
 
 /** Activación administrativa de un perfil (proxea a `POST /api/admin/user-profiles/{id}/activate`). */
-export function bffAdminUserProfileActivatePath(userProfileId: number | string): string {
-  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/activate`
+export function bffAdminUserProfileActivatePath(userProfileId: number | string, userId: string): string {
+  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/activate/?userId=${encodeURIComponent(userId)}`
 }
 
 /** Health del gateway (mismo origen; el Route Handler proxea a `GET /health` upstream). */

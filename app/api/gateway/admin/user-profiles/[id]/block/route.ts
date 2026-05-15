@@ -1,30 +1,38 @@
-import type { NextRequest } from 'next/server'
-import { NextResponse } from 'next/server'
-
-import { proxyGateway } from '@/app/lib/gateway-bff'
+import { NextRequest, NextResponse } from 'next/server'
+import { block_user_in_firebase } from '../common/firebase_block';
+import { block_profile, unblock_profile } from '../common/profile_block';
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params
-  const upstream = await proxyGateway(
-    `/api/admin/user-profiles/${encodeURIComponent(id)}/block`,
-    req,
-    { method: 'POST' },
-  )
+  const uid = new URL(req.url).searchParams.get('userId');
 
-  if (upstream) {
-    const body = await upstream.text()
-    // 204/205/304 no pueden llevar body según el fetch spec; reemplazamos por `null`.
-    const status = upstream.status
-    const isNullBodyStatus = status === 204 || status === 205 || status === 304
-    return new NextResponse(isNullBodyStatus || body.length === 0 ? null : body, {
-      status,
-      headers:
-        !isNullBodyStatus && body.length > 0
-          ? { 'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8' }
-          : undefined,
-    })
+  // Profile block
+  const blockProfileResult = await block_profile(id, req)
+  if (blockProfileResult.status !== 200 && blockProfileResult.status !== 204) {
+    console.error(`Failed to block profile ${id} via gateway; status: ${blockProfileResult.status}`);
+    return blockProfileResult;
   }
 
-  // Sin upstream configurado (entorno local/Storybook): respondemos como el 204 del gateway.
-  return new NextResponse(null, { status: 204 })
+  // Firebase block  
+  if (uid) {
+    try {
+      await block_user_in_firebase(uid)
+    } catch (error) {
+      console.error('Error blocking user in Firebase:', error);
+
+      unblock_profile(id, req).then(() => {
+        console.log(`Successfully unblocked profile ${id} after Firebase block failure.`);
+      }).catch((unblockError) => {
+        console.error(`Failed to unblock profile ${id} after Firebase block failure:`, unblockError);
+      });
+
+      return new NextResponse(JSON.stringify({ error: 'Failed to block user in Firebase' }), {
+        status: 500,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      })
+
+    }
+  }
+
+  return blockProfileResult
 }

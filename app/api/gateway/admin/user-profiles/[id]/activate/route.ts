@@ -1,29 +1,42 @@
-import type { NextRequest } from 'next/server'
+import { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
-import { proxyGateway } from '@/app/lib/gateway-bff'
+import { getAdminAuth } from '@/app/lib/firebase/admin'
+import { block_profile, unblock_profile } from '../common/profile_block'
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params
-  const upstream = await proxyGateway(
-    `/api/admin/user-profiles/${encodeURIComponent(id)}/activate`,
-    req,
-    { method: 'POST' },
-  )
 
-  if (upstream) {
-    const body = await upstream.text()
-    // 204/205/304 no pueden llevar body según el fetch spec; reemplazamos por `null`.
-    const status = upstream.status
-    const isNullBodyStatus = status === 204 || status === 205 || status === 304
-    return new NextResponse(isNullBodyStatus || body.length === 0 ? null : body, {
-      status,
-      headers:
-        !isNullBodyStatus && body.length > 0
-          ? { 'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8' }
-          : undefined,
-    })
+  // Profile unblock
+  const profileResult = unblock_profile(id, req)
+  if ((await profileResult).status !== 200 && (await profileResult).status !== 204) {
+    console.error(`Failed to unblock profile ${id} via gateway; status: ${(await profileResult).status}`);
+    return profileResult;
   }
 
-  return new NextResponse(null, { status: 204 })
+  // Firebase unblock
+  const uid = new URL(req.url).searchParams.get('userId');
+  if (uid) {
+    try {
+      await getAdminAuth()
+      .updateUser(uid, {
+        disabled: false,
+      })
+    } catch (error) {
+      console.error('Error unblocking user in Firebase:', error);
+
+      block_profile(id, req).then(() => {
+        console.log(`Successfully blocked profile ${id} after Firebase unblock failure.`);
+      }).catch((blockError) => {
+        console.error(`Failed to block profile ${id} after Firebase unblock failure:`, blockError);
+      });
+      
+      return new NextResponse(JSON.stringify({ error: 'Failed to unblock user in Firebase' }), {
+        status: 500,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      })
+    }
+  }
+
+  return profileResult
 }
