@@ -1,0 +1,88 @@
+{
+	"info": {
+		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"name": "Bazaar Payments Service API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
+	},
+	"item": [
+		{
+			"name": "Carpeta 1: Health Checks",
+			"item": [
+				{
+					"name": "1.1 GET Liveness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates API is alive\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"alive\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/livez",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 GET Readiness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates DB is ready\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ready\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/readyz",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+	],
+	"variable": []
+}
