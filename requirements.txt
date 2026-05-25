@@ -1,0 +1,19 @@
+# ========== Core framework ========== #
+fastapi[standard]==0.115.14
+pydantic==2.11.10
+pydantic-settings==2.9.1
+
+# ========== Database Driver ========== #
+alembic==1.18.4
+SQLAlchemy==2.0.49
+psycopg2-binary
+
+# ========== HTTP Client ========== #
+httpx==0.28.1
+
+# ========== Google Cloud Auth ========== #
+google-auth==2.35.0
+requests==2.32.3
+
+# ========== AWS SDK ========== #
+boto3==1.35.92
