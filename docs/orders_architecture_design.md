@@ -1,98 +1,426 @@
 # Diseño del Servicio de Órdenes
 
-Este documento detalla el alcance, entidades y endpoints que se implementarán para el microservicio de **Órdenes** (Bazaar).
+> Documento maestro del servicio de Órdenes de la plataforma Bazaar. Describe **qué hace el servicio y cómo**.
+> Las decisiones de diseño con peso arquitectónico viven en ADRs separados (ver sección [Referencias](#11-referencias)). Este documento se mantiene alineado con esos ADRs y debe actualizarse cuando uno cambie.
 
-## 1. Responsabilidades del Servicio
+## 1. Propósito del documento
 
-El servicio de órdenes será el orquestador principal del proceso de *checkout* y el ciclo de vida post-venta de una compra. 
-Se delegará a sistemas externos o a otros microservicios (Pagos, Carrito, Productos, Perfiles) la lógica que escapa al seguimiento específico de la orden.
+Sirve como punto de entrada para cualquier integrante del equipo que necesite entender el servicio de Órdenes: nuevos integrantes, integrantes de otros servicios que diseñan contratos con éste, o el propio equipo cuando vuelve al código después de un tiempo. El doc cubre las responsabilidades del servicio, su modelo de dominio, las máquinas de estado, los flujos clave y los contratos con otros servicios.
 
-### Flujo de Vida de una Orden
-1. El usuario inicia el checkout. Se verifica que no posea una orden pendiente `PENDING` (límite de una concurrente).
-2. Se consulta el contenido del **Carrito**.
-3. Se bloquea el stock en el microservicio de **Productos**.
-4. Se crea la orden en estado `PENDING`.
-5. Se solicita el link de pago al servicio de **Pagos**.
-6. Asíncronamente (Webhook), el sistema de Pagos notifica la confirmación o el rechazo de la orden.
-   - Si se aprueba: Se actualiza a `CONFIRMED` y se vacía el carrito.
-   - Si se rechaza: Se cancela la orden, pasando a `REJECTED`, y se solicita a Productos que libere el stock.
-7. El **vendedor** puede consultar las órdenes en las que sus productos están involucrados y avanzar su estado a `PREPARING`, `SHIPPED` (estableciendo un código de envío), y finalmente el comprador/sistema a `DELIVERED`.
+## 2. Responsabilidades del servicio
 
----
+### 2.1 Qué hace
 
-## 2. Entidades de Dominio (Modelos de Base de Datos)
+El servicio de Órdenes es el **orquestador del checkout y del ciclo de vida post-venta de una compra**:
 
-Se utilizará PostgreSQL con SQLAlchemy (mapeado de tipos en Python).
+- Toma el carrito de un comprador, valida disponibilidad de stock y orquesta el bloqueo en Productos.
+- Crea la orden, solicita el link de pago a Pagos y devuelve al FRONT lo necesario para que el comprador complete el cobro.
+- Recibe asíncronamente el resultado del pago vía un callback de Pagos y avanza el estado de la orden a `CONFIRMED` o `REJECTED`.
+- Vacía el carrito tras una confirmación exitosa.
+- Permite a cada vendedor avanzar el estado de su despacho (`PREPARING`, `SHIPPED` con código de seguimiento opcional).
+- Permite al comprador confirmar la entrega (`DELIVERED`).
+- Expone vistas para el comprador (sus órdenes), el vendedor (sus ventas) y el administrador (todas las órdenes del sistema).
+- Provee al servicio de Métricas información agregada de órdenes (montos, estados, evolución temporal).
 
-### 2.1 Orden (`Order`)
-Representa la intención de compra y agrupa los ítems pagados en una única transacción.
+### 2.2 Qué delega a otros
 
-| Campo | Tipo | Descripción |
-| :--- | :--- | :--- |
-| `id` | `UUID / String (PK)` | Identificador único de la orden. |
-| `buyer_id` | `String (Index)` | ID del usuario que realiza la compra. |
-| `total_amount` | `Float` | Monto total a abonar. |
-| `status` | `Enum` | Estado actual de la orden. Valores posibles listados abajo. |
-| `shipping_address`| `String` | Dirección física de entrega de la compra. |
-| `receiver_name` | `String` | Nombre de la persona autorizada a recibir el envío. |
-| `billing_info` | `String` | Información fiscal o facturación (DNI, CUIT, etc). |
-| `tracking_code` | `String (Nullable)` | Número de guía externo asigando por el vendedor tras el despacho. |
-| `created_at` | `DateTime` | Timestamp de creación. |
-| `updated_at` | `DateTime` | Timestamp de última modificación. |
+| Responsabilidad | Servicio dueño |
+|---|---|
+| Identidad y autenticación del usuario | API Gateway (valida JWT de Firebase y propaga headers internos) |
+| Persistencia de perfil del usuario / mapeo Firebase UID ↔ profile_id | Perfiles |
+| Catálogo, atributos y stock disponible de productos | Productos |
+| Lectura y mutación del carrito del comprador | Carrito |
+| Sesión de cobro con el gateway externo (Stripe) y notificación de resultado | Pagos |
+| Notificaciones push al comprador (cambios de estado) | Notificaciones *(historia optativa, no en alcance actual)* |
+| Agregación visual de métricas en el backoffice | Métricas |
 
-**Estados Válidos (Enum `OrderStatus`):**
-- `PENDING`: Pendiente de confirmación de pago (genera TTL).
-- `CONFIRMED`: Pago del gateway aprobado y stock asegurado.
-- `PREPARING`: El vendedor está armando el pedido.
-- `SHIPPED`: El vendedor despachó el pedido.
-- `DELIVERED`: Entregada en destino (permite realizar reviews).
-- `REJECTED`: Pago rechazado.
-- `CANCELLED`: Cancelada tempranamente por el comprador o vendedor.
-- `REFUND_IN_PROGRESS`: (Opcional - Proceso de devolución de dinero).
-- `REFUND_PROCESSED`: (Opcional - Devolución completada).
+Órdenes **no** habla directamente con Stripe; toda interacción con el gateway pasa por Pagos.
 
-### 2.2 Item de Orden (`OrderItem`)
-Representa cada producto unitario que forma parte de la Orden.
+## 3. Diagrama de contexto
 
-| Campo | Tipo | Descripción |
-| :--- | :--- | :--- |
-| `id` | `UUID / Integer (PK)` | Identificador del ítem. |
-| `order_id` | `UUID / String (FK)` | Relación con la cabecera de la Orden. |
-| `product_id` | `String` | ID del producto original en su servicio. |
-| `seller_id` | `String (Index)` | ID del vendedor. Vital para segmentar vistas por vendedor. |
-| `title` | `String` | Nombre del producto en el momento de la venta. |
-| `quantity` | `Integer` | Cantidad comprada. |
-| `unit_price` | `Float` | Precio por el cual se abonó cada unidad. |
+### 3.1 Componentes externos al servicio
 
----
+- **API Gateway** (entrada única para tráfico de clientes): valida tokens Firebase, propaga `X-User-ID` y `X-User-Role` a los servicios internos.
+- **FRONT** (mobile React Native + backoffice React): consume la API de Órdenes a través del Gateway.
+- **Pagos**: microservicio interno que orquesta sesiones Stripe Checkout y notifica resultados.
+- **Productos**: microservicio interno dueño del stock.
+- **Carrito**: microservicio interno dueño del carrito de cada comprador.
+- **Perfiles**: microservicio interno dueño del `profile_id` (no se llama desde Órdenes en los flujos actuales, solo se referencia `profile_id` como identidad).
+- **Stripe**: gateway de pagos externo, alcanzado únicamente por Pagos y por el FRONT.
 
-## 3. Endpoints (APIs)
+### 3.2 Flujo de comunicación
 
-Se utilizará la convención REST recomendada y pactada con los métodos HTTP correspondientes, agrupados por su funcionalidad:
+Basado en el diagrama de `docs/image.png` y refinado a partir de las decisiones tomadas:
 
-### Comprador (Buyer)
-- `POST /api/v1/orders/checkout/me`
-  - Inicia la orden integrando Carrito, devolviendo un link o error de stock.
-- `GET /api/v1/orders/me`
-  - Devuelve el historial de compras del usuario autenticado (paginado/filtrado).
-- `GET /api/v1/orders/me/{order_id}`
-  - Devuelve todo el detalle (con el desglose de `OrderItems`) de una orden del usuario actual.
-- `PUT /api/v1/orders/me/{order_id}/cancel`
-  - Permite al comprador arrepentirse cancelando la orden (solo válido en estados iniciales).
+```
+              [Gateway]
+                 |
+   FRONT --------+--------- Carrito
+     |           |             ↑
+     |           |             | (Órdenes consulta `ids-cant` durante el checkout
+     |           |             |  y dispara vaciado tras CONFIRMED)
+     ↓           |             |
+   Stripe       Órdenes -----> Productos
+     ↑           ↑    \         ↑   (lock / release — idempotentes por order_id;
+     |           |     \        |    rollback en rojo si Pagos rechaza)
+     |           |      \-----> |
+     |  (callback de Pagos      |
+     |   tras webhook Stripe)   |
+     |           |              |
+     |          Pagos ----------+
+     +----------- (create session de Stripe;
+                  link de pago vuelve a Órdenes y de ahí al FRONT)
+```
 
-### Vendedor (Seller)
-- `GET /api/v1/sales/me`
-  - Devuelve un historial de las **ventas** realizadas agrupando todos los ítems propios del vendedor, inclusive en carritos compartidos.
-- `PUT /api/v1/sales/me/{order_id}`
-  - El vendedor utiliza esto para actualizar el estado del servicio: cambiarlo a `PREPARING`, pasarlo a `SHIPPED` y adjuntar en el request el `tracking_code`.
+Notas clave:
 
-### Internos / Sistema (Webhook)
-- `PUT /api/v1/internal/orders/{order_id}`
-  - Recibe el evento asíncrono desde el servicio de Pagos notificando que Stripe resolvió el cargo informando si derivó en `CONFIRMED` o `REJECTED`. 
+- El **webhook de Stripe entra a Pagos**, no a Órdenes. Órdenes recibe únicamente el callback interno de Pagos.
+- La comunicación service-to-service (Pagos → Órdenes, Órdenes → Productos / Carrito / Pagos) **no pasa por el Gateway**. Va por la red interna entre servicios (presumiblemente Cloud Run service-to-service con ID tokens de Google — pendiente de confirmar con el equipo de infra).
+- El FRONT redirige al usuario directamente al checkout de Stripe (flecha externa al backend).
 
----
+## 4. Modelo de dominio
 
-## 4. Resolución de Concurrencia y Edge Cases
-- **TTL de órdenes pendientes:** Existirá un mecanismo (Worker/Cron) para purgar / cancelar órdenes en estado `PENDING` superiores a cierto tiempo (ej: 15 minutos). Esto permite liberal el *lock* del stock si el usuario abandonó la ventana del Gateway.
-- **Idempotencia:** Si un usuario intenta volver a realizar `POST /checkout/me` teniendo una orden `PENDING` pasada del límite, se procederá a purgarla síncronamente antes de general la nueva tentativa.
-- **Limpieza del carrito:** El carrito sólo se vacía cuando Pagos responde internamente con la confirmación de pago `CONFIRMED` en el Endpoint interno. No se vacía el carrito si la compra es rechazada.
+### 4.1 `Order` (cabecera consolidada)
+
+Representa una intención de compra. Una `Order` se crea por cada checkout y agrupa todo lo que se va a pagar en una sola transacción de Stripe.
+
+| Campo | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `id` | UUID (PK) | no | Identificador de la orden. Sirve también como idempotency key para llamadas a Productos y Pagos. |
+| `buyer_id` | string (index) | no | `profile_id` del comprador (no Firebase UID, ver sección 9.1). |
+| `total_amount` | numeric | no | Monto total a abonar. |
+| `status` | enum `OrderStatus` | no | Estado actual de la orden. Ver sección 5.1. |
+| `shipping_address` | string | no | Dirección física de entrega. |
+| `receiver_name` | string | no | Persona autorizada a recibir. |
+| `billing_info` | string | no | Datos fiscales / facturación. |
+| `payment_session_id` | string | sí | ID de la sesión Stripe (devuelto por Pagos). NULL hasta que el flujo llega a `PENDING`. |
+| `payment_link` | string | sí | URL del checkout de Stripe que el FRONT abre. NULL hasta `PENDING`. |
+| `created_at` | timestamp | no | |
+| `updated_at` | timestamp | no | |
+
+**Decisión**: ver [ADR-001](adr/ADR-001-order-consolidada-fulfillment-por-seller.md) por qué es consolidada en lugar de una orden por vendedor.
+
+### 4.2 `Fulfillment` (despacho por seller)
+
+Representa el despacho del subconjunto de items de un vendedor dentro de una `Order`. Hay un `Fulfillment` por cada vendedor que participa en la `Order`.
+
+| Campo | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `id` | UUID (PK) | no | |
+| `order_id` | UUID (FK orders.id) | no | |
+| `seller_id` | string (index) | no | `profile_id` del vendedor. |
+| `status` | enum `FulfillmentStatus` | no | Ver sección 5.2. |
+| `tracking_code` | string | sí | Código de seguimiento ingresado por el vendedor al pasar a `SHIPPED`. |
+| `created_at` | timestamp | no | |
+| `updated_at` | timestamp | no | |
+
+### 4.3 `OrderItem`
+
+Cada item unitario que forma parte de un `Fulfillment`.
+
+| Campo | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `id` | UUID (PK) | no | |
+| `fulfillment_id` | UUID (FK fulfillments.id) | no | El item cuelga del fulfillment, no de la Order directamente. |
+| `product_id` | string | no | Referencia al producto en Productos. |
+| `title` | string | no | Snapshot del nombre al momento de la venta. |
+| `quantity` | integer | no | |
+| `unit_price` | numeric | no | Snapshot del precio al momento de la venta. |
+
+### 4.4 `OrderStatusHistory` (transiciones de Order)
+
+Tabla append-only que registra cada transición del `Order.status`.
+
+| Campo | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `id` | UUID (PK) | no | |
+| `order_id` | UUID (FK orders.id) | no | |
+| `from_status` | string | sí | NULL en el evento de creación inicial. |
+| `to_status` | string | no | |
+| `actor_type` | enum (`payment_service`, `system_ttl_job`, `buyer`, `admin`, `order_service`) | no | |
+| `actor_id` | string | sí | `profile_id` cuando actor es `buyer` o `admin`. |
+| `reason` | string | sí | Ej. `"stripe_payment_declined"`. |
+| `metadata` | JSONB | sí | Ej. `{"stripe_event_id": "evt_...", "payment_intent_id": "pi_..."}` para deduplicación del callback de Pagos. |
+| `created_at` | timestamp | no | |
+
+### 4.5 `FulfillmentStatusHistory` (transiciones de Fulfillment)
+
+Tabla append-only paralela para las transiciones de `Fulfillment.status`.
+
+| Campo | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `id` | UUID (PK) | no | |
+| `fulfillment_id` | UUID (FK fulfillments.id) | no | |
+| `from_status` | string | sí | |
+| `to_status` | string | no | |
+| `actor_type` | enum (`seller`, `buyer`) | no | |
+| `actor_id` | string | no | `profile_id`. |
+| `metadata` | JSONB | sí | Ej. `{"tracking_code": "ABC123"}` en el evento `SHIPPED`. |
+| `created_at` | timestamp | no | |
+
+Las dos tablas de historia están separadas porque las dos máquinas de estado (Order y Fulfillment) viven en planos distintos. Para mostrar el detalle de una orden al comprador (CA 1 de "Estado y seguimiento") se hacen dos queries y se mergean por `created_at`.
+
+### 4.6 Diagrama ER (textual)
+
+```
+Order 1 ─── N Fulfillment 1 ─── N OrderItem
+  │                │
+  │                └─── 1 N FulfillmentStatusHistory
+  │
+  └─── 1 N OrderStatusHistory
+```
+
+## 5. Máquinas de estado
+
+### 5.1 `Order.status`
+
+```
+                       (saga interna, no expuesta al FRONT)
+[creación]
+   ↓
+INITIATED
+   ↓
+STOCK_LOCK_PENDING ←──── (reintento del POST /orders/checkout)
+   ↓
+STOCK_LOCKED
+   ↓
+PAYMENT_LINK_PENDING
+   ↓
+PENDING ─────────────────────────────┐ (estado expuesto al FRONT desde aquí)
+   │                                  │
+   ├──→ CONFIRMED                     │
+   │      │                           │
+   │      ├──→ CANCELLED *            │
+   │      │       │                   │
+   │      │       └──→ REFUND_IN_PROGRESS * ──→ REFUND_PROCESSED *
+   │      └──→ (Order.DELIVERED, derivado de todos los Fulfillment en DELIVERED)
+   │
+   ├──→ REJECTED
+   │
+   └──→ CANCELLED (por TTL job o cancelación temprana)
+```
+
+`*` = transiciones de historias optativas (35, 36) que **no implementaremos en el alcance actual**, pero los estados están reservados en el modelo porque el enunciado lo exige (CA "Estado y seguimiento de orden").
+
+Estados internos de la saga (`INITIATED`, `STOCK_LOCK_PENDING`, `STOCK_LOCKED`, `PAYMENT_LINK_PENDING`) **no se exponen** en la API pública. El FRONT solo conoce desde `PENDING` en adelante.
+
+Decisión: ver [ADR-003](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md).
+
+### 5.2 `Fulfillment.status`
+
+```
+CONFIRMED ─────→ PREPARING ─────→ SHIPPED ─────→ DELIVERED
+                  (seller)        (seller +     (buyer confirma)
+                                   tracking
+                                   opcional)
+```
+
+El `Fulfillment` se crea en estado `CONFIRMED` cuando la `Order` pasa a `CONFIRMED` (no antes). Cancelaciones de fulfillment quedan fuera del alcance actual (parte de optativa 35).
+
+## 6. Flujos clave
+
+### 6.1 Checkout
+
+`POST /orders/checkout` con el `X-User-ID` del comprador.
+
+1. **Buscar orden activa**: si hay una `Order` del `buyer_id` en cualquier estado pre-`PENDING` o en `PENDING`, retomar desde el paso correspondiente (ver tabla en ADR-003) y devolver el link existente cuando aplique.
+2. **Si no hay activa**:
+    1. Leer el carrito del comprador llamando a Carrito (`ids-cant`).
+    2. Crear `Order` en estado `INITIATED` dentro de la misma transacción que el insert (el partial unique index sobre `buyer_id` previene doble-click).
+    3. Pasar a `STOCK_LOCK_PENDING` y llamar a Productos `lock(order_id, items)`.
+    4. Pasar a `STOCK_LOCKED`.
+    5. Pasar a `PAYMENT_LINK_PENDING` y llamar a Pagos `create_session(order_id, total, ...)`.
+    6. Pasar a `PENDING` registrando `payment_session_id` y `payment_link`.
+3. Devolver al FRONT `{order_id, payment_link}`.
+
+Si cualquier paso falla, **no se compensa explícitamente en el momento** — la orden queda en su estado actual y el reintento (espontáneo del FRONT o del cron TTL al vencer) la retoma. Las llamadas a Productos y Pagos son idempotentes por `order_id` ([ADR-002](adr/ADR-002-stock-decremento-duro-con-rollback-explicito.md), [ADR-003](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md)).
+
+### 6.2 Callback de Pagos
+
+`POST /internal/orders/{order_id}/payment-events` (autenticado service-to-service).
+
+Body esperado (a confirmar con equipo de Pagos):
+
+```json
+{
+  "event_id": "evt_stripe_or_pagos_internal_id",
+  "outcome": "CONFIRMED" | "REJECTED",
+  "payment_intent_id": "pi_...",
+  "metadata": { ... }
+}
+```
+
+1. **Deduplicación**: buscar en `OrderStatusHistory` si ya existe un evento con el mismo `event_id` en `metadata.stripe_event_id`. Si sí, responder `200 OK` sin hacer nada.
+2. **Validación**: la `Order` está en `PENDING`. Si no (ya `CONFIRMED` o `REJECTED`), responder `200 OK` sin hacer nada (no-op idempotente).
+3. **Aplicar transición**:
+   - Si `CONFIRMED`: crear los `Fulfillment` (uno por seller_id) con `status=CONFIRMED`, llamar a Carrito para vaciar el carrito del comprador.
+   - Si `REJECTED`: llamar a Productos `release(order_id)`.
+4. Registrar la transición en `OrderStatusHistory` con `actor_type=payment_service` y `metadata` incluyendo el `event_id`.
+
+### 6.3 Confirm-delivery del comprador
+
+`PUT /fulfillments/{fulfillment_id}/confirm-delivery`.
+
+1. Validar que la `Order` del fulfillment pertenece al `X-User-ID` (autorización).
+2. Validar que `Fulfillment.status == SHIPPED`.
+3. Transicionar a `DELIVERED` y registrar en `FulfillmentStatusHistory` con `actor_type=buyer`.
+4. Si era el último `Fulfillment` pendiente de la `Order`, actualizar `Order.status = DELIVERED` (o derivar a demanda — decisión pendiente, ver ADR-001).
+
+### 6.4 Avance de estado por el seller
+
+`PUT /fulfillments/{fulfillment_id}/status` con body `{to_status: "PREPARING" | "SHIPPED", tracking_code?: "..."}`.
+
+1. Validar que `Fulfillment.seller_id == X-User-ID`.
+2. Validar transición permitida (`CONFIRMED→PREPARING`, `PREPARING→SHIPPED`).
+3. Si `to_status == SHIPPED`, persistir `tracking_code` (opcional).
+4. Registrar en `FulfillmentStatusHistory` con `actor_type=seller`.
+
+### 6.5 TTL de PENDING
+
+Job activo que cada `PURGE_INTERVAL_SECONDS` escanea órdenes en estados pre-`PENDING` o `PENDING` con `created_at` anterior al umbral. Por cada una: pasar a `CANCELLED`, llamar a Productos `release(order_id)`, registrar la transición.
+
+Postergado en implementación, ver [ADR-004](adr/ADR-004-ttl-pending-asyncio-lifespan.md).
+
+## 7. Contratos con otros servicios
+
+### 7.1 Carrito
+
+- **`GET /carts/me`** (consumido durante checkout): devuelve los items del carrito del `X-User-ID`.
+- **`DELETE /carts/me`** (consumido tras `CONFIRMED`): vacía el carrito del comprador.
+
+(Endpoints exactos a acordar con el equipo de Carrito.)
+
+### 7.2 Productos
+
+- **`POST /products/stock-locks`** (o equivalente) con body `{order_id, items: [{product_id, quantity}]}` — idempotente por `order_id`.
+- **`DELETE /products/stock-locks/{order_id}`** — idempotente; no-op si nunca se bloqueó o ya se liberó.
+
+Detalle del contrato y razón de la elección en [ADR-002](adr/ADR-002-stock-decremento-duro-con-rollback-explicito.md).
+
+### 7.3 Pagos
+
+- **`POST /payments/sessions`** con body `{order_id, amount, currency, ...}` — idempotente por `order_id` (devuelve la misma sesión Stripe si ya fue creada).
+- **Callback inverso**: Pagos llama a Órdenes en `POST /internal/orders/{order_id}/payment-events` con el resultado.
+
+### 7.4 Pendientes (no en alcance actual)
+
+- **Métricas**: cómo Órdenes expone agregados para la historia 21 (endpoint pull `/internal/metrics/orders`, push de eventos a una cola, etc.). Decisión al arrancar Bloque 5 del roadmap.
+- **Notificaciones**: cómo se dispara la notificación de cambio de estado (historia optativa 37). Fuera de alcance.
+
+## 8. API del servicio
+
+Los endpoints se sirven **sin prefijo `/api/v1/`** (decisión [D11](.) — paths simples). Si el Gateway necesita exponerlos bajo `/api/v1/orders/...`, hace path rewriting.
+
+### 8.1 Comprador
+
+| Verbo + Path | Descripción |
+|---|---|
+| `POST /orders/checkout` | Inicia checkout. Devuelve `{order_id, payment_link}`. |
+| `GET /orders/me` | Lista mis órdenes (paginado, filtro por estado). |
+| `GET /orders/{order_id}` | Detalle de una orden (autorización valida `buyer_id == X-User-ID`). |
+| `PUT /fulfillments/{fulfillment_id}/confirm-delivery` | Confirmar entrega de un fulfillment (`SHIPPED → DELIVERED`). |
+
+### 8.2 Vendedor
+
+| Verbo + Path | Descripción |
+|---|---|
+| `GET /sales/me` | Lista mis ventas = fulfillments donde `seller_id == X-User-ID`. |
+| `GET /fulfillments/{fulfillment_id}` | Detalle de un fulfillment (validación `seller_id == X-User-ID`). |
+| `PUT /fulfillments/{fulfillment_id}/status` | Avanza estado (`PREPARING` o `SHIPPED` con `tracking_code` opcional). |
+
+### 8.3 Admin
+
+| Verbo + Path | Descripción |
+|---|---|
+| `GET /admin/orders` | Listado paginado con filtros. |
+| `GET /admin/orders/{order_id}` | Detalle completo. |
+
+### 8.4 Sistema (internos, service-to-service)
+
+| Verbo + Path | Descripción |
+|---|---|
+| `POST /internal/orders/{order_id}/payment-events` | Callback de Pagos con `CONFIRMED` / `REJECTED`. |
+
+### 8.5 Operaciones
+
+| Verbo + Path | Descripción |
+|---|---|
+| `GET /livez` | Liveness — el proceso responde. Sin tocar dependencias externas. |
+| `GET /readyz` | Readiness — verifica que la DB es alcanzable. |
+
+## 9. Aspectos transversales
+
+### 9.1 Identidad
+
+El Gateway valida el token de Firebase y propaga al servicio:
+
+- `X-User-ID`: identidad del usuario que hizo la request. **Política del equipo**: trabajar con `profile_id` (generado por Perfiles), no Firebase UID. Por lo tanto, este header contiene el `profile_id`. Para Órdenes, `buyer_id` y `seller_id` son `profile_id`.
+- `X-User-Role`: rol del usuario (buyer / seller / admin). Órdenes lo usa para autorizar endpoints `/admin/...`.
+
+Órdenes **no valida el JWT** — confía en los headers. La implementación de la dependencia FastAPI que extrae estos headers se va a portar desde otro repo del equipo.
+
+### 9.2 Autenticación service-to-service
+
+Los endpoints `/internal/...` **no pasan por el Gateway**. Esperan un `Authorization: Bearer <id-token>` emitido por Google (presumiblemente vía service accounts de Cloud Run; pendiente de confirmar con infra). La verificación va detrás de una FastAPI dependency (`require_internal_service_auth`), inicialmente stub, eventualmente integrada con `google.oauth2.id_token`.
+
+### 9.3 Idempotencia (resumen)
+
+Hay **tres capas** de idempotencia, cada una con su responsabilidad:
+
+| Capa | Mecanismo |
+|---|---|
+| **Órdenes**: doble POST /checkout del mismo user | Saga con estado persistido + partial unique index sobre `buyer_id`. Ver [ADR-003](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md). |
+| **Órdenes → Productos** y **Órdenes → Pagos** | `order_id` como idempotency key natural. |
+| **Pagos → Stripe** | Idempotency keys de Stripe, manejadas por Pagos. |
+| **Pagos → Órdenes (callback)** | Dedup por `stripe_event_id` (o equivalente) registrado en `OrderStatusHistory.metadata`. |
+
+### 9.4 Observabilidad
+
+- **Logs estructurados** en JSON, con niveles configurables (`error`, `warn`, `info`, `debug`).
+- **Trace / correlation ID**: propagado en headers (`X-Request-ID` o `traceparent` según lo que defina el Gateway), incluido en cada log.
+- **Healthchecks**: `/livez` y `/readyz` con semánticas separadas (no compartir lógica).
+- **Métricas Prometheus** *(a definir)*: latencia y tasa de error por endpoint, edad de órdenes `PENDING` (para detectar TTL job atascado), cantidad de releases de stock por minuto.
+
+### 9.5 Manejo de errores
+
+Códigos HTTP propuestos por tipo de error:
+
+| Tipo | HTTP | Cuándo |
+|---|---|---|
+| Validación de input | 400 | Body inválido, campos faltantes. |
+| Falta de autenticación | 401 | Headers de identidad ausentes/inválidos. |
+| Autorización | 403 | El user no es dueño del recurso. |
+| Recurso no encontrado | 404 | Orden / fulfillment inexistente. |
+| Conflicto de estado | 409 | Transición inválida; ya hay orden activa con carrito distinto. |
+| Stock insuficiente | 409 | Productos rechazó el `lock`. |
+| Falla upstream | 502 | Pagos / Productos / Carrito no responden. |
+| Error interno | 500 | Cualquier otro. |
+
+El cuerpo de error sigue un schema común (heredado del repo clonado de Profiles si el formato sirve, o definido nuevo).
+
+## 10. Decisiones abiertas
+
+| # | Decisión | Por qué está abierta |
+|---|---|---|
+| O1 | Mecanismo exacto de auth service-to-service (Cloud Run ID tokens vs otro) | El usuario lo describió como "configuración de Google" sin certeza fina. Confirmar con el equipo de infra. |
+| O2 | Contrato exacto con Productos para `lock` / `release` (paths, formato de body) | Acordar con el equipo de Productos. |
+| O3 | Contrato exacto con Pagos para `create_session` y formato del callback | Acordar con el equipo de Pagos. |
+| O4 | Contrato con Carrito (paths para leer y vaciar) | Acordar con el equipo de Carrito. |
+| O5 | `Order.status = DELIVERED` ¿se materializa o se deriva? | Decidir al implementar Bloque 1. |
+| O6 | Cómo Órdenes expone agregados al servicio de Métricas | Decidir al arrancar Bloque 5. |
+| O7 | Formato exacto del error response (heredar de Profiles vs nuevo) | Decidir al arrancar Bloque 0. |
+
+## 11. Referencias
+
+### ADRs
+
+- [ADR-001 — Order consolidada con Fulfillment por seller](adr/ADR-001-order-consolidada-fulfillment-por-seller.md)
+- [ADR-002 — Stock con decremento duro y rollback explícito](adr/ADR-002-stock-decremento-duro-con-rollback-explicito.md)
+- [ADR-003 — Idempotencia del checkout vía saga con estado persistido](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md)
+- [ADR-004 — TTL de órdenes PENDING vía asyncio + lifespan](adr/ADR-004-ttl-pending-asyncio-lifespan.md)
+
+### Otros documentos
+
+- [Enunciado del TP Bazaar](enunciado.md)
+- [Roadmap del servicio de Órdenes](orders_roadmap.md)
+- [Diagrama de contexto (imagen original)](image.png)
