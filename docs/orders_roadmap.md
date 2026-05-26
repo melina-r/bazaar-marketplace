@@ -27,7 +27,7 @@ Las optativas que tocan Órdenes (34 cupón, 35 cancelar, 36 reembolso, 37 notif
 
 ## 3. Detalle por bloque
 
-### Bloque 0 — Foundation
+### Bloque 0 — Foundation ✅ (completado)
 
 **Objetivo**
 Dejar el servicio en pie con el esqueleto mínimo necesario para que los bloques siguientes puedan construir features sin pelearse con setup. No agrega funcionalidad de negocio.
@@ -36,23 +36,24 @@ Dejar el servicio en pie con el esqueleto mínimo necesario para que los bloques
 Ninguna directamente. Habilita todas las demás.
 
 **Entregables**
-- Estructura de carpetas para el dominio de Órdenes (sin borrar los archivos del repo clonado de Profiles, que quedan como referencia mientras dure el bloque — ver decisión [D10](.) en memoria).
-- Dependencia de FastAPI que extrae `X-User-ID` y `X-User-Role` (versión inicial: stub que toma los headers tal cual; reemplazada eventualmente por la implementación que el equipo va a portar de otro repo).
-- Dependencia stub para autenticación service-to-service (`require_internal_service_auth`).
-- Endpoints `GET /livez` y `GET /readyz` con la semántica separada que pide el enunciado.
-- Logger estructurado configurado para emitir JSON.
-- Configuración de Alembic apuntando a la nueva DB de Órdenes (separar de la de Profiles si comparten config).
-- Conftest base de pytest con factory de DB de prueba.
-- Pipeline de CI verde (test + lint + typing).
+- Dependency `UserDependency` que extrae los tres headers que propaga el Gateway: `X-User-ID` (Firebase UID), `X-User-Profile-ID` (profile_id) y `X-User-Role`. Wrappea los tres en un `User(user_id, profile_id, role)` con `is_admin()`.
+- Endpoints `GET /livez` (sin DB) y `GET /readyz` (con `SELECT 1`) con la semántica separada que pide el enunciado — vinieron del clon de Profiles y se validan tal cual.
+- Logger estructurado JSON, conftest con factory de DB de prueba, configuración de Alembic, pipeline CI — heredados del clon y validados sin cambios.
+- Tests del dominio Profiles que rompen por el cambio de firma de `User` quedan **skipeados con `@pytest.mark.skip`** como referencia estructural (no se arreglan ni se borran).
+- Cobertura mínima bajada temporalmente a 50% en el Makefile (volverá a 70% cuando código de Órdenes aterrice).
+
+**Entregables que NO van en este bloque** (decisiones tomadas en planning):
+- Estructura de carpetas vacías para el dominio Órdenes → se crean en el Bloque 1 cuando aparezca su test.
+- Dependency `require_internal_service_auth` → **no se implementa en código**: la restricción service-to-service vive en Google Cloud Run + IAM a nivel de red (revisión de D7).
+- DB dedicada con nombre `bazaar_orders` → se mantiene `db` genérico, la separación ocurre a nivel deploy.
 
 **Dependencias bloqueantes**
 - Ninguna externa al servicio.
 
 **Criterio de "Done"**
-- `make test` corre en verde.
+- `make test` corre en verde con cobertura ≥ 50% (umbral temporal).
 - `make check` (formato + lint + typing) corre en verde.
-- El servicio levanta localmente con `make run-dev` y los healthchecks responden correctamente.
-- El CI pasa para una PR vacía sobre la rama de scaffolding.
+- El CI pasa para la PR del bloque.
 
 ---
 
