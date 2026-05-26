@@ -17,12 +17,15 @@
 
 ## Documentos clave (leer primero)
 
-- [docs/orders_roadmap.md](docs/orders_roadmap.md) — qué construir y en qué orden (6 bloques).
+- [docs/orders_roadmap.md](docs/orders_roadmap.md) — qué construir y en qué orden (6 planes).
 - [docs/orders_architecture_design.md](docs/orders_architecture_design.md) — qué hace el servicio y cómo (responsabilidades, modelo de dominio, máquinas de estado, contratos).
 - [docs/adr/](docs/adr/) — ADRs formales (multi-vendor, stock con rollback, saga idempotente del checkout, TTL).
+- [docs/plans/](docs/plans/) — planes de implementación detallados. `_template.md` es la base para nuevos planes; los planes cerrados quedan como referencia histórica con `estado: cerrado` en el frontmatter.
 - [docs/enunciado.md](docs/enunciado.md) — enunciado del TP.
 
 ## Comandos del día a día
+
+> **Quién corre qué**: `make test` y `make check` **los corre el usuario**, no el agente — son lentos y consumen créditos sin valor. El agente edita archivos y le indica al usuario cuándo correr cada cosa.
 
 - `make test` — pytest con `--exitfirst` y cobertura mínima **50%** (bajada temporalmente desde 70% mientras el código de Profiles vive sin tests activos; subir a 70% conforme aterrice código de Órdenes).
 - `make test-only ARGS="..."` — subset de tests sin gate de cobertura (ej. `make test-only ARGS="tests/api -k health"`).
@@ -34,11 +37,58 @@
 
 ## Commits
 
+> **Quién commitea**: los commits **los aplica el usuario**, no el agente. El agente prepara el mensaje completo (subject + body) y se lo pasa al usuario en chat para que lo aplique.
+
 - **Conventional commits**, validados por `commitlint` (hook `commit-msg`).
 - Tipos permitidos: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `revert`, `perf`, `ci`, `build`.
+- **Mensajes breves**:
+  - Subject ≤ 72 chars (el límite duro de `commitlint` es 100; apuntar a 72 para legibilidad en `git log --oneline`).
+  - Imperativo presente: `add`, `fix`, `expose`, `close`, no `added` / `closing` / etc.
+  - Sin punto final.
+  - Body opcional, máximo 3 bullets cortos. Si el cambio se explica solo en el subject, no hay body.
+  - Footer raro de usar; omitir salvo `BREAKING CHANGE:` cuando aplique.
 - Cada PR debe **dejar CI verde y ser autocontenido**. Referenciar la historia del enunciado cuando aplica (ej. `feat(orders): historia 13 - historial de compras`).
 - No mezclar features no relacionadas en un mismo commit/PR (RNF de atomicidad del enunciado).
 - Pre-commit hooks ya están instalados; **no usar `--no-verify`** para saltearlos.
+
+## Workflow de planes
+
+Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un archivo en `docs/plans/plan-<N>-<slug>.md`, basado en [docs/plans/_template.md](docs/plans/_template.md). Los planes ya cerrados quedan en el repo como referencia histórica.
+
+**Flujo estándar:**
+
+1. **Phase 1 — Exploración**: revisar el repo. *Siempre `git status` y `git diff` primero* — el working tree puede traer cambios uncommitted del usuario que entran como scope del plan.
+2. **Phase 2 — Diseño**: redactar el plan con checkpoints. Cada CP = 1 commit, con tests listados **por capa** (ver sección Testing más abajo). Reservar tests solo para flujos / funcionalidades; no testear objetos intermedios (su cobertura llega cuando un router/service los consume).
+3. **Phase 3 — Iteración con el usuario**: presentar el plan, marcar lo opinable, **iterar antes de ejecutar**. Iterar el plan ahorra commits sin valor — un plan que arranca con 8 CPs suele cerrar en 2-4 después de podar.
+4. **Phase 4 — Ejecución**: avanzar CP por CP. Mantener **el estado en sincro en dos lugares del archivo del plan**: la lista de Progreso (`[ ]` → `[x]`) y la línea `**Estado:**` dentro de cada CP (`pending` → `in_progress` → `completed`). Esto permite que cualquier agente o integrante nuevo vea el estado actual abriendo solo el plan. Al editar una dependency compartida (ej. una `*Dependency` que consumen routers existentes), **correr el suite completo antes de skipear cualquier test** — la rotura puede ser estructural (colisión de nombres, signatures) y no de dominio.
+5. **Phase 5 — Revisión de decisiones**: durante la ejecución pueden aparecer revisiones a decisiones de memory (D1..Dn). Cuando pasa, dejar nota explícita en el archivo de memory: `## DX — <título> (fecha original, revisado durante Plan N)`.
+6. **Phase 6 — Cierre**: actualizar el frontmatter del plan (`estado: cerrado`, `fecha_cierre`, lista de hashes), confirmar que todos los CPs están `[x]`, actualizar el roadmap marcando el plan como completado, y **distribuir lecciones**.
+
+**Lecciones aprendidas** no van a un archivo histórico. Después de cada plan, cada aprendizaje se traduce en una **regla viva** en el documento correspondiente:
+- Convenciones de código / workflow del agente → este archivo (`CLAUDE.md`).
+- Setup, comandos, instalación → `README.md`.
+- Si las reglas crecen mucho, separar a `docs/project-rules.md` (todavía no existe).
+
+## Testing — capas y convenciones
+
+**Filosofía:** los tests cubren **flujos y funcionalidades**, no objetos pequeños intermedios. Si un objeto (ej. una FastAPI dependency, un schema, una validación trivial) no tiene comportamiento que sea derivable de su API pública, no merece test aislado — su cobertura llega cuando un router o service que lo consume tenga sus tests.
+
+**Capas y qué mockea cada una:**
+
+| Capa | Qué prueba | Qué mockea | Qué pega real |
+|---|---|---|---|
+| **Router** (`tests/api/routers/`) | Contrato HTTP: status, body, headers de respuesta, validaciones de input. Cubre el contrato visible al cliente. | Nada idealmente — el `db_session` del conftest da una DB de prueba real. Si el endpoint llama servicios externos (Productos, Pagos, Carrito), `pytest_httpx` mockea la HTTP call. | DB de prueba (Postgres real vía `engine_test`). |
+| **Service** (`tests/services/`) | Lógica de negocio: orquestación, máquina de estados, reglas de dominio, manejo de errores. | Repos y clients (vía constructor injection). Los clients HTTP se mockean con `pytest_httpx` o con un stub. | Nada — el service se ejercita con dependencias mockeadas. |
+| **Repository** (`tests/repositories/`) | Queries, side effects en DB, integridad referencial. | Nada de Python — la DB sí pero real (de prueba). | DB de prueba. |
+| **Model** (`tests/services/models/`) | Constructor inválido, transiciones de estado prohibidas, invariantes del dominio, comparaciones, igualdad. Solo cuando hay lógica que no sea trivial. | Nada. | Nada — pura unidad. |
+| **Client** (`tests/clients/`) | Request HTTP enviada (URL, headers, body), parseo de la respuesta, manejo de status codes y errores de red. | El servicio externo vía `pytest_httpx`. | Nada. |
+
+**Convenciones generales:**
+
+- Cada CP del plan lista los tests **por capa** (omitiendo las capas que no toca).
+- Los tests rotos del dominio Profiles **no se arreglan**, se skipean con `@pytest.mark.skip(reason="Profile domain - kept as structural reference (Bazaar Orders service)")` a nivel de clase. Si Mypy protesta, agregar `# type: ignore[call-arg]` puntual.
+- Threshold de coverage **mínimo 50% durante el Plan 0**. Plan de subida: cada plan define su umbral. Objetivo final: 70% (lo que pide el enunciado).
+- Tests de objetos / dependencies aisladas: **no se escriben**. Cobertura llega via routers/services que las consumen.
 
 ## Convenciones no derivables del código
 
@@ -61,11 +111,13 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 
 ## Pendientes a no olvidar
 
+- **Deuda de coverage**: el threshold del `Makefile` está en 50% (bajado durante el Plan 0 por skipear todos los tests de Profiles). Subir gradualmente plan a plan hasta volver al 70% que pide el enunciado. Cada plan define su umbral.
+- **Deuda de tests/ignores skipeados**: cada `@pytest.mark.skip` y cada `# type: ignore[call-arg]` en tests de Profiles es deuda visible. Revisar en el cleanup final si esos tests todavía sirven como referencia o se pueden borrar limpiamente.
 - **Cleanup final de Profiles**: antes del checkpoint final, decidir qué del código de Profiles se borra y qué se conserva como referencia estructural. No necesariamente es un borrado total — el código de Profiles sirve para ver patrones de testing y armado de routers/services.
 - **TTL job de órdenes `PENDING`** ([ADR-004](docs/adr/ADR-004-ttl-pending-asyncio-lifespan.md)): diseño cerrado, implementación postergada. Imprescindible antes del checkpoint que evalúe robustez del flujo distribuido (riesgo: stock colgado en demo).
-- **Contratos con Productos / Pagos / Carrito**: decisiones abiertas (O2/O3/O4 del architecture design) que requieren coordinación con los otros equipos **antes del Bloque 2** (checkout). Mientras tanto, stubs basados en lo que diga el architecture design.
+- **Contratos con Productos / Pagos / Carrito**: decisiones abiertas (O2/O3/O4 del architecture design) que requieren coordinación con los otros equipos **antes del Plan 2** (checkout). Mientras tanto, stubs basados en lo que diga el architecture design.
 
 ## Fuera de alcance actual
 
 - Historias **optativas** que tocan Órdenes (34 cupón, 35 cancelar, 36 reembolso, 37 notificaciones). Se decidirá con el equipo si se toman.
-- Integración con servicio de **Métricas** (Bloque 5 del roadmap, requiere contrato con ese equipo).
+- Integración con servicio de **Métricas** (Plan 5 del roadmap, requiere contrato con ese equipo).
