@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from app.api.routers.health_router import router as health_router
+from app.api.routers.product_review_router import router as product_review_router
 
 
 def register_routes(app: FastAPI) -> None:
@@ -10,3 +11,4 @@ def register_routes(app: FastAPI) -> None:
         return RedirectResponse(url="/docs")
 
     app.include_router(health_router)
+    app.include_router(product_review_router)

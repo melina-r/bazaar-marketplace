@@ -12,12 +12,12 @@ services:
   # ========================================================================
   # Uncomment the following lines to include Adminer for database management
   # ========================================================================
-  adminer:
-    image: adminer
-    depends_on:
-      - db
-    ports:
-      - "8081:8080"
+  # adminer:
+  #  image: adminer
+  #  depends_on:
+  #    - db
+  #  ports:
+  #    - "8081:8080"
 
   devcontainer-reviews:
     image: mcr.microsoft.com/devcontainers/python:3.12

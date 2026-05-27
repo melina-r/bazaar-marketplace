@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from sqlalchemy import BigInteger, String
+from sqlalchemy import BigInteger, String, func
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 Str = Annotated[str, 255]
@@ -20,7 +20,7 @@ class Base(DeclarativeBase):
 
 
 IntPK = Annotated[int, mapped_column(BigInteger(), primary_key=True)]  # noqa: E501
-AutoDateTime = Annotated[datetime, mapped_column(insert_default=datetime.now)]
+AutoDateTime = Annotated[datetime, mapped_column(server_default=func.now())]
 
 
 # Note: To allow distribution of classes across multiple files and avoid circular imports due to
