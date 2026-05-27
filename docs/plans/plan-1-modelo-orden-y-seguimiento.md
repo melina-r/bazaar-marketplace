@@ -197,91 +197,66 @@ feat(orders): add domain models and initial migration
 
 ---
 
-### CP-1.2 — Máquinas de estado + repositorios + factory de tests
+### CP-1.2 — Máquinas de estado + repositorio + factory de tests
 
-**Estado:** pending
+**Estado:** in_progress
 
 **Idea / Por qué**
 
-Cerrar la capa de **dominio + acceso a datos**: las state machines como módulos independientes que los modelos invocan en sus métodos de mutación, los repositorios para get/list/append-history, y la factory de tests. Acá aparecen los **tests aislados de modelo** porque ahora los métodos de mutación tienen cuerpo real.
+Cubrir lo mínimo necesario para que CP-1.3 y CP-1.4 puedan codear sus services sin reinventar nada: la state machine que los métodos del modelo Fulfillment van a invocar, el repositorio para las consultas que necesita el listado del comprador, y la factory de tests que arma órdenes en estado arbitrario.
+
+> Aplicado [[feedback-minimum-viable-implementation]]: sacamos lo que no se ejercita en Plan 1 (state machine de Order — queda para Plan 2), tests aislados de state machine (cobertura llega vía métodos del modelo), tests de constructor (cobertura llega vía factory + tests de transición), `FulfillmentRepository` (lo creamos en CP-1.4 cuando el service de fulfillment lo necesite), métodos extra del `OrderRepository` para history (los agregamos cuando se usen en CP-1.4).
 
 **Tests a escribir**
 
-_Capa Model_
+_Capa Model — solo donde hay lógica de dominio relevante_
 
-Tests de constructor (1 test por validación que tira `ValueError`):
-- `test_order_init_raises_when_total_amount_is_zero_or_negative`.
-- `test_order_init_raises_when_shipping_address_is_empty`.
-- `test_order_init_raises_when_receiver_name_is_empty`.
-- `test_order_init_raises_when_billing_info_is_empty`.
-- `test_fulfillment_init_raises_when_seller_id_is_empty`.
-- `test_order_item_init_raises_when_quantity_is_zero_or_negative`.
-- `test_order_item_init_raises_when_unit_price_is_zero_or_negative`.
-- `test_order_item_init_raises_when_title_is_empty`.
-
-Tests de transiciones de Fulfillment (métodos de mutación):
+Tests de transiciones de Fulfillment:
 - `test_fulfillment_advance_to_preparing_from_confirmed_succeeds_and_appends_history`.
 - `test_fulfillment_advance_to_preparing_from_other_status_raises_domain_error`.
-- `test_fulfillment_advance_to_shipped_from_preparing_persists_tracking_code_in_metadata`.
+- `test_fulfillment_advance_to_shipped_from_preparing_persists_tracking_code`.
 - `test_fulfillment_advance_to_shipped_from_preparing_works_without_tracking_code`.
 - `test_fulfillment_advance_to_shipped_from_non_preparing_raises_domain_error`.
 - `test_fulfillment_confirm_delivery_from_shipped_appends_history_with_actor_buyer`.
 - `test_fulfillment_confirm_delivery_from_non_shipped_raises_domain_error`.
 
-Tests de derivación de Order:
+Tests de derivación de Order (la única lógica de dominio del modelo Order que no es trivial):
 - `test_order_display_status_returns_persisted_when_no_fulfillments`.
 - `test_order_display_status_returns_delivered_when_all_fulfillments_delivered`.
 - `test_order_display_status_returns_persisted_when_some_fulfillments_not_delivered`.
-- `test_order_display_status_returns_rejected_when_persisted_is_rejected_regardless_of_fulfillments`.
+- `test_order_display_status_returns_rejected_regardless_of_fulfillments`.
 
-_Capa State machine (módulo aparte)_
-- `test_order_status_machine_allows_pending_to_confirmed`.
-- `test_order_status_machine_allows_pending_to_rejected`.
-- `test_order_status_machine_rejects_confirmed_to_pending` (DomainError).
-- `test_order_status_machine_rejects_rejected_to_confirmed`.
-- `test_order_status_machine_rejects_pending_to_cancelled` (CANCELLED no tiene transiciones en Plan 1).
-- `test_fulfillment_status_machine_allows_confirmed_to_preparing`.
-- `test_fulfillment_status_machine_allows_preparing_to_shipped`.
-- `test_fulfillment_status_machine_allows_shipped_to_delivered`.
-- `test_fulfillment_status_machine_rejects_confirmed_to_shipped`.
-- `test_fulfillment_status_machine_rejects_delivered_to_shipped`.
-
-_Capa Repository (queries no triviales, contra DB de prueba)_
+_Capa Repository (query no trivial)_
 - `test_order_repository_lists_orders_by_buyer_paginated_ordered_by_created_at_desc`.
 - `test_order_repository_lists_orders_filters_by_status`.
-- `test_order_repository_get_by_id_returns_order_with_fulfillments_and_items`.
-- `test_order_repository_list_status_history_by_order_id`.
-- `test_fulfillment_repository_list_status_history_by_order_id`.
 
 **Implementación**
 
 Archivos a **crear**:
 
 - `app/services/state_machines/__init__.py`.
-- `app/services/state_machines/order_status_machine.py` — `ALLOWED_TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {OrderStatus.PENDING: frozenset({OrderStatus.CONFIRMED, OrderStatus.REJECTED})}` + función `validate_transition(current: OrderStatus, to: OrderStatus) -> None` que tira `DomainError` si no permitida.
-- `app/services/state_machines/fulfillment_status_machine.py` — equivalente con `{CONFIRMED: {PREPARING}, PREPARING: {SHIPPED}, SHIPPED: {DELIVERED}}`.
-- `app/repositories/order_repository.py` — `OrderRepository(db_session)` con:
+- `app/services/state_machines/fulfillment_status_machine.py` — `ALLOWED_TRANSITIONS = {CONFIRMED: {PREPARING}, PREPARING: {SHIPPED}, SHIPPED: {DELIVERED}}` + función `validate_transition(current, to) -> None` que tira `DomainError` si no permitida. Sin tests aislados (cobertura via métodos del modelo).
+- `app/repositories/order_repository.py` — `OrderRepository(db_session)` con dos métodos:
   - `get_by_id(order_id: UUID) -> Order | None` (eager-load fulfillments e items).
   - `list_by_buyer(buyer_id: str, status: OrderStatus | None, limit: int, offset: int) -> OrdersPage` (NamedTuple `(items, total)`).
-  - `add_status_history_record(record: OrderStatusHistoryRecord) -> None` (commit).
-  - `list_status_history_by_order_id(order_id: UUID) -> list[OrderStatusHistoryRecord]`.
-- `app/repositories/fulfillment_repository.py` — `FulfillmentRepository(db_session)`:
-  - `get_by_id(fulfillment_id: UUID) -> Fulfillment | None`.
-  - `save(fulfillment: Fulfillment) -> None` (commit) — se llama después de un método de mutación del modelo.
-  - `list_status_history_by_order_id(order_id: UUID) -> list[FulfillmentStatusHistoryRecord]`.
 - `tests/factories/__init__.py`.
-- `tests/factories/orders.py` — funciones builder + commit a la DB de prueba.
-- `tests/services/state_machines/test_order_status_machine.py`.
-- `tests/services/state_machines/test_fulfillment_status_machine.py`.
-- `tests/repositories/test_order_repository.py`.
-- `tests/repositories/test_fulfillment_repository.py`.
-- `tests/repositories/models/test_order.py` — tests del modelo Order (init + display_status).
-- `tests/repositories/models/test_fulfillment.py` — tests del modelo Fulfillment (init + métodos de mutación).
-- `tests/repositories/models/test_order_item.py` — tests del modelo OrderItem (init).
+- `tests/factories/orders.py` — funciones builder `create_order`, `create_fulfillment`, `create_order_item` con valores razonables por defecto + override por kwargs. `create_order` graba un evento inicial en `OrderStatusHistoryRecord` (`from_status=None, to_status=<initial>`, `actor_type=order_service`).
+- `tests/repositories/models/test_fulfillment.py` — tests de transiciones.
+- `tests/repositories/models/test_order.py` — tests de `display_status`.
+- `tests/repositories/test_order_repository.py` — tests de `list_by_buyer`.
 
 Archivos a **modificar**:
 
 - `app/repositories/models/fulfillment.py` — implementar cuerpo real de `advance_to_preparing`, `advance_to_shipped`, `confirm_delivery`. Cada uno: `state_machine.validate_transition(self.status(), NEW)`; appendea `FulfillmentStatusHistoryRecord` a `self._status_history`; actualiza `self._status` y `self._updated_at`. Si es `advance_to_shipped` con `tracking_code`, persiste también en columna + metadata del history record. `confirm_delivery` valida `buyer.profile_id() == self._order.buyer_id()` antes de hacer cualquier cosa, tira `PermissionsError` si no.
+
+**Lo que NO se hace acá** (se sumará cuando se necesite):
+
+- `OrderStatusMachine` y sus tests → Plan 2 (cuando se ejerciten transiciones de Order en el checkout).
+- `FulfillmentRepository` (`get_by_id`, `save`, `list_status_history_by_order_id`) → CP-1.4 cuando el `FulfillmentService` lo necesite.
+- Métodos `add_status_history_record` y `list_status_history_by_order_id` del `OrderRepository` → CP-1.4 cuando `get_order_history` los necesite.
+- Tests aislados de constructor (`test_*_init_raises_*`) → cobertura llega vía la factory que pasa argumentos válidos + cualquier test que accidentalmente pase inválidos romperá.
+- Tests aislados de state machine → cobertura llega vía los tests de transiciones del modelo Fulfillment.
+- Tests aislados de `OrderItem` → cobertura llega vía detalle de orden en CP-1.3.
 
 **Mensaje del commit**
 

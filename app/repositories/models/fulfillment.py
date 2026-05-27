@@ -5,14 +5,17 @@ from typing import TYPE_CHECKING
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.exceptions.domain_error import DomainError
+from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.base_model import AutoDateTime, Base, Str, UuidPK
+from app.repositories.models.fulfillment_status_history_record import (
+    FulfillmentStatusHistoryRecord,
+)
+from app.services.models.fulfillment_actor_type import FulfillmentActorType
 from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.user import User
 
 if TYPE_CHECKING:
-    from app.repositories.models.fulfillment_status_history_record import (
-        FulfillmentStatusHistoryRecord,
-    )
     from app.repositories.models.order import Order
     from app.repositories.models.order_item import OrderItem
 
@@ -99,13 +102,65 @@ class Fulfillment(Base):
     def status_history(self) -> list["FulfillmentStatusHistoryRecord"]:
         return self._status_history
 
-    # ====================== MUTATIONS (cuerpo real en CP-1.2) ====================== #
+    # ====================== MUTATIONS ====================== #
 
     def advance_to_preparing(self, seller: User) -> None:
-        raise NotImplementedError("Implemented in CP-1.2")
+        if self.status() != FulfillmentStatus.CONFIRMED:
+            raise DomainError(
+                f"Cannot advance to PREPARING from {self.status().value}"
+            )
+        self._status_history.append(
+            FulfillmentStatusHistoryRecord(
+                id=None,
+                fulfillment_id=self._id,
+                from_status=self.status(),
+                to_status=FulfillmentStatus.PREPARING,
+                actor_type=FulfillmentActorType.SELLER,
+                actor_id=seller.profile_id(),
+            )
+        )
+        self._status = FulfillmentStatus.PREPARING
+        self._updated_at = datetime.now()
 
     def advance_to_shipped(self, seller: User, tracking_code: str | None) -> None:
-        raise NotImplementedError("Implemented in CP-1.2")
+        if self.status() != FulfillmentStatus.PREPARING:
+            raise DomainError(
+                f"Cannot advance to SHIPPED from {self.status().value}"
+            )
+        metadata = {"tracking_code": tracking_code} if tracking_code else None
+        self._status_history.append(
+            FulfillmentStatusHistoryRecord(
+                id=None,
+                fulfillment_id=self._id,
+                from_status=self.status(),
+                to_status=FulfillmentStatus.SHIPPED,
+                actor_type=FulfillmentActorType.SELLER,
+                actor_id=seller.profile_id(),
+                metadata=metadata,
+            )
+        )
+        self._tracking_code = tracking_code
+        self._status = FulfillmentStatus.SHIPPED
+        self._updated_at = datetime.now()
 
     def confirm_delivery(self, buyer: User) -> None:
-        raise NotImplementedError("Implemented in CP-1.2")
+        if buyer.profile_id() != self._order.buyer_id():
+            raise PermissionsError(
+                f"User {buyer.profile_id()} is not the buyer of order {self._order.id()}"
+            )
+        if self.status() != FulfillmentStatus.SHIPPED:
+            raise DomainError(
+                f"Cannot confirm delivery from {self.status().value}"
+            )
+        self._status_history.append(
+            FulfillmentStatusHistoryRecord(
+                id=None,
+                fulfillment_id=self._id,
+                from_status=self.status(),
+                to_status=FulfillmentStatus.DELIVERED,
+                actor_type=FulfillmentActorType.BUYER,
+                actor_id=buyer.profile_id(),
+            )
+        )
+        self._status = FulfillmentStatus.DELIVERED
+        self._updated_at = datetime.now()
