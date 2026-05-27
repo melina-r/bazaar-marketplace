@@ -1,0 +1,74 @@
+import { Injectable } from '@nestjs/common';
+import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
+import type { Role } from '../auth/roles';
+import { BAZAAR_REVIEWS_UPSTREAM } from './reviews.openapi';
+import type {
+  CreateProductReviewRequestDto,
+  ListProductReviewsResponseDto,
+  ProductReviewRatingResponseDto,
+  SingleProductReviewResponseDto,
+} from './dto';
+
+export type ListProductReviewsQuery = {
+  page?: number;
+  pageSize?: number;
+};
+
+@Injectable()
+export class ReviewsClient {
+  private readonly upstream: UpstreamHttp;
+
+  constructor(factory: UpstreamHttpFactory) {
+    this.upstream = factory.forUpstream('REVIEWS_UPSTREAM_URL', 'REVIEWS_AUDIENCE');
+  }
+
+  private identity(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+  ): Record<string, string> {
+    const headers: Record<string, string> = {
+      'X-User-ID': userId,
+      'X-User-Profile-ID': String(profileId),
+    };
+    if (role) {
+      headers['X-User-Role'] = role;
+    }
+    return headers;
+  }
+
+  createProductReview(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    body: CreateProductReviewRequestDto,
+  ): Promise<SingleProductReviewResponseDto> {
+    return this.upstream.post<SingleProductReviewResponseDto>(
+      BAZAAR_REVIEWS_UPSTREAM.createProductReview.path,
+      body,
+      this.identity(userId, profileId, role),
+    );
+  }
+
+  listProductReviews(
+    productId: string,
+    query: ListProductReviewsQuery,
+  ): Promise<ListProductReviewsResponseDto> {
+    const search = new URLSearchParams();
+    if (query.page !== undefined) search.set('page', String(query.page));
+    if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
+    const qs = search.toString();
+    const basePath = this.upstream.buildPath(BAZAAR_REVIEWS_UPSTREAM.listProductReviews.path, {
+      product_id: productId,
+    });
+    const path = qs ? `${basePath}?${qs}` : basePath;
+    return this.upstream.get<ListProductReviewsResponseDto>(path);
+  }
+
+  getProductReviewRating(productId: string): Promise<ProductReviewRatingResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_REVIEWS_UPSTREAM.getProductReviewRating.path, {
+      product_id: productId,
+    });
+    return this.upstream.get<ProductReviewRatingResponseDto>(path);
+  }
+}
