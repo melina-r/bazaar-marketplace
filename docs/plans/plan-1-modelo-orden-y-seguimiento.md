@@ -1,0 +1,593 @@
+---
+estado: en_curso
+plan: 1
+nombre: Modelo de Ordenes y Seguimiento
+fecha_inicio: 2026-05-27
+fecha_cierre:
+commits: []
+---
+
+# Plan 1 — Modelo de Órdenes y Seguimiento
+
+## Progreso
+
+- [x] CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
+- [ ] CP-1.2 — Máquinas de estado + repositorios + factory de tests
+- [ ] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
+- [ ] CP-1.4 — Endpoints de fulfillment + endpoint de historial
+- [ ] CP-1.5 — Revisión cruzada con el enunciado y ajustes
+- [ ] CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
+
+## Contexto
+
+Plan 0 dejó el scaffolding del servicio en pie (auth, healthchecks, logger, Alembic, CI), pero todavía no hay **nada de dominio Órdenes**. El plan 1 introduce la persistencia del modelo (`Order`, `Fulfillment`, `OrderItem` + dos tablas de historia) y los endpoints de **lectura** y **avance manual de estado** que no dependen del flujo completo de checkout.
+
+Lo hacemos antes del Plan 2 (checkout) porque:
+- El modelo de datos + máquinas de estado son insumo de la saga del checkout. Definirlos primero permite que el Plan 2 se concentre en la orquestación y la integración con Productos/Pagos/Carrito sin re-pensar el dominio.
+- Las historias 12 y 13 son verificables con órdenes creadas a mano por una **factory de tests** — no requieren checkout real. Esto desacopla la entrega del modelo (riesgo bajo) de la entrega del checkout (riesgo alto).
+
+## Objetivo
+
+Persistir el modelo de Órdenes y exponer los 6 endpoints de lectura/avance manual que cubren las historias 12 y 13 del enunciado, dejando el servicio listo para que Plan 2 sume `POST /orders/checkout` y el callback de Pagos.
+
+## Historias del enunciado cubiertas
+
+| # | Historia | CA cubiertos |
+|---|---|---|
+| 12 | Estado y seguimiento de orden | CA 1 (ver estado actual + historial de transiciones con timestamps + items vía `GET /orders/{id}` + `GET /orders/{id}/history`). CA 2 (persistencia: el estado leído es el real en DB). Adicional del párrafo introductorio: estados `cancelada`, `reembolso en proceso` y `reembolso procesado` "contemplados en el modelo de datos" (en el enum, sin transiciones hacia ellos). |
+| 13 | Historial de compras | CA 1 (listado ordenado por fecha desc con estado/total/fecha). CA 2 (detalle: items, cantidades, precios, estado actual, historial). CA 3 (filtro por estado). |
+
+## Hallazgos previos a planear
+
+> Resultado de la exploración Phase 1. Lo que ya existe vs lo que hay que crear.
+
+| Entregable | Estado | Archivo / referencia |
+|---|---|---|
+| `Base` de SQLAlchemy + type aliases (`Str`, `LargeStr`, `IntPK`, `AutoDateTime`, `BigInt`) | Ya existe | [app/repositories/models/base_model.py](../../app/repositories/models/base_model.py) |
+| Patrón **rich-object** de modelos (atributos privados `_x`, accessors `x()`, constructor con validaciones, métodos de dominio que mutan + agregan history) | Existe, lo imitamos para todos los modelos del dominio Órdenes | [app/repositories/models/product.py](../../app/repositories/models/product.py), [app/repositories/models/product_status_history_record.py](../../app/repositories/models/product_status_history_record.py) |
+| `UserDependency` con `X-User-Profile-ID` | Ya existe (Plan 0) | [app/api/dependencies/user.py](../../app/api/dependencies/user.py) |
+| `ErrorResponse` + exception handlers (`DomainError`, `NotFoundError`, `ConflictError`, `PermissionsError`) mapean los status que necesitamos (400/403/404/409) | Ya existen | [app/api/middlewares/exception_handlers.py](../../app/api/middlewares/exception_handlers.py), [app/api/schemas/error_response.py](../../app/api/schemas/error_response.py), [app/exceptions/](../../app/exceptions/) |
+| `DBSessionDependency` y override en conftest | Ya existe | [app/api/dependencies/database.py](../../app/api/dependencies/database.py), [tests/conftest.py](../../tests/conftest.py) |
+| Patrón Router → Service → Repository | Ya existe en Profiles, lo imitamos | [app/api/routers/user_profile_router.py](../../app/api/routers/user_profile_router.py), [app/services/user_profile_service.py](../../app/services/user_profile_service.py), [app/repositories/user_profile_repository.py](../../app/repositories/user_profile_repository.py) |
+| Patrón schemas Pydantic con `alias_generator=to_camel` | Ya existe | [app/api/schemas/user_profile_schemas.py](../../app/api/schemas/user_profile_schemas.py) |
+| Migración Alembic | `alembic/versions/` vacío. Comando `make db-migration m="..."` | [alembic/env.py](../../alembic/env.py), [Makefile](../../Makefile) |
+| Modelos `Order`, `Fulfillment`, `OrderItem`, `OrderStatusHistory`, `FulfillmentStatusHistory` | **No existen** | Crear |
+| Máquinas de estado en código | **No existen** | Crear |
+| Schemas, services, repositorios, routers del dominio Órdenes | **No existen** | Crear |
+| Factory de tests para órdenes | **No existe** | Crear |
+
+## Decisiones cerradas
+
+| Decisión | Resolución |
+|---|---|
+| **O5 — `Order.DELIVERED` materializada vs derivada** | **Derivada on-the-fly**. La derivación vive en el método `Order.display_status()` del modelo (rich-object). Si todos los Fulfillment de la Order están en `DELIVERED`, `display_status()` devuelve `DELIVERED`; si no, devuelve el `OrderStatus` persistido. La columna `status` en DB nunca toma `DELIVERED`. Cierra TODO del [ADR-001](../adr/ADR-001-order-consolidada-fulfillment-por-seller.md). |
+| **Enum `OrderStatus` persistido** | `{PENDING, CONFIRMED, REJECTED, CANCELLED, REFUND_IN_PROGRESS, REFUND_PROCESSED}`. Los 3 últimos están "contemplados en el modelo" tal como pide el enunciado de la historia 12, **sin transiciones hacia ellos** definidas en la state machine del Plan 1. Plan 2 / optativas agregarán las transiciones cuando se implementen las funcionalidades. Saga internals (`INITIATED`, `STOCK_LOCK_PENDING`, `STOCK_LOCKED`, `PAYMENT_LINK_PENDING`) quedan para Plan 2. |
+| **Enum `OrderDisplayStatus` (solo response schema)** | `{PENDING, CONFIRMED, REJECTED, CANCELLED, REFUND_IN_PROGRESS, REFUND_PROCESSED, DELIVERED}`. Es lo que devuelve el response al cliente. La unión persistido + `DELIVERED`. |
+| **Enum `FulfillmentStatus`** | `{CONFIRMED, PREPARING, SHIPPED, DELIVERED}` con transiciones `CONFIRMED→PREPARING→SHIPPED→DELIVERED`. |
+| **Historial** | Endpoint separado `GET /orders/{order_id}/history` con merge de `OrderStatusHistory` + `FulfillmentStatusHistory` por `created_at desc`. El detalle `GET /orders/{order_id}` no incluye historial. |
+| **Forma del avance de fulfillment** | Dos endpoints separados: `PUT /fulfillments/{id}/prepare` y `PUT /fulfillments/{id}/ship` (con `trackingCode?` solo en `/ship`). Más explícito a nivel REST. |
+| **Autorización fallida** | `403 Forbidden` cuando el recurso existe pero el `X-User-Profile-ID` no es dueño. `404` solo si no existe. El service primero hace `get_by_id`; si no existe, `NotFoundError` (→ 404); si existe pero `buyer_id`/`seller_id` no matchea, `PermissionsError` (→ 403). |
+| **Patrón de modelo** | **Rich-object**: atributos privados `_x` con `mapped_column("x", ...)`, accessors públicos `x()`, constructor con validaciones de invariantes, métodos de dominio que mutan estado + agregan history en la misma operación. Imitamos [app/repositories/models/product.py](../../app/repositories/models/product.py). La validación de transiciones la delegan los métodos del modelo a las state machines (módulos separados). |
+| **PKs del dominio Órdenes** | **UUID** para `Order`, `Fulfillment`, `OrderItem`, `OrderStatusHistory`, `FulfillmentStatusHistory`. Justificación: `Order.id` es idempotency key en llamadas a Productos/Pagos (Plan 2). Por uniformidad, todas las PKs del dominio son UUID. Se agrega un type alias `UuidPK` en [base_model.py](../../app/repositories/models/base_model.py). |
+| **Estructura del PR** | **1 PR único** con 6 commits atómicos (uno por CP). Cada commit deja CI verde. |
+| **Coverage Plan 1** | Subir threshold del `Makefile` de **50% → 60%** en CP-1.6. Si al ejecutar nos quedamos cortos, se baja a 55% antes de cerrar (con nota en el plan). Trayectoria al 70% del enunciado se completa en P4. |
+| **Tests aislados de modelo** | **Sí se escriben** (cambio respecto a la convención general): cada modelo rich-object tiene comportamiento (validaciones del constructor + transiciones + derivaciones) que merece test directo. La justificación es que el modelo encapsula lógica de dominio. |
+| **Factory de tests** | Vive en `tests/factories/orders.py`. Provee `create_order(...)`, `create_fulfillment(...)`, `create_order_item(...)` con valores razonables por defecto + override por kwargs. La factory de `create_order` graba un evento inicial `(from_status=None, to_status=<initial>)` en `OrderStatusHistory` para que `GET /orders/{id}/history` tenga algo que devolver desde el primer test. |
+| **Partial unique index** | Se incluye en CP-1.1 con `WHERE status IN ('PENDING')` (los estados internos de la saga llegarán en Plan 2 cuando se agreguen al enum; el index se extenderá entonces). |
+| **Convención de commits** | Cumple con `commitlint.config.mjs`: tipo del set `{feat, fix, docs, style, refactor, test, chore, revert, perf, ci, build}`, subject ≤ 72 chars, imperativo, sin punto final, scope `orders`. Body opcional. |
+| **Naming de migraciones Alembic** | Numeradas secuencialmente con padding de 4 dígitos: `0001_<slug>.py`, `0002_<slug>.py`, etc. Implementado vía hook `process_revision_directives` en [alembic/env.py](../../alembic/env.py) que reemplaza el hash autogenerado por `max(existing) + 1` formateado a 4 dígitos. |
+
+## Checkpoints
+
+---
+
+### CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
+
+**Estado:** completed
+
+**Idea / Por qué**
+
+Aterrizar el esqueleto persistido del dominio (5 tablas + enums) con el patrón rich-object del repo. Los modelos llegan con su comportamiento de dominio (validaciones del constructor, métodos de mutación). Sin tests aislados todavía (los del modelo llegan en CP-1.2 cuando las state machines estén disponibles para que los métodos de mutación las invoquen).
+
+Decisión interna: separar este CP del que arma las state machines y los tests permite que el commit deje CI verde aunque los métodos de mutación aún no se ejecuten desde nada — el código compila, la migración corre, los archivos están importables y `make check` queda limpio.
+
+**Tests a escribir**
+
+Ninguno en este CP. Los tests de modelo llegan en CP-1.2 (donde aterrizan las state machines que los métodos usan).
+
+**Implementación**
+
+Archivos a **crear**:
+
+- `app/services/models/order_status.py` — `StrEnum` con `PENDING, CONFIRMED, REJECTED, CANCELLED, REFUND_IN_PROGRESS, REFUND_PROCESSED`.
+- `app/services/models/order_display_status.py` — `StrEnum` con los anteriores + `DELIVERED`. Para responses.
+- `app/services/models/fulfillment_status.py` — `StrEnum` con `CONFIRMED, PREPARING, SHIPPED, DELIVERED`.
+- `app/services/models/order_actor_type.py` — `StrEnum` con `payment_service, system_ttl_job, buyer, admin, order_service`.
+- `app/services/models/fulfillment_actor_type.py` — `StrEnum` con `seller, buyer`.
+- `app/repositories/models/order.py` — `Order` rich-object (ver detalle abajo).
+- `app/repositories/models/fulfillment.py` — `Fulfillment` rich-object.
+- `app/repositories/models/order_item.py` — `OrderItem` rich-object.
+- `app/repositories/models/order_status_history_record.py` — `OrderStatusHistoryRecord` rich-object append-only.
+- `app/repositories/models/fulfillment_status_history_record.py` — `FulfillmentStatusHistoryRecord` rich-object append-only.
+- `alembic/versions/0001_create_orders_tables.py` — migración escrita manualmente (no autogenerada — el repo todavía no tenía una base, y el partial unique index requiere `postgresql_where`). Incluye el index.
+
+Archivos a **modificar**:
+
+- `app/repositories/models/base_model.py` — agregar `UuidPK = Annotated[uuid.UUID, mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)]` y `Money = Annotated[Decimal, mapped_column(Numeric(10, 2))]`. Agregar `uuid.UUID: PGUUID(as_uuid=True)` al `type_annotation_map`.
+- `app/repositories/models/__init__.py` — re-exportar los nuevos modelos para que Alembic los descubra vía `Base.metadata`.
+- `alembic/env.py` — agregar hook `process_revision_directives` que renumera los rev_id autogenerados a `0001`, `0002`, etc.
+
+**Forma del modelo rich-object (ejemplo Order)**:
+
+```python
+class Order(Base):
+    __tablename__ = "orders"
+
+    _id: Mapped[UuidPK] = mapped_column("id")
+    _buyer_id: Mapped[Str] = mapped_column("buyer_id", nullable=False, index=True)
+    _total_amount: Mapped[Float] = mapped_column("total_amount", nullable=False)
+    _status: Mapped[Str] = mapped_column("status", nullable=False)
+    _shipping_address: Mapped[LargeStr] = mapped_column("shipping_address", nullable=False)
+    _receiver_name: Mapped[Str] = mapped_column("receiver_name", nullable=False)
+    _billing_info: Mapped[LargeStr] = mapped_column("billing_info", nullable=False)
+    _payment_session_id: Mapped[str | None] = mapped_column("payment_session_id", String(255), nullable=True)
+    _payment_link: Mapped[str | None] = mapped_column("payment_link", String(1000), nullable=True)
+    _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
+    _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
+
+    _fulfillments: Mapped[list["Fulfillment"]] = relationship(back_populates="_order")
+    _status_history: Mapped[list["OrderStatusHistoryRecord"]] = relationship(
+        back_populates="_order",
+        order_by="desc(OrderStatusHistoryRecord._created_at)",
+    )
+
+    def __init__(self, id, buyer_id, total_amount, status, shipping_address, receiver_name, billing_info):
+        if total_amount <= 0: raise ValueError(...)
+        if not shipping_address: raise ValueError(...)
+        # ... más validaciones
+        self._id = id
+        # ... asigna el resto
+
+    # Accessors públicos
+    def id(self) -> uuid.UUID: return self._id
+    def buyer_id(self) -> str: return self._buyer_id
+    def total_amount(self) -> float: return self._total_amount
+    def status(self) -> OrderStatus: return OrderStatus(self._status)
+    def fulfillments(self) -> list["Fulfillment"]: return self._fulfillments
+    def status_history(self) -> list["OrderStatusHistoryRecord"]: return self._status_history
+
+    # Derivación (lógica de dominio en el modelo, no en el service)
+    def display_status(self) -> OrderDisplayStatus:
+        if self.status() == OrderStatus.CONFIRMED and self._all_fulfillments_delivered():
+            return OrderDisplayStatus.DELIVERED
+        return OrderDisplayStatus(self._status)
+
+    def _all_fulfillments_delivered(self) -> bool:
+        return bool(self._fulfillments) and all(
+            f.status() == FulfillmentStatus.DELIVERED for f in self._fulfillments
+        )
+```
+
+**Forma del modelo Fulfillment (con métodos de mutación que llegan en CP-1.2)**:
+
+```python
+class Fulfillment(Base):
+    # ... atributos + accessors
+
+    # Métodos de mutación (cuerpo se completa en CP-1.2 cuando aterricen state machines)
+    def advance_to_preparing(self, seller: User) -> None: ...
+    def advance_to_shipped(self, seller: User, tracking_code: str | None) -> None: ...
+    def confirm_delivery(self, buyer: User) -> None: ...
+```
+
+En CP-1.1 estos métodos se declaran con cuerpo `raise NotImplementedError` para no bloquear el commit. El cuerpo real (validar transición + agregar history + actualizar status) llega en CP-1.2.
+
+Notas técnicas:
+
+- `total_amount` y `unit_price`: `Numeric(10, 2)` para precisión decimal. Type alias `Float = Annotated[float, ...]` agregar a `base_model.py` si no existe (revisar — Product ya lo usa).
+- `metadata` JSONB en las dos tablas de historia: `Mapped[dict[str, Any] | None]` con `JSONB` tipo de Postgres.
+- Relaciones: cascade `all, delete-orphan` para `Order.fulfillments` y `Fulfillment.items`. Las dos tablas de historia **sin cascade delete** (append-only — nunca borramos en la práctica, pero documentamos la intención).
+- `_payment_session_id` y `_payment_link` son nullable desde ya, aunque su uso es Plan 2.
+
+**Mensaje del commit**
+
+```
+feat(orders): add domain models and initial migration
+```
+
+---
+
+### CP-1.2 — Máquinas de estado + repositorios + factory de tests
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+Cerrar la capa de **dominio + acceso a datos**: las state machines como módulos independientes que los modelos invocan en sus métodos de mutación, los repositorios para get/list/append-history, y la factory de tests. Acá aparecen los **tests aislados de modelo** porque ahora los métodos de mutación tienen cuerpo real.
+
+**Tests a escribir**
+
+_Capa Model_
+
+Tests de constructor (1 test por validación que tira `ValueError`):
+- `test_order_init_raises_when_total_amount_is_zero_or_negative`.
+- `test_order_init_raises_when_shipping_address_is_empty`.
+- `test_order_init_raises_when_receiver_name_is_empty`.
+- `test_order_init_raises_when_billing_info_is_empty`.
+- `test_fulfillment_init_raises_when_seller_id_is_empty`.
+- `test_order_item_init_raises_when_quantity_is_zero_or_negative`.
+- `test_order_item_init_raises_when_unit_price_is_zero_or_negative`.
+- `test_order_item_init_raises_when_title_is_empty`.
+
+Tests de transiciones de Fulfillment (métodos de mutación):
+- `test_fulfillment_advance_to_preparing_from_confirmed_succeeds_and_appends_history`.
+- `test_fulfillment_advance_to_preparing_from_other_status_raises_domain_error`.
+- `test_fulfillment_advance_to_shipped_from_preparing_persists_tracking_code_in_metadata`.
+- `test_fulfillment_advance_to_shipped_from_preparing_works_without_tracking_code`.
+- `test_fulfillment_advance_to_shipped_from_non_preparing_raises_domain_error`.
+- `test_fulfillment_confirm_delivery_from_shipped_appends_history_with_actor_buyer`.
+- `test_fulfillment_confirm_delivery_from_non_shipped_raises_domain_error`.
+
+Tests de derivación de Order:
+- `test_order_display_status_returns_persisted_when_no_fulfillments`.
+- `test_order_display_status_returns_delivered_when_all_fulfillments_delivered`.
+- `test_order_display_status_returns_persisted_when_some_fulfillments_not_delivered`.
+- `test_order_display_status_returns_rejected_when_persisted_is_rejected_regardless_of_fulfillments`.
+
+_Capa State machine (módulo aparte)_
+- `test_order_status_machine_allows_pending_to_confirmed`.
+- `test_order_status_machine_allows_pending_to_rejected`.
+- `test_order_status_machine_rejects_confirmed_to_pending` (DomainError).
+- `test_order_status_machine_rejects_rejected_to_confirmed`.
+- `test_order_status_machine_rejects_pending_to_cancelled` (CANCELLED no tiene transiciones en Plan 1).
+- `test_fulfillment_status_machine_allows_confirmed_to_preparing`.
+- `test_fulfillment_status_machine_allows_preparing_to_shipped`.
+- `test_fulfillment_status_machine_allows_shipped_to_delivered`.
+- `test_fulfillment_status_machine_rejects_confirmed_to_shipped`.
+- `test_fulfillment_status_machine_rejects_delivered_to_shipped`.
+
+_Capa Repository (queries no triviales, contra DB de prueba)_
+- `test_order_repository_lists_orders_by_buyer_paginated_ordered_by_created_at_desc`.
+- `test_order_repository_lists_orders_filters_by_status`.
+- `test_order_repository_get_by_id_returns_order_with_fulfillments_and_items`.
+- `test_order_repository_list_status_history_by_order_id`.
+- `test_fulfillment_repository_list_status_history_by_order_id`.
+
+**Implementación**
+
+Archivos a **crear**:
+
+- `app/services/state_machines/__init__.py`.
+- `app/services/state_machines/order_status_machine.py` — `ALLOWED_TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {OrderStatus.PENDING: frozenset({OrderStatus.CONFIRMED, OrderStatus.REJECTED})}` + función `validate_transition(current: OrderStatus, to: OrderStatus) -> None` que tira `DomainError` si no permitida.
+- `app/services/state_machines/fulfillment_status_machine.py` — equivalente con `{CONFIRMED: {PREPARING}, PREPARING: {SHIPPED}, SHIPPED: {DELIVERED}}`.
+- `app/repositories/order_repository.py` — `OrderRepository(db_session)` con:
+  - `get_by_id(order_id: UUID) -> Order | None` (eager-load fulfillments e items).
+  - `list_by_buyer(buyer_id: str, status: OrderStatus | None, limit: int, offset: int) -> OrdersPage` (NamedTuple `(items, total)`).
+  - `add_status_history_record(record: OrderStatusHistoryRecord) -> None` (commit).
+  - `list_status_history_by_order_id(order_id: UUID) -> list[OrderStatusHistoryRecord]`.
+- `app/repositories/fulfillment_repository.py` — `FulfillmentRepository(db_session)`:
+  - `get_by_id(fulfillment_id: UUID) -> Fulfillment | None`.
+  - `save(fulfillment: Fulfillment) -> None` (commit) — se llama después de un método de mutación del modelo.
+  - `list_status_history_by_order_id(order_id: UUID) -> list[FulfillmentStatusHistoryRecord]`.
+- `tests/factories/__init__.py`.
+- `tests/factories/orders.py` — funciones builder + commit a la DB de prueba.
+- `tests/services/state_machines/test_order_status_machine.py`.
+- `tests/services/state_machines/test_fulfillment_status_machine.py`.
+- `tests/repositories/test_order_repository.py`.
+- `tests/repositories/test_fulfillment_repository.py`.
+- `tests/repositories/models/test_order.py` — tests del modelo Order (init + display_status).
+- `tests/repositories/models/test_fulfillment.py` — tests del modelo Fulfillment (init + métodos de mutación).
+- `tests/repositories/models/test_order_item.py` — tests del modelo OrderItem (init).
+
+Archivos a **modificar**:
+
+- `app/repositories/models/fulfillment.py` — implementar cuerpo real de `advance_to_preparing`, `advance_to_shipped`, `confirm_delivery`. Cada uno: `state_machine.validate_transition(self.status(), NEW)`; appendea `FulfillmentStatusHistoryRecord` a `self._status_history`; actualiza `self._status` y `self._updated_at`. Si es `advance_to_shipped` con `tracking_code`, persiste también en columna + metadata del history record. `confirm_delivery` valida `buyer.profile_id() == self._order.buyer_id()` antes de hacer cualquier cosa, tira `PermissionsError` si no.
+
+**Mensaje del commit**
+
+```
+feat(orders): add state machines and repositories
+```
+
+---
+
+### CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+Cubrir la **historia 13** completa (listado paginado del comprador) y la mitad de la historia 12 (detalle de una orden). La derivación de `display_status` ya vive en el modelo (CP-1.1/1.2); el service solo orquesta auth + delega al modelo + serializa.
+
+**Tests a escribir**
+
+_Capa Service_
+- `test_list_my_orders_returns_paginated_orders_ordered_by_created_at_desc`.
+- `test_list_my_orders_filters_by_status`.
+- `test_list_my_orders_returns_empty_when_no_orders`.
+- `test_get_my_order_returns_order_with_fulfillments_and_items`.
+- `test_get_my_order_exposes_display_status_delivered_when_all_fulfillments_delivered`.
+- `test_get_my_order_exposes_status_confirmed_when_not_all_fulfillments_delivered`.
+- `test_get_my_order_raises_not_found_when_order_does_not_exist`.
+- `test_get_my_order_raises_permissions_error_when_buyer_is_not_owner`.
+
+_Capa Router_
+- `test_get_orders_me_returns_200_with_paginated_list`.
+- `test_get_orders_me_returns_total_count_and_pagination_metadata`.
+- `test_get_orders_me_supports_status_filter_query_param`.
+- `test_get_orders_me_supports_limit_offset_query_params`.
+- `test_get_orders_me_returns_422_when_status_query_param_is_invalid`.
+- `test_get_orders_me_returns_401_when_user_profile_id_header_missing`.
+- `test_get_order_by_id_returns_200_with_full_detail`.
+- `test_get_order_by_id_response_includes_display_status_delivered_when_derived`.
+- `test_get_order_by_id_returns_404_when_does_not_exist`.
+- `test_get_order_by_id_returns_403_when_buyer_is_not_owner`.
+
+**Implementación**
+
+Archivos a **crear**:
+
+- `app/services/order_service.py` — `OrderService(order_repo)` con:
+  - `list_my_orders(buyer_id, status, limit, offset) -> OrdersPage`.
+  - `get_my_order(order_id, buyer_id) -> Order`. Tira `NotFoundError` si no existe, `PermissionsError` si `buyer_id != order.buyer_id()`.
+- `app/api/schemas/order_schemas.py` — schemas con `alias_generator=to_camel`:
+  - `OrderItemResponseSchema`.
+  - `FulfillmentResponseSchema`.
+  - `OrderSummaryResponseSchema` (id, buyerId, totalAmount, status (= displayStatus), createdAt) — para listado.
+  - `OrderDetailResponseSchema` (Summary + shipping_address, receiver_name, billing_info, payment_link, fulfillments).
+  - `OrdersListResponseSchema` (items, total, limit, offset).
+  - Cada schema con `from_model(order: Order) -> Self` classmethod que llama `order.display_status()` para resolver el status expuesto.
+- `app/api/routers/order_router.py` — `APIRouter(prefix="/orders", tags=["orders"])` con:
+  - `GET /me` → `list_my_orders`.
+  - `GET /{order_id}` → `get_my_order`.
+- `tests/services/test_order_service.py`.
+- `tests/api/routers/test_order_router.py`.
+
+Archivos a **modificar**:
+
+- `app/main.py` — incluir el nuevo router.
+
+**Mensaje del commit**
+
+```
+feat(orders): historia 13 - listado y detalle de mis ordenes
+```
+
+---
+
+### CP-1.4 — Endpoints de fulfillment + endpoint de historial
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+Cerrar la **historia 12**: endpoints del seller (`/prepare`, `/ship`), endpoint del buyer (`/confirm-delivery`), detalle del fulfillment para el seller, y endpoint de historial merged. Como la lógica de transición vive en los métodos del modelo, los services son finos.
+
+**Tests a escribir**
+
+_Capa Service_
+- `test_get_fulfillment_returns_fulfillment_for_owner_seller`.
+- `test_get_fulfillment_raises_permissions_error_when_not_owner`.
+- `test_get_fulfillment_raises_not_found_when_does_not_exist`.
+- `test_prepare_fulfillment_delegates_to_model_and_persists`.
+- `test_prepare_fulfillment_raises_permissions_error_when_not_owner_seller`.
+- `test_prepare_fulfillment_propagates_domain_error_from_model_when_not_in_confirmed`.
+- `test_ship_fulfillment_delegates_to_model_with_tracking_code`.
+- `test_ship_fulfillment_works_without_tracking_code`.
+- `test_ship_fulfillment_propagates_domain_error_when_not_in_preparing`.
+- `test_confirm_delivery_delegates_to_model_and_persists`.
+- `test_confirm_delivery_propagates_permissions_error_from_model_when_not_buyer_of_order`.
+- `test_get_order_history_merges_order_and_fulfillment_histories_by_created_at_desc`.
+- `test_get_order_history_raises_permissions_error_when_buyer_is_not_owner`.
+- `test_get_order_history_raises_not_found_when_order_does_not_exist`.
+
+_Capa Router_
+- `test_get_fulfillment_returns_200_for_seller`.
+- `test_get_fulfillment_returns_403_for_non_owner_seller`.
+- `test_get_fulfillment_returns_404_when_does_not_exist`.
+- `test_put_prepare_fulfillment_returns_200_and_advances_status`.
+- `test_put_prepare_fulfillment_returns_409_when_not_in_confirmed`.
+- `test_put_prepare_fulfillment_returns_403_when_not_owner_seller`.
+- `test_put_ship_fulfillment_returns_200_and_persists_tracking_code`.
+- `test_put_ship_fulfillment_returns_200_when_no_tracking_code_in_body`.
+- `test_put_ship_fulfillment_returns_409_when_not_in_preparing`.
+- `test_put_confirm_delivery_returns_200_and_advances_status`.
+- `test_put_confirm_delivery_returns_403_when_buyer_is_not_owner_of_order`.
+- `test_put_confirm_delivery_returns_409_when_not_in_shipped`.
+- `test_get_order_history_returns_merged_timeline`.
+- `test_get_order_history_returns_403_when_buyer_is_not_owner`.
+
+**Implementación**
+
+Archivos a **crear**:
+
+- `app/services/fulfillment_service.py` — `FulfillmentService(fulfillment_repo, order_repo)`:
+  - `get_fulfillment(fulfillment_id, seller_id) -> Fulfillment`.
+  - `prepare(fulfillment_id, seller: User) -> Fulfillment` — busca, valida ownership (`fulfillment.seller_id() == seller.profile_id()`), llama `fulfillment.advance_to_preparing(seller)`, persiste.
+  - `ship(fulfillment_id, seller: User, tracking_code) -> Fulfillment` — análogo.
+  - `confirm_delivery(fulfillment_id, buyer: User) -> Fulfillment` — busca, llama `fulfillment.confirm_delivery(buyer)` (el modelo valida ownership internamente vía `buyer.profile_id() == order.buyer_id()`), persiste.
+  - `get_order_history(order_id, buyer: User) -> list[HistoryEvent]` — valida ownership de la order + dos queries (`OrderStatusHistoryRecord` y `FulfillmentStatusHistoryRecord`) + merge en memoria.
+- `app/services/models/history_event.py` — `dataclass` `HistoryEvent(level, from_status, to_status, actor_type, actor_id, reason, metadata, created_at)`.
+- `app/api/schemas/fulfillment_schemas.py`:
+  - `FulfillmentDetailResponseSchema`.
+  - `ShipFulfillmentRequestSchema` — `{trackingCode: str | None}`.
+  - `OrderHistoryEventResponseSchema`.
+  - `OrderHistoryResponseSchema` — `{events: list[...]}`.
+- `app/api/routers/fulfillment_router.py` — `APIRouter(prefix="/fulfillments", tags=["fulfillments"])`:
+  - `GET /{fulfillment_id}` (seller).
+  - `PUT /{fulfillment_id}/prepare` (seller, sin body).
+  - `PUT /{fulfillment_id}/ship` (seller, body con `trackingCode?`).
+  - `PUT /{fulfillment_id}/confirm-delivery` (buyer, sin body).
+- En `app/api/routers/order_router.py` (CP-1.3): agregar `GET /{order_id}/history`.
+- `tests/services/test_fulfillment_service.py`.
+- `tests/api/routers/test_fulfillment_router.py`.
+- Tests adicionales en `tests/api/routers/test_order_router.py` para `GET /{order_id}/history`.
+
+Archivos a **modificar**:
+
+- `app/main.py` — incluir el router de fulfillments.
+
+**Mensaje del commit**
+
+```
+feat(orders): historia 12 - estado y seguimiento de fulfillment
+```
+
+---
+
+### CP-1.5 — Revisión cruzada con el enunciado y ajustes
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+Antes de cerrar el plan, hacer una pasada de **revisión activa**: re-leer los CAs de las historias 12 y 13 del enunciado y verificar uno por uno que tienen un test automático que los cubre. Si encuentro gaps, sumar tests (o reportar como deuda). Este CP es bisagra: detecta problemas que CP-1.1 a 1.4 puedan haber dejado.
+
+**Actividad de revisión**
+
+1. Re-leer [docs/enunciado.md:605-682](../enunciado.md#L605) (historias 12 y 13).
+2. Para cada CA, identificar qué test(s) lo cubren. Armar tabla:
+
+   | Historia | CA | Test(s) que lo cubre(n) | Status |
+   |---|---|---|---|
+   | 12 | CA 1 — ver estado, historial, items | `test_get_order_by_id_returns_200_with_full_detail` + `test_get_order_history_returns_merged_timeline` | ✓ |
+   | 12 | CA 2 — persistencia consistente | (verificar) | ✓ / gap |
+   | 12 | "estados optativas en el modelo" | `test_order_status_machine_*` + `test_order_init_*` (verificar que el enum acepta los 3 valores) | ✓ / gap |
+   | 13 | CA 1 — listado ordenado, estado/total/fecha | `test_get_orders_me_returns_200_with_paginated_list` | ✓ |
+   | 13 | CA 2 — detalle: items, cantidades, precios, estado, historial | (verificar que el response del detalle incluye items con cantidades y precios) | ✓ / gap |
+   | 13 | CA 3 — filtro por estado | `test_get_orders_me_supports_status_filter_query_param` | ✓ |
+
+3. Si algún CA está sin test, escribir el test.
+4. Verificar que la **migración aplica limpia sobre DB nueva** (`make db-upgrade` desde una DB sin estado). Verificar que `db-rollback` también funciona.
+
+**Tests a escribir**
+
+Solo los que aparezcan como gap durante la revisión (idealmente 0).
+
+**Implementación**
+
+- Si la revisión genera tests adicionales, este CP es 1 commit `test(orders): cover remaining CA gaps for historias 12 y 13`. Si no, el CP queda **sin commit** y solo deja la tabla de revisión como artefacto en el archivo del plan (sección "Notas de ejecución").
+
+**Mensaje del commit (si genera commit)**
+
+```
+test(orders): cover remaining CA gaps for historias 12 y 13
+```
+
+---
+
+### CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+Cierre formal: subir el threshold de coverage, actualizar la documentación, **identificar y discutir lecciones aprendidas** y decidir en qué docs del repo van.
+
+**Actividad de cierre**
+
+**Parte A — Bumping y docs:**
+
+- [Makefile](../../Makefile) — `--cov-fail-under=50` → `--cov-fail-under=60`. Si al correr `make test` no llegamos al 60%, dejarlo en 55% y documentar en "Notas de ejecución".
+- [docs/orders_roadmap.md](../orders_roadmap.md) — marcar Plan 1 como completado ✅, agregar referencia al archivo del plan.
+- [docs/plans/plan-1-modelo-orden-y-seguimiento.md](#) — frontmatter `estado: cerrado`, `fecha_cierre`, lista de hashes en `commits:`. Marcar todos los CPs como `completed`.
+
+**Parte B — Lecciones aprendidas (discusión interactiva con el usuario):**
+
+Al final del CP-1.6, antes de hacer el commit, **listar las lecciones que aparecieron durante la ejecución**. Para cada una, proponer al usuario dónde volcarla (CLAUDE.md, README.md, memory, o ninguna). Plantillas:
+
+| Lección candidato | Dónde proponer volcar |
+|---|---|
+| _(durante CP-1.1)_ Si pasó algo no obvio con el patrón rich-object o type aliases | CLAUDE.md (sección "Convención de archivos") o memory |
+| _(durante CP-1.2)_ Si la factory de tests reveló algo no obvio sobre history append-only | CLAUDE.md (sección "Testing — capas y convenciones") |
+| _(durante CP-1.3/1.4)_ Si la derivación de display_status en el modelo (vs service) reveló pros/contras | CLAUDE.md o ADR-001 (anexo) |
+| _(durante CP-1.5)_ Si la revisión cruzada con el enunciado encontró gaps sistemáticos | CLAUDE.md (sección de workflow) |
+| _(general)_ Lecciones sobre convenciones de commits, tests skipeados, etc. | feedback al CLAUDE.md |
+
+La discusión se hace **antes del commit de cierre**, usando AskUserQuestion para ofrecer las lecciones encontradas y dónde volcarlas. Sólo después se hace el commit final.
+
+Memory (fuera del repo): actualizar [[project-orders-arch-decisions]] cerrando O5 con "→ derivada on-the-fly, implementada en Plan 1, vive en el método `Order.display_status()` del modelo". Si surgió alguna nueva decisión (D12+), agregarla.
+
+**Mensaje del commit**
+
+```
+docs(orders): close plan 1 - modelo y estado/seguimiento
+```
+
+---
+
+## Definition of Done del plan
+
+- `make test` verde, cobertura ≥ **60%** (o 55% con nota si nos quedamos cortos).
+- `make check` verde (Ruff format + lint + Mypy).
+- CI verde en la PR del plan.
+- **Cada CA de las historias 12 y 13 tiene al menos un test automático identificado en la tabla de CP-1.5** (no solo "los CAs están cubiertos" — la tabla nombra los tests concretos).
+- Migración aplica limpia sobre DB nueva (verificado en CP-1.5) y soporta rollback.
+- OpenAPI generado (`make docs`) expone los 6 endpoints nuevos.
+- Documentos actualizados: [CLAUDE.md](../../CLAUDE.md) (si hay lecciones que volcar), [docs/orders_roadmap.md](../orders_roadmap.md) (Plan 1 ✅), memory `project-orders-arch-decisions` (O5 cerrada, D12+ si aplica).
+- Todos los CPs marcados `[x]` en la sección Progreso y `Estado: completed` en cada CP.
+- Plan frontmatter cerrado con hashes.
+- **Sección "Lecciones aprendidas" del plan completa con la decisión de a qué doc fue cada lección.**
+
+## Threshold de coverage del plan
+
+- Al arrancar el plan: **50%** (heredado de Plan 0).
+- Al cerrar el plan: **60%** (subir en CP-1.6).
+- Trayectoria objetivo: P0 → 50% / **P1 → 60%** / P2 → 65% / P3 → 67% / P4 → 70%.
+
+## Verificación end-to-end
+
+> Cómo probar el plan completo además de la suite automática.
+
+1. `make db-upgrade` — la migración aplica limpia sobre una DB nueva (esto se hace explícitamente en CP-1.5).
+2. `make test-only ARGS="tests/api/routers/test_order_router.py tests/api/routers/test_fulfillment_router.py"` — pasan los tests de routers nuevos.
+3. `make run-dev` — la app levanta sin error.
+4. Con `curl` o el OpenAPI generado, llamar a `GET /orders/me` con los headers de un buyer ficticio que tiene órdenes pre-cargadas (seed manual o factory en script de exploración) y verificar el JSON. Idem para los demás endpoints.
+5. `make docs` — el `openapi.json` regenera y aparecen los 6 endpoints.
+
+## Fuera de alcance del plan
+
+- `POST /orders/checkout` y toda la saga interna (`INITIATED → ... → PENDING`) → Plan 2.
+- `POST /internal/orders/{id}/payment-events` (callback de Pagos) → Plan 2.
+- Clients HTTP a Productos / Carrito / Pagos → Plan 2.
+- Cron / TTL job para `PENDING` → postergado (D6).
+- `GET /sales/me` (listado del vendedor) → Plan 3.
+- `GET /admin/orders` y `GET /admin/orders/{id}` → Plan 4.
+- **Transiciones** hacia `CANCELLED` / `REFUND_*` desde código → Plan 2 (saga) y optativas (no en alcance). Los **estados** sí están en el enum del Plan 1 por requerimiento del enunciado.
+- Estados internos de la saga (`INITIATED`, etc.) → Plan 2.
+- Tests de la `UserDependency` aislada → no se escriben (cobertura llega vía routers de Órdenes).
+- Borrado de código del dominio Profiles → revisado durante Plan 0, queda como referencia.
+
+## Resumen de commits
+
+> Se completa conforme avanza la ejecución.
+
+| CP | Tipo | Mensaje | Hash |
+|----|---|---|---|
+| 1.1 | feat | `feat(orders): add domain models and initial migration` | — |
+| 1.2 | feat | `feat(orders): add state machines and repositories` | — |
+| 1.3 | feat | `feat(orders): historia 13 - listado y detalle de mis ordenes` | — |
+| 1.4 | feat | `feat(orders): historia 12 - estado y seguimiento de fulfillment` | — |
+| 1.5 | test | `test(orders): cover remaining CA gaps for historias 12 y 13` (solo si la revisión encuentra gaps) | — |
+| 1.6 | docs | `docs(orders): close plan 1 - modelo y estado/seguimiento` | — |
+
+## Notas de ejecución
+
+_Se llena durante la ejecución. Sirve de input para CP-1.6 (lecciones aprendidas)._
+
+### Tabla de revisión cruzada con el enunciado (CP-1.5)
+
+_Se llena durante CP-1.5._
+
+| Historia | CA | Test(s) que lo cubre(n) | Status |
+|---|---|---|---|
+| 12 | CA 1 | ... | |
+| 12 | CA 2 | ... | |
+| 12 | "estados optativas en el modelo" | ... | |
+| 13 | CA 1 | ... | |
+| 13 | CA 2 | ... | |
+| 13 | CA 3 | ... | |
+
+### Lecciones aprendidas (CP-1.6)
+
+_Se llena durante la ejecución de los CPs y se consolida en CP-1.6. Cada lección se discute con el usuario para decidir si se vuelca al repo y a qué doc._
