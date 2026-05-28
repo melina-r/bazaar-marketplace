@@ -62,49 +62,15 @@
         ],
         "summary": "Create Checkout Session",
         "operationId": "create_checkout_session_payments_checkout_session_post",
-        "parameters": [
-          {
-            "name": "X-User-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID del usuario inyectado por el API Gateway",
-              "title": "X-User-Id"
-            },
-            "description": "ID del usuario inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Profile-ID",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID de perfil del usuario inyectado por el API Gateway",
-              "title": "X-User-Profile-Id"
-            },
-            "description": "ID de perfil del usuario inyectado por el API Gateway"
-          },
-          {
-            "name": "X-User-Role",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/UserRole",
-              "description": "Rol del usuario inyectado por el API Gateway"
-            },
-            "description": "Rol del usuario inyectado por el API Gateway"
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CheckoutSessionRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -118,44 +84,34 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "500": {
+            "description": "Internal Server Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Internal Server Error"
+            }
           }
         }
       }
@@ -306,14 +262,6 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
-      },
-      "UserRole": {
-        "type": "string",
-        "enum": [
-          "admin",
-          "customer"
-        ],
-        "title": "UserRole"
       },
       "ValidationError": {
         "properties": {

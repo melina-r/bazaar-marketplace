@@ -62,8 +62,8 @@ class PaymentService:
                         "quantity": 1,
                     }
                 ],
-                "success_url": success_url,
-                "cancel_url": cancel_url,
+                "success_url": f"{success_url}?orderId={order_id}",
+                "cancel_url": f"{cancel_url}?orderId={order_id}",
                 "client_reference_id": order_id,
                 "expires_at": int(time.time()) + _SESSION_TTL_SECONDS,
             },
