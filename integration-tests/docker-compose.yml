@@ -8,6 +8,11 @@ services:
       POSTGRES_DB: ${PG_DB}
       POSTGRES_USER: ${PG_USER}
       POSTGRES_PASSWORD: ${PG_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER} -d ${PG_DB} -h localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   api:
     build:
@@ -17,7 +22,7 @@ services:
       - ./.env
     depends_on:
       db:
-        condition: service_started
+        condition: service_healthy
 
   newman:
     image: postman/newman:6-ubuntu
