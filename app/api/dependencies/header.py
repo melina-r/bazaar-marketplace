@@ -14,3 +14,8 @@ RoleDependency = Annotated[
     UserRole,
     Header(alias="X-User-Role", description="Rol del usuario inyectado por el API Gateway"),
 ]
+
+ProfileIdDependency = Annotated[
+    str,
+    Header(alias="X-User-Profile-ID", description="ID de perfil del usuario inyectado por el API Gateway"),
+]

@@ -1,12 +1,91 @@
+import time
+
+import stripe
 from sqlalchemy.orm import Session
 
+from app.api.config.environment_configuration import environment_configuration
+from app.exceptions.conflict_error import ConflictError
 from app.repositories.models.payment import Payment
 from app.repositories.payment_repository import PaymentRepository
+from app.services.models.payment_status import PaymentStatus
+
+_CURRENCY = "usd"
+_SESSION_TTL_SECONDS = 1800  # 30 minutes (Stripe minimum)
+
+_WEBHOOK_HANDLED_EVENTS = {
+    "checkout.session.completed": PaymentStatus.SUCCEEDED,
+    "checkout.session.expired": PaymentStatus.FAILED,
+}
+
 
 class PaymentService:
     # ====================== PRIVATE - INITIALIZE ====================== #
 
     def __init__(self, db_session: Session) -> None:
         self._payment_repository = PaymentRepository(db_session)
+        self._stripe = stripe.StripeClient(api_key=environment_configuration.stripe_secret_key)
 
     # ====================== MANAGING ====================== #
+
+    def create_checkout_session(
+        self,
+        order_id: str,
+        amount: int,
+        description: str,
+        success_url: str,
+        cancel_url: str,
+    ) -> tuple[Payment, str]:
+        if self._payment_repository.exists_succeeded(order_id):
+            raise ConflictError("Order already has a completed payment")
+
+        existing_pending = self._payment_repository.find_pending_by_order_id(order_id)
+        if existing_pending:
+            return existing_pending, existing_pending.checkout_url
+
+        # TODO: accept profile_id, call profile service to get user email, and pass
+        # it as customer_email in the session params so Stripe pre-fills the checkout form.
+        # TODO: to support saved payment methods, look up or create a Stripe Customer for the
+        # profile_id (store the cus_... ID in a customers table keyed by profile_id), then pass
+        # customer=stripe_customer_id and saved_payment_method_options={"payment_method_save": "enabled"}
+        # to show the "save my card" checkbox on the Stripe Checkout page. No card data is stored in this app.
+        session = self._stripe.checkout.sessions.create(
+            params={
+                "mode": "payment",
+                "line_items": [
+                    {
+                        "price_data": {
+                            "currency": _CURRENCY,
+                            "unit_amount": amount,
+                            "product_data": {"name": description},
+                        },
+                        "quantity": 1,
+                    }
+                ],
+                "success_url": success_url,
+                "cancel_url": cancel_url,
+                "client_reference_id": order_id,
+                "expires_at": int(time.time()) + _SESSION_TTL_SECONDS,
+            },
+        )
+
+        payment = Payment(
+            order_id=order_id,
+            amount=amount,
+            currency=_CURRENCY,
+            status=PaymentStatus.PENDING,
+            stripe_session_id=session.id,
+            checkout_url=session.url,
+            description=description,
+        )
+        saved = self._payment_repository.create(payment)
+        return saved, session.url  # type: ignore[return-value]
+
+    def handle_webhook(self, event: stripe.Event) -> None:
+        new_status = _WEBHOOK_HANDLED_EVENTS.get(event["type"])
+        if new_status is None:
+            return
+
+        session_id: str = event["data"]["object"]["id"]
+        payment = self._payment_repository.find_by_stripe_session_id(session_id)
+        if payment:
+            self._payment_repository.update_status(payment, new_status)

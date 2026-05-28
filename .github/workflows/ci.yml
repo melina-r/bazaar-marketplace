@@ -76,6 +76,8 @@ jobs:
       PG_PORT: 5432
       PG_DB: db
       PG_DB_TEST: db_test
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
 
     steps:
     - uses: actions/checkout@v4

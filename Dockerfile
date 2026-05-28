@@ -4,6 +4,7 @@ ENV HOME=/opt/university
 ENV APP_UID=1001
 ENV APP_GID=100
 ENV PYTHONPATH=$HOME/app
+ENV PORT=8080
 
 # Prevent Python from writing .pyc files and buffering stdout/stderr
 ENV PYTHONUNBUFFERED=1

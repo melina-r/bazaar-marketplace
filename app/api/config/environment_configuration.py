@@ -18,6 +18,9 @@ class EnvironmentConfiguration(BaseSettings):
     pg_db: str = Field(alias="PG_DB")
     pg_db_test: str = Field(alias="PG_DB_TEST", default="db_test")
 
+    stripe_secret_key: str = Field(alias="STRIPE_SECRET_KEY")
+    stripe_webhook_secret: str = Field(alias="STRIPE_WEBHOOK_SECRET")
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(

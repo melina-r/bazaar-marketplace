@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Annotated
 
-from sqlalchemy import BigInteger, String
+from sqlalchemy import BigInteger, String, Text
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 Str = Annotated[str, 255]
 SmallStr = Annotated[str, 50]
 LargeStr = Annotated[str, 1000]
 BigInt = Annotated[int, BigInteger]
+TextStr = Annotated[str, "text"]
 
 
 class Base(DeclarativeBase):
@@ -16,6 +17,7 @@ class Base(DeclarativeBase):
         Str: String(255),
         SmallStr: String(50),
         LargeStr: String(1000),
+        TextStr: Text(),
     }
 
 
