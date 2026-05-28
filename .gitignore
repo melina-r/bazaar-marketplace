@@ -7,6 +7,7 @@ __pycache__/
 .pytest_cache/
 
 # ========== Enviroment ========== #
+venv/
 /.env
 /cloudrun.env.yaml
 /openapi.generated.json

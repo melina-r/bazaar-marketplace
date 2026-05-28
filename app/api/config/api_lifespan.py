@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+import stripe
 from fastapi import FastAPI
 from fastapi.concurrency import asynccontextmanager
 
@@ -9,8 +10,7 @@ from app.logger.application_logger import application_logger
 
 
 async def _on_startup() -> None:
-    # Startup logic, such as initializing database connections, loading configurations, etc.
-    pass
+    stripe.api_key = environment_configuration.stripe_secret_key
 
 
 async def _on_shutdown() -> None:
