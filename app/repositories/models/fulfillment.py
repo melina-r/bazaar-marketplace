@@ -106,9 +106,7 @@ class Fulfillment(Base):
 
     def advance_to_preparing(self, seller: User) -> None:
         if self.status() != FulfillmentStatus.CONFIRMED:
-            raise DomainError(
-                f"Cannot advance to PREPARING from {self.status().value}"
-            )
+            raise DomainError(f"Cannot advance to PREPARING from {self.status().value}")
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
                 id=None,
@@ -124,9 +122,7 @@ class Fulfillment(Base):
 
     def advance_to_shipped(self, seller: User, tracking_code: str | None) -> None:
         if self.status() != FulfillmentStatus.PREPARING:
-            raise DomainError(
-                f"Cannot advance to SHIPPED from {self.status().value}"
-            )
+            raise DomainError(f"Cannot advance to SHIPPED from {self.status().value}")
         metadata = {"tracking_code": tracking_code} if tracking_code else None
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
@@ -149,9 +145,7 @@ class Fulfillment(Base):
                 f"User {buyer.profile_id()} is not the buyer of order {self._order.id()}"
             )
         if self.status() != FulfillmentStatus.SHIPPED:
-            raise DomainError(
-                f"Cannot confirm delivery from {self.status().value}"
-            )
+            raise DomainError(f"Cannot confirm delivery from {self.status().value}")
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
                 id=None,

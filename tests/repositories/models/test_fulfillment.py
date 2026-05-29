@@ -91,7 +91,7 @@ class TestFulfillment:
     def test_advance_to_preparing_from_non_confirmed_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.PREPARING)
 
-        with pytest.raises(DomainError):
+        with pytest.raises(DomainError, match="Cannot advance to PREPARING from PREPARING"):
             fulfillment.advance_to_preparing(self._seller())
 
     # ====================== TESTS - ADVANCE TO SHIPPED ====================== #
@@ -119,7 +119,7 @@ class TestFulfillment:
     def test_advance_to_shipped_from_non_preparing_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.CONFIRMED)
 
-        with pytest.raises(DomainError):
+        with pytest.raises(DomainError, match="Cannot advance to SHIPPED from CONFIRMED"):
             fulfillment.advance_to_shipped(self._seller(), tracking_code=None)
 
     # ====================== TESTS - CONFIRM DELIVERY ====================== #
@@ -140,11 +140,11 @@ class TestFulfillment:
     def test_confirm_delivery_from_non_shipped_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.PREPARING)
 
-        with pytest.raises(DomainError):
+        with pytest.raises(DomainError, match="Cannot confirm delivery from PREPARING"):
             fulfillment.confirm_delivery(self._buyer())
 
     def test_confirm_delivery_by_non_buyer_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.SHIPPED)
 
-        with pytest.raises(PermissionsError):
+        with pytest.raises(PermissionsError, match="is not the buyer of order"):
             fulfillment.confirm_delivery(self._another_user())
