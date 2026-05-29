@@ -90,6 +90,14 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 - Threshold de coverage **mínimo 50% durante el Plan 0**. Plan de subida: cada plan define su umbral. Objetivo final: 70% (lo que pide el enunciado).
 - Tests de objetos / dependencies aisladas: **no se escriben**. Cobertura llega via routers/services que las consumen.
 
+**Estilo de los archivos de test** (referencia canónica: [tests/repositories/models/test_fulfillment.py](tests/repositories/models/test_fulfillment.py)):
+
+- **Una clase `TestX` por archivo**, con secciones marcadas por comentarios (`# ===== SET UP / TEAR DOWN =====`, `# ===== ACCESSING =====`, `# ===== TESTS - ... =====`).
+- **Setup vía fixture `setup` autouse dentro de la clase** que setea `self._db_session` (y el service/repo bajo prueba). No fixtures sueltos a nivel módulo.
+- **Los datos del escenario los arma la propia clase de test con métodos helper `_xxx()`** (ej. `_seller()`, `_confirmed_order()`, `_fulfillment_in(status)`) — son los "mensajes" que la clase entiende para construir el caso. **No usar factories externas** (`tests/factories/` no existe por decisión).
+- **Fixtures de pytest sueltos: solo cuando son necesarios**, típicamente para mockear respuestas de servicios externos (`pytest_httpx`). Para todo lo demás, helpers de la clase.
+- **Testear el mensaje del error, no solo el tipo**: `pytest.raises(DomainError, match="Cannot advance to SHIPPED from CONFIRMED")`. Requiere que la excepción haga `super().__init__(detail)` (ya corregido en todas las de `app/exceptions/`).
+
 ## Convenciones no derivables del código
 
 Estas son las que más fácil se olvidan al codear y que vienen de decisiones del equipo (D1..D11 en memory):
@@ -108,6 +116,8 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 - **Reutilizable de Profiles** (neutral al dominio): healthchecks, exception handlers, logger, middlewares, conftest, lifespan, `error_response` schema, dependencies de DB. Sirven tal cual o con cambios chicos — usar antes de reinventar.
 - **Tests de Profiles que rompan** por cambios en código compartido (ej. firma de `User`): **no se arreglan**, se skipean con `@pytest.mark.skip(reason="Profile domain - kept as structural reference (Bazaar Orders service)")` a nivel de clase. El código del test queda visible como referencia de cómo se testea un router/service. Si Mypy protesta por llamadas con firma vieja, agregar `# type: ignore[call-arg]` puntual.
 - Arquitectura por capas: `Router → Service → Repository → Model`. Dependencias inyectadas vía FastAPI deps en `app/api/dependencies/`.
+- **Modelos rich-object**: los modelos del dominio son **objetos con comportamiento**, no data-holders anémicos. Referencia canónica: [app/repositories/models/order.py](app/repositories/models/order.py) y [app/repositories/models/fulfillment.py](app/repositories/models/fulfillment.py). Eso es: atributos privados (`_id`, `_status`, ...), accessors públicos sin prefijo (`id()`, `status()`), validaciones de invariantes en el `__init__`, y métodos de dominio (`advance_to_shipped`, `confirm_delivery`, ...) que mutan el estado **y** agregan el registro de history en la misma operación. Lógica de derivación también vive en el modelo (ej. `Order.display_status()`).
+- **La máquina de estados es responsabilidad del propio modelo**, no un módulo aparte. Cada método de transición valida su precondición inline (`if self.status() != CONFIRMED: raise DomainError(...)`). Nada de carpeta `state_machines/`. Si las transiciones se vuelven un grafo complejo / con polimorfismo real, recién ahí se considera extraer (no antes — ver mínimo viable en memory). Para estados simples, `StrEnum` alcanza.
 
 ## Pendientes a no olvidar
 
