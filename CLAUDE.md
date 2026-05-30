@@ -5,7 +5,7 @@
 ## Idioma y estilo de trabajo
 
 - **Español por default** (código, docs, commits, conversación).
-- Workflow **TDD**: test primero, código después, commits chicos por checkpoint.
+- Workflow **TDD estricto**: los tests se escriben **antes** del código de producción. Al terminar de escribir los tests el agente se detiene y le indica al usuario que los corra (`make test-only ARGS="..."`). Solo cuando el usuario confirma que fallan (rojo esperado) el agente avanza a escribir el código mínimo para hacerlos pasar. El ciclo rojo→verde es explícito y trazable.
 - **Iterativo, no decidido**: planes y artefactos arquitectónicos son borradores discutibles. Antes de modificar `docs/`, ADRs u otros artefactos importantes, validar con el usuario.
 - Presentar **opciones con tradeoffs** cuando haya decisión de diseño, no una sola respuesta cerrada.
 
@@ -22,6 +22,8 @@
 - [docs/adr/](docs/adr/) — ADRs formales (multi-vendor, stock con rollback, saga idempotente del checkout, TTL).
 - [docs/plans/](docs/plans/) — planes de implementación detallados. `_template.md` es la base para nuevos planes; los planes cerrados quedan como referencia histórica con `estado: cerrado` en el frontmatter.
 - [docs/enunciado.md](docs/enunciado.md) — enunciado del TP.
+
+**Estrategia de lectura**: al arrancar una sesión leer siempre el plan vigente y `CLAUDE.md`. Leer `orders_architecture_design.md` solo si el CP toca contratos o modelo de dominio. Los archivos de código (`models/`, `services/`, `tests/`) se leen **on-demand** a medida que cada sub-CP los necesite, no todos de entrada. Profundizar en un archivo de referencia (ej. `test_user_profile_service.py`) solo cuando se está escribiendo su equivalente de Órdenes.
 
 ## Comandos del día a día
 
@@ -61,6 +63,8 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 2. **Phase 2 — Diseño**: redactar el plan con checkpoints. Cada CP = 1 commit, con tests listados **por capa** (ver sección Testing más abajo). Reservar tests solo para flujos / funcionalidades; no testear objetos intermedios (su cobertura llega cuando un router/service los consume).
 3. **Phase 3 — Iteración con el usuario**: presentar el plan, marcar lo opinable, **iterar antes de ejecutar**. Iterar el plan ahorra commits sin valor — un plan que arranca con 8 CPs suele cerrar en 2-4 después de podar.
 4. **Phase 4 — Ejecución**: avanzar CP por CP. Mantener **el estado en sincro en dos lugares del archivo del plan**: la lista de Progreso (`[ ]` → `[x]`) y la línea `**Estado:**` dentro de cada CP (`pending` → `in_progress` → `completed`). Esto permite que cualquier agente o integrante nuevo vea el estado actual abriendo solo el plan. Al editar una dependency compartida (ej. una `*Dependency` que consumen routers existentes), **correr el suite completo antes de skipear cualquier test** — la rotura puede ser estructural (colisión de nombres, signatures) y no de dominio.
+
+   **Granularidad de commits dentro de un CP**: si un CP toca más de una capa (ej. service + router), dividirlo en sub-commits por capa y detenerse entre cada uno. Orden canónico: repositorio → service (con tests) → schemas → router (con tests). Nunca mezclar tests de service y tests de router en el mismo commit. Cada sub-commit deja CI verde.
 5. **Phase 5 — Revisión de decisiones**: durante la ejecución pueden aparecer revisiones a decisiones de memory (D1..Dn). Cuando pasa, dejar nota explícita en el archivo de memory: `## DX — <título> (fecha original, revisado durante Plan N)`.
 6. **Phase 6 — Cierre**: actualizar el frontmatter del plan (`estado: cerrado`, `fecha_cierre`, lista de hashes), confirmar que todos los CPs están `[x]`, actualizar el roadmap marcando el plan como completado, y **distribuir lecciones**.
 
