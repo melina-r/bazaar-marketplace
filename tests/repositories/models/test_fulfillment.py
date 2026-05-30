@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.exceptions.domain_error import DomainError
+from app.exceptions.conflict_error import ConflictError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.fulfillment import Fulfillment
 from app.repositories.models.order import Order
@@ -56,7 +56,7 @@ class TestFulfillment:
     def test_advance_to_preparing_from_non_confirmed_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.PREPARING)
 
-        with pytest.raises(DomainError, match="Cannot advance to PREPARING from PREPARING"):
+        with pytest.raises(ConflictError, match="Cannot advance to PREPARING from PREPARING"):
             fulfillment.advance_to_preparing(self._seller())
 
     # ====================== TESTS - ADVANCE TO SHIPPED ====================== #
@@ -80,7 +80,7 @@ class TestFulfillment:
     def test_advance_to_shipped_from_non_preparing_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.CONFIRMED)
 
-        with pytest.raises(DomainError, match="Cannot advance to SHIPPED from CONFIRMED"):
+        with pytest.raises(ConflictError, match="Cannot advance to SHIPPED from CONFIRMED"):
             fulfillment.advance_to_shipped(self._seller(), tracking_code=None)
 
     # ====================== TESTS - CONFIRM DELIVERY ====================== #
@@ -100,7 +100,7 @@ class TestFulfillment:
     def test_confirm_delivery_from_non_shipped_raises(self) -> None:
         fulfillment = self._fulfillment_in(FulfillmentStatus.PREPARING)
 
-        with pytest.raises(DomainError, match="Cannot confirm delivery from PREPARING"):
+        with pytest.raises(ConflictError, match="Cannot confirm delivery from PREPARING"):
             fulfillment.confirm_delivery(self._buyer())
 
     def test_confirm_delivery_by_non_buyer_raises(self) -> None:

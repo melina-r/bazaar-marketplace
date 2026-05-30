@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session, selectinload
 
 from app.repositories.models.order import Order
+from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
 from app.services.models.order_status import OrderStatus
 
 
@@ -24,6 +25,13 @@ class OrderRepository:
             .filter(Order._id == order_id)
             .first()
         )
+
+    def save_status_history_record(
+        self, record: OrderStatusHistoryRecord
+    ) -> OrderStatusHistoryRecord:
+        self._db.add(record)
+        self._db.flush()
+        return record
 
     def list_by_buyer(
         self,

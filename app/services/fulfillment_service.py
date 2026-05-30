@@ -1,0 +1,99 @@
+from sqlalchemy.orm import Session
+
+from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.permissions_error import PermissionsError
+from app.repositories.fulfillment_repository import FulfillmentRepository
+from app.repositories.models.fulfillment import Fulfillment
+from app.repositories.order_repository import OrderRepository
+from app.services.models.history_event import HistoryEvent
+from app.services.models.user import User
+
+
+class FulfillmentService:
+    def __init__(self, db_session: Session) -> None:
+        self._fulfillment_repo = FulfillmentRepository(db_session)
+        self._order_repo = OrderRepository(db_session)
+
+    def get_fulfillment(self, fulfillment_id: int, seller_id: str) -> Fulfillment:
+        fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)
+        if fulfillment is None:
+            raise NotFoundError(f"Fulfillment {fulfillment_id} not found")
+        if fulfillment.seller_id() != seller_id:
+            raise PermissionsError(
+                f"Fulfillment {fulfillment_id} does not belong to seller {seller_id}"
+            )
+        return fulfillment
+
+    def prepare(self, fulfillment_id: int, seller: User) -> Fulfillment:
+        fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)
+        if fulfillment is None:
+            raise NotFoundError(f"Fulfillment {fulfillment_id} not found")
+        if fulfillment.seller_id() != seller.profile_id():
+            raise PermissionsError(
+                f"Fulfillment {fulfillment_id} does not belong to seller {seller.profile_id()}"
+            )
+        fulfillment.advance_to_preparing(seller)
+        self._fulfillment_repo.save(fulfillment)
+        return fulfillment
+
+    def ship(
+        self, fulfillment_id: int, seller: User, tracking_code: str | None
+    ) -> Fulfillment:
+        fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)
+        if fulfillment is None:
+            raise NotFoundError(f"Fulfillment {fulfillment_id} not found")
+        if fulfillment.seller_id() != seller.profile_id():
+            raise PermissionsError(
+                f"Fulfillment {fulfillment_id} does not belong to seller {seller.profile_id()}"
+            )
+        fulfillment.advance_to_shipped(seller, tracking_code)
+        self._fulfillment_repo.save(fulfillment)
+        return fulfillment
+
+    def confirm_delivery(self, fulfillment_id: int, buyer: User) -> Fulfillment:
+        fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)
+        if fulfillment is None:
+            raise NotFoundError(f"Fulfillment {fulfillment_id} not found")
+        fulfillment.confirm_delivery(buyer)
+        self._fulfillment_repo.save(fulfillment)
+        return fulfillment
+
+    def get_order_history(self, order_id: int, buyer: User) -> list[HistoryEvent]:
+        order = self._order_repo.get_by_id(order_id)
+        if order is None:
+            raise NotFoundError(f"Order {order_id} not found")
+        if order.buyer_id() != buyer.profile_id():
+            raise PermissionsError(
+                f"Order {order_id} does not belong to buyer {buyer.profile_id()}"
+            )
+
+        order_events = [
+            HistoryEvent(
+                level="order",
+                from_status=record.from_status().value if record.from_status() else None,
+                to_status=record.to_status().value,
+                actor_type=record.actor_type().value,
+                actor_id=record.actor_id(),
+                created_at=record.created_at(),
+            )
+            for record in order.status_history()
+        ]
+
+        fulfillment_records = self._fulfillment_repo.list_fulfillment_history_by_order_id(
+            order_id
+        )
+        fulfillment_events = [
+            HistoryEvent(
+                level="fulfillment",
+                from_status=record.from_status().value if record.from_status() else None,
+                to_status=record.to_status().value,
+                actor_type=record.actor_type().value,
+                actor_id=record.actor_id(),
+                created_at=record.created_at(),
+            )
+            for record in fulfillment_records
+        ]
+
+        all_events = order_events + fulfillment_events
+        all_events.sort(key=lambda e: e.created_at, reverse=True)
+        return all_events

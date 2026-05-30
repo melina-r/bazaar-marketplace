@@ -14,8 +14,8 @@ commits: []
 - [x] CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
 - [x] CP-1.1b — Limpieza: alinear modelos con decisiones cerradas (IntPK, OrderItem→Order, drop unused fields)
 - [x] CP-1.2 — Repositorios + tests de modelo
-- [.] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
-- [ ] CP-1.4 — Endpoints de fulfillment + endpoint de historial
+- [x] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
+- [x] CP-1.4 — Endpoints de fulfillment + endpoint de historial
 - [ ] CP-1.5 — Revisión cruzada con el enunciado y ajustes
 - [ ] CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
 
@@ -406,7 +406,7 @@ feat(orders): historia 13 - listado y detalle de mis ordenes
 
 ### CP-1.4 — Endpoints de fulfillment + endpoint de historial
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 

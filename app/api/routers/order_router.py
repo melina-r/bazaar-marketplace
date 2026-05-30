@@ -6,12 +6,17 @@ from fastapi import status as http_status
 
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
+from app.api.schemas.fulfillment_schemas import (
+    OrderHistoryEventResponseSchema,
+    OrderHistoryResponseSchema,
+)
 from app.api.schemas.order_schemas import (
     OrderDetailResponseSchema,
     OrdersListResponseSchema,
     OrderSummaryResponseSchema,
     PaginationResponseSchema,
 )
+from app.services.fulfillment_service import FulfillmentService
 from app.services.models.order_status import OrderStatus
 from app.services.order_service import OrderService
 
@@ -64,3 +69,22 @@ def get_order_by_id(
         buyer_id=user.profile_id(),
     )
     return OrderDetailResponseSchema.from_model(order)
+
+
+@router.get(
+    "/{order_id}/history",
+    status_code=http_status.HTTP_200_OK,
+    summary="Historial de estados de una orden (comprador)",
+)
+def get_order_history(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    order_id: int,
+) -> OrderHistoryResponseSchema:
+    events = FulfillmentService(db_session).get_order_history(
+        order_id=order_id,
+        buyer=user,
+    )
+    return OrderHistoryResponseSchema(
+        events=[OrderHistoryEventResponseSchema.from_event(e) for e in events]
+    )

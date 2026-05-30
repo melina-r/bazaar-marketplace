@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.exceptions.domain_error import DomainError
+from app.exceptions.conflict_error import ConflictError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
 from app.repositories.models.fulfillment_status_history_record import (
@@ -96,7 +96,7 @@ class Fulfillment(Base):
 
     def advance_to_preparing(self, seller: User) -> None:
         if self.status() != FulfillmentStatus.CONFIRMED:
-            raise DomainError(f"Cannot advance to PREPARING from {self.status().value}")
+            raise ConflictError(f"Cannot advance to PREPARING from {self.status().value}")
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
                 id=None,
@@ -112,7 +112,7 @@ class Fulfillment(Base):
 
     def advance_to_shipped(self, seller: User, tracking_code: str | None) -> None:
         if self.status() != FulfillmentStatus.PREPARING:
-            raise DomainError(f"Cannot advance to SHIPPED from {self.status().value}")
+            raise ConflictError(f"Cannot advance to SHIPPED from {self.status().value}")
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
                 id=None,
@@ -133,7 +133,7 @@ class Fulfillment(Base):
                 f"User {buyer.profile_id()} is not the buyer of order {self._order.id()}"
             )
         if self.status() != FulfillmentStatus.SHIPPED:
-            raise DomainError(f"Cannot confirm delivery from {self.status().value}")
+            raise ConflictError(f"Cannot confirm delivery from {self.status().value}")
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
                 id=None,
