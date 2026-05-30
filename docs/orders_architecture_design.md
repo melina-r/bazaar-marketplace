@@ -86,42 +86,47 @@ Representa una intención de compra. Una `Order` se crea por cada checkout y agr
 
 | Campo | Tipo | Nulo | Descripción |
 |---|---|---|---|
-| `id` | UUID (PK) | no | Identificador de la orden. Sirve también como idempotency key para llamadas a Productos y Pagos. |
+| `id` | integer (PK, autoincrement) | no | Identificador de la orden. Sirve como idempotency key para llamadas a Productos y Pagos. |
 | `buyer_id` | string (index) | no | `profile_id` del comprador (no Firebase UID, ver sección 9.1). |
 | `total_amount` | numeric | no | Monto total a abonar. |
 | `status` | enum `OrderStatus` | no | Estado actual de la orden. Ver sección 5.1. |
-| `shipping_address` | string | no | Dirección física de entrega. |
-| `receiver_name` | string | no | Persona autorizada a recibir. |
-| `billing_info` | string | no | Datos fiscales / facturación. |
-| `payment_session_id` | string | sí | ID de la sesión Stripe (devuelto por Pagos). NULL hasta que el flujo llega a `PENDING`. |
-| `payment_link` | string | sí | URL del checkout de Stripe que el FRONT abre. NULL hasta `PENDING`. |
+| `shipping_address` | string | no | Dirección física de entrega (requerida por H11 CA 6/7). |
 | `created_at` | timestamp | no | |
 | `updated_at` | timestamp | no | |
 
+> **Campos eliminados** (decisión de sesión 2026-05-30): `billing_info` (Stripe/Pagos maneja datos de pago), `receiver_name` (no requerido por el enunciado), `payment_session_id` (Pagos lo gestiona internamente — nos llama con `order_id`), `payment_link` (Pagos es idempotente por `order_id`; el FRONT obtiene el link via `POST /orders/checkout` que retoma el estado existente).
+
 **Decisión**: ver [ADR-001](adr/ADR-001-order-consolidada-fulfillment-por-seller.md) por qué es consolidada en lugar de una orden por vendedor.
 
-### 4.2 `Fulfillment` (despacho por seller)
+### 4.2 `Fulfillment` (registro de despacho por vendedor)
 
-Representa el despacho del subconjunto de items de un vendedor dentro de una `Order`. Hay un `Fulfillment` por cada vendedor que participa en la `Order`.
+Representa el estado de despacho de un vendedor dentro de una `Order`. Es la **unidad logística**: el registro de qué está haciendo el vendedor para entregar su parte de la orden. Hay un `Fulfillment` por cada vendedor que participa.
+
+Se crea cuando la `Order` pasa a `CONFIRMED` (no antes — durante el checkout no hay trabajo para el vendedor todavía).
+
+Los items que le corresponden a este fulfillment se obtienen dinámicamente: `ORDER_ITEMS WHERE order_id = F.order_id AND seller_id = F.seller_id`.
 
 | Campo | Tipo | Nulo | Descripción |
 |---|---|---|---|
-| `id` | UUID (PK) | no | |
-| `order_id` | UUID (FK orders.id) | no | |
+| `id` | integer (PK, autoincrement) | no | |
+| `order_id` | integer (FK orders.id) | no | |
 | `seller_id` | string (index) | no | `profile_id` del vendedor. |
-| `status` | enum `FulfillmentStatus` | no | Ver sección 5.2. |
-| `tracking_code` | string | sí | Código de seguimiento ingresado por el vendedor al pasar a `SHIPPED`. |
+| `status` | enum `FulfillmentStatus` | no | Ver sección 5.2. Empieza en `CONFIRMED`. |
+| `tracking_code` | string | sí | Ingresado por el vendedor al pasar a `SHIPPED`. |
 | `created_at` | timestamp | no | |
 | `updated_at` | timestamp | no | |
 
 ### 4.3 `OrderItem`
 
-Cada item unitario que forma parte de un `Fulfillment`.
+Item unitario de la orden. Cuelga de `Order` (no de `Fulfillment`). Se crea al inicio del checkout (estado `INITIATED`) para congelar precio y cantidad desde el primer momento.
+
+El `seller_id` en el item permite determinar qué Fulfillment le corresponde una vez que la orden es confirmada.
 
 | Campo | Tipo | Nulo | Descripción |
 |---|---|---|---|
-| `id` | UUID (PK) | no | |
-| `fulfillment_id` | UUID (FK fulfillments.id) | no | El item cuelga del fulfillment, no de la Order directamente. |
+| `id` | integer (PK, autoincrement) | no | |
+| `order_id` | integer (FK orders.id) | no | Cuelga de la Order, no del Fulfillment. |
+| `seller_id` | string | no | A qué vendedor pertenece este item. |
 | `product_id` | string | no | Referencia al producto en Productos. |
 | `title` | string | no | Snapshot del nombre al momento de la venta. |
 | `quantity` | integer | no | |
@@ -133,15 +138,15 @@ Tabla append-only que registra cada transición del `Order.status`.
 
 | Campo | Tipo | Nulo | Descripción |
 |---|---|---|---|
-| `id` | UUID (PK) | no | |
-| `order_id` | UUID (FK orders.id) | no | |
+| `id` | integer (PK, autoincrement) | no | |
+| `order_id` | integer (FK orders.id) | no | |
 | `from_status` | string | sí | NULL en el evento de creación inicial. |
 | `to_status` | string | no | |
 | `actor_type` | enum (`payment_service`, `system_ttl_job`, `buyer`, `admin`, `order_service`) | no | |
-| `actor_id` | string | sí | `profile_id` cuando actor es `buyer` o `admin`. |
-| `reason` | string | sí | Ej. `"stripe_payment_declined"`. |
-| `metadata` | JSONB | sí | Ej. `{"stripe_event_id": "evt_...", "payment_intent_id": "pi_..."}` para deduplicación del callback de Pagos. |
+| `actor_id` | string | sí | `profile_id` cuando actor es `buyer` o `admin`. NULL cuando actor es un servicio. |
 | `created_at` | timestamp | no | |
+
+> **Campos eliminados** (2026-05-30): `reason` (sin CA en el enunciado), `metadata` JSONB (la deduplicación del callback de Pagos usa business-state — ver sección 6.2 — no `stripe_event_id` en metadata).
 
 ### 4.5 `FulfillmentStatusHistory` (transiciones de Fulfillment)
 
@@ -149,26 +154,32 @@ Tabla append-only paralela para las transiciones de `Fulfillment.status`.
 
 | Campo | Tipo | Nulo | Descripción |
 |---|---|---|---|
-| `id` | UUID (PK) | no | |
-| `fulfillment_id` | UUID (FK fulfillments.id) | no | |
+| `id` | integer (PK, autoincrement) | no | |
+| `fulfillment_id` | integer (FK fulfillments.id) | no | |
 | `from_status` | string | sí | |
 | `to_status` | string | no | |
 | `actor_type` | enum (`seller`, `buyer`) | no | |
 | `actor_id` | string | no | `profile_id`. |
-| `metadata` | JSONB | sí | Ej. `{"tracking_code": "ABC123"}` en el evento `SHIPPED`. |
 | `created_at` | timestamp | no | |
+
+> **Campo eliminado** (2026-05-30): `metadata` JSONB — el `tracking_code` vive exclusivamente en `Fulfillment.tracking_code`.
 
 Las dos tablas de historia están separadas porque las dos máquinas de estado (Order y Fulfillment) viven en planos distintos. Para mostrar el detalle de una orden al comprador (CA 1 de "Estado y seguimiento") se hacen dos queries y se mergean por `created_at`.
 
 ### 4.6 Diagrama ER (textual)
 
 ```
-Order 1 ─── N Fulfillment 1 ─── N OrderItem
-  │                │
-  │                └─── 1 N FulfillmentStatusHistory
+Order 1 ─── N OrderItem          (items creados al inicio del checkout, precio congelado)
+  │           (seller_id)
+  │
+  ├── N Fulfillment               (creados al CONFIRMED, uno por seller_id)
+  │       │
+  │       └─── 1 N FulfillmentStatusHistory
   │
   └─── 1 N OrderStatusHistory
 ```
+
+El link Fulfillment ↔ OrderItem es conceptual (no FK): `OrderItem WHERE order_id = F.order_id AND seller_id = F.seller_id`.
 
 ## 5. Máquinas de estado
 
@@ -226,12 +237,12 @@ El `Fulfillment` se crea en estado `CONFIRMED` cuando la `Order` pasa a `CONFIRM
 1. **Buscar orden activa**: si hay una `Order` del `buyer_id` en cualquier estado pre-`PENDING` o en `PENDING`, retomar desde el paso correspondiente (ver tabla en ADR-003) y devolver el link existente cuando aplique.
 2. **Si no hay activa**:
     1. Leer el carrito del comprador llamando a Carrito (`ids-cant`).
-    2. Crear `Order` en estado `INITIATED` dentro de la misma transacción que el insert (el partial unique index sobre `buyer_id` previene doble-click).
+    2. Crear `Order` en estado `INITIATED` + `OrderItem` por cada item del carrito (con `seller_id`, precio y título snapshotteados) en una única transacción. El partial unique index sobre `buyer_id` previene doble-click.
     3. Pasar a `STOCK_LOCK_PENDING` y llamar a Productos `lock(order_id, items)`.
     4. Pasar a `STOCK_LOCKED`.
     5. Pasar a `PAYMENT_LINK_PENDING` y llamar a Pagos `create_session(order_id, total, ...)`.
-    6. Pasar a `PENDING` registrando `payment_session_id` y `payment_link`.
-3. Devolver al FRONT `{order_id, payment_link}`.
+    6. Pasar a `PENDING`. (El link de pago lo devuelve Pagos en la respuesta a `create_session`; no se persiste en Order.)
+3. Devolver al FRONT `{order_id, payment_link}` (el link viene de la respuesta de Pagos, no de un campo persistido en Order).
 
 Si cualquier paso falla, **no se compensa explícitamente en el momento** — la orden queda en su estado actual y el reintento (espontáneo del FRONT o del cron TTL al vencer) la retoma. Las llamadas a Productos y Pagos son idempotentes por `order_id` ([ADR-002](adr/ADR-002-stock-decremento-duro-con-rollback-explicito.md), [ADR-003](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md)).
 
@@ -250,12 +261,12 @@ Body esperado (a confirmar con equipo de Pagos):
 }
 ```
 
-1. **Deduplicación**: buscar en `OrderStatusHistory` si ya existe un evento con el mismo `event_id` en `metadata.stripe_event_id`. Si sí, responder `200 OK` sin hacer nada.
-2. **Validación**: la `Order` está en `PENDING`. Si no (ya `CONFIRMED` o `REJECTED`), responder `200 OK` sin hacer nada (no-op idempotente).
+1. **Deduplicación por business-state**: si la `Order` ya está en `CONFIRMED` o `REJECTED`, responder `200 OK` sin hacer nada (no-op idempotente). El path del `order_id` en la URL identifica la orden directamente.
+2. **Validación**: la `Order` está en `PENDING`. Si no, ver punto anterior.
 3. **Aplicar transición**:
-   - Si `CONFIRMED`: crear los `Fulfillment` (uno por seller_id) con `status=CONFIRMED`, llamar a Carrito para vaciar el carrito del comprador.
+   - Si `CONFIRMED`: crear un `Fulfillment` por cada `seller_id` distinto en los `OrderItems` de la orden (con `status=CONFIRMED`), llamar a Carrito para vaciar el carrito del comprador.
    - Si `REJECTED`: llamar a Productos `release(order_id)`.
-4. Registrar la transición en `OrderStatusHistory` con `actor_type=payment_service` y `metadata` incluyendo el `event_id`.
+4. Registrar la transición en `OrderStatusHistory` con `actor_type=payment_service`.
 
 ### 6.3 Confirm-delivery del comprador
 
@@ -264,7 +275,7 @@ Body esperado (a confirmar con equipo de Pagos):
 1. Validar que la `Order` del fulfillment pertenece al `X-User-ID` (autorización).
 2. Validar que `Fulfillment.status == SHIPPED`.
 3. Transicionar a `DELIVERED` y registrar en `FulfillmentStatusHistory` con `actor_type=buyer`.
-4. Si era el último `Fulfillment` pendiente de la `Order`, actualizar `Order.status = DELIVERED` (o derivar a demanda — decisión pendiente, ver ADR-001).
+4. `Order.display_status()` devuelve `DELIVERED` on-the-fly cuando todos los fulfillments están en `DELIVERED`. `Order.status` nunca persiste `DELIVERED`. Decisión cerrada (O5).
 
 ### 6.4 Avance de estado por el seller
 
@@ -326,7 +337,8 @@ Los endpoints se sirven **sin prefijo `/api/v1/`** (decisión [D11](.) — paths
 |---|---|
 | `GET /sales/me` | Lista mis ventas = fulfillments donde `seller_id == X-User-ID`. |
 | `GET /fulfillments/{fulfillment_id}` | Detalle de un fulfillment (validación `seller_id == X-User-ID`). |
-| `PUT /fulfillments/{fulfillment_id}/status` | Avanza estado (`PREPARING` o `SHIPPED` con `tracking_code` opcional). |
+| `PUT /fulfillments/{fulfillment_id}/prepare` | Avanza `CONFIRMED → PREPARING`. Sin body. |
+| `PUT /fulfillments/{fulfillment_id}/ship` | Avanza `PREPARING → SHIPPED`. Body opcional `{"trackingCode": "..."}`. |
 
 ### 8.3 Admin
 
@@ -352,16 +364,19 @@ Los endpoints se sirven **sin prefijo `/api/v1/`** (decisión [D11](.) — paths
 
 ### 9.1 Identidad
 
-El Gateway valida el token de Firebase y propaga al servicio:
+El Gateway valida el token de Firebase y propaga tres headers al servicio:
 
-- `X-User-ID`: identidad del usuario que hizo la request. **Política del equipo**: trabajar con `profile_id` (generado por Perfiles), no Firebase UID. Por lo tanto, este header contiene el `profile_id`. Para Órdenes, `buyer_id` y `seller_id` son `profile_id`.
-- `X-User-Role`: rol del usuario (buyer / seller / admin). Órdenes lo usa para autorizar endpoints `/admin/...`.
+- `X-User-ID`: Firebase UID del usuario autenticado.
+- `X-User-Profile-ID`: `profile_id` del servicio de Perfiles (el ID interno del usuario en el ecosistema Bazaar). **Para Órdenes, `buyer_id` y `seller_id` son este valor**, no el Firebase UID.
+- `X-User-Role`: rol del usuario (`customer` / `admin`). Órdenes lo usa para autorizar endpoints `/admin/...`.
 
-Órdenes **no valida el JWT** — confía en los headers. La implementación de la dependencia FastAPI que extrae estos headers se va a portar desde otro repo del equipo.
+Órdenes **no valida el JWT** — confía en los headers propagados por el Gateway. La dependencia FastAPI `UserDependency` ([app/api/dependencies/user.py](../app/api/dependencies/user.py)) extrae los tres y construye el objeto `User(user_id, profile_id, role)`.
 
 ### 9.2 Autenticación service-to-service
 
-Los endpoints `/internal/...` **no pasan por el Gateway**. Esperan un `Authorization: Bearer <id-token>` emitido por Google (presumiblemente vía service accounts de Cloud Run; pendiente de confirmar con infra). La verificación va detrás de una FastAPI dependency (`require_internal_service_auth`), inicialmente stub, eventualmente integrada con `google.oauth2.id_token`.
+Los endpoints `/internal/...` **no pasan por el Gateway**. La restricción de quién puede llamarlos vive a nivel de red en Google Cloud Run (IAM) — **no se implementa ningún Bearer token ni dependency de verificación en el código de Órdenes**. En desarrollo local los endpoints internos quedan accesibles sin token.
+
+Los clientes HTTP que Órdenes usa para llamar a otros servicios (Cart, Productos, Pagos) tampoco envían Bearer token — la seguridad la garantiza la red interna de Cloud Run.
 
 ### 9.3 Idempotencia (resumen)
 
@@ -371,8 +386,8 @@ Hay **tres capas** de idempotencia, cada una con su responsabilidad:
 |---|---|
 | **Órdenes**: doble POST /checkout del mismo user | Saga con estado persistido + partial unique index sobre `buyer_id`. Ver [ADR-003](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md). |
 | **Órdenes → Productos** y **Órdenes → Pagos** | `order_id` como idempotency key natural. |
-| **Pagos → Stripe** | Idempotency keys de Stripe, manejadas por Pagos. |
-| **Pagos → Órdenes (callback)** | Dedup por `stripe_event_id` (o equivalente) registrado en `OrderStatusHistory.metadata`. |
+| **Pagos → Stripe** | Idempotency keys de Stripe, manejadas internamente por Pagos. |
+| **Pagos → Órdenes (callback)** | Dedup por business-state: si Order ya está `CONFIRMED` o `REJECTED`, el callback es no-op `200 OK`. |
 
 ### 9.4 Observabilidad
 
@@ -406,7 +421,7 @@ El cuerpo de error sigue un schema común (heredado del repo clonado de Profiles
 | O2 | Contrato exacto con Productos para `lock` / `release` (paths, formato de body) | Acordar con el equipo de Productos. |
 | O3 | Contrato exacto con Pagos para `create_session` y formato del callback | Acordar con el equipo de Pagos. |
 | O4 | Contrato con Carrito (paths para leer y vaciar) | Acordar con el equipo de Carrito. |
-| O5 | `Order.status = DELIVERED` ¿se materializa o se deriva? | Decidir al implementar Bloque 1. |
+| ~~O5~~ | ~~`Order.status = DELIVERED` ¿se materializa o se deriva?~~ | **Cerrada** (2026-05-30): derivada on-the-fly en `Order.display_status()`. `Order.status` nunca persiste `DELIVERED`. |
 | O6 | Cómo Órdenes expone agregados al servicio de Métricas | Decidir al arrancar Bloque 5. |
 | O7 | Formato exacto del error response (heredar de Profiles vs nuevo) | Decidir al arrancar Bloque 0. |
 

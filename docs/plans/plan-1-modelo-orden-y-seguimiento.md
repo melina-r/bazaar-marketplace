@@ -68,14 +68,20 @@ Persistir el modelo de Órdenes y exponer los 6 endpoints de lectura/avance manu
 | **Forma del avance de fulfillment** | Dos endpoints separados: `PUT /fulfillments/{id}/prepare` y `PUT /fulfillments/{id}/ship` (con `trackingCode?` solo en `/ship`). Más explícito a nivel REST. |
 | **Autorización fallida** | `403 Forbidden` cuando el recurso existe pero el `X-User-Profile-ID` no es dueño. `404` solo si no existe. El service primero hace `get_by_id`; si no existe, `NotFoundError` (→ 404); si existe pero `buyer_id`/`seller_id` no matchea, `PermissionsError` (→ 403). |
 | **Patrón de modelo** | **Rich-object**: atributos privados `_x` con `mapped_column("x", ...)`, accessors públicos `x()`, constructor con validaciones de invariantes, métodos de dominio que mutan estado + agregan history en la misma operación. Imitamos [app/repositories/models/product.py](../../app/repositories/models/product.py). La validación de transiciones la delegan los métodos del modelo a las state machines (módulos separados). |
-| **PKs del dominio Órdenes** | **UUID** para `Order`, `Fulfillment`, `OrderItem`, `OrderStatusHistory`, `FulfillmentStatusHistory`. Justificación: `Order.id` es idempotency key en llamadas a Productos/Pagos (Plan 2). Por uniformidad, todas las PKs del dominio son UUID. Se agrega un type alias `UuidPK` en [base_model.py](../../app/repositories/models/base_model.py). |
+| **PKs del dominio Órdenes** | **`IntPK` secuencial** (igual que Profiles). Consistencia con el resto del repo. La seguridad contra enumeración la resuelven el Gateway (JWT) + las restricciones de autorización en cada endpoint. No se usa `UuidPK` — se elimina si fue agregado en CP-1.1. |
 | **Estructura del PR** | **1 PR único** con 6 commits atómicos (uno por CP). Cada commit deja CI verde. |
 | **Coverage Plan 1** | Subir threshold del `Makefile` de **50% → 60%** en CP-1.6. Si al ejecutar nos quedamos cortos, se baja a 55% antes de cerrar (con nota en el plan). Trayectoria al 70% del enunciado se completa en P4. |
-| **Tests aislados de modelo** | **Sí se escriben** (cambio respecto a la convención general): cada modelo rich-object tiene comportamiento (validaciones del constructor + transiciones + derivaciones) que merece test directo. La justificación es que el modelo encapsula lógica de dominio. |
-| **Factory de tests** | Vive en `tests/factories/orders.py`. Provee `create_order(...)`, `create_fulfillment(...)`, `create_order_item(...)` con valores razonables por defecto + override por kwargs. La factory de `create_order` graba un evento inicial `(from_status=None, to_status=<initial>)` en `OrderStatusHistory` para que `GET /orders/{id}/history` tenga algo que devolver desde el primer test. |
+| **Tests aislados de modelo** | **Sí se escriben**: cada modelo rich-object tiene comportamiento (validaciones del constructor + transiciones + derivaciones) que merece test directo. Los tests de transiciones son **pura unidad sin DB** — objetos creados en memoria, sin `db_session`. Para `confirm_delivery()` que accede a `self._order`, se setea `fulfillment._order = order` explícitamente. |
+| **Factory de tests** | **No se usa factory**. Cada clase de test arma su escenario con helpers privados `_xxx()` (ej. `_order()`, `_fulfillment_in(status)`, `_seller()`, `_buyer()`). Convencion CLAUDE.md ya era correcta — la decisión anterior de crear `tests/factories/orders.py` queda revertida. |
 | **Partial unique index** | Se incluye en CP-1.1 con `WHERE status IN ('PENDING')` (los estados internos de la saga llegarán en Plan 2 cuando se agreguen al enum; el index se extenderá entonces). |
 | **Convención de commits** | Cumple con `commitlint.config.mjs`: tipo del set `{feat, fix, docs, style, refactor, test, chore, revert, perf, ci, build}`, subject ≤ 72 chars, imperativo, sin punto final, scope `orders`. Body opcional. |
 | **Naming de migraciones Alembic** | Numeradas secuencialmente con padding de 4 dígitos: `0001_<slug>.py`, `0002_<slug>.py`, etc. Implementado vía hook `process_revision_directives` en [alembic/env.py](../../alembic/env.py) que reemplaza el hash autogenerado por `max(existing) + 1` formateado a 4 dígitos. |
+| **Campos eliminados de `Order`** (2026-05-30) | Se sacan `billing_info` (Pagos maneja datos de pago), `receiver_name` (no lo pide el enunciado), `payment_session_id` (Pagos lo gestiona, nos llama con `order_id`), `payment_link` (Pagos es idempotente por `order_id` — el FRONT usa POST /orders/checkout para obtenerlo). `Order.__init__` queda con: `id, buyer_id, total_amount, status, shipping_address`. |
+| **Campos eliminados de history** (2026-05-30) | `OrderStatusHistory`: se sacan `reason` (sin CA) y `metadata` JSONB (dedup del callback usa business-state, no stripe_event_id). `FulfillmentStatusHistory`: se saca `metadata` JSONB (`tracking_code` vive en `Fulfillment.tracking_code`). |
+| **Migración** | La 0001 se regenera limpia desde cero (borrar archivo, editar modelos, `make db-migration`). PKs son `SERIAL` / `INTEGER` (no UUID). |
+| **Estructura Order/OrderItem/Fulfillment** (2026-05-30) | `OrderItem` cuelga de `Order` (no de `Fulfillment`). Lleva `seller_id` propio. Se crea al inicio del checkout junto con la Order (precio congelado). `Fulfillment` es solo el registro logístico del vendedor — se crea cuando la Order pasa a `CONFIRMED`, uno por `seller_id` distinto en los items. Link implícito: `OrderItem WHERE order_id = F.order_id AND seller_id = F.seller_id`. Sin FK directa entre ambos. |
+| **Headers de identidad** (2026-05-30) | `X-User-ID` = Firebase UID. `X-User-Profile-ID` = profile_id (lo que usamos como `buyer_id`/`seller_id`). `UserDependency` ya implementa esto correctamente. |
+| **Endpoints internos** (2026-05-30) | No se implementa Bearer token ni dependency de verificación. Cloud Run maneja la seguridad a nivel de red. |
 
 ## Checkpoints
 
@@ -113,7 +119,7 @@ Archivos a **crear**:
 
 Archivos a **modificar**:
 
-- `app/repositories/models/base_model.py` — agregar `UuidPK = Annotated[uuid.UUID, mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)]` y `Money = Annotated[Decimal, mapped_column(Numeric(10, 2))]`. Agregar `uuid.UUID: PGUUID(as_uuid=True)` al `type_annotation_map`.
+- `app/repositories/models/base_model.py` — agregar `Money = Annotated[Decimal, mapped_column(Numeric(10, 2))]`. **No** agregar `UuidPK` — los modelos de Órdenes usan `IntPK` (igual que Profiles).
 - `app/repositories/models/__init__.py` — re-exportar los nuevos modelos para que Alembic los descubra vía `Base.metadata`.
 - `alembic/env.py` — agregar hook `process_revision_directives` que renumera los rev_id autogenerados a `0001`, `0002`, etc.
 
@@ -123,25 +129,23 @@ Archivos a **modificar**:
 class Order(Base):
     __tablename__ = "orders"
 
-    _id: Mapped[UuidPK] = mapped_column("id")
+    _id: Mapped[IntPK] = mapped_column("id")
     _buyer_id: Mapped[Str] = mapped_column("buyer_id", nullable=False, index=True)
-    _total_amount: Mapped[Float] = mapped_column("total_amount", nullable=False)
+    _total_amount: Mapped[Money] = mapped_column("total_amount", nullable=False)
     _status: Mapped[Str] = mapped_column("status", nullable=False)
     _shipping_address: Mapped[LargeStr] = mapped_column("shipping_address", nullable=False)
-    _receiver_name: Mapped[Str] = mapped_column("receiver_name", nullable=False)
-    _billing_info: Mapped[LargeStr] = mapped_column("billing_info", nullable=False)
-    _payment_session_id: Mapped[str | None] = mapped_column("payment_session_id", String(255), nullable=True)
-    _payment_link: Mapped[str | None] = mapped_column("payment_link", String(1000), nullable=True)
     _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
     _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
 
-    _fulfillments: Mapped[list["Fulfillment"]] = relationship(back_populates="_order")
+    _items: Mapped[list["OrderItem"]] = relationship(back_populates="_order", cascade="all, delete-orphan")
+    _fulfillments: Mapped[list["Fulfillment"]] = relationship(back_populates="_order", cascade="all, delete-orphan")
     _status_history: Mapped[list["OrderStatusHistoryRecord"]] = relationship(
         back_populates="_order",
         order_by="desc(OrderStatusHistoryRecord._created_at)",
+        cascade="all, delete-orphan",
     )
 
-    def __init__(self, id, buyer_id, total_amount, status, shipping_address, receiver_name, billing_info):
+    def __init__(self, id, buyer_id, total_amount, status, shipping_address):
         if total_amount <= 0: raise ValueError(...)
         if not shipping_address: raise ValueError(...)
         # ... más validaciones
@@ -149,10 +153,11 @@ class Order(Base):
         # ... asigna el resto
 
     # Accessors públicos
-    def id(self) -> uuid.UUID: return self._id
+    def id(self) -> int: return self._id
     def buyer_id(self) -> str: return self._buyer_id
     def total_amount(self) -> float: return self._total_amount
     def status(self) -> OrderStatus: return OrderStatus(self._status)
+    def items(self) -> list["OrderItem"]: return self._items
     def fulfillments(self) -> list["Fulfillment"]: return self._fulfillments
     def status_history(self) -> list["OrderStatusHistoryRecord"]: return self._status_history
 
@@ -168,26 +173,52 @@ class Order(Base):
         )
 ```
 
-**Forma del modelo Fulfillment (con métodos de mutación que llegan en CP-1.2)**:
+**Forma del modelo OrderItem** (cuelga de Order, tiene seller_id):
+
+```python
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    _id: Mapped[IntPK] = mapped_column("id")
+    _order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False, index=True)
+    _product_id: Mapped[Str] = mapped_column("product_id", nullable=False)
+    _title: Mapped[Str] = mapped_column("title", nullable=False)
+    _quantity: Mapped[int] = mapped_column("quantity", nullable=False)
+    _unit_price: Mapped[Money] = mapped_column("unit_price", nullable=False)
+
+    _order: Mapped["Order"] = relationship("Order", back_populates="_items")
+```
+
+**Forma del modelo Fulfillment** (solo logística, sin items propios):
 
 ```python
 class Fulfillment(Base):
-    # ... atributos + accessors
+    __tablename__ = "fulfillments"
 
-    # Métodos de mutación (cuerpo se completa en CP-1.2 cuando aterricen state machines)
+    _id: Mapped[IntPK] = mapped_column("id")
+    _order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False, index=True)
+    _status: Mapped[Str] = mapped_column("status", nullable=False)
+    _tracking_code: Mapped[Str | None] = mapped_column("tracking_code", nullable=True)
+    _created_at: Mapped[AutoDateTime] = ...
+    _updated_at: Mapped[AutoDateTime] = ...
+
+    _order: Mapped["Order"] = relationship("Order", back_populates="_fulfillments")
+    _status_history: Mapped[list["FulfillmentStatusHistoryRecord"]] = relationship(...)
+
+    # Métodos de mutación (cuerpo en CP-1.2)
     def advance_to_preparing(self, seller: User) -> None: ...
     def advance_to_shipped(self, seller: User, tracking_code: str | None) -> None: ...
     def confirm_delivery(self, buyer: User) -> None: ...
 ```
 
-En CP-1.1 estos métodos se declaran con cuerpo `raise NotImplementedError` para no bloquear el commit. El cuerpo real (validar transición + agregar history + actualizar status) llega en CP-1.2.
+El acceso a los items del fulfillment se hace desde el service: `[i for i in order.items() if i.seller_id() == fulfillment.seller_id()]`.
 
 Notas técnicas:
-
-- `total_amount` y `unit_price`: `Numeric(10, 2)` para precisión decimal. Type alias `Float = Annotated[float, ...]` agregar a `base_model.py` si no existe (revisar — Product ya lo usa).
-- `metadata` JSONB en las dos tablas de historia: `Mapped[dict[str, Any] | None]` con `JSONB` tipo de Postgres.
-- Relaciones: cascade `all, delete-orphan` para `Order.fulfillments` y `Fulfillment.items`. Las dos tablas de historia **sin cascade delete** (append-only — nunca borramos en la práctica, pero documentamos la intención).
-- `_payment_session_id` y `_payment_link` son nullable desde ya, aunque su uso es Plan 2.
+- `unit_price`: `Numeric(10, 2)` vía type alias `Money` en `base_model.py`.
+- Las tablas de history **sin cascade delete** (append-only).
+- `Order.items` y `Order.fulfillments`: cascade `all, delete-orphan`.
 
 **Mensaje del commit**
 
@@ -203,9 +234,9 @@ feat(orders): add domain models and initial migration
 
 **Idea / Por qué**
 
-Cubrir lo mínimo necesario para que CP-1.3 y CP-1.4 puedan codear sus services sin reinventar nada: la state machine que los métodos del modelo Fulfillment van a invocar, el repositorio para las consultas que necesita el listado del comprador, y la factory de tests que arma órdenes en estado arbitrario.
+Cubrir lo mínimo necesario para que CP-1.3 y CP-1.4 puedan codear sus services sin reinventar nada: la state machine que los métodos del modelo Fulfillment van a invocar y el repositorio para las consultas que necesita el listado del comprador.
 
-> Aplicado [[feedback-minimum-viable-implementation]]: sacamos lo que no se ejercita en Plan 1 (state machine de Order — queda para Plan 2), tests aislados de state machine (cobertura llega vía métodos del modelo), tests de constructor (cobertura llega vía factory + tests de transición), `FulfillmentRepository` (lo creamos en CP-1.4 cuando el service de fulfillment lo necesite), métodos extra del `OrderRepository` para history (los agregamos cuando se usen en CP-1.4).
+> Aplicado [[feedback-minimum-viable-implementation]]: sacamos lo que no se ejercita en Plan 1 (state machine de Order — queda para Plan 2), tests aislados de state machine (cobertura llega vía métodos del modelo), `FulfillmentRepository` (lo creamos en CP-1.4 cuando el service de fulfillment lo necesite), métodos extra del `OrderRepository` para history (los agregamos cuando se usen en CP-1.4).
 
 **Tests a escribir**
 
@@ -239,22 +270,52 @@ Archivos a **crear**:
 - `app/repositories/order_repository.py` — `OrderRepository(db_session)` con dos métodos:
   - `get_by_id(order_id: UUID) -> Order | None` (eager-load fulfillments e items).
   - `list_by_buyer(buyer_id: str, status: OrderStatus | None, limit: int, offset: int) -> OrdersPage` (NamedTuple `(items, total)`).
-- `tests/factories/__init__.py`.
-- `tests/factories/orders.py` — funciones builder `create_order`, `create_fulfillment`, `create_order_item` con valores razonables por defecto + override por kwargs. `create_order` graba un evento inicial en `OrderStatusHistoryRecord` (`from_status=None, to_status=<initial>`, `actor_type=order_service`).
-- `tests/repositories/models/test_fulfillment.py` — tests de transiciones.
-- `tests/repositories/models/test_order.py` — tests de `display_status`.
+- `tests/repositories/models/test_fulfillment.py` — tests de transiciones **sin DB** (objetos en memoria). Ver patrón abajo.
+- `tests/repositories/models/test_order.py` — tests de `display_status` **sin DB**.
 - `tests/repositories/test_order_repository.py` — tests de `list_by_buyer`.
 
 Archivos a **modificar**:
 
-- `app/repositories/models/fulfillment.py` — implementar cuerpo real de `advance_to_preparing`, `advance_to_shipped`, `confirm_delivery`. Cada uno: `state_machine.validate_transition(self.status(), NEW)`; appendea `FulfillmentStatusHistoryRecord` a `self._status_history`; actualiza `self._status` y `self._updated_at`. Si es `advance_to_shipped` con `tracking_code`, persiste también en columna + metadata del history record. `confirm_delivery` valida `buyer.profile_id() == self._order.buyer_id()` antes de hacer cualquier cosa, tira `PermissionsError` si no.
+- `app/repositories/models/fulfillment.py` — implementar cuerpo real de `advance_to_preparing`, `advance_to_shipped`, `confirm_delivery`. Cada uno: `state_machine.validate_transition(self.status(), NEW)`; appendea `FulfillmentStatusHistoryRecord` a `self._status_history`; actualiza `self._status` y `self._updated_at`. `advance_to_shipped` persiste `tracking_code` en columna (sin metadata en el history record). `confirm_delivery` valida `buyer.profile_id() == self._order.buyer_id()` antes de hacer cualquier cosa, tira `PermissionsError` si no.
+
+**Patrón de helpers para tests de modelo (sin DB)**:
+
+```python
+class TestFulfillment:
+    # sin fixture de db_session
+
+    def _order(self, buyer_id: str = "buyer_001") -> Order:
+        return Order(
+            id=1,
+            buyer_id=buyer_id,
+            total_amount=Decimal("100.00"),
+            status=OrderStatus.CONFIRMED,
+            shipping_address="Av. Corrientes 1234, Buenos Aires",
+        )
+
+    def _fulfillment_in(self, status: FulfillmentStatus) -> Fulfillment:
+        order = self._order()
+        f = Fulfillment(
+            id=1,
+            order_id=order.id(),
+            seller_id="seller_001",
+            status=status,
+        )
+        f._order = order  # relación explícita (necesaria para confirm_delivery)
+        return f
+
+    def _seller(self) -> User:
+        return User(user_id="uid_seller", user_profile_id="seller_001", user_role=UserRole.CUSTOMER)
+
+    def _buyer(self) -> User:
+        return User(user_id="uid_buyer", user_profile_id="buyer_001", user_role=UserRole.CUSTOMER)
+```
 
 **Lo que NO se hace acá** (se sumará cuando se necesite):
 
 - `OrderStatusMachine` y sus tests → Plan 2 (cuando se ejerciten transiciones de Order en el checkout).
 - `FulfillmentRepository` (`get_by_id`, `save`, `list_status_history_by_order_id`) → CP-1.4 cuando el `FulfillmentService` lo necesite.
 - Métodos `add_status_history_record` y `list_status_history_by_order_id` del `OrderRepository` → CP-1.4 cuando `get_order_history` los necesite.
-- Tests aislados de constructor (`test_*_init_raises_*`) → cobertura llega vía la factory que pasa argumentos válidos + cualquier test que accidentalmente pase inválidos romperá.
 - Tests aislados de state machine → cobertura llega vía los tests de transiciones del modelo Fulfillment.
 - Tests aislados de `OrderItem` → cobertura llega vía detalle de orden en CP-1.3.
 
@@ -309,7 +370,7 @@ Archivos a **crear**:
   - `OrderItemResponseSchema`.
   - `FulfillmentResponseSchema`.
   - `OrderSummaryResponseSchema` (id, buyerId, totalAmount, status (= displayStatus), createdAt) — para listado.
-  - `OrderDetailResponseSchema` (Summary + shipping_address, receiver_name, billing_info, payment_link, fulfillments).
+  - `OrderDetailResponseSchema` (Summary + shippingAddress, fulfillments). Sin billing_info, receiver_name ni payment_link (campos eliminados).
   - `OrdersListResponseSchema` (items, total, limit, offset).
   - Cada schema con `from_model(order: Order) -> Self` classmethod que llama `order.display_status()` para resolver el status expuesto.
 - `app/api/routers/order_router.py` — `APIRouter(prefix="/orders", tags=["orders"])` con:

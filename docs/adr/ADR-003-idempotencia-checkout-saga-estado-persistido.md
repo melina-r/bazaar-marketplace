@@ -58,7 +58,7 @@ Antes de crear una nueva orden, Órdenes busca si hay alguna orden activa del mi
 | `STOCK_LOCK_PENDING` | Re-llamar a `lock(order_id, items)` (idempotente por [[ADR-002]]) y avanzar. |
 | `STOCK_LOCKED` | Pedir link a Pagos (idempotente por `order_id` aguas abajo) y avanzar. |
 | `PAYMENT_LINK_PENDING` | Re-pedir link a Pagos y avanzar. |
-| `PENDING` | Devolver el link existente directamente. |
+| `PENDING` | Llamar a Pagos `create_session(order_id, ...)` (idempotente — devuelve el mismo link) y retornarlo al FRONT. |
 
 ### Idempotencia operacional aguas abajo
 
@@ -73,7 +73,9 @@ Cada side-effect downstream debe ser idempotente usando el `order_id` como clave
 
 **Doble-click / race condition** (dos POSTs simultáneos del mismo usuario): **partial unique index** en Postgres sobre `(buyer_id) WHERE status IN ('INITIATED', 'STOCK_LOCK_PENDING', 'STOCK_LOCKED', 'PAYMENT_LINK_PENDING', 'PENDING')`. Solo uno de los dos INSERT puede triunfar; el otro recibe `IntegrityError` y reintenta el flujo como "ya hay activa, devuelvo la existente".
 
-**Auditoría**: todas las transiciones de la saga (incluyendo las internas pre-`PENDING`) se persisten en `OrderStatusHistory` con `actor_type=order_service` y un `reason` descriptivo. Esto permite que en producción, ante una orden problemática, podamos reconstruir exactamente en qué paso quedó y por qué.
+**Auditoría**: todas las transiciones de la saga (incluyendo las internas pre-`PENDING`) se persisten en `OrderStatusHistory` con `actor_type=order_service`. Esto permite que en producción, ante una orden problemática, podamos reconstruir exactamente en qué paso quedó.
+
+> **Nota** (2026-05-30): el campo `reason` fue eliminado de `OrderStatusHistory` (sin CA en el enunciado). El campo `payment_session_id` también fue eliminado de `Order` — Pagos gestiona internamente el session_id de Stripe y nos llama con `order_id` en el path del callback.
 
 ## Alternatives considered
 

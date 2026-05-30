@@ -52,7 +52,7 @@ Productos expone solo `decrement(product_id, qty, expected_version)` y Órdenes 
 - Productos es simple: dos operaciones idempotentes, sin lógica temporal propia.
 - Órdenes es el dueño completo del ciclo del checkout — el stock liberado es coherente con el estado de la orden.
 - Permite usar el `order_id` como idempotency key natural en las llamadas a Productos, lo que se alinea con [[ADR-003]].
-- El rollback explícito es auditable: queda registrado en `OrderStatusHistory` (`actor=order_service`, `reason=stock_released_after_rejected`).
+- El rollback explícito es auditable: queda registrado en `OrderStatusHistory` con `actor_type=order_service`.
 
 ### Negativas
 

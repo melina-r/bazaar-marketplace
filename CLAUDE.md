@@ -93,7 +93,7 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 **Estilo de los archivos de test** (referencia canónica: [tests/repositories/models/test_fulfillment.py](tests/repositories/models/test_fulfillment.py)):
 
 - **Una clase `TestX` por archivo**, con secciones marcadas por comentarios (`# ===== SET UP / TEAR DOWN =====`, `# ===== ACCESSING =====`, `# ===== TESTS - ... =====`).
-- **Setup vía fixture `setup` autouse dentro de la clase** que setea `self._db_session` (y el service/repo bajo prueba). No fixtures sueltos a nivel módulo.
+- **Setup vía fixture `setup` autouse dentro de la clase** que setea `self._db_session` (y el service/repo bajo prueba). No fixtures sueltos a nivel módulo. **Excepción: capa Model** — los tests de transiciones y dominio son pura unidad sin DB; los objetos se crean en memoria sin `db_session`. Si un método accede a una relación (ej. `confirm_delivery` lee `self._order`), se setea explícitamente: `f._order = order`.
 - **Los datos del escenario los arma la propia clase de test con métodos helper `_xxx()`** (ej. `_seller()`, `_confirmed_order()`, `_fulfillment_in(status)`) — son los "mensajes" que la clase entiende para construir el caso. **No usar factories externas** (`tests/factories/` no existe por decisión).
 - **Fixtures de pytest sueltos: solo cuando son necesarios**, típicamente para mockear respuestas de servicios externos (`pytest_httpx`). Para todo lo demás, helpers de la clase.
 - **Testear el mensaje del error, no solo el tipo**: `pytest.raises(DomainError, match="Cannot advance to SHIPPED from CONFIRMED")`. Requiere que la excepción haga `super().__init__(detail)` (ya corregido en todas las de `app/exceptions/`).
@@ -108,7 +108,8 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 - **Stock**: decremento duro en Productos + rollback explícito desde Órdenes. El contrato con Productos debe ser **idempotente por `order_id`** (lock/release pueden recibirse N veces y dar el mismo efecto).
 - **Checkout idempotente** vía saga con estado persistido. Estados internos `INITIATED → STOCK_LOCK_PENDING → STOCK_LOCKED → PAYMENT_LINK_PENDING → PENDING` **no se exponen al exterior**; la API pública solo conoce `PENDING / CONFIRMED / REJECTED / PREPARING / SHIPPED / DELIVERED / CANCELLED / REFUND_*`.
 - **Servicio-a-servicio no pasa por el Gateway** (callback de Pagos, llamadas a Productos / Carrito / Pagos). **No hay auth a nivel código**: la restricción de quién puede invocar `/internal/*` vive en la capa de red/IAM de Google Cloud Run. En desarrollo local los endpoints internos quedan accesibles sin token — no exponerlos al exterior.
-- **Historial de transiciones**: dos tablas append-only separadas, `OrderStatusHistory` y `FulfillmentStatusHistory`. Cada transición (incluso las internas de la saga) se persiste con `actor_type`, `actor_id` (profile_id), `reason` y `metadata` (JSONB).
+- **Historial de transiciones**: dos tablas append-only separadas, `OrderStatusHistory` y `FulfillmentStatusHistory`. Cada transición se persiste con `actor_type` y `actor_id` (profile_id). Sin `reason` ni `metadata` JSONB — decidido en sesión 2026-05-30 (sin CA en el enunciado).
+- **PKs secuenciales**: los modelos del dominio Órdenes usan `IntPK` (autoincrement integer), igual que Profiles. No usar UUID — la seguridad contra enumeración la garantizan el Gateway (JWT) y las restricciones de autorización en cada endpoint.
 
 ## Convención de archivos del dominio
 
