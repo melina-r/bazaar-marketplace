@@ -12,7 +12,7 @@ commits: []
 ## Progreso
 
 - [x] CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
-- [ ] CP-1.1b — Limpieza: alinear modelos con decisiones cerradas (IntPK, OrderItem→Order, drop unused fields)
+- [x] CP-1.1b — Limpieza: alinear modelos con decisiones cerradas (IntPK, OrderItem→Order, drop unused fields)
 - [ ] CP-1.2 — Repositorios + tests de modelo
 - [ ] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 - [ ] CP-1.4 — Endpoints de fulfillment + endpoint de historial
@@ -68,7 +68,7 @@ Persistir el modelo de Órdenes y exponer los 6 endpoints de lectura/avance manu
 | **Historial** | Endpoint separado `GET /orders/{order_id}/history` con merge de `OrderStatusHistory` + `FulfillmentStatusHistory` por `created_at desc`. El detalle `GET /orders/{order_id}` no incluye historial. |
 | **Forma del avance de fulfillment** | Dos endpoints separados: `PUT /fulfillments/{id}/prepare` y `PUT /fulfillments/{id}/ship` (con `trackingCode?` solo en `/ship`). Más explícito a nivel REST. |
 | **Autorización fallida** | `403 Forbidden` cuando el recurso existe pero el `X-User-Profile-ID` no es dueño. `404` solo si no existe. El service primero hace `get_by_id`; si no existe, `NotFoundError` (→ 404); si existe pero `buyer_id`/`seller_id` no matchea, `PermissionsError` (→ 403). |
-| **Patrón de modelo** | **Rich-object**: atributos privados `_x` con `mapped_column("x", ...)`, accessors públicos `x()`, constructor con validaciones de invariantes, métodos de dominio que mutan estado + agregan history en la misma operación. Imitamos [app/repositories/models/product.py](../../app/repositories/models/product.py). La validación de transiciones la delegan los métodos del modelo a las state machines (módulos separados). |
+| **Patrón de modelo** | **Rich-object**: atributos privados `_x` con `mapped_column("x", ...)`, accessors públicos `x()`, constructor con validaciones de invariantes, métodos de dominio que mutan estado + agregan history en la misma operación. Imitamos [app/repositories/models/product.py](../../app/repositories/models/product.py). Las validaciones de transición viven **inline en el modelo** — no se usa módulo `state_machines/` separado (decisión 2026-05-30). |
 | **PKs del dominio Órdenes** | **`IntPK` secuencial** (igual que Profiles). Consistencia con el resto del repo. La seguridad contra enumeración la resuelven el Gateway (JWT) + las restricciones de autorización en cada endpoint. No se usa `UuidPK` — se elimina si fue agregado en CP-1.1. |
 | **Estructura del PR** | **1 PR único** con 6 commits atómicos (uno por CP). Cada commit deja CI verde. |
 | **Coverage Plan 1** | Subir threshold del `Makefile` de **50% → 60%** en CP-1.6. Si al ejecutar nos quedamos cortos, se baja a 55% antes de cerrar (con nota en el plan). Trayectoria al 70% del enunciado se completa en P4. |
@@ -264,9 +264,9 @@ fix(orders): complete model cleanup — IntPK, OrderItem→Order, drop unused fi
 
 **Idea / Por qué**
 
-Cubrir lo mínimo necesario para que CP-1.3 y CP-1.4 puedan codear sus services sin reinventar nada: la state machine que los métodos del modelo Fulfillment van a invocar y el repositorio para las consultas que necesita el listado del comprador.
+Cubrir lo mínimo necesario para que CP-1.3 y CP-1.4 puedan codear sus services sin reinventar nada: el repositorio para las consultas que necesita el listado del comprador y los tests de dominio del modelo Order.
 
-> Aplicado [[feedback-minimum-viable-implementation]]: sacamos lo que no se ejercita en Plan 1 (state machine de Order — queda para Plan 2), tests aislados de state machine (cobertura llega vía métodos del modelo), `FulfillmentRepository` (lo creamos en CP-1.4 cuando el service de fulfillment lo necesite), métodos extra del `OrderRepository` para history (los agregamos cuando se usen en CP-1.4).
+> Aplicado [[feedback-minimum-viable-implementation]]: las validaciones de transición quedan inline en el modelo (no hay módulo state_machines/). `FulfillmentRepository` se crea en CP-1.4 cuando el `FulfillmentService` lo necesite. Métodos extra del `OrderRepository` para history se agregan en CP-1.4.
 
 **Nota de revisión (2026-05-30)**: No se crea módulo `state_machines/`. Las validaciones de transición quedan inline en el modelo Fulfillment (ya estaban implementadas en CP-1.1b). Tests de Fulfillment ya escritos en CP-1.1b.
 
@@ -331,7 +331,7 @@ class TestFulfillment:
 **Mensaje del commit**
 
 ```
-feat(orders): add state machines and repositories
+feat(orders): add OrderRepository with list_by_buyer and get_by_id
 ```
 
 ---
@@ -610,7 +610,8 @@ docs(orders): close plan 1 - modelo y estado/seguimiento
 | CP | Tipo | Mensaje | Hash |
 |----|---|---|---|
 | 1.1 | feat | `feat(orders): add domain models and initial migration` | — |
-| 1.2 | feat | `feat(orders): add state machines and repositories` | — |
+| 1.1b | fix | `fix(orders): complete model cleanup — IntPK, OrderItem→Order, drop unused fields` | — |
+| 1.2 | feat | `feat(orders): add OrderRepository with list_by_buyer and get_by_id` | — |
 | 1.3 | feat | `feat(orders): historia 13 - listado y detalle de mis ordenes` | — |
 | 1.4 | feat | `feat(orders): historia 12 - estado y seguimiento de fulfillment` | — |
 | 1.5 | test | `test(orders): cover remaining CA gaps for historias 12 y 13` (solo si la revisión encuentra gaps) | — |
