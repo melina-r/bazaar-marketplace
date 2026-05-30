@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -7,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.exceptions.domain_error import DomainError
 from app.exceptions.permissions_error import PermissionsError
-from app.repositories.models.base_model import AutoDateTime, Base, Str, UuidPK
+from app.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
 from app.repositories.models.fulfillment_status_history_record import (
     FulfillmentStatusHistoryRecord,
 )
@@ -17,15 +16,14 @@ from app.services.models.user import User
 
 if TYPE_CHECKING:
     from app.repositories.models.order import Order
-    from app.repositories.models.order_item import OrderItem
 
 
 class Fulfillment(Base):
     __tablename__ = "fulfillments"
 
-    _id: Mapped[UuidPK] = mapped_column("id")
+    _id: Mapped[IntPK] = mapped_column("id")
 
-    _order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    _order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
     _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False, index=True)
     _status: Mapped[Str] = mapped_column("status", nullable=False)
     _tracking_code: Mapped[Str | None] = mapped_column("tracking_code", nullable=True)
@@ -34,11 +32,6 @@ class Fulfillment(Base):
     _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
 
     _order: Mapped["Order"] = relationship("Order", back_populates="_fulfillments")
-    _items: Mapped[list["OrderItem"]] = relationship(
-        "OrderItem",
-        back_populates="_fulfillment",
-        cascade="all, delete-orphan",
-    )
     _status_history: Mapped[list["FulfillmentStatusHistoryRecord"]] = relationship(
         "FulfillmentStatusHistoryRecord",
         back_populates="_fulfillment",
@@ -50,8 +43,8 @@ class Fulfillment(Base):
 
     def __init__(
         self,
-        id: uuid.UUID | None,
-        order_id: uuid.UUID,
+        id: int | None,
+        order_id: int,
         seller_id: str,
         status: FulfillmentStatus,
         tracking_code: str | None = None,
@@ -72,10 +65,10 @@ class Fulfillment(Base):
 
     # ====================== ACCESSING ====================== #
 
-    def id(self) -> uuid.UUID:
+    def id(self) -> int:
         return self._id
 
-    def order_id(self) -> uuid.UUID:
+    def order_id(self) -> int:
         return self._order_id
 
     def seller_id(self) -> str:
@@ -95,9 +88,6 @@ class Fulfillment(Base):
 
     def order(self) -> "Order":
         return self._order
-
-    def items(self) -> list["OrderItem"]:
-        return self._items
 
     def status_history(self) -> list["FulfillmentStatusHistoryRecord"]:
         return self._status_history
@@ -123,7 +113,6 @@ class Fulfillment(Base):
     def advance_to_shipped(self, seller: User, tracking_code: str | None) -> None:
         if self.status() != FulfillmentStatus.PREPARING:
             raise DomainError(f"Cannot advance to SHIPPED from {self.status().value}")
-        metadata = {"tracking_code": tracking_code} if tracking_code else None
         self._status_history.append(
             FulfillmentStatusHistoryRecord(
                 id=None,
@@ -132,7 +121,6 @@ class Fulfillment(Base):
                 to_status=FulfillmentStatus.SHIPPED,
                 actor_type=FulfillmentActorType.SELLER,
                 actor_id=seller.profile_id(),
-                metadata=metadata,
             )
         )
         self._tracking_code = tracking_code

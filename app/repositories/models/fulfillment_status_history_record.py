@@ -1,12 +1,10 @@
-import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.repositories.models.base_model import AutoDateTime, Base, Str, UuidPK
+from app.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
 from app.services.models.fulfillment_actor_type import FulfillmentActorType
 from app.services.models.fulfillment_status import FulfillmentStatus
 
@@ -17,16 +15,13 @@ if TYPE_CHECKING:
 class FulfillmentStatusHistoryRecord(Base):
     __tablename__ = "fulfillment_status_history_records"
 
-    _id: Mapped[UuidPK] = mapped_column("id")
+    _id: Mapped[IntPK] = mapped_column("id")
 
-    _fulfillment_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("fulfillments.id"), nullable=False
-    )
+    _fulfillment_id: Mapped[int] = mapped_column(ForeignKey("fulfillments.id"), nullable=False)
     _from_status: Mapped[Str | None] = mapped_column("from_status", nullable=True)
     _to_status: Mapped[Str] = mapped_column("to_status", nullable=False)
     _actor_type: Mapped[Str] = mapped_column("actor_type", nullable=False)
     _actor_id: Mapped[Str] = mapped_column("actor_id", nullable=False)
-    _metadata: Mapped[dict[str, Any] | None] = mapped_column("metadata", JSONB, nullable=True)
 
     _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
 
@@ -38,13 +33,12 @@ class FulfillmentStatusHistoryRecord(Base):
 
     def __init__(
         self,
-        id: uuid.UUID | None,
-        fulfillment_id: uuid.UUID,
+        id: int | None,
+        fulfillment_id: int,
         from_status: FulfillmentStatus | None,
         to_status: FulfillmentStatus,
         actor_type: FulfillmentActorType,
         actor_id: str,
-        metadata: dict[str, Any] | None = None,
     ) -> None:
         if to_status not in FulfillmentStatus:
             raise ValueError(f"Invalid fulfillment to_status: {to_status}")
@@ -61,15 +55,14 @@ class FulfillmentStatusHistoryRecord(Base):
         self._to_status = to_status
         self._actor_type = actor_type
         self._actor_id = actor_id
-        self._metadata = metadata
         self._created_at = datetime.now()
 
     # ====================== ACCESSING ====================== #
 
-    def id(self) -> uuid.UUID:
+    def id(self) -> int:
         return self._id
 
-    def fulfillment_id(self) -> uuid.UUID:
+    def fulfillment_id(self) -> int:
         return self._fulfillment_id
 
     def from_status(self) -> FulfillmentStatus | None:
@@ -83,9 +76,6 @@ class FulfillmentStatusHistoryRecord(Base):
 
     def actor_id(self) -> str:
         return self._actor_id
-
-    def metadata_(self) -> dict[str, Any] | None:
-        return self._metadata
 
     def created_at(self) -> datetime:
         return self._created_at

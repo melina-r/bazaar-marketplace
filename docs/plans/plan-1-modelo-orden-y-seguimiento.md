@@ -12,7 +12,8 @@ commits: []
 ## Progreso
 
 - [x] CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
-- [ ] CP-1.2 — Máquinas de estado + repositorios + factory de tests
+- [ ] CP-1.1b — Limpieza: alinear modelos con decisiones cerradas (IntPK, OrderItem→Order, drop unused fields)
+- [ ] CP-1.2 — Repositorios + tests de modelo
 - [ ] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 - [ ] CP-1.4 — Endpoints de fulfillment + endpoint de historial
 - [ ] CP-1.5 — Revisión cruzada con el enunciado y ajustes
@@ -228,9 +229,38 @@ feat(orders): add domain models and initial migration
 
 ---
 
-### CP-1.2 — Máquinas de estado + repositorio + factory de tests
+### CP-1.1b — Limpieza: alinear modelos con decisiones cerradas
 
-**Estado:** in_progress
+**Estado:** completed
+
+**Idea / Por qué**
+
+CP-1.1 fue commiteado con decisiones desactualizadas (PKs UUID, campos que quedaron fuera del scope, `OrderItem` colgando de `Fulfillment`). Este CP aplica todas las correcciones para que el código refleje exactamente lo decidido en sesión 2026-05-30.
+
+**Cambios aplicados**
+
+- `base_model.py`: eliminado `UuidPK` (los modelos de Órdenes usan `IntPK` secuencial, igual que Profiles).
+- `order.py`: `IntPK`, removidos `billing_info`, `receiver_name`, `payment_session_id`, `payment_link`; agregado `_items` relationship.
+- `order_item.py`: `IntPK`, FK ahora apunta a `orders.id` (no a `fulfillments.id`), agregado `_seller_id`.
+- `fulfillment.py`: `IntPK`, `_order_id` int, eliminado `_items` relationship, corregido `advance_to_shipped` (sin `metadata`).
+- `order_status_history_record.py`: `IntPK`, eliminados `_reason` y `_metadata`.
+- `fulfillment_status_history_record.py`: `IntPK`, eliminado `_metadata`.
+- `tests/repositories/models/test_fulfillment.py`: reescrito como unit puro sin DB (`db_session` eliminado, objetos en memoria, `f._order = order` seteado explícitamente).
+- `alembic/versions/0001_create_orders_tables.py`: borrado (se regenera con `make db-migration`).
+
+**Decisión de sesión (2026-05-30)**: validaciones de transición quedan **inline en el modelo** — no se crea módulo `state_machines/` separado. Más simple, más orientado a objetos.
+
+**Mensaje del commit**
+
+```
+fix(orders): complete model cleanup — IntPK, OrderItem→Order, drop unused fields
+```
+
+---
+
+### CP-1.2 — Repositorios + tests de modelo
+
+**Estado:** pending
 
 **Idea / Por qué**
 
@@ -238,45 +268,29 @@ Cubrir lo mínimo necesario para que CP-1.3 y CP-1.4 puedan codear sus services 
 
 > Aplicado [[feedback-minimum-viable-implementation]]: sacamos lo que no se ejercita en Plan 1 (state machine de Order — queda para Plan 2), tests aislados de state machine (cobertura llega vía métodos del modelo), `FulfillmentRepository` (lo creamos en CP-1.4 cuando el service de fulfillment lo necesite), métodos extra del `OrderRepository` para history (los agregamos cuando se usen en CP-1.4).
 
+**Nota de revisión (2026-05-30)**: No se crea módulo `state_machines/`. Las validaciones de transición quedan inline en el modelo Fulfillment (ya estaban implementadas en CP-1.1b). Tests de Fulfillment ya escritos en CP-1.1b.
+
 **Tests a escribir**
 
-_Capa Model — solo donde hay lógica de dominio relevante_
+_Capa Model — solo `display_status` de Order (lógica no trivial)_
+- `test_display_status_returns_persisted_when_no_fulfillments`.
+- `test_display_status_returns_delivered_when_all_fulfillments_delivered`.
+- `test_display_status_returns_persisted_when_some_fulfillments_not_delivered`.
+- `test_display_status_returns_persisted_for_rejected_regardless_of_fulfillments`.
 
-Tests de transiciones de Fulfillment:
-- `test_fulfillment_advance_to_preparing_from_confirmed_succeeds_and_appends_history`.
-- `test_fulfillment_advance_to_preparing_from_other_status_raises_domain_error`.
-- `test_fulfillment_advance_to_shipped_from_preparing_persists_tracking_code`.
-- `test_fulfillment_advance_to_shipped_from_preparing_works_without_tracking_code`.
-- `test_fulfillment_advance_to_shipped_from_non_preparing_raises_domain_error`.
-- `test_fulfillment_confirm_delivery_from_shipped_appends_history_with_actor_buyer`.
-- `test_fulfillment_confirm_delivery_from_non_shipped_raises_domain_error`.
-
-Tests de derivación de Order (la única lógica de dominio del modelo Order que no es trivial):
-- `test_order_display_status_returns_persisted_when_no_fulfillments`.
-- `test_order_display_status_returns_delivered_when_all_fulfillments_delivered`.
-- `test_order_display_status_returns_persisted_when_some_fulfillments_not_delivered`.
-- `test_order_display_status_returns_rejected_regardless_of_fulfillments`.
-
-_Capa Repository (query no trivial)_
-- `test_order_repository_lists_orders_by_buyer_paginated_ordered_by_created_at_desc`.
-- `test_order_repository_lists_orders_filters_by_status`.
+_Capa Repository_
+- `test_list_by_buyer_returns_orders_ordered_by_created_at_desc`.
+- `test_list_by_buyer_filters_by_status`.
 
 **Implementación**
 
 Archivos a **crear**:
 
-- `app/services/state_machines/__init__.py`.
-- `app/services/state_machines/fulfillment_status_machine.py` — `ALLOWED_TRANSITIONS = {CONFIRMED: {PREPARING}, PREPARING: {SHIPPED}, SHIPPED: {DELIVERED}}` + función `validate_transition(current, to) -> None` que tira `DomainError` si no permitida. Sin tests aislados (cobertura via métodos del modelo).
-- `app/repositories/order_repository.py` — `OrderRepository(db_session)` con dos métodos:
-  - `get_by_id(order_id: UUID) -> Order | None` (eager-load fulfillments e items).
-  - `list_by_buyer(buyer_id: str, status: OrderStatus | None, limit: int, offset: int) -> OrdersPage` (NamedTuple `(items, total)`).
-- `tests/repositories/models/test_fulfillment.py` — tests de transiciones **sin DB** (objetos en memoria). Ver patrón abajo.
+- `app/repositories/order_repository.py` — `OrderRepository(db: Session)`:
+  - `get_by_id(order_id: int) -> Order | None` (eager-load `_items`, `_fulfillments`, `_status_history`).
+  - `list_by_buyer(buyer_id: str, status: OrderStatus | None, limit: int, offset: int) -> tuple[list[Order], int]` (count separado, order by `_created_at desc`).
 - `tests/repositories/models/test_order.py` — tests de `display_status` **sin DB**.
-- `tests/repositories/test_order_repository.py` — tests de `list_by_buyer`.
-
-Archivos a **modificar**:
-
-- `app/repositories/models/fulfillment.py` — implementar cuerpo real de `advance_to_preparing`, `advance_to_shipped`, `confirm_delivery`. Cada uno: `state_machine.validate_transition(self.status(), NEW)`; appendea `FulfillmentStatusHistoryRecord` a `self._status_history`; actualiza `self._status` y `self._updated_at`. `advance_to_shipped` persiste `tracking_code` en columna (sin metadata en el history record). `confirm_delivery` valida `buyer.profile_id() == self._order.buyer_id()` antes de hacer cualquier cosa, tira `PermissionsError` si no.
+- `tests/repositories/test_order_repository.py` — tests de `list_by_buyer` con DB real.
 
 **Patrón de helpers para tests de modelo (sin DB)**:
 
@@ -290,18 +304,13 @@ class TestFulfillment:
             buyer_id=buyer_id,
             total_amount=Decimal("100.00"),
             status=OrderStatus.CONFIRMED,
-            shipping_address="Av. Corrientes 1234, Buenos Aires",
+            shipping_address="Av. Corrientes 1234, CABA",
         )
 
     def _fulfillment_in(self, status: FulfillmentStatus) -> Fulfillment:
         order = self._order()
-        f = Fulfillment(
-            id=1,
-            order_id=order.id(),
-            seller_id="seller_001",
-            status=status,
-        )
-        f._order = order  # relación explícita (necesaria para confirm_delivery)
+        f = Fulfillment(id=1, order_id=order.id(), seller_id="seller_001", status=status)
+        f._order = order
         return f
 
     def _seller(self) -> User:

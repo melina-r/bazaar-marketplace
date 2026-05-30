@@ -1,10 +1,8 @@
-import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
 from sqlalchemy import BigInteger, Numeric, String
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 Str = Annotated[str, 255]
@@ -21,15 +19,10 @@ class Base(DeclarativeBase):
         Str: String(255),
         SmallStr: String(50),
         LargeStr: String(1000),
-        uuid.UUID: PGUUID(as_uuid=True),
     }
 
 
 IntPK = Annotated[int, mapped_column(BigInteger(), primary_key=True)]  # noqa: E501
-UuidPK = Annotated[
-    uuid.UUID,
-    mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid.uuid4),
-]
 AutoDateTime = Annotated[datetime, mapped_column(insert_default=datetime.now)]
 Money = Annotated[Decimal, mapped_column(Numeric(10, 2))]
 
