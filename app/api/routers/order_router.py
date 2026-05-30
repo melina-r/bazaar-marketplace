@@ -1,0 +1,66 @@
+from math import ceil
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+from fastapi import status as http_status
+
+from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.user import UserDependency
+from app.api.schemas.order_schemas import (
+    OrderDetailResponseSchema,
+    OrdersListResponseSchema,
+    OrderSummaryResponseSchema,
+    PaginationResponseSchema,
+)
+from app.services.models.order_status import OrderStatus
+from app.services.order_service import OrderService
+
+router = APIRouter(prefix="/orders", tags=["orders"])
+
+
+@router.get(
+    "/me",
+    status_code=http_status.HTTP_200_OK,
+    summary="Lista mis órdenes (comprador)",
+)
+def list_my_orders(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+    status: OrderStatus | None = None,
+) -> OrdersListResponseSchema:
+    orders, total = OrderService(db_session).list_my_orders(
+        buyer_id=user.profile_id(),
+        status=status,
+        page=page,
+        page_size=page_size,
+    )
+    total_pages = ceil(total / page_size) if total > 0 else 0
+    return OrdersListResponseSchema(
+        data=[OrderSummaryResponseSchema.from_model(o) for o in orders],
+        pagination=PaginationResponseSchema(
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+            has_more=page < total_pages,
+        ),
+    )
+
+
+@router.get(
+    "/{order_id}",
+    status_code=http_status.HTTP_200_OK,
+    summary="Detalle de una orden (comprador)",
+)
+def get_order_by_id(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    order_id: int,
+) -> OrderDetailResponseSchema:
+    order = OrderService(db_session).get_my_order(
+        order_id=order_id,
+        buyer_id=user.profile_id(),
+    )
+    return OrderDetailResponseSchema.from_model(order)

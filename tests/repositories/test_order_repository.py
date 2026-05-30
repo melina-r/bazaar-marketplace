@@ -38,7 +38,9 @@ class TestOrderRepository:
     # ====================== TESTS - list_by_buyer ====================== #
 
     def test_list_by_buyer_returns_orders_ordered_by_created_at_desc(self) -> None:
-        older = self._order(status=OrderStatus.CONFIRMED, created_at=datetime.now() - timedelta(seconds=5))
+        older = self._order(
+            status=OrderStatus.CONFIRMED, created_at=datetime.now() - timedelta(seconds=5)
+        )
         newer = self._order(status=OrderStatus.REJECTED)
 
         orders, total = self._repo.list_by_buyer("buyer_001", status=None, limit=10, offset=0)

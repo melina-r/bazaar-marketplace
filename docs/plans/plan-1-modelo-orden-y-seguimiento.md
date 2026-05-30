@@ -14,7 +14,7 @@ commits: []
 - [x] CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
 - [x] CP-1.1b — Limpieza: alinear modelos con decisiones cerradas (IntPK, OrderItem→Order, drop unused fields)
 - [x] CP-1.2 — Repositorios + tests de modelo
-- [ ] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
+- [.] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 - [ ] CP-1.4 — Endpoints de fulfillment + endpoint de historial
 - [ ] CP-1.5 — Revisión cruzada con el enunciado y ajustes
 - [ ] CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
@@ -339,7 +339,7 @@ feat(orders): add OrderRepository with list_by_buyer and get_by_id
 
 ### CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 
-**Estado:** pending
+**Estado:** in_progress
 
 **Idea / Por qué**
 
@@ -347,51 +347,54 @@ Cubrir la **historia 13** completa (listado paginado del comprador) y la mitad d
 
 **Tests a escribir**
 
-_Capa Service_
-- `test_list_my_orders_returns_paginated_orders_ordered_by_created_at_desc`.
-- `test_list_my_orders_filters_by_status`.
+_Capa Service_ (repo mockeado con `MagicMock(spec=OrderRepository)`)
+- `test_list_my_orders_delegates_to_repo` — verifica que `list_by_buyer` recibe los params correctos y retorna la tupla.
+- `test_list_my_orders_passes_status_filter_to_repo` — verifica que `status=CONFIRMED` se pasa al repo.
 - `test_list_my_orders_returns_empty_when_no_orders`.
-- `test_get_my_order_returns_order_with_fulfillments_and_items`.
-- `test_get_my_order_exposes_display_status_delivered_when_all_fulfillments_delivered`.
-- `test_get_my_order_exposes_status_confirmed_when_not_all_fulfillments_delivered`.
-- `test_get_my_order_raises_not_found_when_order_does_not_exist`.
+- `test_get_my_order_returns_order` — repo devuelve orden, service la retorna.
+- `test_get_my_order_raises_not_found_when_order_does_not_exist` — `match="Order 1 not found"`.
 - `test_get_my_order_raises_permissions_error_when_buyer_is_not_owner`.
 
-_Capa Router_
+> `display_status` no se testa en capa service: ya cubierto en `test_order.py` (model) y el service solo delega.
+
+_Capa Router_ (DB real vía conftest, setup usa `OrderRepository.save()`)
 - `test_get_orders_me_returns_200_with_paginated_list`.
-- `test_get_orders_me_returns_total_count_and_pagination_metadata`.
+- `test_get_orders_me_returns_total_count_and_pagination_metadata` — crea 2 órdenes, pide `limit=1`, verifica `total=2`.
 - `test_get_orders_me_supports_status_filter_query_param`.
-- `test_get_orders_me_supports_limit_offset_query_params`.
-- `test_get_orders_me_returns_422_when_status_query_param_is_invalid`.
-- `test_get_orders_me_returns_401_when_user_profile_id_header_missing`.
-- `test_get_order_by_id_returns_200_with_full_detail`.
-- `test_get_order_by_id_response_includes_display_status_delivered_when_derived`.
+- `test_get_orders_me_returns_400_when_status_query_param_is_invalid` — el `RequestValidationError` handler mapea a 400, no 422.
+- `test_get_orders_me_returns_400_when_user_profile_id_header_missing`.
+- `test_get_order_by_id_returns_200_with_full_detail` — verifica `id`, `buyerId`, `status`, `shippingAddress`, `items`, `fulfillments`.
 - `test_get_order_by_id_returns_404_when_does_not_exist`.
 - `test_get_order_by_id_returns_403_when_buyer_is_not_owner`.
 
-**Implementación**
+> `test_get_order_by_id_response_includes_display_status_delivered_when_derived` se posterga a CP-1.4 donde existirá `FulfillmentRepository.save()` para armar el escenario completo sin saltear el repo.
 
-Archivos a **crear**:
+**Checklist de archivos**
 
-- `app/services/order_service.py` — `OrderService(order_repo)` con:
-  - `list_my_orders(buyer_id, status, limit, offset) -> OrdersPage`.
-  - `get_my_order(order_id, buyer_id) -> Order`. Tira `NotFoundError` si no existe, `PermissionsError` si `buyer_id != order.buyer_id()`.
-- `app/api/schemas/order_schemas.py` — schemas con `alias_generator=to_camel`:
-  - `OrderItemResponseSchema`.
-  - `FulfillmentResponseSchema`.
-  - `OrderSummaryResponseSchema` (id, buyerId, totalAmount, status (= displayStatus), createdAt) — para listado.
-  - `OrderDetailResponseSchema` (Summary + shippingAddress, fulfillments). Sin billing_info, receiver_name ni payment_link (campos eliminados).
-  - `OrdersListResponseSchema` (items, total, limit, offset).
-  - Cada schema con `from_model(order: Order) -> Self` classmethod que llama `order.display_status()` para resolver el status expuesto.
-- `app/api/routers/order_router.py` — `APIRouter(prefix="/orders", tags=["orders"])` con:
-  - `GET /me` → `list_my_orders`.
+- [ ] **`app/services/order_service.py`** — `OrderService(order_repo: OrderRepository)`:
+  - `list_my_orders(buyer_id, status, limit, offset) -> tuple[list[Order], int]` — delega directo a `order_repo.list_by_buyer`.
+  - `get_my_order(order_id, buyer_id) -> Order` — `NotFoundError` si no existe, `PermissionsError` si `buyer_id != order.buyer_id()`.
+
+- [ ] **`app/api/schemas/order_schemas.py`** — schemas con `alias_generator=to_camel`:
+  - `OrderItemResponseSchema` — `id, seller_id, product_id, title, quantity, unit_price` + `from_model(item)`.
+  - `FulfillmentResponseSchema` — `id, seller_id, status, tracking_code, created_at, updated_at` + `from_model(f)`.
+  - `OrderSummaryResponseSchema` — `id, buyer_id, total_amount, status (= display_status), created_at` + `from_model(order)`.
+  - `OrderDetailResponseSchema` — Summary + `shipping_address, updated_at, items[], fulfillments[]` + `from_model(order)`.
+  - `OrdersListResponseSchema` — `items[], total, limit, offset`.
+
+- [ ] **`app/api/routers/order_router.py`** — `APIRouter(prefix="/orders", tags=["orders"])`:
+  - `GET /me` → `list_my_orders(status: OrderStatus | None = None, limit: int = 10, offset: int = 0)`.
   - `GET /{order_id}` → `get_my_order`.
-- `tests/services/test_order_service.py`.
-- `tests/api/routers/test_order_router.py`.
+  - Nota: importar `status` de FastAPI como `http_status` para evitar colisión con el query param `status`.
 
-Archivos a **modificar**:
+- [ ] **`app/api/routers/routes.py`** — agregar `order_router`.
 
-- `app/main.py` — incluir el nuevo router.
+- [ ] **`tests/services/test_order_service.py`** — 6 tests, repo mockeado.
+
+- [ ] **`tests/api/routers/test_order_router.py`** — 8 tests, DB real.
+  - `setup` recibe `db_session` + `api_client`; crea `OrderRepository(db=db_session)` para setup.
+  - `_order(buyer_id, status)` helper que llama `self._repo.save(Order(...))`.
+  - `_auth_headers(profile_id)` helper que devuelve los 3 headers.
 
 **Mensaje del commit**
 
