@@ -234,9 +234,7 @@ class TestOrderRouter:
             },
         )
 
-        response = self._client.get(
-            f"/orders/{order.id()}/history", headers=self._auth_headers()
-        )
+        response = self._client.get(f"/orders/{order.id()}/history", headers=self._auth_headers())
 
         assert response.url == f"{APPLICATION_URL}/orders/{order.id()}/history"
         assert response.status_code == status.HTTP_200_OK

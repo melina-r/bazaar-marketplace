@@ -36,9 +36,7 @@ class FulfillmentService:
         self._fulfillment_repo.save(fulfillment)
         return fulfillment
 
-    def ship(
-        self, fulfillment_id: int, seller: User, tracking_code: str | None
-    ) -> Fulfillment:
+    def ship(self, fulfillment_id: int, seller: User, tracking_code: str | None) -> Fulfillment:
         fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)
         if fulfillment is None:
             raise NotFoundError(f"Fulfillment {fulfillment_id} not found")
@@ -70,24 +68,22 @@ class FulfillmentService:
         order_events = [
             HistoryEvent(
                 level="order",
-                from_status=record.from_status().value if record.from_status() else None,
-                to_status=record.to_status().value,
-                actor_type=record.actor_type().value,
+                from_status=record.from_status() if record.from_status() else None,
+                to_status=record.to_status(),
+                actor_type=record.actor_type(),
                 actor_id=record.actor_id(),
                 created_at=record.created_at(),
             )
             for record in order.status_history()
         ]
 
-        fulfillment_records = self._fulfillment_repo.list_fulfillment_history_by_order_id(
-            order_id
-        )
+        fulfillment_records = self._fulfillment_repo.list_fulfillment_history_by_order_id(order_id)
         fulfillment_events = [
             HistoryEvent(
                 level="fulfillment",
-                from_status=record.from_status().value if record.from_status() else None,
-                to_status=record.to_status().value,
-                actor_type=record.actor_type().value,
+                from_status=record.from_status() if record.from_status() else None,
+                to_status=record.to_status(),
+                actor_type=record.actor_type(),
                 actor_id=record.actor_id(),
                 created_at=record.created_at(),
             )

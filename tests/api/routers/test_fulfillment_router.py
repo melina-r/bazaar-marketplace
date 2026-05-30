@@ -105,9 +105,7 @@ class TestFulfillmentRouter:
         }
 
     def test_get_fulfillment_returns_404_when_does_not_exist(self) -> None:
-        response = self._client.get(
-            "/fulfillments/9999", headers=self._auth_headers("seller_001")
-        )
+        response = self._client.get("/fulfillments/9999", headers=self._auth_headers("seller_001"))
 
         assert response.url == f"{APPLICATION_URL}/fulfillments/9999"
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -216,7 +214,7 @@ class TestFulfillmentRouter:
         assert response.status_code == status.HTTP_409_CONFLICT
         assert response.headers["Content-Type"] == "application/problem+json"
 
-    # ====================== TESTS - PUT /fulfillments/{id}/confirm-delivery ====================== #
+    # ====================== TESTS - PUT /fulfillments/{id}/confirm-delivery ====================== #  # noqa: E501
 
     def test_put_confirm_delivery_returns_200_and_advances_status(self) -> None:
         order = self._order(buyer_id="buyer_001")
