@@ -13,7 +13,7 @@ commits: []
 
 - [x] CP-1.1 — Modelos SQLAlchemy rich-object + migración inicial + enums
 - [x] CP-1.1b — Limpieza: alinear modelos con decisiones cerradas (IntPK, OrderItem→Order, drop unused fields)
-- [ ] CP-1.2 — Repositorios + tests de modelo
+- [x] CP-1.2 — Repositorios + tests de modelo
 - [ ] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 - [ ] CP-1.4 — Endpoints de fulfillment + endpoint de historial
 - [ ] CP-1.5 — Revisión cruzada con el enunciado y ajustes
@@ -260,7 +260,7 @@ fix(orders): complete model cleanup — IntPK, OrderItem→Order, drop unused fi
 
 ### CP-1.2 — Repositorios + tests de modelo
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -287,6 +287,7 @@ _Capa Repository_
 Archivos a **crear**:
 
 - `app/repositories/order_repository.py` — `OrderRepository(db: Session)`:
+  - `save(order: Order) -> Order` — `db.add()` + `flush()` (el service controla el commit).
   - `get_by_id(order_id: int) -> Order | None` (eager-load `_items`, `_fulfillments`, `_status_history`).
   - `list_by_buyer(buyer_id: str, status: OrderStatus | None, limit: int, offset: int) -> tuple[list[Order], int]` (count separado, order by `_created_at desc`).
 - `tests/repositories/models/test_order.py` — tests de `display_status` **sin DB**.
