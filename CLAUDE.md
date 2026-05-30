@@ -78,7 +78,7 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 | Capa | Qué prueba | Qué mockea | Qué pega real |
 |---|---|---|---|
 | **Router** (`tests/api/routers/`) | Contrato HTTP: status, body, headers de respuesta, validaciones de input. Cubre el contrato visible al cliente. | Nada idealmente — el `db_session` del conftest da una DB de prueba real. Si el endpoint llama servicios externos (Productos, Pagos, Carrito), `pytest_httpx` mockea la HTTP call. | DB de prueba (Postgres real vía `engine_test`). |
-| **Service** (`tests/services/`) | Lógica de negocio: orquestación, máquina de estados, reglas de dominio, manejo de errores. | Repos y clients (vía constructor injection). Los clients HTTP se mockean con `pytest_httpx` o con un stub. | Nada — el service se ejercita con dependencias mockeadas. |
+| **Service** (`tests/services/`) | Lógica de negocio: orquestación, máquina de estados, reglas de dominio, manejo de errores. | Solo clients HTTP externos, con `pytest_httpx` o stub. **El repositorio no se mockea** — el service toma `db_session: Session` y crea el repo internamente; los tests usan DB real. | DB de prueba. |
 | **Repository** (`tests/repositories/`) | Queries, side effects en DB, integridad referencial. | Nada de Python — la DB sí pero real (de prueba). | DB de prueba. |
 | **Model** (`tests/services/models/`) | Constructor inválido, transiciones de estado prohibidas, invariantes del dominio, comparaciones, igualdad. Solo cuando hay lógica que no sea trivial. | Nada. | Nada — pura unidad. |
 | **Client** (`tests/clients/`) | Request HTTP enviada (URL, headers, body), parseo de la respuesta, manejo de status codes y errores de red. | El servicio externo vía `pytest_httpx`. | Nada. |
@@ -110,6 +110,7 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 - **Servicio-a-servicio no pasa por el Gateway** (callback de Pagos, llamadas a Productos / Carrito / Pagos). **No hay auth a nivel código**: la restricción de quién puede invocar `/internal/*` vive en la capa de red/IAM de Google Cloud Run. En desarrollo local los endpoints internos quedan accesibles sin token — no exponerlos al exterior.
 - **Historial de transiciones**: dos tablas append-only separadas, `OrderStatusHistory` y `FulfillmentStatusHistory`. Cada transición se persiste con `actor_type` y `actor_id` (profile_id). Sin `reason` ni `metadata` JSONB — decidido en sesión 2026-05-30 (sin CA en el enunciado).
 - **PKs secuenciales**: los modelos del dominio Órdenes usan `IntPK` (autoincrement integer), igual que Profiles. No usar UUID — la seguridad contra enumeración la garantizan el Gateway (JWT) y las restricciones de autorización en cada endpoint.
+- **Paginación**: query params `page: Annotated[int, Query(ge=1)] = 1` y `page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20`. Response con `PaginationResponseSchema` de [app/api/schemas/pagination_response_schemas.py](app/api/schemas/pagination_response_schemas.py) (`page`, `page_size`, `total`, `total_pages`, `has_more`). El campo contenedor se llama `data`. El service acepta `page`/`page_size` y convierte a `limit`/`offset` para el repo (`limit=page_size`, `offset=(page-1)*page_size`).
 
 ## Convención de archivos del dominio
 
