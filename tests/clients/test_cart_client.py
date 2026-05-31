@@ -92,30 +92,30 @@ class TestCartClient:
         with pytest.raises(ServiceUnavailableError):
             self._client().get_cart(self._buyer())
 
-    # ====================== TESTS - clear_cart ======================
+    # ====================== TESTS - clear_cart_for_buyer ======================
 
-    def test_clear_cart_sends_delete_request_with_correct_url_and_buyer_headers(
+    def test_clear_cart_for_buyer_sends_delete_request_with_profile_id_header(
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_response(
             url=self._cart_url(), method="DELETE", json={"data": [], "total": 0.0}
         )
 
-        self._client().clear_cart(self._buyer())
+        self._client().clear_cart_for_buyer("profile-123")
 
         request = httpx_mock.get_requests(url=self._cart_url(), method="DELETE")[0]
         assert str(request.url) == self._cart_url()
         assert request.headers["X-User-Profile-ID"] == "profile-123"
-        assert request.headers["X-User-Role"] == UserRole.CUSTOMER
-        assert request.headers["X-User-ID"] == "firebase-uid-1"
 
-    def test_clear_cart_raises_service_unavailable_on_500(self, httpx_mock: HTTPXMock) -> None:
+    def test_clear_cart_for_buyer_raises_service_unavailable_on_500(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
         httpx_mock.add_response(url=self._cart_url(), method="DELETE", status_code=500)
 
         with pytest.raises(ServiceUnavailableError):
-            self._client().clear_cart(self._buyer())
+            self._client().clear_cart_for_buyer("profile-123")
 
-    def test_clear_cart_raises_service_unavailable_on_connection_error(
+    def test_clear_cart_for_buyer_raises_service_unavailable_on_connection_error(
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_exception(
@@ -123,4 +123,4 @@ class TestCartClient:
         )
 
         with pytest.raises(ServiceUnavailableError):
-            self._client().clear_cart(self._buyer())
+            self._client().clear_cart_for_buyer("profile-123")

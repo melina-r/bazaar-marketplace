@@ -33,11 +33,13 @@ class CartClient:
             for item in response.json()["data"]
         ]
 
-    def clear_cart(self, user: User) -> None:
+    def clear_cart_for_buyer(self, buyer_id: str) -> None:
         url = f"{self._base_url}/carts/me"
         try:
             response = httpx.delete(
-                url, headers=self._buyer_headers(user), timeout=self._timeout_seconds
+                url,
+                headers={"X-User-Profile-ID": buyer_id},
+                timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
             raise ServiceUnavailableError(f"Could not reach cart service: {exc}") from exc
