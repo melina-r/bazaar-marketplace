@@ -17,7 +17,7 @@ _ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorResponse},
 }
 
-_WEBHOOK_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+_WEBHOOK_ERROR_RESPONSES = {
     status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
     status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
     status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorResponse},
