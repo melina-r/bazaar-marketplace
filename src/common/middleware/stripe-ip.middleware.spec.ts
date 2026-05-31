@@ -53,6 +53,28 @@ describe('StripeIpMiddleware', () => {
     });
   });
 
+  describe('development environment', () => {
+    beforeEach(async () => {
+      process.env.ENVIRONMENT = 'development';
+      mockFetch(STRIPE_IPS);
+      await middleware.onModuleInit();
+    });
+
+    afterEach(() => {
+      delete process.env.ENVIRONMENT;
+    });
+
+    it('allows 127.0.0.1 for Stripe CLI', () => {
+      middleware.use(makeReq('127.0.0.1'), {} as never, next);
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('allows ::1 for Stripe CLI', () => {
+      middleware.use(makeReq('::1'), {} as never, next);
+      expect(next).toHaveBeenCalled();
+    });
+  });
+
   describe('use — IP list loaded', () => {
     beforeEach(async () => {
       mockFetch(STRIPE_IPS);

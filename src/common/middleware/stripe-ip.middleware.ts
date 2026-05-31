@@ -16,6 +16,12 @@ export class StripeIpMiddleware implements NestMiddleware, OnModuleInit {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.warn(`Failed to fetch Stripe IPs, all event updates will be blocked: ${message}`);
     }
+
+    // When testing with the Stripe CLI in development, the ip address will be localhost
+    if (process.env.ENVIRONMENT === 'development') {
+      this.stripeIps = [...this.stripeIps, '127.0.0.1', '::1'];
+      this.logger.log('Development environment: allowing localhost for Stripe CLI');
+    }
   }
 
   use(req: Request, _res: Response, next: NextFunction) {
