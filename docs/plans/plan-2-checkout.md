@@ -63,6 +63,8 @@ Implementar `POST /orders/checkout` (saga INITIATED → PENDING) y `POST /intern
 | Endpoint callback de Pagos | `POST /internal/orders/{order_id}/payment-callback` |
 | CheckoutService | Nuevo servicio en `app/services/checkout_service.py`, separado de `OrderService` |
 | Idempotencia de Productos | Asumida aguas abajo por ahora. Evaluar en sesión futura si la responsabilidad debe estar en Órdenes. |
+| Idempotencia de Pagos | Confirmada: el servicio de Pagos es idempotente por `orderId`. En resume desde PENDING, se llama `create_checkout_session` de nuevo y devuelve el mismo link — no hace falta guardar el payment link en la orden. |
+| Firma de checkout | `checkout(buyer, shipping_address, success_url, cancel_url)` — `success_url` y `cancel_url` los manda el frontend y los reenvía Órdenes. |
 
 ## Checkpoints
 
@@ -388,6 +390,11 @@ El usuario compartirá un modelo de mejora en este punto. Aplicar lo que corresp
 | 2.5c | refactor | `refactor(tests): replace TODO Plan 2 markers with proper endpoint/service setup` | |
 | 2.6 | test | `test(orders): cover remaining CA gaps for historia 11` (si aplica) | |
 | 2.7 | docs | `docs(orders): close plan 2 - checkout` | |
+
+## Deuda técnica detectada durante ejecución
+
+**Arquitectura de services — OrderService como único dueño de la persistencia de órdenes:**
+Toda modificación a una orden (create, save items, avanzar estado) debería pasar por `OrderService`, no acceder directo al repositorio desde `CheckoutService` o `FulfillmentService`. `OrderService` expondría métodos de persistencia puros (sin llamadas externas ni saga), y `CheckoutService` lo consumiría para guardar estado mientras maneja la orquestación. Esto alinea con el principio de que el service del dominio es el único intermediario de su entidad. Aplica también a `FulfillmentService`. Atacar en un plan futuro antes del checkpoint final.
 
 ## Notas de ejecución
 

@@ -27,7 +27,10 @@ class ProductsStockClient:
             raise ServiceUnavailableError(f"Could not reach products service: {exc}") from exc
 
         if response.status_code == HTTPStatus.CONFLICT:
-            detail = response.json().get("detail", "Insufficient stock")
+            try:
+                detail = response.json().get("detail", "Insufficient stock")
+            except Exception:
+                detail = "Insufficient stock"
             raise ConflictError(detail)
 
         if response.is_error:
