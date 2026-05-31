@@ -273,9 +273,7 @@ class TestOrderRouter:
     def test_get_order_by_id_shows_tracking_code_in_fulfillment(self) -> None:
         # CA 6 historia 12: el comprador ve el tracking code en el detalle de la orden
         order = self._order()
-        self._fulfillment_in(
-            order, FulfillmentStatus.SHIPPED, tracking_code="TRK-999"
-        )
+        self._fulfillment_in(order, FulfillmentStatus.SHIPPED, tracking_code="TRK-999")
 
         response = self._client.get(f"/orders/{order.id()}", headers=self._auth_headers())
 
