@@ -30,8 +30,7 @@ class PaymentService:
     def create_checkout_session(
         self,
         order_id: str,
-        amount: int,
-        description: str,
+        amount: float,
         success_url: str,
         cancel_url: str,
     ) -> tuple[Payment, str]:
@@ -41,6 +40,8 @@ class PaymentService:
         existing_pending = self._payment_repository.find_pending_by_order_id(order_id)
         if existing_pending:
             return existing_pending, existing_pending.checkout_url
+
+        amount_in_cents = int(amount * 100)
 
         # TODO: accept profile_id, call profile service to get user email, and pass
         # it as customer_email in the session params so Stripe pre-fills the checkout form.
@@ -55,8 +56,8 @@ class PaymentService:
                     {
                         "price_data": {
                             "currency": _CURRENCY,
-                            "unit_amount": amount,
-                            "product_data": {"name": description},
+                            "unit_amount": amount_in_cents,
+                            "product_data": {"name": "Payment"},
                         },
                         "quantity": 1,
                     }
@@ -70,12 +71,11 @@ class PaymentService:
 
         payment = Payment(
             order_id=order_id,
-            amount=amount,
+            amount=amount_in_cents,
             currency=_CURRENCY,
             status=PaymentStatus.PENDING,
             stripe_session_id=session.id,
             checkout_url=session.url,
-            description=description,
         )
         saved = self._payment_repository.create(payment)
         return saved, session.url  # type: ignore[return-value]

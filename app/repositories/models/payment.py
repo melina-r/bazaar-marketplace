@@ -22,6 +22,5 @@ class Payment(Base):
     status: Mapped[SmallStr] = mapped_column(nullable=False)
     stripe_session_id: Mapped[Str] = mapped_column(nullable=False)
     checkout_url: Mapped[TextStr] = mapped_column(nullable=False)
-    description: Mapped[Str] = mapped_column(nullable=True)
     created_at: Mapped[AutoDateTime]
     updated_at: Mapped[AutoDateTime]

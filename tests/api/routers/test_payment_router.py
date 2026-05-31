@@ -12,11 +12,10 @@ from app.repositories.models.payment import Payment
 from app.services.models.payment_status import PaymentStatus
 
 _CHECKOUT_REQUEST: dict[str, Any] = {
-    "order_id": "order-001",
+    "orderId": "order-001",
     "amount": 2500,
-    "description": "Ticket for event",
-    "success_url": "https://example.com/success",
-    "cancel_url": "https://example.com/cancel",
+    "successUrl": "https://example.com/success",
+    "cancelUrl": "https://example.com/cancel",
 }
 
 _GATEWAY_HEADERS = {"X-User-Profile-ID": "profile-abc", "X-User-Role": "customer"}
@@ -37,7 +36,6 @@ def _seed_payment(
         status=payment_status,
         stripe_session_id=stripe_session_id,
         checkout_url=checkout_url,
-        description="Test",
     )
     db.add(payment)
     db.commit()
@@ -97,10 +95,10 @@ class TestCheckoutSessionIdempotency:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["payment_url"] == "https://checkout.stripe.com/pay/cs_new_001"
+        assert response.json()["paymentUrl"] == "https://checkout.stripe.com/pay/cs_new_001"
         stripe_client.return_value.checkout.sessions.create.assert_called_once()
 
-        payment = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).one()
+        payment = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).one()
         assert payment.status == PaymentStatus.PENDING
         assert payment.stripe_session_id == "cs_new_001"
 
@@ -109,7 +107,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         existing = _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_CHECKOUT_REQUEST["orderId"],
             payment_status=PaymentStatus.PENDING,
             checkout_url="https://checkout.stripe.com/existing-url",
         )
@@ -122,7 +120,7 @@ class TestCheckoutSessionIdempotency:
         assert response.json()["payment_url"] == existing.checkout_url
         stripe_client.return_value.checkout.sessions.create.assert_not_called()
 
-        count = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).count()
+        count = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).count()
         assert count == 1
 
     def test_order_with_succeeded_payment_returns_409(
@@ -130,7 +128,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_CHECKOUT_REQUEST["orderId"],
             payment_status=PaymentStatus.SUCCEEDED,
         )
 
@@ -146,7 +144,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_CHECKOUT_REQUEST["orderId"],
             payment_status=PaymentStatus.FAILED,
             stripe_session_id="cs_old_failed",
             checkout_url="https://checkout.stripe.com/old",
@@ -157,10 +155,10 @@ class TestCheckoutSessionIdempotency:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["payment_url"] == "https://checkout.stripe.com/pay/cs_new_001"
+        assert response.json()["paymentUrl"] == "https://checkout.stripe.com/pay/cs_new_001"
         stripe_client.return_value.checkout.sessions.create.assert_called_once()
 
-        payments = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).all()
+        payments = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).all()
         assert len(payments) == 2
         pending = next(p for p in payments if p.status == PaymentStatus.PENDING)
         assert pending.stripe_session_id == "cs_new_001"

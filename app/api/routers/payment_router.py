@@ -3,37 +3,55 @@ from fastapi import APIRouter, HTTPException, Request, status
 
 from app.api.config.environment_configuration import environment_configuration
 from app.api.dependencies.database import DBSessionDependency
-from app.api.dependencies.header import ProfileIdDependency
-from app.api.dependencies.user import CustomerRoleDependency
+from app.api.dependencies.user import CustomerDependency
+from app.api.schemas.error_response import ErrorResponse
 from app.api.schemas.payment_schemas import CheckoutSessionRequest, CheckoutSessionResponse
 from app.services.payment_service import PaymentService
 
 router = APIRouter(tags=["Payments"])
+
+_ERROR_RESPONSES = {
+    status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
+    status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+    status.HTTP_409_CONFLICT: {"model": ErrorResponse},
+    status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorResponse},
+}
+
+_WEBHOOK_ERROR_RESPONSES = {
+    status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
+    status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+    status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorResponse},
+}
 
 
 @router.post(
     "/payments/checkout-session",
     status_code=status.HTTP_201_CREATED,
     response_model=CheckoutSessionResponse,
+    responses=_ERROR_RESPONSES,
+    openapi_extra={"responses": {"422": None}},
 )
 def create_checkout_session(
     body: CheckoutSessionRequest,
     db: DBSessionDependency,
-    profile_id: ProfileIdDependency,
-    _: CustomerRoleDependency,
+    user: CustomerDependency,
 ) -> CheckoutSessionResponse:
     service = PaymentService(db)
     _payment, checkout_url = service.create_checkout_session(
-        order_id=body.order_id,
+        order_id=body.orderId,
         amount=body.amount,
-        description=body.description,
-        success_url=body.success_url,
-        cancel_url=body.cancel_url,
+        success_url=body.successUrl,
+        cancel_url=body.cancelUrl,
     )
-    return CheckoutSessionResponse(payment_url=checkout_url)
+    return CheckoutSessionResponse(paymentUrl=checkout_url)
 
 
-@router.post("/payments/events", status_code=status.HTTP_200_OK)
+@router.post(
+    "/payments/events",
+    status_code=status.HTTP_200_OK,
+    responses=_WEBHOOK_ERROR_RESPONSES,
+    openapi_extra={"responses": {"422": None}},
+)
 async def stripe_events(request: Request, db: DBSessionDependency) -> dict[str, str]:
     payload = await request.body()
     sig_header = request.headers.get("stripe-signature")
