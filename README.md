@@ -11,6 +11,7 @@ Este repositorio contiene el servicio backend de Bazaar [SERVICE NAME]. Se trata
 5.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
 6.  [Arquitectura](#arquitectura)
 7.  [Testing](#testing)
+8.  [Pruebas con Stripe](#pruebas-con-stripe)
 
 ## Introducción
 
@@ -107,3 +108,68 @@ El Testing cuenta con dos partes fundamentales alojadas en carpetas separadas:
     - Se encuentran en la carpeta `/integration-tests/`.
     - Se ejecutan moviéndose a dicha carpeta y utilizando su propio Makefile: `cd integration-tests && make test`. (automatiza el proceso sin requerir setup de `.env` manual).
     - Este proceso automatizado levanta todo, corre las pruebas de Newman, guarda los logs en `logs/api-container.logs` y desmantela los contenedores automáticamente.
+
+## Pruebas con Stripe
+
+Para probar el flujo de pagos localmente necesitás el **Stripe CLI**, que permite recibir webhooks en tu máquina sin exponer un endpoint público.
+
+### 1. Instalar el Stripe CLI
+
+Seguí las instrucciones oficiales según tu sistema operativo: [https://docs.stripe.com/stripe-cli/install](https://docs.stripe.com/stripe-cli/install)
+
+Luego autenticarte con tu cuenta Stripe (solo la primera vez):
+```bash
+stripe login
+```
+
+### 2. Suscribirse al webhook local
+
+Con la API corriendo (`make run-dev`), ejecutá el siguiente comando en otra terminal. Esto redirige los eventos de Stripe a tu endpoint local y te imprime el `STRIPE_WEBHOOK_SECRET` que debés poner en tu `.env`:
+
+```bash
+stripe listen --forward-to localhost:8080/api/payments/events
+```
+
+La salida mostrará algo como:
+```
+> Ready! Your webhook signing secret is whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (^C to quit)
+```
+
+Copiá ese valor (`whsec_...`) y configuralo en tu `.env`:
+```
+STRIPE_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+Reiniciá la API para que tome el nuevo valor.
+
+### 3. Crear una checkout session
+
+Primero creá una sesión llamando al endpoint (reemplazá los valores según corresponda):
+
+```bash
+curl -X POST http://localhost:8080/api/payments/checkout-session \
+  -H "Content-Type: application/json" \
+  -H "x-user-id: <uuid-del-usuario>" \
+  -d '{
+    "orderId": "order-123",
+    "amount": 99.99,
+    "successUrl": "http://localhost:3000/success",
+    "cancelUrl": "http://localhost:3000/cancel"
+  }'
+```
+
+La respuesta incluirá una `paymentUrl` (URL de Stripe Checkout). Podés abrirla en el navegador y completar el pago usando la tarjeta de prueba de Stripe: **`4242 4242 4242 4242`**, cualquier fecha de vencimiento futura y cualquier CVC.
+
+### 4. Disparar eventos manualmente (opcional)
+
+Si no querés completar el flujo por el navegador, podés simular los eventos directamente con el CLI:
+
+```bash
+# Simular pago completado
+stripe trigger checkout.session.completed
+
+# Simular sesión expirada
+stripe trigger checkout.session.expired
+```
+
+> **Nota:** Los eventos disparados con `stripe trigger` usan IDs de sesión ficticios, por lo que no actualizarán pagos reales en tu base de datos local. Son útiles para verificar que el webhook responde con `200 OK` y no lanza errores de parsing. Para probar el flujo completo (incluyendo la actualización de estado en DB), usá el navegador con la `paymentUrl` obtenida en el paso anterior.
