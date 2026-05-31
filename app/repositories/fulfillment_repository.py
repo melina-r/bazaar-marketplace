@@ -13,7 +13,7 @@ class FulfillmentRepository:
 
     def save(self, fulfillment: Fulfillment) -> Fulfillment:
         self._db.add(fulfillment)
-        self._db.flush()
+        self._db.commit()
         return fulfillment
 
     def get_by_id(self, fulfillment_id: int) -> Fulfillment | None:
