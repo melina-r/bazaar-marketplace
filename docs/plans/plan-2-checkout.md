@@ -12,7 +12,7 @@ commits: []
 ## Progreso
 
 - [x] CP-2.1 — Saga states + Order model transitions + migration
-- [ ] CP-2.2 — Contracts + Clients HTTP (Cart, Products, Payments) + fixtures + tests
+- [x] CP-2.2 — Contracts + Clients HTTP (Cart, Products, Payments) + fixtures + tests
 - [ ] CP-2.3 — CheckoutService + OrderRepository.get_active_by_buyer + service tests
 - [ ] CP-2.4 — POST /orders/checkout — schemas + router + tests
 - [ ] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
@@ -84,7 +84,7 @@ feat(orders): add checkout saga states and Order transition methods
 
 ### CP-2.2 — Contracts + Clients HTTP (Cart, Products, Payments) + fixtures + tests
 
-**Estado:** pending
+**Estado:** completed
 
 **Paso 0 — Revisar contratos reales antes de codear**
 
@@ -94,11 +94,11 @@ Antes de escribir una línea de código, el usuario revisa qué endpoints ya est
 
 | Operación | Método | Path | Body/Params | Response |
 |---|---|---|---|---|
-| Cart: get_cart | GET | `/carts/me` | header `X-User-Profile-ID: buyer_id` | `[{productId, sellerId, title, quantity, unitPrice}]` |
-| Cart: clear_cart | DELETE | `/carts/me` | header `X-User-Profile-ID: buyer_id` | 204 |
-| Products: lock_stock | POST | `/products/stock-locks` | `{orderId, items: [{productId, quantity}]}` | 200 OK / 409 stock insuficiente |
-| Products: release_stock | DELETE | `/products/stock-locks/{orderId}` | — | 204 / 404 si no existía |
-| Payments: create_session | POST | `/payments/sessions` | `{orderId, amount, currency}` | `{paymentLink}` |
+| Cart: get_cart | GET | `/carts/me` | headers del Gateway reenviados | `{data: [{productId, sellerId*, quantity, title, unitPrice, lineTotal, ...}], total}` — *sellerId pendiente (ver `contract-cart-seller-id.md`) |
+| Cart: clear_cart | DELETE | `/carts/me` | headers del Gateway reenviados | **200** con body `{data: [], total: 0}` (no 204) |
+| Products: lock_stock | POST | `/internal/products/stock-locks` | `{orderId: int, items: [{productId: int, quantity: int}]}` | 204 OK / 409 stock insuficiente. Idempotente por orderId. Ver `contract-products-stock-locks.md` |
+| Products: release_stock | DELETE | `/internal/products/stock-locks/{orderId}` | — | 204 / 404 noop |
+| Payments: create_session | POST | `/payments/checkout-session` | `{orderId: str, amount: float (monto total), description: str, successUrl: str, cancelUrl: str}` + headers `X-User-Profile-ID`, `X-User-Role` reenviados | 201 `{paymentUrl: str}` |
 
 **Nuevas excepciones:**
 - `app/exceptions/service_unavailable_error.py` — `ServiceUnavailableError(service: str)` → HTTP 502 (1 sola, en inglés)
@@ -294,7 +294,7 @@ Callback de Pagos en `CheckoutService.handle_payment_callback`:
 **Implementación**
 - Modificar: `app/services/checkout_service.py` — agregar `handle_payment_callback(order_id, result, event_id) -> None`
 - Agregar `clear_cart(buyer_id) -> None` a `CartClient` + fixture `mock_cart_clear` en conftest
-- Crear: `app/api/schemas/payment_callback_schemas.py` — `PaymentCallbackRequestSchema(event_id, result, payment_intent_id)`
+- Crear: `app/api/schemas/payment_callback_schemas.py` — `PaymentCallbackRequestSchema(event_id, result)`
 - Crear: `app/api/routers/internal_router.py` — `POST /internal/orders/{order_id}/payment-callback`
 - Modificar: `app/main.py` o `routes.py` — incluir `internal_router`
 
@@ -391,4 +391,4 @@ El usuario compartirá un modelo de mejora en este punto. Aplicar lo que corresp
 
 ## Notas de ejecución
 
-_Se llena durante la ejecución._
+**Deuda externa — Cart service:** el schema de `CartItemResponseSchema` no incluye `sellerId`. Para CP-2.5 (crear un fulfillment por seller) necesitamos ese campo. Decisión: ir por opción 1 — pedirle al equipo de Cart que agregue `sellerId` al response de `GET /carts/me` y `DELETE /carts/me`. Mientras tanto, el `CartItem` de nuestro client reserva el campo como `seller_id: str` y se asume que estará disponible cuando se integre de verdad.

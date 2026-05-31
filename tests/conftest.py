@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.config.environment_configuration import environment_configuration
+from app.clients.models.cart_item import CartItem
 from app.api.dependencies.database import get_db_session
 from app.main import create_app
 from app.repositories.models import Base
@@ -92,5 +93,90 @@ def mock_products_activate(httpx_mock: HTTPXMock) -> Callable[..., str]:
         url = _products_action_url("activate", user_profile_id)
         httpx_mock.add_response(url=url, method="POST", status_code=status_code)
         return url
+
+    return _mock
+
+
+@pytest.fixture
+def mock_cart_get(httpx_mock: HTTPXMock) -> Callable[..., None]:
+    def _mock(items: list[CartItem], status_code: int = 200) -> None:
+        data = [
+            {
+                "productId": item.product_id(),
+                "sellerId": item.seller_id(),
+                "quantity": item.quantity(),
+                "title": item.title(),
+                "unitPrice": item.unit_price(),
+                "lineTotal": round(item.unit_price() * item.quantity(), 2),
+                "id": "cart-item",
+                "userProfileId": "profile-123",
+                "imageUris": [],
+                "stock": 10,
+                "status": "active",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00",
+            }
+            for item in items
+        ]
+        total = round(sum(float(i["lineTotal"]) for i in data), 2)
+        httpx_mock.add_response(
+            url=f"{environment_configuration.cart_service_url}/carts/me",
+            method="GET",
+            status_code=status_code,
+            json={"data": data, "total": total},
+        )
+
+    return _mock
+
+
+@pytest.fixture
+def mock_cart_clear(httpx_mock: HTTPXMock) -> Callable[..., None]:
+    def _mock(status_code: int = 200) -> None:
+        httpx_mock.add_response(
+            url=f"{environment_configuration.cart_service_url}/carts/me",
+            method="DELETE",
+            status_code=status_code,
+            json={"data": [], "total": 0.0},
+        )
+
+    return _mock
+
+
+@pytest.fixture
+def mock_stock_lock(httpx_mock: HTTPXMock) -> Callable[..., None]:
+    def _mock(status_code: int = 204) -> None:
+        httpx_mock.add_response(
+            url=f"{environment_configuration.products_service_url}/internal/products/stock-locks",
+            method="POST",
+            status_code=status_code,
+        )
+
+    return _mock
+
+
+@pytest.fixture
+def mock_stock_release(httpx_mock: HTTPXMock) -> Callable[..., None]:
+    def _mock(order_id: int, status_code: int = 204) -> None:
+        httpx_mock.add_response(
+            url=f"{environment_configuration.products_service_url}/internal/products/stock-locks/{order_id}",
+            method="DELETE",
+            status_code=status_code,
+        )
+
+    return _mock
+
+
+@pytest.fixture
+def mock_payments_create_session(httpx_mock: HTTPXMock) -> Callable[..., None]:
+    def _mock(
+        payment_url: str = "https://checkout.stripe.com/pay/test",
+        status_code: int = 201,
+    ) -> None:
+        httpx_mock.add_response(
+            url=f"{environment_configuration.payments_service_url}/payments/checkout-session",
+            method="POST",
+            status_code=status_code,
+            json={"paymentUrl": payment_url},
+        )
 
     return _mock
