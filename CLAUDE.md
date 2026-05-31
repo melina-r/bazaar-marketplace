@@ -4,7 +4,8 @@
 
 ## Idioma y estilo de trabajo
 
-- **Español por default** (código, docs, commits, conversación).
+- **Español por default** en conversación, documentación (`docs/`, `CLAUDE.md`, mensajes de commit) y nombres de dominio en schemas/responses (ej. `shippingAddress`).
+- **Inglés obligatorio** en el código Python: nombres de clases, módulos, métodos, variables, excepciones, fixtures de pytest, y nombres de archivos `.py`. Esto aplica sin excepción — `CartClient` no `CarritoClient`, `ServiceUnavailableError` no `ErrorServicio`, `mock_cart_get` no `mock_carrito_get`.
 - Workflow **TDD estricto**: los tests se escriben **antes** del código de producción. Al terminar de escribir los tests el agente se detiene y le indica al usuario que los corra (`make test-only ARGS="..."`). Solo cuando el usuario confirma que fallan (rojo esperado) el agente avanza a escribir el código mínimo para hacerlos pasar. El ciclo rojo→verde es explícito y trazable.
 - **Iterativo, no decidido**: planes y artefactos arquitectónicos son borradores discutibles. Antes de modificar `docs/`, ADRs u otros artefactos importantes, validar con el usuario.
 - Presentar **opciones con tradeoffs** cuando haya decisión de diseño, no una sola respuesta cerrada.
@@ -93,6 +94,13 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 | **Model** (`tests/services/models/`) | Constructor inválido, transiciones de estado prohibidas, invariantes del dominio. Solo cuando hay lógica no trivial. | Objetos en memoria. | Nada. | Nada — pura unidad. |
 | **Client** (`tests/clients/`) | Request HTTP enviada (URL, headers, body), parseo de respuesta, manejo de errores de red. | N/A. | El servicio externo vía `pytest_httpx`. | Nada. |
 
+**Integración con servicios externos via HTTP:**
+
+- Los tests que ejercitan código que llama a un servicio externo via HTTP **siempre** mockean con `pytest_httpx`. Nunca `MagicMock` del client ni servidores reales. Aplica a capa Client, Service y Router.
+- **Fixtures estandarizadas en `tests/conftest.py`**: cada operación de servicio externo tiene su fixture siguiendo el patrón de `mock_products_block` existente. Los tests de Service y Router las usan; los tests de Client usan `httpx_mock` directo (están testeando que el request HTTP se construye correctamente).
+- **Tests de error van más allá del happy path**: los tests de Client y Router deben cubrir status 4xx/5xx y connection errors, no solo el error principal. Para endpoints que orquestan varios servicios externos, incluir casos que verifiquen qué pasa cuando cada uno falla.
+- **Verificar comportamiento de rollback/no-rollback**: si un escenario de error debería disparar una compensación (ej. release stock al recibir REJECTED), el test verifica que el mock del request de compensación fue llamado. Si el diseño dice que NO hay compensación inmediata (ej. falla de red durante checkout — saga retiene estado per ADR-003), el test verifica que el mock de compensación NO fue llamado.
+
 **Convenciones generales:**
 
 - Cada CP del plan lista los tests **por capa** (omitiendo las capas que no toca).
@@ -123,6 +131,9 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 - **Historial de transiciones**: dos tablas append-only separadas, `OrderStatusHistory` y `FulfillmentStatusHistory`. Cada transición se persiste con `actor_type` y `actor_id` (profile_id). Sin `reason` ni `metadata` JSONB — decidido en sesión 2026-05-30 (sin CA en el enunciado).
 - **PKs secuenciales**: los modelos del dominio Órdenes usan `IntPK` (autoincrement integer), igual que Profiles. No usar UUID — la seguridad contra enumeración la garantizan el Gateway (JWT) y las restricciones de autorización en cada endpoint.
 - **Paginación**: query params `page: Annotated[int, Query(ge=1)] = 1` y `page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20`. Response con `PaginationResponseSchema` de [app/api/schemas/pagination_response_schemas.py](app/api/schemas/pagination_response_schemas.py) (`page`, `page_size`, `total`, `total_pages`, `has_more`). El campo contenedor se llama `data`. El service acepta `page`/`page_size` y convierte a `limit`/`offset` para el repo (`limit=page_size`, `offset=(page-1)*page_size`).
+- **Política de excepciones**: agregar clases de excepción nuevas solo cuando el HTTP status code necesario no está cubierto por las existentes, o cuando el error necesita datos estructurados que `detail: str` no alcanza. Reusar las existentes en los demás casos (ej. stock insuficiente → `ConflictError` → 409). Nombres siempre en inglés.
+- **Alineamiento service/router**: los métodos de service que responden a un endpoint HTTP específico deben reflejar el nombre del endpoint. Si el endpoint es `POST .../payment-callback`, el método es `handle_payment_callback`, no `handle_payment_event`. Facilita la trazabilidad entre capa de red y lógica de negocio.
+- **Naming de endpoints**: acordar nombres con el equipo antes de implementar, especialmente en endpoints de integración service-to-service. Usar kebab-case semánticamente preciso: `payment-callback` (no `payment-events` para un callback específico).
 
 ## Convención de archivos del dominio
 
