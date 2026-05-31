@@ -10,6 +10,7 @@ from app.clients.models.cart_item import CartItem
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_stock_client import ProductsStockClient
 from app.exceptions.conflict_error import ConflictError
+from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.repositories.order_repository import OrderRepository
 from app.services.checkout_service import CheckoutService
@@ -255,3 +256,147 @@ class TestCheckoutService:
 
         assert payment_link == self._PAYMENT_LINK
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
+
+    # ====================== TESTS - handle_payment_callback ======================
+
+    def _pending_order_id(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        cart_items: list[CartItem] | None = None,
+    ) -> int:
+        mock_cart_get(cart_items or [self._cart_item()])
+        mock_stock_lock()
+        mock_payments_create_session(self._PAYMENT_LINK)
+        order_id, _ = self._checkout()
+        return order_id
+
+    def test_handle_payment_callback_confirmed_advances_order_to_confirmed(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_cart_clear: Callable,
+    ) -> None:
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session
+        )
+        mock_cart_clear()
+
+        self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
+
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.CONFIRMED  # type: ignore[union-attr]
+
+    def test_handle_payment_callback_confirmed_creates_one_fulfillment_per_seller(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_cart_clear: Callable,
+    ) -> None:
+        items = [
+            self._cart_item(seller_id="seller-1"),
+            self._cart_item(product_id="8", seller_id="seller-2"),
+        ]
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, items
+        )
+        mock_cart_clear()
+
+        self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
+
+        order = self._order_repo.get_by_id(order_id)
+        assert order is not None
+        fulfillments = order.fulfillments()
+        assert len(fulfillments) == 2
+        assert {f.seller_id() for f in fulfillments} == {"seller-1", "seller-2"}
+
+    def test_handle_payment_callback_confirmed_clears_cart(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_cart_clear: Callable,
+    ) -> None:
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session
+        )
+        mock_cart_clear()
+
+        self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
+
+        # pytest_httpx verifica que el mock fue consumido: DELETE /carts/me fue llamado
+
+    def test_handle_payment_callback_rejected_advances_order_to_rejected(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_stock_release: Callable,
+    ) -> None:
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session
+        )
+        mock_stock_release(order_id)
+
+        self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-1")
+
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.REJECTED  # type: ignore[union-attr]
+
+    def test_handle_payment_callback_rejected_releases_stock(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_stock_release: Callable,
+    ) -> None:
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session
+        )
+        mock_stock_release(order_id)
+
+        self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-1")
+
+        # pytest_httpx verifica que el mock fue consumido: DELETE stock-locks/{order_id} fue llamado
+
+    def test_handle_payment_callback_is_noop_when_already_confirmed(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_cart_clear: Callable,
+    ) -> None:
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session
+        )
+        mock_cart_clear()
+        self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
+
+        self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-2")
+
+        order = self._order_repo.get_by_id(order_id)
+        assert order is not None
+        assert order.status() == OrderStatus.CONFIRMED
+        assert len(order.fulfillments()) == 1
+
+    def test_handle_payment_callback_is_noop_when_already_rejected(
+        self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
+        mock_payments_create_session: Callable,
+        mock_stock_release: Callable,
+    ) -> None:
+        order_id = self._pending_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session
+        )
+        mock_stock_release(order_id)
+        self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-1")
+
+        self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-2")
+
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.REJECTED  # type: ignore[union-attr]
+
+    def test_handle_payment_callback_raises_not_found_when_order_does_not_exist(self) -> None:
+        with pytest.raises(NotFoundError):
+            self._service.handle_payment_callback(9999, result="CONFIRMED", event_id="evt-1")
