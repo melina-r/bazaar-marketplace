@@ -7,6 +7,14 @@ from app.services.models.order_status import OrderStatus
 
 
 class OrderRepository:
+    _ACTIVE_SAGA_STATUSES = [
+        OrderStatus.INITIATED,
+        OrderStatus.STOCK_LOCK_PENDING,
+        OrderStatus.STOCK_LOCKED,
+        OrderStatus.PAYMENT_LINK_PENDING,
+        OrderStatus.PENDING,
+    ]
+
     def __init__(self, db: Session) -> None:
         self._db = db
 
@@ -38,6 +46,17 @@ class OrderRepository:
         self._db.add(record)
         self._db.flush()
         return record
+
+    def get_active_by_buyer(self, buyer_id: str) -> Order | None:
+        return (
+            self._db.query(Order)
+            .options(selectinload(Order._items))
+            .filter(
+                Order._buyer_id == buyer_id,
+                Order._status.in_(self._ACTIVE_SAGA_STATUSES),
+            )
+            .first()
+        )
 
     def list_by_buyer(
         self,
