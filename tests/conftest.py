@@ -118,7 +118,7 @@ def mock_cart_get(httpx_mock: HTTPXMock) -> Callable[..., None]:
             }
             for item in items
         ]
-        total = round(sum(float(i["lineTotal"]) for i in data), 2)
+        total = round(sum(item.unit_price() * item.quantity() for item in items), 2)
         httpx_mock.add_response(
             url=f"{environment_configuration.cart_service_url}/carts/me",
             method="GET",
