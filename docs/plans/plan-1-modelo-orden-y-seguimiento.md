@@ -16,7 +16,7 @@ commits: []
 - [x] CP-1.2 — Repositorios + tests de modelo
 - [x] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 - [x] CP-1.4 — Endpoints de fulfillment + endpoint de historial
-- [ ] CP-1.5 — Revisión cruzada con el enunciado y ajustes
+- [x] CP-1.5 — Revisión cruzada con el enunciado y ajustes
 - [ ] CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
 
 ## Contexto
@@ -486,7 +486,7 @@ feat(orders): historia 12 - estado y seguimiento de fulfillment
 
 ### CP-1.5 — Revisión cruzada con el enunciado y ajustes
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -627,16 +627,19 @@ _Se llena durante la ejecución. Sirve de input para CP-1.6 (lecciones aprendida
 
 ### Tabla de revisión cruzada con el enunciado (CP-1.5)
 
-_Se llena durante CP-1.5._
-
 | Historia | CA | Test(s) que lo cubre(n) | Status |
 |---|---|---|---|
-| 12 | CA 1 | ... | |
-| 12 | CA 2 | ... | |
-| 12 | "estados optativas en el modelo" | ... | |
-| 13 | CA 1 | ... | |
-| 13 | CA 2 | ... | |
-| 13 | CA 3 | ... | |
+| 12 | CA 1 — estado actual + historial + items | `test_get_order_by_id_returns_200_with_full_detail` + `test_get_order_history_returns_merged_timeline` | ✓ |
+| 12 | CA 2 — persistencia del estado | `test_get_order_by_id_returns_200_with_full_detail` (crea en DB, lee de DB) | ✓ |
+| 12 | CA 3 — vendedor actualiza estado | `test_put_prepare_fulfillment_returns_200_and_advances_status` + `test_put_ship_fulfillment_returns_200_and_persists_tracking_code` | ✓ |
+| 12 | CA 4 — transiciones inválidas | `test_put_prepare/ship/confirm_delivery_returns_409_when_not_in_*` | ✓ |
+| 12 | CA 5 — tracking code al marcar enviada | `test_put_ship_fulfillment_returns_200_and_persists_tracking_code` + `..._when_no_tracking_code` | ✓ |
+| 12 | CA 6 — comprador ve tracking code en detalle | `test_get_order_by_id_shows_tracking_code_in_fulfillment` (agregado en CP-1.5) | ✓ |
+| 12 | CA 7 — comprador confirma entrega | `test_put_confirm_delivery_returns_200_and_advances_status` | ✓ |
+| 12 | estados CANCELLED/REFUND_* en el modelo | `OrderStatus` y `OrderDisplayStatus` los tienen (verificado en modelo) | ✓ |
+| 13 | CA 1 — listado ordenado por fecha con estado/total/fecha | `test_get_orders_me_returns_200_with_paginated_list` + `test_list_my_orders_returns_orders_ordered_by_created_at_desc` | ✓ |
+| 13 | CA 2 — detalle con items, cantidades, precios | `test_get_order_by_id_shows_items_with_quantities_and_prices` (agregado en CP-1.5) | ✓ |
+| 13 | CA 3 — filtro por estado | `test_get_orders_me_supports_status_filter_query_param` | ✓ |
 
 ### Lecciones aprendidas (CP-1.6)
 

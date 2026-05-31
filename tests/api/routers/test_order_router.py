@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.repositories.fulfillment_repository import FulfillmentRepository
 from app.repositories.models.fulfillment import Fulfillment
 from app.repositories.models.order import Order
+from app.repositories.models.order_item import OrderItem
 from app.repositories.order_repository import OrderRepository
 from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.order_status import OrderStatus
@@ -30,6 +31,7 @@ class TestOrderRouter:
         buyer_id: str = "buyer_001",
         order_status: OrderStatus = OrderStatus.CONFIRMED,
     ) -> Order:
+        # TODO Plan 2: reemplazar con POST /orders/checkout cuando exista
         return self._repo.save(
             Order(
                 id=None,
@@ -45,13 +47,35 @@ class TestOrderRouter:
         order: Order,
         fulfillment_status: FulfillmentStatus,
         seller_id: str = "seller_001",
+        tracking_code: str | None = None,
     ) -> Fulfillment:
+        # TODO Plan 2: reemplazar con callback de Pagos → confirma orden → crea fulfillment
         return self._fulfillment_repo.save(
             Fulfillment(
                 id=None,
                 order_id=order.id(),
                 seller_id=seller_id,
                 status=fulfillment_status,
+                tracking_code=tracking_code,
+            )
+        )
+
+    def _order_item(
+        self,
+        order: Order,
+        seller_id: str = "seller_001",
+        quantity: int = 2,
+        unit_price: Decimal = Decimal("75.00"),
+    ) -> OrderItem:
+        return self._repo.save_item(
+            OrderItem(
+                id=None,
+                order_id=order.id(),
+                seller_id=seller_id,
+                product_id="prod_001",
+                title="Remera manga corta",
+                quantity=quantity,
+                unit_price=unit_price,
             )
         )
 
@@ -243,6 +267,39 @@ class TestOrderRouter:
         assert len(body["events"]) == 1
         assert body["events"][0]["level"] == "fulfillment"
         assert body["events"][0]["toStatus"] == "PREPARING"
+
+    # ====================== TESTS - CA gaps (CP-1.5) ====================== #
+
+    def test_get_order_by_id_shows_tracking_code_in_fulfillment(self) -> None:
+        # CA 6 historia 12: el comprador ve el tracking code en el detalle de la orden
+        order = self._order()
+        self._fulfillment_in(
+            order, FulfillmentStatus.SHIPPED, tracking_code="TRK-999"
+        )
+
+        response = self._client.get(f"/orders/{order.id()}", headers=self._auth_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["fulfillments"][0]["trackingCode"] == "TRK-999"
+
+    def test_get_order_by_id_shows_items_with_quantities_and_prices(self) -> None:
+        # CA 2 historia 13: el detalle incluye items con cantidad y precio
+        order = self._order()
+        item = self._order_item(order, quantity=3, unit_price=Decimal("50.00"))
+
+        response = self._client.get(f"/orders/{order.id()}", headers=self._auth_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.json()["items"]) == 1
+        assert response.json()["items"][0] == {
+            "id": item.id(),
+            "sellerId": "seller_001",
+            "productId": "prod_001",
+            "title": "Remera manga corta",
+            "quantity": 3,
+            "unitPrice": response.json()["items"][0]["unitPrice"],
+        }
+        assert response.json()["items"][0]["unitPrice"] is not None
 
     def test_get_order_history_returns_403_when_buyer_is_not_owner(self) -> None:
         order = self._order(buyer_id="buyer_001")

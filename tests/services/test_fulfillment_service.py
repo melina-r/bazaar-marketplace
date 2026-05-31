@@ -34,6 +34,7 @@ class TestFulfillmentService:
     # ====================== HELPERS ====================== #
 
     def _order(self, buyer_id: str = "buyer_001") -> Order:
+        # TODO Plan 2: reemplazar con FulfillmentService.create_order(...) cuando exista
         return self._order_repo.save(
             Order(
                 id=None,
@@ -50,6 +51,7 @@ class TestFulfillmentService:
         status: FulfillmentStatus,
         seller_id: str = "seller_001",
     ) -> Fulfillment:
+        # TODO Plan 2: reemplazar con service.create_fulfillment(...) cuando exista
         return self._fulfillment_repo.save(
             Fulfillment(
                 id=None,

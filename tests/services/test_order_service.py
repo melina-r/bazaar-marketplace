@@ -32,6 +32,7 @@ class TestOrderService:
         status: OrderStatus = OrderStatus.CONFIRMED,
         created_at: datetime | None = None,
     ) -> Order:
+        # TODO Plan 2: reemplazar con OrderService.create_order(...) cuando exista
         return self._repo.save(
             Order(
                 id=None,

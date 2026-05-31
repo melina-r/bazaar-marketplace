@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session, selectinload
 
 from app.repositories.models.order import Order
+from app.repositories.models.order_item import OrderItem
 from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
 from app.services.models.order_status import OrderStatus
 
@@ -13,6 +14,11 @@ class OrderRepository:
         self._db.add(order)
         self._db.flush()
         return order
+
+    def save_item(self, item: OrderItem) -> OrderItem:
+        self._db.add(item)
+        self._db.flush()
+        return item
 
     def get_by_id(self, order_id: int) -> Order | None:
         return (

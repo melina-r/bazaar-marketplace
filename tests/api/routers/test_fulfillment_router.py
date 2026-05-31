@@ -26,6 +26,7 @@ class TestFulfillmentRouter:
     # ====================== HELPERS ====================== #
 
     def _order(self, buyer_id: str = "buyer_001") -> Order:
+        # TODO Plan 2: reemplazar con POST /orders/checkout cuando exista
         return self._order_repo.save(
             Order(
                 id=None,
@@ -42,6 +43,7 @@ class TestFulfillmentRouter:
         fulfillment_status: FulfillmentStatus,
         seller_id: str = "seller_001",
     ) -> Fulfillment:
+        # TODO Plan 2: reemplazar con callback de Pagos → confirma orden → crea fulfillment
         return self._fulfillment_repo.save(
             Fulfillment(
                 id=None,

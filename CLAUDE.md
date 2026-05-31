@@ -77,15 +77,21 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 
 **Filosofía:** los tests cubren **flujos y funcionalidades**, no objetos pequeños intermedios. Si un objeto (ej. una FastAPI dependency, un schema, una validación trivial) no tiene comportamiento que sea derivable de su API pública, no merece test aislado — su cobertura llega cuando un router o service que lo consume tenga sus tests.
 
+**Principio de aislamiento por capa**: cada suite de tests solo interactúa con **su propia capa**. Los tests de router solo hablan con `api_client` (nunca acceden a repositorios ni services directamente). Los tests de service solo llaman al service (nunca al repo directamente). Los tests de repositorio solo llaman al repo. Esto hace los tests resistentes a cambios de implementación — si cambia cómo se persiste un modelo, los tests de router no se rompen porque no saben que existe un repo.
+
+**Consecuencia práctica**: en los tests de router, el setup de datos se hace mediante llamadas HTTP a otros endpoints (ej. crear una orden vía `POST /orders/checkout`, luego testear `GET /orders/{id}`). En los tests de service, el setup se hace llamando a métodos del propio service (ej. `service.create_order(...)`).
+
+**Excepción temporal — Plan 1**: `POST /orders/checkout` y la creación de fulfillments viven en Plan 2. Mientras no existan, los tests de router y service crean datos vía repositorio directamente como deuda técnica. Estos usos están marcados con `# TODO Plan 2: reemplazar con <endpoint/method> cuando exista` y se refactorizan cuando el plan correspondiente los implemente.
+
 **Capas y qué mockea cada una:**
 
-| Capa | Qué prueba | Qué mockea | Qué pega real |
-|---|---|---|---|
-| **Router** (`tests/api/routers/`) | Contrato HTTP: status, body, headers de respuesta, validaciones de input. Cubre el contrato visible al cliente. | Nada idealmente — el `db_session` del conftest da una DB de prueba real. Si el endpoint llama servicios externos (Productos, Pagos, Carrito), `pytest_httpx` mockea la HTTP call. | DB de prueba (Postgres real vía `engine_test`). |
-| **Service** (`tests/services/`) | Lógica de negocio: orquestación, máquina de estados, reglas de dominio, manejo de errores. | Solo clients HTTP externos, con `pytest_httpx` o stub. **El repositorio no se mockea** — el service toma `db_session: Session` y crea el repo internamente; los tests usan DB real. | DB de prueba. |
-| **Repository** (`tests/repositories/`) | Queries, side effects en DB, integridad referencial. | Nada de Python — la DB sí pero real (de prueba). | DB de prueba. |
-| **Model** (`tests/services/models/`) | Constructor inválido, transiciones de estado prohibidas, invariantes del dominio, comparaciones, igualdad. Solo cuando hay lógica que no sea trivial. | Nada. | Nada — pura unidad. |
-| **Client** (`tests/clients/`) | Request HTTP enviada (URL, headers, body), parseo de la respuesta, manejo de status codes y errores de red. | El servicio externo vía `pytest_httpx`. | Nada. |
+| Capa | Qué prueba | Setup de datos | Qué mockea | Qué pega real |
+|---|---|---|---|---|
+| **Router** (`tests/api/routers/`) | Contrato HTTP: status, body, headers de respuesta, validaciones de input. | Llamadas a `api_client` (HTTP). Excepción temporal: repo directo cuando no existe endpoint de creación. | Si el endpoint llama servicios externos (Productos, Pagos, Carrito), `pytest_httpx` mockea la HTTP call. | DB de prueba (Postgres real vía `engine_test`). |
+| **Service** (`tests/services/`) | Lógica de negocio: orquestación, máquina de estados, reglas de dominio, manejo de errores. | Llamadas al propio service. Excepción temporal: repo directo cuando no existe método de creación en el service. | Solo clients HTTP externos, con `pytest_httpx` o stub. **El repositorio no se mockea.** | DB de prueba. |
+| **Repository** (`tests/repositories/`) | Queries, side effects en DB, integridad referencial. | Llamadas al propio repo. | Nada de Python — la DB sí pero real (de prueba). | DB de prueba. |
+| **Model** (`tests/services/models/`) | Constructor inválido, transiciones de estado prohibidas, invariantes del dominio. Solo cuando hay lógica no trivial. | Objetos en memoria. | Nada. | Nada — pura unidad. |
+| **Client** (`tests/clients/`) | Request HTTP enviada (URL, headers, body), parseo de respuesta, manejo de errores de red. | N/A. | El servicio externo vía `pytest_httpx`. | Nada. |
 
 **Convenciones generales:**
 
