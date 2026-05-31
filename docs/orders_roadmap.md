@@ -15,7 +15,7 @@
 | Plan | Foco | Historias del enunciado | Puntos |
 |---|---|---:|---:|
 | **0** | Foundation (scaffolding mínimo del servicio) | — | — |
-| **1** | Modelo de Órdenes + Estado y seguimiento | 12, 13 | 7 |
+| **1** ✅ | Modelo de Órdenes + Estado y seguimiento | 12, 13 | 7 |
 | **2** | Checkout (la historia grande) | 11 | 8 |
 | **3** | Vistas de Vendedor | 16 | 3 |
 | **4** | Vistas de Admin | 20 | 2 |
@@ -59,7 +59,7 @@ Ninguna directamente. Habilita todas las demás.
 
 ---
 
-### Plan 1 — Modelo de Órdenes + Estado y seguimiento
+### Plan 1 — Modelo de Órdenes + Estado y seguimiento ✅ (completado)
 
 **Objetivo**
 Persistir el modelo de dominio (Order, Fulfillment, OrderItem, OrderStatusHistory, FulfillmentStatusHistory) y exponer los endpoints de **lectura** y **avance manual de estado** que no dependen del flujo completo de checkout.

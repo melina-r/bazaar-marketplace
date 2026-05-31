@@ -1,10 +1,17 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: 1
 nombre: Modelo de Ordenes y Seguimiento
 fecha_inicio: 2026-05-27
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-05-31
+commits:
+  - "feat(orders): add domain models and initial migration"
+  - "fix(orders): complete model cleanup — IntPK, OrderItem→Order, drop unused fields"
+  - "feat(orders): add OrderRepository with list_by_buyer and get_by_id"
+  - "feat(orders): historia 13 - listado y detalle de mis ordenes"
+  - "feat(orders): historia 12 - estado y seguimiento de fulfillment"
+  - "test(orders): cover remaining CA gaps for historias 12 y 13"
+  - "docs(orders): close plan 1 - modelo y estado/seguimiento"
 ---
 
 # Plan 1 — Modelo de Órdenes y Seguimiento
@@ -17,7 +24,7 @@ commits: []
 - [x] CP-1.3 — Listado y detalle del comprador (`GET /orders/me`, `GET /orders/{id}`)
 - [x] CP-1.4 — Endpoints de fulfillment + endpoint de historial
 - [x] CP-1.5 — Revisión cruzada con el enunciado y ajustes
-- [ ] CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
+- [x] CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
 
 ## Contexto
 
@@ -527,7 +534,7 @@ test(orders): cover remaining CA gaps for historias 12 y 13
 
 ### CP-1.6 — Cierre del plan: coverage + docs + lecciones aprendidas
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -643,4 +650,11 @@ _Se llena durante la ejecución. Sirve de input para CP-1.6 (lecciones aprendida
 
 ### Lecciones aprendidas (CP-1.6)
 
-_Se llena durante la ejecución de los CPs y se consolida en CP-1.6. Cada lección se discute con el usuario para decidir si se vuelca al repo y a qué doc._
+| Lección | Destino | Notas |
+|---|---|---|
+| `ConflictError` para transiciones inválidas, `DomainError` para invariantes del constructor | CLAUDE.md ✓ | Plan 1 arrancó con `DomainError` para transiciones → corregido en CP-1.4 |
+| TDD estricto: tests primero, parada rojo→verde explícita | CLAUDE.md ✓ | El agente escribía código y tests en paralelo |
+| Granularidad de commits: sub-commits por capa con parada entre cada uno | CLAUDE.md ✓ | CP-1.4 fue demasiado grande (service+router+tests de todo) |
+| Lectura de archivos on-demand al arrancar sesión | CLAUDE.md ✓ | Leer solo plan+CLAUDE.md, código on-demand |
+| Aislamiento de capas en tests: cada suite solo habla con su propia capa | CLAUDE.md ✓ | Tests de router usaban repo para setup — deuda marcada con TODO Plan 2 |
+| O5 cerrada: `Order.display_status()` deriva DELIVERED on-the-fly | memory `project-orders-arch-decisions` ✓ | Implementado en `Order.display_status()` |
