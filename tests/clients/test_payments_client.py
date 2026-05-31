@@ -32,7 +32,9 @@ class TestPaymentsClient:
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_response(
-            url=self._SESSION_URL, method="POST", status_code=201,
+            url=self._SESSION_URL,
+            method="POST",
+            status_code=201,
             json=self._success_response(),
         )
 
@@ -61,7 +63,9 @@ class TestPaymentsClient:
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_response(
-            url=self._SESSION_URL, method="POST", status_code=201,
+            url=self._SESSION_URL,
+            method="POST",
+            status_code=201,
             json=self._success_response(self._PAYMENT_URL),
         )
 
@@ -82,7 +86,8 @@ class TestPaymentsClient:
 
         with pytest.raises(ServiceUnavailableError):
             self._client().create_checkout_session(
-                order_id=42, amount=300.0,
+                order_id=42,
+                amount=300.0,
                 success_url="https://app.bazaar.com/success",
                 cancel_url="https://app.bazaar.com/cancel",
                 user=self._buyer(),
@@ -97,7 +102,8 @@ class TestPaymentsClient:
 
         with pytest.raises(ServiceUnavailableError):
             self._client().create_checkout_session(
-                order_id=42, amount=300.0,
+                order_id=42,
+                amount=300.0,
                 success_url="https://app.bazaar.com/success",
                 cancel_url="https://app.bazaar.com/cancel",
                 user=self._buyer(),

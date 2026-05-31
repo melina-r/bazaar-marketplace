@@ -1,5 +1,3 @@
-from http import HTTPStatus
-
 import httpx
 
 from app.clients.models.cart_item import CartItem
@@ -15,14 +13,14 @@ class CartClient:
     def get_cart(self, user: User) -> list[CartItem]:
         url = f"{self._base_url}/carts/me"
         try:
-            response = httpx.get(url, headers=self._buyer_headers(user), timeout=self._timeout_seconds)
+            response = httpx.get(
+                url, headers=self._buyer_headers(user), timeout=self._timeout_seconds
+            )
         except httpx.RequestError as exc:
             raise ServiceUnavailableError(f"Could not reach cart service: {exc}") from exc
 
         if response.is_error:
-            raise ServiceUnavailableError(
-                f"Cart service returned status {response.status_code}"
-            )
+            raise ServiceUnavailableError(f"Cart service returned status {response.status_code}")
 
         return [
             CartItem(
@@ -38,14 +36,14 @@ class CartClient:
     def clear_cart(self, user: User) -> None:
         url = f"{self._base_url}/carts/me"
         try:
-            response = httpx.delete(url, headers=self._buyer_headers(user), timeout=self._timeout_seconds)
+            response = httpx.delete(
+                url, headers=self._buyer_headers(user), timeout=self._timeout_seconds
+            )
         except httpx.RequestError as exc:
             raise ServiceUnavailableError(f"Could not reach cart service: {exc}") from exc
 
         if response.is_error:
-            raise ServiceUnavailableError(
-                f"Cart service returned status {response.status_code}"
-            )
+            raise ServiceUnavailableError(f"Cart service returned status {response.status_code}")
 
     def _buyer_headers(self, user: User) -> dict[str, str]:
         return {

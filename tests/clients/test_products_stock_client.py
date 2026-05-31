@@ -27,9 +27,7 @@ class TestProductsStockClient:
 
     # ====================== TESTS - lock_stock_for_order ======================
 
-    def test_lock_stock_for_order_sends_post_with_exact_body(
-        self, httpx_mock: HTTPXMock
-    ) -> None:
+    def test_lock_stock_for_order_sends_post_with_exact_body(self, httpx_mock: HTTPXMock) -> None:
         httpx_mock.add_response(url=self._LOCK_URL, method="POST", status_code=204)
 
         self._client().lock_stock_for_order(order_id=42, items=self._items())

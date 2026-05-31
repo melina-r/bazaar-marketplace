@@ -44,9 +44,7 @@ class TestCartClient:
     def test_get_cart_sends_get_request_with_correct_url_and_buyer_headers(
         self, httpx_mock: HTTPXMock
     ) -> None:
-        httpx_mock.add_response(
-            url=self._cart_url(), method="GET", json={"data": [], "total": 0.0}
-        )
+        httpx_mock.add_response(url=self._cart_url(), method="GET", json={"data": [], "total": 0.0})
 
         self._client().get_cart(self._buyer())
 
@@ -56,9 +54,7 @@ class TestCartClient:
         assert request.headers["X-User-Role"] == UserRole.CUSTOMER
         assert request.headers["X-User-ID"] == "firebase-uid-1"
 
-    def test_get_cart_returns_all_item_fields_correctly_parsed(
-        self, httpx_mock: HTTPXMock
-    ) -> None:
+    def test_get_cart_returns_all_item_fields_correctly_parsed(self, httpx_mock: HTTPXMock) -> None:
         httpx_mock.add_response(
             url=self._cart_url(),
             method="GET",
@@ -76,9 +72,7 @@ class TestCartClient:
         assert item.unit_price() == 150.0
 
     def test_get_cart_returns_empty_list_when_cart_is_empty(self, httpx_mock: HTTPXMock) -> None:
-        httpx_mock.add_response(
-            url=self._cart_url(), method="GET", json={"data": [], "total": 0.0}
-        )
+        httpx_mock.add_response(url=self._cart_url(), method="GET", json={"data": [], "total": 0.0})
 
         assert self._client().get_cart(self._buyer()) == []
 

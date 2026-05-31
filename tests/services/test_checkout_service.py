@@ -156,10 +156,14 @@ class TestCheckoutService:
         mock_stock_lock: Callable,
         mock_payments_create_session: Callable,
     ) -> None:
-        mock_cart_get([
-            self._cart_item(product_id="7", quantity=2, unit_price=150.0),
-            self._cart_item(product_id="13", seller_id="seller-2", quantity=1, unit_price=200.0),
-        ])
+        mock_cart_get(
+            [
+                self._cart_item(product_id="7", quantity=2, unit_price=150.0),
+                self._cart_item(
+                    product_id="13", seller_id="seller-2", quantity=1, unit_price=200.0
+                ),
+            ]
+        )
         mock_stock_lock()
         mock_payments_create_session(self._PAYMENT_LINK)
 

@@ -17,8 +17,7 @@ class ProductsStockClient:
         body = {
             "orderId": order_id,
             "items": [
-                {"productId": item.product_id(), "quantity": item.quantity()}
-                for item in items
+                {"productId": item.product_id(), "quantity": item.quantity()} for item in items
             ],
         }
         try:

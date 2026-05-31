@@ -8,8 +8,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.config.environment_configuration import environment_configuration
-from app.clients.models.cart_item import CartItem
 from app.api.dependencies.database import get_db_session
+from app.clients.models.cart_item import CartItem
 from app.main import create_app
 from app.repositories.models import Base
 

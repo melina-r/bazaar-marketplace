@@ -17,12 +17,14 @@ if TYPE_CHECKING:
     from app.repositories.models.order_item import OrderItem
     from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
 
-_SAGA_INTERNAL_STATUSES = frozenset([
-    OrderStatus.INITIATED,
-    OrderStatus.STOCK_LOCK_PENDING,
-    OrderStatus.STOCK_LOCKED,
-    OrderStatus.PAYMENT_LINK_PENDING,
-])
+_SAGA_INTERNAL_STATUSES = frozenset(
+    [
+        OrderStatus.INITIATED,
+        OrderStatus.STOCK_LOCK_PENDING,
+        OrderStatus.STOCK_LOCKED,
+        OrderStatus.PAYMENT_LINK_PENDING,
+    ]
+)
 
 
 class Order(Base):
@@ -146,18 +148,14 @@ class Order(Base):
 
     def advance_to_stock_lock_pending(self) -> None:
         if self.status() != OrderStatus.INITIATED:
-            raise ConflictError(
-                f"Cannot advance to STOCK_LOCK_PENDING from {self.status().value}"
-            )
+            raise ConflictError(f"Cannot advance to STOCK_LOCK_PENDING from {self.status().value}")
         self._append_history(OrderStatus.STOCK_LOCK_PENDING, OrderActorType.ORDER_SERVICE)
         self._status = OrderStatus.STOCK_LOCK_PENDING
         self._updated_at = datetime.now()
 
     def advance_to_stock_locked(self) -> None:
         if self.status() != OrderStatus.STOCK_LOCK_PENDING:
-            raise ConflictError(
-                f"Cannot advance to STOCK_LOCKED from {self.status().value}"
-            )
+            raise ConflictError(f"Cannot advance to STOCK_LOCKED from {self.status().value}")
         self._append_history(OrderStatus.STOCK_LOCKED, OrderActorType.ORDER_SERVICE)
         self._status = OrderStatus.STOCK_LOCKED
         self._updated_at = datetime.now()
@@ -173,34 +171,26 @@ class Order(Base):
 
     def advance_to_pending(self) -> None:
         if self.status() != OrderStatus.PAYMENT_LINK_PENDING:
-            raise ConflictError(
-                f"Cannot advance to PENDING from {self.status().value}"
-            )
+            raise ConflictError(f"Cannot advance to PENDING from {self.status().value}")
         self._append_history(OrderStatus.PENDING, OrderActorType.ORDER_SERVICE)
         self._status = OrderStatus.PENDING
         self._updated_at = datetime.now()
 
     def advance_to_confirmed(self) -> None:
         if self.status() != OrderStatus.PENDING:
-            raise ConflictError(
-                f"Cannot advance to CONFIRMED from {self.status().value}"
-            )
+            raise ConflictError(f"Cannot advance to CONFIRMED from {self.status().value}")
         self._append_history(OrderStatus.CONFIRMED, OrderActorType.PAYMENT_SERVICE)
         self._status = OrderStatus.CONFIRMED
         self._updated_at = datetime.now()
 
     def advance_to_rejected(self) -> None:
         if self.status() != OrderStatus.PENDING:
-            raise ConflictError(
-                f"Cannot advance to REJECTED from {self.status().value}"
-            )
+            raise ConflictError(f"Cannot advance to REJECTED from {self.status().value}")
         self._append_history(OrderStatus.REJECTED, OrderActorType.PAYMENT_SERVICE)
         self._status = OrderStatus.REJECTED
         self._updated_at = datetime.now()
 
-    def _append_history(
-        self, to_status: OrderStatus, actor_type: OrderActorType
-    ) -> None:
+    def _append_history(self, to_status: OrderStatus, actor_type: OrderActorType) -> None:
         from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
 
         self._status_history.append(
