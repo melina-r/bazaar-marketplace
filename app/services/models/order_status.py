@@ -2,15 +2,10 @@ from enum import StrEnum
 
 
 class OrderStatus(StrEnum):
-    # Saga internal states (not exposed via public API)
-    INITIATED = "INITIATED"
-    STOCK_LOCK_PENDING = "STOCK_LOCK_PENDING"
-    STOCK_LOCKED = "STOCK_LOCKED"
-    PAYMENT_LINK_PENDING = "PAYMENT_LINK_PENDING"
-    # Public states
     PENDING = "PENDING"
     CONFIRMED = "CONFIRMED"
     REJECTED = "REJECTED"
     CANCELLED = "CANCELLED"
     REFUND_IN_PROGRESS = "REFUND_IN_PROGRESS"
     REFUND_PROCESSED = "REFUND_PROCESSED"
+    DELIVERED = "DELIVERED"

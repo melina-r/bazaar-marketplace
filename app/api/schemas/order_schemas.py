@@ -9,7 +9,7 @@ from app.repositories.models.fulfillment import Fulfillment
 from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
 from app.services.models.fulfillment_status import FulfillmentStatus
-from app.services.models.order_display_status import OrderDisplayStatus
+from app.services.models.order_status import OrderStatus
 
 
 class OrderItemResponseSchema(BaseModel):
@@ -62,7 +62,7 @@ class OrderSummaryResponseSchema(BaseModel):
     id: int
     buyer_id: str
     total_amount: Decimal
-    status: OrderDisplayStatus
+    status: OrderStatus
     created_at: datetime
 
     @classmethod
@@ -82,7 +82,7 @@ class OrderDetailResponseSchema(BaseModel):
     id: int
     buyer_id: str
     total_amount: Decimal
-    status: OrderDisplayStatus
+    status: OrderStatus
     shipping_address: str
     created_at: datetime
     updated_at: datetime

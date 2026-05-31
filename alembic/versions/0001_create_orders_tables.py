@@ -34,10 +34,7 @@ def upgrade() -> None:
         "orders",
         ["buyer_id"],
         unique=True,
-        postgresql_where=sa.text(
-            "status IN ('INITIATED', 'STOCK_LOCK_PENDING', 'STOCK_LOCKED',"
-            " 'PAYMENT_LINK_PENDING', 'PENDING')"
-        ),
+        postgresql_where=sa.text("status = 'PENDING'"),
     )
 
     op.create_table(

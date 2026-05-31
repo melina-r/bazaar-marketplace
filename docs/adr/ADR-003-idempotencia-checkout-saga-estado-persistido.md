@@ -1,6 +1,6 @@
 # ADR-003: Idempotencia del checkout vía saga con estado persistido
 
-- **Status**: Accepted
+- **Status**: Accepted (revisado 2026-05-31 — ver sección Revisión al final)
 - **Date**: 2026-05-26
 - **Related**: [[ADR-002]] (contrato idempotente con Productos)
 
@@ -124,3 +124,31 @@ La opción adoptada **incorpora la regla "una activa por usuario"** (vía el par
 - Definir TTL específico de las órdenes en estado pre-`PENDING` (probablemente menor que el TTL de `PENDING`, ya que estos estados no deberían persistir más que segundos).
 - Política de qué pasa si un reintento encuentra una orden activa con items distintos al carrito actual está definida como "devolver el link viejo" pero conviene validar con producto / UX que sea la decisión correcta.
 - Acordar con el equipo de Pagos el formato exacto de la idempotency key downstream (esperamos pasarles `order_id` directo, pero confirmar).
+
+## Revisión — 2026-05-31: saga simplificada a un único estado
+
+Durante la implementación del Plan 2 se simplificó la máquina de estados descrita arriba. La motivación: los servicios downstream (Productos y Pagos) son idempotentes por `order_id`, por lo que los estados intermedios (`STOCK_LOCK_PENDING`, `STOCK_LOCKED`, `PAYMENT_LINK_PENDING`) no aportaban corrección — solo evitaban re-llamadas que de todas formas serían no-ops.
+
+**Estado resultante de la saga:**
+
+```
+PENDING   ← único estado activo; se commitea antes de cualquier llamada externa
+  ↓ (callback de Pagos)
+CONFIRMED  /  REJECTED
+```
+
+**Nuevo flujo de checkout:**
+1. Buscar orden activa del buyer (`status = PENDING`). Si existe, retomar.
+2. Si no existe: leer carrito, crear orden en `PENDING`, **commitear** (anchor para retries).
+3. Llamar `lock_stock(order_id, items)` — idempotente, safe to retry.
+4. Llamar `create_checkout_session(order_id, ...)` — idempotente, devuelve el mismo link.
+5. Devolver `(order_id, payment_link)`.
+
+**Por qué `INITIATED` también se eliminó**: el riesgo teórico de que llegara un callback `CONFIRMED` antes de que el checkout termine es imposible en la práctica — el usuario solo obtiene el link de pago al final de un checkout exitoso, y no puede pagar antes de tenerlo.
+
+**Consecuencia en tests**: los tests de resume para estados intermedios (`test_checkout_resumes_from_stock_lock_pending_*`) se eliminaron. Los tests de resume válidos son:
+- Primer intento falla en lock → orden queda en `PENDING` → segundo intento retoma y llama lock (idempotente).
+- Primer intento falla en payments → orden queda en `PENDING` → segundo intento retoma y llama lock (no-op) + payments.
+- Orden ya en `PENDING` (checkout exitoso previo) → retry llama lock + payments (ambos idempotentes) y devuelve el mismo link.
+
+El partial unique index se redujo a `status = 'PENDING'`.

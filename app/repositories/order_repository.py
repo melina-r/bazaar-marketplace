@@ -7,25 +7,17 @@ from app.services.models.order_status import OrderStatus
 
 
 class OrderRepository:
-    _ACTIVE_SAGA_STATUSES = [
-        OrderStatus.INITIATED,
-        OrderStatus.STOCK_LOCK_PENDING,
-        OrderStatus.STOCK_LOCKED,
-        OrderStatus.PAYMENT_LINK_PENDING,
-        OrderStatus.PENDING,
-    ]
-
     def __init__(self, db: Session) -> None:
         self._db = db
 
     def save(self, order: Order) -> Order:
         self._db.add(order)
-        self._db.flush()
+        self._db.commit()
         return order
 
     def save_item(self, item: OrderItem) -> OrderItem:
         self._db.add(item)
-        self._db.flush()
+        self._db.commit()
         return item
 
     def get_by_id(self, order_id: int) -> Order | None:
@@ -53,7 +45,7 @@ class OrderRepository:
             .options(selectinload(Order._items))
             .filter(
                 Order._buyer_id == buyer_id,
-                Order._status.in_(self._ACTIVE_SAGA_STATUSES),
+                Order._status == OrderStatus.PENDING,
             )
             .first()
         )

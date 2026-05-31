@@ -9,22 +9,12 @@ from app.exceptions.conflict_error import ConflictError
 from app.repositories.models.base_model import AutoDateTime, Base, IntPK, LargeStr, Money, Str
 from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.order_actor_type import OrderActorType
-from app.services.models.order_display_status import OrderDisplayStatus
 from app.services.models.order_status import OrderStatus
 
 if TYPE_CHECKING:
     from app.repositories.models.fulfillment import Fulfillment
     from app.repositories.models.order_item import OrderItem
     from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
-
-_SAGA_INTERNAL_STATUSES = frozenset(
-    [
-        OrderStatus.INITIATED,
-        OrderStatus.STOCK_LOCK_PENDING,
-        OrderStatus.STOCK_LOCKED,
-        OrderStatus.PAYMENT_LINK_PENDING,
-    ]
-)
 
 
 class Order(Base):
@@ -62,10 +52,7 @@ class Order(Base):
             "uniq_buyer_active_order",
             "buyer_id",
             unique=True,
-            postgresql_where=(
-                "status IN ('INITIATED', 'STOCK_LOCK_PENDING', 'STOCK_LOCKED',"
-                " 'PAYMENT_LINK_PENDING', 'PENDING')"
-            ),
+            postgresql_where="status = 'PENDING'",
         ),
     )
 
@@ -132,12 +119,10 @@ class Order(Base):
 
     # ====================== DERIVED ====================== #
 
-    def display_status(self) -> OrderDisplayStatus:
-        if self.status() in _SAGA_INTERNAL_STATUSES:
-            return OrderDisplayStatus.PENDING
+    def display_status(self) -> OrderStatus:
         if self.status() == OrderStatus.CONFIRMED and self._all_fulfillments_delivered():
-            return OrderDisplayStatus.DELIVERED
-        return OrderDisplayStatus(self._status)
+            return OrderStatus.DELIVERED
+        return OrderStatus(self._status)
 
     def _all_fulfillments_delivered(self) -> bool:
         return bool(self._fulfillments) and all(
@@ -145,36 +130,6 @@ class Order(Base):
         )
 
     # ====================== MUTATIONS - CHECKOUT SAGA ====================== #
-
-    def advance_to_stock_lock_pending(self) -> None:
-        if self.status() != OrderStatus.INITIATED:
-            raise ConflictError(f"Cannot advance to STOCK_LOCK_PENDING from {self.status().value}")
-        self._append_history(OrderStatus.STOCK_LOCK_PENDING, OrderActorType.ORDER_SERVICE)
-        self._status = OrderStatus.STOCK_LOCK_PENDING
-        self._updated_at = datetime.now()
-
-    def advance_to_stock_locked(self) -> None:
-        if self.status() != OrderStatus.STOCK_LOCK_PENDING:
-            raise ConflictError(f"Cannot advance to STOCK_LOCKED from {self.status().value}")
-        self._append_history(OrderStatus.STOCK_LOCKED, OrderActorType.ORDER_SERVICE)
-        self._status = OrderStatus.STOCK_LOCKED
-        self._updated_at = datetime.now()
-
-    def advance_to_payment_link_pending(self) -> None:
-        if self.status() != OrderStatus.STOCK_LOCKED:
-            raise ConflictError(
-                f"Cannot advance to PAYMENT_LINK_PENDING from {self.status().value}"
-            )
-        self._append_history(OrderStatus.PAYMENT_LINK_PENDING, OrderActorType.ORDER_SERVICE)
-        self._status = OrderStatus.PAYMENT_LINK_PENDING
-        self._updated_at = datetime.now()
-
-    def advance_to_pending(self) -> None:
-        if self.status() != OrderStatus.PAYMENT_LINK_PENDING:
-            raise ConflictError(f"Cannot advance to PENDING from {self.status().value}")
-        self._append_history(OrderStatus.PENDING, OrderActorType.ORDER_SERVICE)
-        self._status = OrderStatus.PENDING
-        self._updated_at = datetime.now()
 
     def advance_to_confirmed(self) -> None:
         if self.status() != OrderStatus.PENDING:

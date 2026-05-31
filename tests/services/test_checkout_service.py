@@ -11,8 +11,6 @@ from app.clients.payments_client import PaymentsClient
 from app.clients.products_stock_client import ProductsStockClient
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
-from app.repositories.models.order import Order
-from app.repositories.models.order_item import OrderItem
 from app.repositories.order_repository import OrderRepository
 from app.services.checkout_service import CheckoutService
 from app.services.models.order_status import OrderStatus
@@ -29,7 +27,6 @@ class TestCheckoutService:
 
     @pytest.fixture(autouse=True)
     def setup(self, db_session: Session) -> Generator[None, None, None]:
-        self._db_session = db_session
         self._order_repo = OrderRepository(db=db_session)
         self._service = CheckoutService(
             db_session=db_session,
@@ -78,35 +75,6 @@ class TestCheckoutService:
             shipping_address="Av. Corrientes 1234, CABA",
             success_url=self._SUCCESS_URL,
             cancel_url=self._CANCEL_URL,
-        )
-
-    def _order_in(
-        self,
-        status: OrderStatus,
-        buyer_id: str = "buyer-profile-1",
-        total_amount: Decimal = Decimal("300.00"),
-    ) -> Order:
-        return self._order_repo.save(
-            Order(
-                id=None,
-                buyer_id=buyer_id,
-                total_amount=total_amount,
-                status=status,
-                shipping_address="Av. Corrientes 1234, CABA",
-            )
-        )
-
-    def _order_item_for(self, order: Order) -> OrderItem:
-        return self._order_repo.save_item(
-            OrderItem(
-                id=None,
-                order_id=order.id(),
-                seller_id="seller-1",
-                product_id="7",
-                title="Running shoes",
-                quantity=2,
-                unit_price=Decimal("150.00"),
-            )
         )
 
     # ====================== TESTS - checkout (new order) ======================
@@ -221,59 +189,69 @@ class TestCheckoutService:
         with pytest.raises(ServiceUnavailableError):
             self._checkout()
 
-    # ====================== TESTS - checkout (resume) ======================
+    # ====================== TESTS - checkout (resume desde PENDING) ======================
 
-    def test_checkout_resumes_from_stock_lock_pending_and_retries_lock(
+    def test_checkout_resumes_when_lock_failed_on_first_attempt(
         self,
+        mock_cart_get: Callable,
         mock_stock_lock: Callable,
         mock_payments_create_session: Callable,
     ) -> None:
-        order = self._order_in(OrderStatus.STOCK_LOCK_PENDING)
-        self._order_item_for(order)
+        mock_cart_get([self._cart_item()])
+        mock_stock_lock(status_code=500)
+        with pytest.raises(ServiceUnavailableError):
+            self._checkout()
+
+        # Segundo intento: lock idempotente + payments exitoso
         mock_stock_lock()
         mock_payments_create_session(self._PAYMENT_LINK)
 
         order_id, payment_link = self._checkout()
 
-        assert order_id == order.id()
+        assert isinstance(order_id, int)
         assert payment_link == self._PAYMENT_LINK
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
 
-    def test_checkout_resumes_from_stock_locked_and_skips_lock(
+    def test_checkout_resumes_when_payments_failed_after_lock_on_first_attempt(
         self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
         mock_payments_create_session: Callable,
     ) -> None:
-        order = self._order_in(OrderStatus.STOCK_LOCKED)
+        mock_cart_get([self._cart_item()])
+        mock_stock_lock()
+        mock_payments_create_session(status_code=500)
+        with pytest.raises(ServiceUnavailableError):
+            self._checkout()
+
+        # Segundo intento: lock idempotente (no-op) + payments exitoso
+        mock_stock_lock()
         mock_payments_create_session(self._PAYMENT_LINK)
 
         order_id, payment_link = self._checkout()
 
-        assert order_id == order.id()
+        assert isinstance(order_id, int)
         assert payment_link == self._PAYMENT_LINK
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
 
-    def test_checkout_resumes_from_payment_link_pending_and_retries_create_session(
+    # ====================== TESTS - checkout (resume desde PENDING) ======================
+
+    def test_checkout_resumes_from_pending_and_returns_existing_payment_link_idempotently(
         self,
+        mock_cart_get: Callable,
+        mock_stock_lock: Callable,
         mock_payments_create_session: Callable,
     ) -> None:
-        order = self._order_in(OrderStatus.PAYMENT_LINK_PENDING)
+        mock_cart_get([self._cart_item()])
+        mock_stock_lock()
+        mock_payments_create_session(self._PAYMENT_LINK)
+        order_id, _ = self._checkout()
+
+        # Segundo intento: lock idempotente (no-op) + Pagos devuelve el mismo link
+        mock_stock_lock()
         mock_payments_create_session(self._PAYMENT_LINK)
 
-        order_id, payment_link = self._checkout()
+        _, payment_link = self._checkout()
 
-        assert order_id == order.id()
-        assert payment_link == self._PAYMENT_LINK
-        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
-
-    def test_checkout_resumes_from_pending_and_returns_payment_link_idempotently(
-        self,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        order = self._order_in(OrderStatus.PENDING)
-        mock_payments_create_session(self._PAYMENT_LINK)
-
-        order_id, payment_link = self._checkout()
-
-        assert order_id == order.id()
         assert payment_link == self._PAYMENT_LINK
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
