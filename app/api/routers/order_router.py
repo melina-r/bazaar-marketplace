@@ -4,8 +4,10 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from fastapi import status as http_status
 
+from app.api.dependencies.checkout_service import CheckoutServiceDependency
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import UserDependency
+from app.api.schemas.checkout_schemas import CheckoutRequestSchema, CheckoutResponseSchema
 from app.api.schemas.fulfillment_schemas import (
     OrderHistoryEventResponseSchema,
     OrderHistoryResponseSchema,
@@ -21,6 +23,25 @@ from app.services.models.order_status import OrderStatus
 from app.services.order_service import OrderService
 
 router = APIRouter(prefix="/orders", tags=["orders"])
+
+
+@router.post(
+    "/checkout",
+    status_code=http_status.HTTP_200_OK,
+    summary="Iniciar checkout (comprador)",
+)
+def create_checkout(
+    body: CheckoutRequestSchema,
+    checkout_service: CheckoutServiceDependency,
+    user: UserDependency,
+) -> CheckoutResponseSchema:
+    order_id, payment_link = checkout_service.checkout(
+        buyer=user,
+        shipping_address=body.shipping_address,
+        success_url=body.success_url,
+        cancel_url=body.cancel_url,
+    )
+    return CheckoutResponseSchema(order_id=order_id, payment_link=payment_link)
 
 
 @router.get(

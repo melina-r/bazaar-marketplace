@@ -40,7 +40,7 @@ class TestCheckoutRouter:
 
     def _a_cart_item(self) -> CartItem:
         return CartItem(
-            product_id="prod_001",
+            product_id="7",
             seller_id="seller_001",
             title="Remera manga corta",
             quantity=2,

@@ -11,6 +11,7 @@ from app.exceptions.invalid_input_error import InvalidInputError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
+from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.exceptions.storage_error import StorageError
 from app.logger.application_logger import application_logger
 
@@ -141,6 +142,15 @@ def register_exception_handlers(app: FastAPI) -> None:
             detail,
             request.url.path,
         )
+
+    @app.exception_handler(ServiceUnavailableError)
+    async def service_unavailable_handler(
+        request: Request, exc: ServiceUnavailableError
+    ) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_error(f"Service unavailable: '[{error_class}] {detail}'")
+        return _build_json_error_response(status.HTTP_502_BAD_GATEWAY, detail, request.url.path)
 
     @app.exception_handler(ProductsServiceUnavailableError)
     async def products_service_unavailable_handler(
