@@ -21,13 +21,27 @@ from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
+from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
+from tests.test_resources.response_builders.products_stock_api import (
+    ProductsStockAPIResponseBuilder,
+)
 
 
 class TestFulfillmentService:
     # ====================== SET UP / TEAR DOWN ====================== #
 
     @pytest.fixture(autouse=True)
-    def setup(self, db_session: Session) -> Generator[None, None, None]:
+    def setup(
+        self,
+        cart_api: CartAPIResponseBuilder,
+        products_api: ProductsStockAPIResponseBuilder,
+        payments_api: PaymentsAPIResponseBuilder,
+        db_session: Session,
+    ) -> Generator[None, None, None]:
+        self._cart_api = cart_api
+        self._products_api = products_api
+        self._payments_api = payments_api
         self._db_session = db_session
         self._service = FulfillmentService(db_session=db_session)
         self._order_repo = OrderRepository(db=db_session)
@@ -68,14 +82,11 @@ class TestFulfillmentService:
 
     def _order(
         self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
         buyer_id: str = "buyer_001",
     ) -> Order:
-        mock_cart_get(
-            [
+        self._cart_api.configure(
+            items=[
                 CartItem(
                     product_id="7",
                     seller_id="seller_001",
@@ -85,8 +96,6 @@ class TestFulfillmentService:
                 )
             ]
         )
-        mock_stock_lock()
-        mock_payments_create_session()
         order_id, _ = self._checkout_service.checkout(
             buyer=self._buyer(buyer_id),
             shipping_address="Av. Corrientes 1234, CABA",
@@ -118,15 +127,9 @@ class TestFulfillmentService:
     # ====================== TESTS - get_fulfillment ====================== #
 
     def test_get_fulfillment_returns_fulfillment_for_owner_seller(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         result = self._service.get_fulfillment(fulfillment.id(), seller_id="seller_001")
@@ -139,15 +142,9 @@ class TestFulfillmentService:
             self._service.get_fulfillment(9999, seller_id="seller_001")
 
     def test_get_fulfillment_raises_permissions_error_when_not_owner(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(PermissionsError):
@@ -156,15 +153,9 @@ class TestFulfillmentService:
     # ====================== TESTS - prepare ====================== #
 
     def test_prepare_fulfillment_delegates_to_model_and_persists(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         result = self._service.prepare(fulfillment.id(), self._seller())
@@ -172,30 +163,18 @@ class TestFulfillmentService:
         assert result.status() == FulfillmentStatus.PREPARING
 
     def test_prepare_fulfillment_raises_permissions_error_when_not_owner_seller(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(PermissionsError):
             self._service.prepare(fulfillment.id(), self._seller("other_seller"))
 
     def test_prepare_fulfillment_propagates_conflict_error_when_not_in_confirmed(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         with pytest.raises(ConflictError, match="Cannot advance to PREPARING from PREPARING"):
@@ -204,15 +183,9 @@ class TestFulfillmentService:
     # ====================== TESTS - ship ====================== #
 
     def test_ship_fulfillment_delegates_to_model_with_tracking_code(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         result = self._service.ship(fulfillment.id(), self._seller(), tracking_code="TRK-123")
@@ -220,16 +193,8 @@ class TestFulfillmentService:
         assert result.status() == FulfillmentStatus.SHIPPED
         assert result.tracking_code() == "TRK-123"
 
-    def test_ship_fulfillment_works_without_tracking_code(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-    ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+    def test_ship_fulfillment_works_without_tracking_code(self, mock_cart_clear: Callable) -> None:
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         result = self._service.ship(fulfillment.id(), self._seller(), tracking_code=None)
@@ -238,15 +203,9 @@ class TestFulfillmentService:
         assert result.tracking_code() is None
 
     def test_ship_fulfillment_propagates_conflict_error_when_not_in_preparing(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(ConflictError, match="Cannot advance to SHIPPED from CONFIRMED"):
@@ -255,15 +214,9 @@ class TestFulfillmentService:
     # ====================== TESTS - confirm_delivery ====================== #
 
     def test_confirm_delivery_delegates_to_model_and_persists(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.SHIPPED)
 
         result = self._service.confirm_delivery(fulfillment.id(), self._buyer())
@@ -271,30 +224,18 @@ class TestFulfillmentService:
         assert result.status() == FulfillmentStatus.DELIVERED
 
     def test_confirm_delivery_propagates_permissions_error_when_not_buyer_of_order(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.SHIPPED)
 
         with pytest.raises(PermissionsError):
             self._service.confirm_delivery(fulfillment.id(), self._buyer("other_buyer"))
 
     def test_confirm_delivery_propagates_conflict_error_when_not_in_shipped(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(ConflictError, match="Cannot confirm delivery from CONFIRMED"):
@@ -303,15 +244,9 @@ class TestFulfillmentService:
     # ====================== TESTS - get_order_history ====================== #
 
     def test_get_order_history_returns_empty_when_no_transitions(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
 
         events = self._service.get_order_history(order.id(), self._buyer())
 
@@ -321,15 +256,9 @@ class TestFulfillmentService:
         assert events[0].to_status == "CONFIRMED"
 
     def test_get_order_history_merges_order_and_fulfillment_histories(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
         self._service.prepare(fulfillment.id(), self._seller())
 
@@ -349,15 +278,9 @@ class TestFulfillmentService:
             self._service.get_order_history(9999, self._buyer())
 
     def test_get_order_history_raises_permissions_error_when_buyer_is_not_owner(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order = self._order(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order = self._order(mock_cart_clear)
 
         with pytest.raises(PermissionsError):
             self._service.get_order_history(order.id(), self._buyer("other_buyer"))

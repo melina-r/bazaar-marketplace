@@ -6,13 +6,27 @@ from fastapi.testclient import TestClient
 
 from app.clients.models.cart_item import CartItem
 from tests.conftest import APPLICATION_URL
+from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
+from tests.test_resources.response_builders.products_stock_api import (
+    ProductsStockAPIResponseBuilder,
+)
 
 
 class TestOrderRouter:
     # ====================== SET UP / TEAR DOWN ====================== #
 
     @pytest.fixture(autouse=True)
-    def setup(self, api_client: TestClient) -> None:
+    def setup(
+        self,
+        cart_api: CartAPIResponseBuilder,
+        products_api: ProductsStockAPIResponseBuilder,
+        payments_api: PaymentsAPIResponseBuilder,
+        api_client: TestClient,
+    ) -> None:
+        self._cart_api = cart_api
+        self._products_api = products_api
+        self._payments_api = payments_api
         self._client = api_client
 
     # ====================== HELPERS ====================== #
@@ -31,27 +45,14 @@ class TestOrderRouter:
             "X-User-Role": "customer",
         }
 
-    def _a_cart_item(self, seller_id: str = "seller_001") -> CartItem:
-        return CartItem(
-            product_id="7",
-            seller_id=seller_id,
-            title="Remera manga corta",
-            quantity=2,
-            unit_price=75.0,
-        )
-
     def _confirmed_order_id(
         self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
         buyer_id: str = "buyer_001",
         cart_item: CartItem | None = None,
     ) -> int:
-        mock_cart_get([cart_item or self._a_cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session()
+        if cart_item is not None:
+            self._cart_api.configure(items=[cart_item])
         resp = self._client.post(
             "/orders/checkout",
             json={
@@ -71,15 +72,9 @@ class TestOrderRouter:
 
     def _rejected_order_id(
         self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
         mock_stock_release: Callable,
         buyer_id: str = "buyer_001",
     ) -> int:
-        mock_cart_get([self._a_cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session()
         resp = self._client.post(
             "/orders/checkout",
             json={
@@ -103,16 +98,8 @@ class TestOrderRouter:
 
     # ====================== TESTS - GET /orders/me ====================== #
 
-    def test_get_orders_me_returns_200_with_paginated_list(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-    ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+    def test_get_orders_me_returns_200_with_paginated_list(self, mock_cart_clear: Callable) -> None:
+        order_id = self._confirmed_order_id(mock_cart_clear)
 
         response = self._client.get("/orders/me", headers=self._auth_headers())
 
@@ -141,19 +128,10 @@ class TestOrderRouter:
         assert response.json()["data"][0]["createdAt"] is not None
 
     def test_get_orders_me_returns_correct_pagination_metadata(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-        mock_stock_release: Callable,
+        self, mock_cart_clear: Callable, mock_stock_release: Callable
     ) -> None:
-        self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
-        self._rejected_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_stock_release
-        )
+        self._confirmed_order_id(mock_cart_clear)
+        self._rejected_order_id(mock_stock_release)
 
         response = self._client.get("/orders/me?page=1&pageSize=1", headers=self._auth_headers())
 
@@ -173,19 +151,10 @@ class TestOrderRouter:
         assert len(response.json()["data"]) == 1
 
     def test_get_orders_me_supports_status_filter_query_param(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-        mock_stock_release: Callable,
+        self, mock_cart_clear: Callable, mock_stock_release: Callable
     ) -> None:
-        confirmed_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
-        self._rejected_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_stock_release
-        )
+        confirmed_id = self._confirmed_order_id(mock_cart_clear)
+        self._rejected_order_id(mock_stock_release)
 
         response = self._client.get("/orders/me?status=CONFIRMED", headers=self._auth_headers())
 
@@ -245,16 +214,8 @@ class TestOrderRouter:
 
     # ====================== TESTS - GET /orders/{id} ====================== #
 
-    def test_get_order_by_id_returns_200_with_full_detail(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-    ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+    def test_get_order_by_id_returns_200_with_full_detail(self, mock_cart_clear: Callable) -> None:
+        order_id = self._confirmed_order_id(mock_cart_clear)
 
         response = self._client.get(f"/orders/{order_id}", headers=self._auth_headers())
 
@@ -309,19 +270,9 @@ class TestOrderRouter:
         }
 
     def test_get_order_by_id_returns_403_when_buyer_is_not_owner(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get,
-            mock_stock_lock,
-            mock_payments_create_session,
-            mock_cart_clear,
-            buyer_id="buyer_001",
-        )
+        order_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
 
         response = self._client.get(
             f"/orders/{order_id}", headers=self._auth_headers(profile_id="buyer_002")
@@ -339,15 +290,9 @@ class TestOrderRouter:
         }
 
     def test_get_order_by_id_returns_display_status_delivered_when_all_fulfillments_delivered(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order_id = self._confirmed_order_id(mock_cart_clear)
         fulfillment_id = self._fulfillment_id_for(order_id)
         self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
         self._client.put(
@@ -366,16 +311,8 @@ class TestOrderRouter:
 
     # ====================== TESTS - GET /orders/{id}/history ====================== #
 
-    def test_get_order_history_returns_merged_timeline(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-    ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+    def test_get_order_history_returns_merged_timeline(self, mock_cart_clear: Callable) -> None:
+        order_id = self._confirmed_order_id(mock_cart_clear)
         fulfillment_id = self._fulfillment_id_for(order_id)
         self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
 
@@ -408,15 +345,9 @@ class TestOrderRouter:
     # ====================== TESTS - CA gaps (CP-1.5) ====================== #
 
     def test_get_order_by_id_shows_tracking_code_in_fulfillment(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
-        )
+        order_id = self._confirmed_order_id(mock_cart_clear)
         fulfillment_id = self._fulfillment_id_for(order_id)
         self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
         self._client.put(
@@ -433,11 +364,7 @@ class TestOrderRouter:
         assert response.json()["fulfillments"][0]["trackingCode"] == "TRK-999"
 
     def test_get_order_by_id_shows_items_with_quantities_and_prices(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
         cart_item = CartItem(
             product_id="42",
@@ -446,13 +373,7 @@ class TestOrderRouter:
             quantity=3,
             unit_price=50.0,
         )
-        order_id = self._confirmed_order_id(
-            mock_cart_get,
-            mock_stock_lock,
-            mock_payments_create_session,
-            mock_cart_clear,
-            cart_item=cart_item,
-        )
+        order_id = self._confirmed_order_id(mock_cart_clear, cart_item=cart_item)
 
         response = self._client.get(f"/orders/{order_id}", headers=self._auth_headers())
 
@@ -472,19 +393,9 @@ class TestOrderRouter:
         assert response.json()["items"][0]["unitPrice"] is not None
 
     def test_get_order_history_returns_403_when_buyer_is_not_owner(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order_id = self._confirmed_order_id(
-            mock_cart_get,
-            mock_stock_lock,
-            mock_payments_create_session,
-            mock_cart_clear,
-            buyer_id="buyer_001",
-        )
+        order_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
 
         response = self._client.get(
             f"/orders/{order_id}/history",

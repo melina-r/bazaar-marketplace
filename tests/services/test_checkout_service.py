@@ -19,6 +19,11 @@ from app.services.models.order_status import OrderStatus
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
+from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
+from tests.test_resources.response_builders.products_stock_api import (
+    ProductsStockAPIResponseBuilder,
+)
 
 
 class TestCheckoutService:
@@ -29,7 +34,16 @@ class TestCheckoutService:
     _CANCEL_URL = "https://app.bazaar.com/cancel"
 
     @pytest.fixture(autouse=True)
-    def setup(self, db_session: Session) -> Generator[None, None, None]:
+    def setup(
+        self,
+        cart_api: CartAPIResponseBuilder,
+        products_api: ProductsStockAPIResponseBuilder,
+        payments_api: PaymentsAPIResponseBuilder,
+        db_session: Session,
+    ) -> Generator[None, None, None]:
+        self._cart_api = cart_api
+        self._products_api = products_api
+        self._payments_api = payments_api
         self._order_repo = OrderRepository(db=db_session)
         self._service = CheckoutService(
             order_service=OrderService(db_session=db_session),
@@ -81,17 +95,17 @@ class TestCheckoutService:
             cancel_url=self._CANCEL_URL,
         )
 
+    def _pending_order_id(self, cart_items: list[CartItem] | None = None) -> int:
+        self._cart_api.configure(items=cart_items or [self._cart_item()])
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        order_id, _ = self._checkout()
+        return order_id
+
     # ====================== TESTS - checkout (new order) ======================
 
-    def test_checkout_creates_new_order_for_buyer(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+    def test_checkout_creates_new_order_for_buyer(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, _ = self._checkout()
 
@@ -100,15 +114,11 @@ class TestCheckoutService:
         assert order.buyer_id() == "buyer-profile-1"
         assert order.status() == OrderStatus.PENDING
 
-    def test_checkout_snapshots_cart_items_on_order(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item(product_id="7", quantity=2, unit_price=150.0)])
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+    def test_checkout_snapshots_cart_items_on_order(self) -> None:
+        self._cart_api.configure(
+            items=[self._cart_item(product_id="7", quantity=2, unit_price=150.0)]
+        )
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, _ = self._checkout()
 
@@ -122,22 +132,16 @@ class TestCheckoutService:
         assert item.quantity() == 2
         assert item.unit_price() == Decimal("150.0")
 
-    def test_checkout_calculates_total_amount_from_cart(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get(
-            [
+    def test_checkout_calculates_total_amount_from_cart(self) -> None:
+        self._cart_api.configure(
+            items=[
                 self._cart_item(product_id="7", quantity=2, unit_price=150.0),
                 self._cart_item(
                     product_id="13", seller_id="seller-2", quantity=1, unit_price=200.0
                 ),
             ]
         )
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, _ = self._checkout()
 
@@ -145,70 +149,46 @@ class TestCheckoutService:
         assert order is not None
         assert order.total_amount() == Decimal("500.0")  # 2×150 + 1×200
 
-    def test_checkout_returns_order_id_and_payment_link(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+    def test_checkout_returns_order_id_and_payment_link(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, payment_link = self._checkout()
 
         assert isinstance(order_id, int)
         assert payment_link == self._PAYMENT_LINK
 
-    def test_checkout_raises_conflict_when_stock_insufficient(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock(status_code=409)
+    def test_checkout_raises_conflict_when_stock_insufficient(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._products_api.configure_lock(status_code=409)
 
         with pytest.raises(ConflictError):
             self._checkout()
 
-    def test_checkout_raises_service_unavailable_when_cart_fails(
-        self,
-        mock_cart_get: Callable,
-    ) -> None:
-        mock_cart_get([], status_code=500)
+    def test_checkout_raises_service_unavailable_when_cart_fails(self) -> None:
+        self._cart_api.configure(status_code=500)
 
         with pytest.raises(ServiceUnavailableError):
             self._checkout()
 
-    def test_checkout_raises_service_unavailable_when_payments_fails(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session(status_code=500)
+    def test_checkout_raises_service_unavailable_when_payments_fails(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._payments_api.configure(status_code=500)
 
         with pytest.raises(ServiceUnavailableError):
             self._checkout()
 
     # ====================== TESTS - checkout (resume desde PENDING) ======================
 
-    def test_checkout_resumes_when_lock_failed_on_first_attempt(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock(status_code=500)
+    def test_checkout_resumes_when_lock_failed_on_first_attempt(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._products_api.configure_lock(status_code=500)
         with pytest.raises(ServiceUnavailableError):
             self._checkout()
 
         # Segundo intento: lock idempotente + payments exitoso
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+        self._products_api.configure_lock(status_code=204)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, payment_link = self._checkout()
 
@@ -216,21 +196,15 @@ class TestCheckoutService:
         assert payment_link == self._PAYMENT_LINK
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
 
-    def test_checkout_resumes_when_payments_failed_after_lock_on_first_attempt(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-    ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session(status_code=500)
+    def test_checkout_resumes_when_payments_failed_after_lock_on_first_attempt(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._payments_api.configure(status_code=500)
         with pytest.raises(ServiceUnavailableError):
             self._checkout()
 
         # Segundo intento: lock idempotente (no-op) + payments exitoso
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+        self._products_api.configure_lock(status_code=204)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, payment_link = self._checkout()
 
@@ -238,22 +212,17 @@ class TestCheckoutService:
         assert payment_link == self._PAYMENT_LINK
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING  # type: ignore[union-attr]
 
-    # ====================== TESTS - checkout (resume desde PENDING) ======================
+    # ====================== TESTS - checkout (resume idempotente) ======================
 
     def test_checkout_resumes_from_pending_and_returns_existing_payment_link_idempotently(
         self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
     ) -> None:
-        mock_cart_get([self._cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+        self._cart_api.configure(items=[self._cart_item()])
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
         order_id, _ = self._checkout()
 
         # Segundo intento: lock idempotente (no-op) + Pagos devuelve el mismo link
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         _, payment_link = self._checkout()
 
@@ -262,29 +231,10 @@ class TestCheckoutService:
 
     # ====================== TESTS - handle_payment_callback ======================
 
-    def _pending_order_id(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        cart_items: list[CartItem] | None = None,
-    ) -> int:
-        mock_cart_get(cart_items or [self._cart_item()])
-        mock_stock_lock()
-        mock_payments_create_session(self._PAYMENT_LINK)
-        order_id, _ = self._checkout()
-        return order_id
-
     def test_handle_payment_callback_confirmed_advances_order_to_confirmed(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session
-        )
+        order_id = self._pending_order_id()
         mock_cart_clear()
 
         self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
@@ -292,19 +242,13 @@ class TestCheckoutService:
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.CONFIRMED  # type: ignore[union-attr]
 
     def test_handle_payment_callback_confirmed_creates_one_fulfillment_per_seller(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
         items = [
             self._cart_item(seller_id="seller-1"),
             self._cart_item(product_id="8", seller_id="seller-2"),
         ]
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, items
-        )
+        order_id = self._pending_order_id(items)
         mock_cart_clear()
 
         self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
@@ -315,16 +259,8 @@ class TestCheckoutService:
         assert len(fulfillments) == 2
         assert {f.seller_id() for f in fulfillments} == {"seller-1", "seller-2"}
 
-    def test_handle_payment_callback_confirmed_clears_cart(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
-    ) -> None:
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session
-        )
+    def test_handle_payment_callback_confirmed_clears_cart(self, mock_cart_clear: Callable) -> None:
+        order_id = self._pending_order_id()
         mock_cart_clear()
 
         self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
@@ -332,15 +268,9 @@ class TestCheckoutService:
         # pytest_httpx verifica que el mock fue consumido: DELETE /carts/me fue llamado
 
     def test_handle_payment_callback_rejected_advances_order_to_rejected(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_stock_release: Callable,
+        self, mock_stock_release: Callable
     ) -> None:
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session
-        )
+        order_id = self._pending_order_id()
         mock_stock_release(order_id)
 
         self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-1")
@@ -348,15 +278,9 @@ class TestCheckoutService:
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.REJECTED  # type: ignore[union-attr]
 
     def test_handle_payment_callback_rejected_releases_stock(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_stock_release: Callable,
+        self, mock_stock_release: Callable
     ) -> None:
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session
-        )
+        order_id = self._pending_order_id()
         mock_stock_release(order_id)
 
         self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-1")
@@ -364,15 +288,9 @@ class TestCheckoutService:
         # pytest_httpx verifica que el mock fue consumido: DELETE stock-locks/{order_id} fue llamado
 
     def test_handle_payment_callback_is_noop_when_already_confirmed(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_cart_clear: Callable,
+        self, mock_cart_clear: Callable
     ) -> None:
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session
-        )
+        order_id = self._pending_order_id()
         mock_cart_clear()
         self._service.handle_payment_callback(order_id, result="CONFIRMED", event_id="evt-1")
 
@@ -384,15 +302,9 @@ class TestCheckoutService:
         assert len(order.fulfillments()) == 1
 
     def test_handle_payment_callback_is_noop_when_already_rejected(
-        self,
-        mock_cart_get: Callable,
-        mock_stock_lock: Callable,
-        mock_payments_create_session: Callable,
-        mock_stock_release: Callable,
+        self, mock_stock_release: Callable
     ) -> None:
-        order_id = self._pending_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session
-        )
+        order_id = self._pending_order_id()
         mock_stock_release(order_id)
         self._service.handle_payment_callback(order_id, result="REJECTED", event_id="evt-1")
 
