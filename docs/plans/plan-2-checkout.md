@@ -1,10 +1,10 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: 2
 nombre: Checkout
 fecha_inicio: 2026-05-31
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-01
+commits: [ver tabla Resumen de commits]
 ---
 
 # Plan 2 — Checkout (Historia 11)
@@ -18,7 +18,7 @@ commits: []
 - [x] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
 - [x] CP-2.6 — Revisión cruzada historia 11
 - [x] CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
-- [ ] CP-2.8 — Reflexión HTTP mocking + cierre
+- [x] CP-2.8 — Reflexión HTTP mocking + cierre
 
 ## Contexto
 
@@ -362,7 +362,7 @@ Revisar que todos los archivos modificados durante el plan estén alineados con 
 
 ### CP-2.8 — Reflexión HTTP mocking + cierre
 
-**Estado:** pending
+**Estado:** completed
 
 **Parte A — Reflexión sobre el patrón de HTTP mocking**
 
@@ -420,8 +420,11 @@ El usuario compartirá un modelo de mejora en este punto. Aplicar lo que corresp
 | 2.5-arch | refactor | `refactor(orders): delegate order and fulfillment persistence from CheckoutService to domain services` | |
 | 2.5b | feat | `feat(orders): historia 11 - POST /internal/orders/{order_id}/payment-callback` | |
 | 2.5c | refactor | `refactor(tests): replace TODO Plan 2 markers with proper endpoint/service setup` | |
-| 2.6 | test | `test(orders): cover remaining CA gaps for historia 11` (si aplica) | |
-| 2.7 | docs | `docs(orders): close plan 2 - checkout` | |
+| 2.6 | test | `test(orders): cover CA 4 gap with partial unique index repo tests` | |
+| 2.7 | refactor | `refactor(orders): align files to project conventions` | |
+| 2.8a | test | `test(orders): introduce CartAPIResponseBuilder for ambient cart mock` | |
+| 2.8b | test | `test(orders): extend response builder pattern to Products and Payments mocks` | |
+| 2.8c | docs | `docs(orders): close plan 2 - checkout` | |
 
 ## Deuda técnica detectada durante ejecución
 

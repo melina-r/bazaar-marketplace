@@ -79,7 +79,7 @@ test: ## Run the test suite with coverage reporting
 		--verbose \
 		--exitfirst \
 		--cov=app \
-		--cov-fail-under=60 \
+		--cov-fail-under=65 \
 		--cov-report=term-missing
 
 

@@ -85,8 +85,6 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 
 **Setup de estado previo en tests de service**: para simular una orden que ya existía antes del escenario (ej. resume de checkout), se llama al service con mocks que inducen el estado — típicamente un primer intento que falla en algún servicio externo. Nunca usar `repo.save()` para crear estado previo en un test de service: ese estado puede ser inalcanzable desde el flujo real y estaría testeando algo que nunca pasa en producción. Si no hay forma de alcanzar el estado llamando al service con alguna combinación de éxitos/fallas en servicios externos, es una señal de que el diseño del flujo o del estado está mal.
 
-**Excepción temporal — Plan 1**: `POST /orders/checkout` y la creación de fulfillments viven en Plan 2. Mientras no existan, los tests de router y service crean datos vía repositorio directamente como deuda técnica. Estos usos están marcados con `# TODO Plan 2: reemplazar con <endpoint/method> cuando exista` y se refactorizan cuando el plan correspondiente los implemente.
-
 **Capas y qué mockea cada una:**
 
 | Capa | Qué prueba | Setup de datos | Qué mockea | Qué pega real |
@@ -101,7 +99,11 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 
 - Los tests que ejercitan código que llama a un servicio externo via HTTP **siempre** mockean con `pytest_httpx`. Nunca `MagicMock` del client ni servidores reales. Aplica a capa Client, Service y Router.
 - **Tests de Client verifican el contrato HTTP completo**: un test verifica el request completo enviado (URL, método, headers y body como dict exacto en una sola aserción — no dividir en un test por campo); otro verifica el response parseado completo (todos los campos del objeto retornado). Ver `TestCartClient`, `TestProductsStockClient`, `TestPaymentsClient` como referencia.
-- **Fixtures estandarizadas en `tests/conftest.py`**: cada operación de servicio externo tiene su fixture siguiendo el patrón de `mock_products_block` existente. Los tests de Service y Router las usan; los tests de Client usan `httpx_mock` directo (están testeando que el request HTTP se construye correctamente).
+- **Response builders en `tests/test_resources/response_builders/`**: cada servicio externo tiene una clase builder (`CartAPIResponseBuilder`, `ProductsStockAPIResponseBuilder`, `PaymentsAPIResponseBuilder`) que encapsula URL y construcción de respuesta. Hay dos patrones según el rol del mock:
+  - **Ambient (input al sistema)**: registrado en `setup` via `httpx_mock.add_callback(..., is_reusable=True, is_optional=True)`. El test llama `configure()` solo cuando necesita datos o errores distintos al default. Aplica cuando el happy-path es siempre el mismo y la verificación de que fue llamado no es el objetivo del test (ej. cart GET, stock lock, payments session).
+  - **Explícito (side-effect a verificar)**: registrado con `httpx_mock.add_response(...)` por llamada de test. Si el mock no se consume, pytest_httpx falla — esa es la aserción. Aplica cuando el test necesita probar que nuestro sistema disparó el side-effect (ej. stock release, cart clear). Los builders de estos mocks aportan URL y response building vía el mismo objeto; la fixture sigue usando `add_response` para preservar la semántica de verificación.
+  - Los tests de Client usan `httpx_mock` directo (están testeando que el request HTTP se construye correctamente).
+  - `mock_stock_release` y `mock_cart_clear` en `conftest.py` son el patrón de referencia para mocks de verificación que reutilizan un builder.
 - **Tests de error van más allá del happy path**: los tests de Client y Router deben cubrir status 4xx/5xx y connection errors, no solo el error principal. Para endpoints que orquestan varios servicios externos, incluir casos que verifiquen qué pasa cuando cada uno falla.
 - **Verificar comportamiento de rollback/no-rollback**: si un escenario de error debería disparar una compensación (ej. release stock al recibir REJECTED), el test verifica que el mock del request de compensación fue llamado. Si el diseño dice que NO hay compensación inmediata (ej. falla de red durante checkout — saga retiene estado per ADR-003), el test verifica que el mock de compensación NO fue llamado.
 
@@ -168,23 +170,23 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 - **Todo acceso a la DB pasa por el repositorio**, incluyendo el setup de tests. Nunca usar `db_session.add()` directamente desde un service, test de service ni test de repositorio — siempre llamar al método correspondiente del repo (e.g., `repo.save(order)`). Lo mismo aplica a modificar objetos de dominio: siempre por su interfaz pública, nunca accediendo a atributos privados `_x` desde afuera del modelo.
 - **El repositorio encapsula la gestión de transacciones**: `save()` y otros métodos de escritura del repo commitean internamente — el service **nunca** llama `commit()` ni retiene referencia a `db_session` para gestión de transacciones. La abstracción repo debe ser realizable en memoria sin concepto de commit. Si un método de escritura necesita retornar el ID generado por la DB, hace `flush()` para obtenerlo y luego `commit()` antes de retornar.
 - **Un solo enum de estados por entidad**: no crear enums paralelos (ej. `OrderDisplayStatus` separado de `OrderStatus`) para display vs. almacenamiento. Si un estado es derivado (ej. `DELIVERED`, que no se persiste directamente) se agrega al mismo enum y se computa en `display_status()` del modelo.
-- **`from __future__ import annotations`**: todo archivo con modelos de dominio o clases que tengan anotaciones de tipo circular usa `from __future__ import annotations` al tope, e `if TYPE_CHECKING:` para los imports que sólo se necesitan en anotaciones. Las anotaciones se escriben **sin comillas** (`def fn(x: Foo) -> Bar`, no `"Foo"`). Pendiente de aplicar en los modelos del dominio en CP-2.7 del Plan 2.
+- **`from __future__ import annotations`**: todo archivo con modelos de dominio o clases que tengan anotaciones de tipo circular usa `from __future__ import annotations` al tope, e `if TYPE_CHECKING:` para los imports que sólo se necesitan en anotaciones. Las anotaciones se escriben **sin comillas** (`def fn(x: Foo) -> Bar`, no `"Foo"`).
 - **Timestamps son responsabilidad del objeto**: `created_at` y `updated_at` los setea el modelo en su `__init__` con `datetime.now()`. No se acepta `created_at` como parámetro externo — ni en el constructor del modelo ni en el service. Ninguna capa superior "le dice al objeto cuándo nació".
 - **Secciones en clases de servicio y modelo**: los métodos se agrupan con comentarios de sección. Formato canónico: `# ====================== <CATEGORÍA> ====================== #`. Vocabulario oficial:
   - Públicos: `ACCESSING` (accessors simples de instancia), `QUERYING` (métodos que retornan valores o colecciones), `MANAGING` (escritura/mutaciones), `TESTING` (predicados `is*`/`has*` que retornan `bool`).
   - Privados: `PRIVATE - INITIALIZE`, `PRIVATE - ACCESSING`, `PRIVATE - CONFIGURING`, `PRIVATE - HANDLE ERRORS`, `PRIVATE - COMPARING`.
   - En modelos de dominio: `PRIVATE - INITIALIZE`, `ACCESSING` (getters de instancia), `QUERYING` (valores derivados como `display_status`), `MANAGING` (transiciones de estado — antes llamado `MUTATIONS`).
   - En services: `INITIALIZE`, `QUERYING` (métodos que leen y retornan — antes llamado `ACCESSING`), `MANAGING` (escritura), `PRIVATE`.
-  - Aplica a toda clase con más de 3 métodos. Los cambios de vocabulario (`MUTATIONS`→`MANAGING`, `DERIVED`→`QUERYING`, `ACCESSING`→`QUERYING` en services) se ejecutan en CP-2.7 del Plan 2.
+  - Aplica a toda clase con más de 3 métodos.
 - **Saga mínima — estados intermedios solo cuando los servicios externos no son idempotentes**: si Productos y Pagos manejan idempotencia por `order_id`, el retry puede re-llamarlos sin efecto duplicado y los estados `STOCK_LOCK_PENDING`, `PAYMENT_LINK_PENDING`, etc. son redundantes. Diseñar la saga con el mínimo de estados que garantice corrección; agregar estados intermedios solo si hay un side-effect no idempotente que requiera "marcar que ya ocurrió".
 
 ## Pendientes a no olvidar
 
-- **Deuda de coverage**: el threshold del `Makefile` está en 50% (bajado durante el Plan 0 por skipear todos los tests de Profiles). Subir gradualmente plan a plan hasta volver al 70% que pide el enunciado. Cada plan define su umbral.
+- **Deuda de coverage**: threshold actual en 65% (Plan 2 cerrado). Subir gradualmente hasta 70% (lo que pide el enunciado). Cada plan define su umbral.
 - **Deuda de tests/ignores skipeados**: cada `@pytest.mark.skip` y cada `# type: ignore[call-arg]` en tests de Profiles es deuda visible. Revisar en el cleanup final si esos tests todavía sirven como referencia o se pueden borrar limpiamente.
 - **Cleanup final de Profiles**: antes del checkpoint final, decidir qué del código de Profiles se borra y qué se conserva como referencia estructural. No necesariamente es un borrado total — el código de Profiles sirve para ver patrones de testing y armado de routers/services.
 - **TTL job de órdenes `PENDING`** ([ADR-004](docs/adr/ADR-004-ttl-pending-asyncio-lifespan.md)): diseño cerrado, implementación postergada. Imprescindible antes del checkpoint que evalúe robustez del flujo distribuido (riesgo: stock colgado en demo).
-- **Contratos con Productos / Pagos / Carrito**: decisiones abiertas (O2/O3/O4 del architecture design) que requieren coordinación con los otros equipos **antes del Plan 2** (checkout). Mientras tanto, stubs basados en lo que diga el architecture design.
+- **Contratos con Productos / Pagos / Carrito**: implementados con stubs en Plan 2. Validar los contratos reales con los otros equipos antes de integración end-to-end (O2/O3/O4 del architecture design).
 
 ## Fuera de alcance actual
 

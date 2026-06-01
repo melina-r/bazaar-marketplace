@@ -16,7 +16,7 @@
 |---|---|---:|---:|
 | **0** | Foundation (scaffolding mínimo del servicio) | — | — |
 | **1** ✅ | Modelo de Órdenes + Estado y seguimiento | 12, 13 | 7 |
-| **2** | Checkout (la historia grande) | 11 | 8 |
+| **2** ✅ | Checkout (la historia grande) | 11 | 8 |
 | **3** | Vistas de Vendedor | 16 | 3 |
 | **4** | Vistas de Admin | 20 | 2 |
 | **5** | Métricas | 21 (parcial — la parte de órdenes) | 5 |
@@ -98,7 +98,7 @@ Cubre los CA de listado, detalle, historial de transiciones, confirmación de en
 
 ---
 
-### Plan 2 — Checkout
+### Plan 2 — Checkout ✅ (completado)
 
 **Objetivo**
 Implementar el flujo completo de `POST /orders/checkout` con su saga interna y la integración a Productos, Pagos y Carrito.
