@@ -41,6 +41,12 @@ class EnvironmentConfiguration(BaseSettings):
         default=5.0,
     )
 
+    profiles_service_url: str = Field(alias="PROFILES_SERVICE_URL", default="")
+    profiles_service_timeout_seconds: float = Field(
+        alias="PROFILES_SERVICE_TIMEOUT_SECONDS",
+        default=5.0,
+    )
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(
