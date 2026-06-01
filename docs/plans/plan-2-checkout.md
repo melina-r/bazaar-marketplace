@@ -16,7 +16,7 @@ commits: []
 - [x] CP-2.3 — CheckoutService + OrderRepository.get_active_by_buyer + service tests
 - [x] CP-2.4 — POST /orders/checkout — schemas + router + tests
 - [x] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
-- [ ] CP-2.6 — Revisión cruzada historia 11
+- [x] CP-2.6 — Revisión cruzada historia 11
 - [ ] CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
 - [ ] CP-2.8 — Reflexión HTTP mocking + cierre
 
@@ -312,21 +312,21 @@ refactor(tests): replace TODO Plan 2 markers with proper endpoint/service setup
 
 ### CP-2.6 — Revisión cruzada historia 11
 
-**Estado:** pending
+**Estado:** completed
 
 Re-leer CAs 1–7 del enunciado (líneas 570–603 de `docs/enunciado.md`) y mapear cada uno a un test.
 
 | CA | Test(s) | Status |
 |---|---|---|
-| CA 1 — checkout exitoso | `test_post_payment_callback_confirmed_*` + `test_handle_payment_confirmed_*` | |
-| CA 2 — pago rechazado | `test_handle_payment_rejected_*` + `test_post_payment_callback_rejected_*` | |
-| CA 3 — stock insuficiente | `test_post_checkout_returns_409_when_stock_insufficient` | |
-| CA 4 — concurrencia | Test con partial unique index (dos inserts simultáneos) | |
-| CA 5 — idempotencia | `test_checkout_resumes_from_*` | |
-| CA 6 — shipping address requerida | `test_post_checkout_returns_400_when_shipping_address_missing` | |
-| CA 7 — shipping address guardada | Verificar campo en GET /orders/{id} response | |
+| CA 1 — checkout exitoso | `test_checkout_creates_new_order_for_buyer` + `test_handle_payment_callback_confirmed_*` (3) + `test_post_checkout_returns_200_*` + `test_post_payment_callback_confirmed_*` | ✅ |
+| CA 2 — pago rechazado | `test_handle_payment_callback_rejected_*` (2) + `test_post_payment_callback_rejected_*` (2). "Carrito no se vacía" cubierto implícitamente: tests de REJECTED no tienen `mock_cart_clear` | ✅ |
+| CA 3 — stock insuficiente | `test_checkout_raises_conflict_when_stock_insufficient` + `test_post_checkout_returns_409_when_stock_insufficient` | ✅ |
+| CA 4 — concurrencia | `TestOrderRepository`: `test_unique_index_prevents_two_pending_orders_for_same_buyer` + dos tests del índice parcial. Escenario de dos compradores distintos cubierto por CA 3 (Products devuelve 409) | ✅ |
+| CA 5 — idempotencia | `test_checkout_resumes_when_lock_failed_on_first_attempt` + `test_checkout_resumes_when_payments_failed_after_lock_on_first_attempt` + `test_checkout_resumes_from_pending_and_returns_existing_payment_link_idempotently` | ✅ |
+| CA 6 — shipping address requerida | `test_post_checkout_returns_400_when_shipping_address_missing` + `test_post_checkout_returns_400_when_shipping_address_empty` | ✅ |
+| CA 7 — shipping address guardada | `test_get_order_by_id_returns_200_with_full_detail` — body completo incluye `"shippingAddress"` | ✅ |
 
-**Commit (solo si hay gaps):** `test(orders): cover remaining CA gaps for historia 11`
+**Commit:** `test(orders): cover CA 4 gap with partial unique index repo tests`
 
 ---
 
