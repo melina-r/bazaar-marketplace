@@ -14,9 +14,11 @@ from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.repositories.order_repository import OrderRepository
 from app.services.checkout_service import CheckoutService
+from app.services.fulfillment_service import FulfillmentService
 from app.services.models.order_status import OrderStatus
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
+from app.services.order_service import OrderService
 
 
 class TestCheckoutService:
@@ -30,7 +32,8 @@ class TestCheckoutService:
     def setup(self, db_session: Session) -> Generator[None, None, None]:
         self._order_repo = OrderRepository(db=db_session)
         self._service = CheckoutService(
-            db_session=db_session,
+            order_service=OrderService(db_session=db_session),
+            fulfillment_service=FulfillmentService(db_session=db_session),
             cart_client=CartClient(
                 base_url=environment_configuration.cart_service_url,
                 timeout_seconds=5.0,

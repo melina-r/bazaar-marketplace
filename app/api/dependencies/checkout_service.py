@@ -8,11 +8,14 @@ from app.clients.cart_client import CartClient
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_stock_client import ProductsStockClient
 from app.services.checkout_service import CheckoutService
+from app.services.fulfillment_service import FulfillmentService
+from app.services.order_service import OrderService
 
 
 def get_checkout_service(db_session: DBSessionDependency) -> CheckoutService:
     return CheckoutService(
-        db_session=db_session,
+        order_service=OrderService(db_session=db_session),
+        fulfillment_service=FulfillmentService(db_session=db_session),
         cart_client=CartClient(
             base_url=environment_configuration.cart_service_url,
             timeout_seconds=environment_configuration.cart_service_timeout_seconds,

@@ -5,6 +5,7 @@ from app.exceptions.permissions_error import PermissionsError
 from app.repositories.fulfillment_repository import FulfillmentRepository
 from app.repositories.models.fulfillment import Fulfillment
 from app.repositories.order_repository import OrderRepository
+from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.history_event import HistoryEvent
 from app.services.models.user import User
 
@@ -55,6 +56,16 @@ class FulfillmentService:
         fulfillment.confirm_delivery(buyer)
         self._fulfillment_repo.save(fulfillment)
         return fulfillment
+
+    def create_fulfillment_for_seller(self, order_id: int, seller_id: str) -> Fulfillment:
+        return self._fulfillment_repo.save(
+            Fulfillment(
+                id=None,
+                order_id=order_id,
+                seller_id=seller_id,
+                status=FulfillmentStatus.CONFIRMED,
+            )
+        )
 
     def get_order_history(self, order_id: int, buyer: User) -> list[HistoryEvent]:
         order = self._order_repo.get_by_id(order_id)

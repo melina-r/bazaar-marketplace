@@ -13,8 +13,8 @@ commits: []
 
 - [x] CP-2.1 — Saga states + Order model transitions + migration
 - [x] CP-2.2 — Contracts + Clients HTTP (Cart, Products, Payments) + fixtures + tests
-- [ ] CP-2.3 — CheckoutService + OrderRepository.get_active_by_buyer + service tests
-- [ ] CP-2.4 — POST /orders/checkout — schemas + router + tests
+- [x] CP-2.3 — CheckoutService + OrderRepository.get_active_by_buyer + service tests
+- [x] CP-2.4 — POST /orders/checkout — schemas + router + tests
 - [ ] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
 - [ ] CP-2.6 — Revisión cruzada historia 11
 - [ ] CP-2.7 — Reflexión HTTP mocking + cierre
@@ -180,7 +180,7 @@ feat(orders): add Cart, ProductsStock, and Payments HTTP clients with conftest f
 
 ### CP-2.3 — CheckoutService + OrderRepository.get_active_by_buyer + service tests
 
-**Estado:** pending
+**Estado:** completed
 
 `CheckoutService` es un nuevo servicio en `app/services/checkout_service.py`, completamente separado del existente `OrderService`. `OrderService` lee órdenes del comprador; `CheckoutService` orquesta la saga de creación.
 
@@ -222,7 +222,7 @@ feat(orders): add CheckoutService with saga and resume logic
 
 ### CP-2.4 — POST /orders/checkout — schemas + router + tests
 
-**Estado:** pending
+**Estado:** completed
 
 **Tests a escribir — Capa Router (`tests/api/routers/test_checkout_router.py`)**
 - `test_post_checkout_returns_200_with_order_id_and_payment_link`
@@ -255,7 +255,7 @@ feat(orders): historia 11 - POST /orders/checkout
 
 ### CP-2.5 — Payment callback service + router + tests + TODO Plan 2 replacements
 
-**Estado:** pending
+**Estado:** in_progress — sub-commit A (service + tests) completado. Faltan: sub-commit B (router + tests) y sub-commit C (TODO Plan 2 replacements).
 
 Callback de Pagos en `CheckoutService.handle_payment_callback`:
 - Si ya CONFIRMED o REJECTED: no-op (deduplicación por business-state)
