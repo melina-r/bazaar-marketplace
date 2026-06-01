@@ -20,6 +20,17 @@ class FulfillmentService:
 
     # ====================== QUERYING ====================== #
 
+    def list_my_sales(
+        self,
+        seller_id: str,
+        status: FulfillmentStatus | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Fulfillment], int]:
+        limit = page_size
+        offset = (page - 1) * page_size
+        return self._fulfillment_repo.list_by_seller_id(seller_id, status, limit, offset)
+
     def get_fulfillment(self, fulfillment_id: int, seller_id: str) -> Fulfillment:
         fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)
         if fulfillment is None:

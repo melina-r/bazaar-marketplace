@@ -5,6 +5,7 @@ from app.repositories.models.fulfillment_status_history_record import (
     FulfillmentStatusHistoryRecord,
 )
 from app.repositories.models.order import Order
+from app.services.models.fulfillment_status import FulfillmentStatus
 
 
 class FulfillmentRepository:
@@ -26,6 +27,29 @@ class FulfillmentRepository:
             .filter(Fulfillment._id == fulfillment_id)
             .first()
         )
+
+    def list_by_seller_id(
+        self,
+        seller_id: str,
+        status: FulfillmentStatus | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Fulfillment], int]:
+        query = (
+            self._db.query(Fulfillment)
+            .options(
+                selectinload(Fulfillment._order).selectinload(Order._items),
+                selectinload(Fulfillment._status_history),
+            )
+            .filter(Fulfillment._seller_id == seller_id)
+        )
+        if status is not None:
+            query = query.filter(Fulfillment._status == status)
+        total = query.count()
+        fulfillments = (
+            query.order_by(Fulfillment._created_at.desc()).limit(limit).offset(offset).all()
+        )
+        return fulfillments, total
 
     def list_fulfillment_history_by_order_id(
         self, order_id: int

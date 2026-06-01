@@ -8,7 +8,7 @@ from app.exceptions.service_unavailable_error import ServiceUnavailableError
 
 
 class TestProfilesClient:
-    # ===== SET UP =====
+    # ====================== SET UP ====================== #
 
     _BASE_URL = "http://profiles-service:8080"
     _BUYER_ID = "42"
@@ -22,7 +22,7 @@ class TestProfilesClient:
     ) -> dict:
         return {"data": {"username": "juanperez", "firstName": first_name, "lastName": last_name}}
 
-    # ===== TESTS - get_user_profile =====
+    # ====================== TESTS - get_user_profile ====================== #
 
     def test_get_user_profile_sends_correct_request(self, httpx_mock: HTTPXMock) -> None:
         httpx_mock.add_response(

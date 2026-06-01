@@ -114,9 +114,9 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 - Threshold de coverage **mínimo 50% durante el Plan 0**. Plan de subida: cada plan define su umbral. Objetivo final: 70% (lo que pide el enunciado).
 - Tests de objetos / dependencies aisladas: **no se escriben**. Cobertura llega via routers/services que las consumen.
 
-**Estilo de los archivos de test** (referencia canónica: [tests/repositories/models/test_fulfillment.py](tests/repositories/models/test_fulfillment.py)):
+**Estilo de los archivos de test** (referencia canónica: [tests/services/test_order_service.py](tests/services/test_order_service.py)):
 
-- **Una clase `TestX` por archivo**, con secciones marcadas por comentarios (`# ===== SET UP / TEAR DOWN =====`, `# ===== ACCESSING =====`, `# ===== TESTS - ... =====`).
+- **Una clase `TestX` por archivo**, con secciones marcadas por comentarios con formato único: `# ====================== NOMBRE ====================== #` — exactamente 22 `=` a cada lado, siempre con `#` al final. Aplica a todas las capas (client, service, router, repository, model) sin excepción. Deuda técnica: `test_cart_client.py`, `test_payments_client.py` y `test_checkout_service.py` faltan el `#` final — corregir en el sweep de cleanup final.
 - **Setup vía fixture `setup` autouse dentro de la clase** que setea `self._db_session` (y el service/repo bajo prueba). No fixtures sueltos a nivel módulo. **Excepción: capa Model** — los tests de transiciones y dominio son pura unidad sin DB; los objetos se crean en memoria sin `db_session`. Si un método accede a una relación (ej. `confirm_delivery` lee `self._order`), se setea explícitamente: `f._order = order`.
 - **Los datos del escenario los arma la propia clase de test con métodos helper `_xxx()`** (ej. `_seller()`, `_confirmed_order()`, `_fulfillment_in(status)`) — son los "mensajes" que la clase entiende para construir el caso. **No usar factories externas** (`tests/factories/` no existe por decisión).
 - **Fixtures de pytest sueltos: solo cuando son necesarios**, típicamente para mockear respuestas de servicios externos (`pytest_httpx`). Para todo lo demás, helpers de la clase.
@@ -138,6 +138,10 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
   ```
   El body de error siempre tiene la forma `{"type": "about:blank", "title": ..., "status": ..., "detail": ..., "instance": ...}`. `APPLICATION_URL` se importa de `tests.conftest`. Usar `from fastapi import status` para los status codes en lugar de enteros. El body completo garantiza que no haya campos extra inesperados en la respuesta.
 - **Tests de router — no crear tests de repositorio separados** si los tests de service ya cubren esos casos (se estaría testeando dos veces lo mismo con la misma DB real). Crear tests de repo solo cuando el user lo pida explícitamente para casos muy edge.
+- **Sin strings mágicos en los tests — usar helpers o accessors de la suite**: los IDs, nombres y valores que se repiten en más de un lugar del test deben vivir en un método helper de la clase (`_seller_id() -> str`, `_buyer_id() -> str`). Nunca repetir `"seller_001"` hardcodeado en múltiples líneas. Estos helpers son candidatos a extraerse a una clase de test resources en el futuro.
+- **Variables de resultado con nombres semánticos**: el valor de retorno de la llamada bajo prueba nunca se nombra `result`. Usar nombres que expresen contenido: `sales, total = ...`, `returned_order = ...`, `found_fulfillment = ...`. Si es una lista, el plural ya documenta qué hay adentro.
+- **Assertions ricas sobre el objeto devuelto**: no assertar solo identidad (`id()`). Verificar también los campos que el test protege: `seller_id()`, `status()`, u otro campo relevante al escenario. Si sabemos exactamente qué hay en el resultado, los asserts deben decirlo.
+- **Blank line entre setup, llamada y assertions en tests de service/client**: igual que en router tests — separar visualmente los tres bloques con una línea en blanco antes y después de la llamada bajo prueba.
 
 ## Convenciones no derivables del código
 

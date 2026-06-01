@@ -66,6 +66,49 @@ class TestFulfillmentService:
 
     # ====================== HELPERS ====================== #
 
+    def _seller_id(self) -> str:
+        return "seller_001"
+
+    def _other_seller_id(self) -> str:
+        return "seller_002"
+
+    def _buyer_id(self, n: int = 1) -> str:
+        return f"buyer_00{n}"
+
+    def _sale_for(
+        self,
+        mock_cart_clear: Callable,
+        seller_id: str | None = None,
+        buyer_id: str | None = None,
+    ) -> Fulfillment:
+        seller_id = seller_id or self._seller_id()
+        buyer_id = buyer_id or self._buyer_id()
+        self._cart_api.configure(
+            items=[
+                CartItem(
+                    product_id="7",
+                    seller_id=seller_id,
+                    title="Remera manga corta",
+                    quantity=2,
+                    unit_price=75.0,
+                )
+            ]
+        )
+        order_id, _ = self._checkout_service.checkout(
+            buyer=self._buyer(buyer_id),
+            shipping_address="Av. Corrientes 1234, CABA",
+            success_url="https://example.com/success",
+            cancel_url="https://example.com/cancel",
+        )
+        mock_cart_clear()
+        self._checkout_service.handle_payment_callback(order_id, "CONFIRMED", f"evt-{order_id}")
+        order = self._order_repo.get_by_id(order_id)
+        return next(  # type: ignore[return-value]
+            f
+            for f in order.fulfillments()
+            if f.seller_id() == seller_id  # type: ignore[union-attr]
+        )
+
     def _seller(self, profile_id: str = "seller_001") -> User:
         return User(
             user_id=f"uid_{profile_id}",
@@ -315,3 +358,71 @@ class TestFulfillmentService:
 
         with pytest.raises(PermissionsError, match="Admin role required"):
             self._service.admin_get_order_history(self._buyer(), order.id())
+
+    # ====================== TESTS - list_my_sales ====================== #
+
+    def test_list_my_sales_returns_only_seller_fulfillments(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        expected_sale = self._sale_for(mock_cart_clear)
+        self._sale_for(
+            mock_cart_clear,
+            seller_id=self._other_seller_id(),
+            buyer_id=self._buyer_id(2),
+        )
+
+        sales, total = self._service.list_my_sales(
+            seller_id=self._seller_id(), status=None, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert len(sales) == 1
+        returned_sale = sales[0]
+        assert returned_sale.id() == expected_sale.id()
+        assert returned_sale.seller_id() == self._seller_id()
+        assert returned_sale.status() == FulfillmentStatus.CONFIRMED
+
+    def test_list_my_sales_orders_by_created_at_desc(self, mock_cart_clear: Callable) -> None:
+        first_sale = self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+        second_sale = self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(2))
+
+        sales, _ = self._service.list_my_sales(
+            seller_id=self._seller_id(), status=None, page=1, page_size=20
+        )
+
+        assert sales[0].id() == second_sale.id()
+        assert sales[1].id() == first_sale.id()
+
+    def test_list_my_sales_filters_by_status(self, mock_cart_clear: Callable) -> None:
+        confirmed_sale = self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+        preparing_sale = self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(2))
+        self._service.prepare(preparing_sale.id(), self._seller())
+
+        sales, total = self._service.list_my_sales(
+            seller_id=self._seller_id(), status=FulfillmentStatus.CONFIRMED, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert len(sales) == 1
+        returned_sale = sales[0]
+        assert returned_sale.id() == confirmed_sale.id()
+        assert returned_sale.status() == FulfillmentStatus.CONFIRMED
+
+    def test_list_my_sales_returns_correct_total(self, mock_cart_clear: Callable) -> None:
+        self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+        self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(2))
+        self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(3))
+
+        _, total = self._service.list_my_sales(
+            seller_id=self._seller_id(), status=None, page=1, page_size=2
+        )
+
+        assert total == 3
+
+    def test_list_my_sales_returns_empty_when_no_sales(self) -> None:
+        sales, total = self._service.list_my_sales(
+            seller_id=self._seller_id(), status=None, page=1, page_size=20
+        )
+
+        assert sales == []
+        assert total == 0
