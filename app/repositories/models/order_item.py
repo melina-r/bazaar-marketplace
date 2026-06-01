@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -22,7 +24,7 @@ class OrderItem(Base):
     _quantity: Mapped[int] = mapped_column("quantity", nullable=False)
     _unit_price: Mapped[Money] = mapped_column("unit_price", nullable=False)
 
-    _order: Mapped["Order"] = relationship("Order", back_populates="_items")
+    _order: Mapped[Order] = relationship("Order", back_populates="_items")
 
     # ====================== PRIVATE - INITIALIZE ====================== #
 

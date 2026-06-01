@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -31,8 +33,8 @@ class Fulfillment(Base):
     _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
     _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
 
-    _order: Mapped["Order"] = relationship("Order", back_populates="_fulfillments")
-    _status_history: Mapped[list["FulfillmentStatusHistoryRecord"]] = relationship(
+    _order: Mapped[Order] = relationship("Order", back_populates="_fulfillments")
+    _status_history: Mapped[list[FulfillmentStatusHistoryRecord]] = relationship(
         "FulfillmentStatusHistoryRecord",
         back_populates="_fulfillment",
         order_by="desc(FulfillmentStatusHistoryRecord._created_at)",
@@ -86,13 +88,13 @@ class Fulfillment(Base):
     def updated_at(self) -> datetime:
         return self._updated_at
 
-    def order(self) -> "Order":
+    def order(self) -> Order:
         return self._order
 
-    def status_history(self) -> list["FulfillmentStatusHistoryRecord"]:
+    def status_history(self) -> list[FulfillmentStatusHistoryRecord]:
         return self._status_history
 
-    # ====================== MUTATIONS ====================== #
+    # ====================== MANAGING ====================== #
 
     def advance_to_preparing(self, seller: User) -> None:
         if self.status() != FulfillmentStatus.CONFIRMED:

@@ -217,11 +217,14 @@ class TestOrderRouter:
         assert response.url == f"{APPLICATION_URL}/orders/me?status=INVALID"
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Request"
-        assert body["status"] == status.HTTP_400_BAD_REQUEST
-        assert body["instance"] == "/orders/me"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": response.json()["detail"],
+            "instance": "/orders/me",
+        }
+        assert response.json()["detail"] is not None
 
     def test_get_orders_me_returns_400_when_user_profile_id_header_missing(self) -> None:
         response = self._client.get(

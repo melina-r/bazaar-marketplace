@@ -92,11 +92,14 @@ class TestCheckoutRouter:
         assert response.url == f"{APPLICATION_URL}/orders/checkout"
         assert response.status_code == status.HTTP_409_CONFLICT
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Conflict"
-        assert body["status"] == status.HTTP_409_CONFLICT
-        assert body["instance"] == "/orders/checkout"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Conflict",
+            "status": status.HTTP_409_CONFLICT,
+            "detail": response.json()["detail"],
+            "instance": "/orders/checkout",
+        }
+        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_502_when_cart_unavailable(
         self,
@@ -113,11 +116,14 @@ class TestCheckoutRouter:
         assert response.url == f"{APPLICATION_URL}/orders/checkout"
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Gateway"
-        assert body["status"] == status.HTTP_502_BAD_GATEWAY
-        assert body["instance"] == "/orders/checkout"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Gateway",
+            "status": status.HTTP_502_BAD_GATEWAY,
+            "detail": response.json()["detail"],
+            "instance": "/orders/checkout",
+        }
+        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_502_when_products_returns_500(
         self,
@@ -136,11 +142,14 @@ class TestCheckoutRouter:
         assert response.url == f"{APPLICATION_URL}/orders/checkout"
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Gateway"
-        assert body["status"] == status.HTTP_502_BAD_GATEWAY
-        assert body["instance"] == "/orders/checkout"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Gateway",
+            "status": status.HTTP_502_BAD_GATEWAY,
+            "detail": response.json()["detail"],
+            "instance": "/orders/checkout",
+        }
+        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_502_when_payments_unavailable_and_stock_is_not_released(
         self,
@@ -185,12 +194,14 @@ class TestCheckoutRouter:
         assert response.url == f"{APPLICATION_URL}/orders/checkout"
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Request"
-        assert body["status"] == status.HTTP_400_BAD_REQUEST
-        assert "shippingAddress" in body["detail"]
-        assert body["instance"] == "/orders/checkout"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": response.json()["detail"],
+            "instance": "/orders/checkout",
+        }
+        assert "shippingAddress" in response.json()["detail"]
 
     def test_post_checkout_returns_400_when_shipping_address_empty(self) -> None:
         response = self._client.post(
@@ -202,11 +213,14 @@ class TestCheckoutRouter:
         assert response.url == f"{APPLICATION_URL}/orders/checkout"
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Request"
-        assert body["status"] == status.HTTP_400_BAD_REQUEST
-        assert body["instance"] == "/orders/checkout"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": response.json()["detail"],
+            "instance": "/orders/checkout",
+        }
+        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_400_when_user_profile_id_header_missing(self) -> None:
         response = self._client.post(

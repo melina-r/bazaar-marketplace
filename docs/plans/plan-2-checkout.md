@@ -17,7 +17,7 @@ commits: []
 - [x] CP-2.4 — POST /orders/checkout — schemas + router + tests
 - [x] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
 - [x] CP-2.6 — Revisión cruzada historia 11
-- [ ] CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
+- [x] CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
 - [ ] CP-2.8 — Reflexión HTTP mocking + cierre
 
 ## Contexto
@@ -332,7 +332,7 @@ Re-leer CAs 1–7 del enunciado (líneas 570–603 de `docs/enunciado.md`) y map
 
 ### CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
 
-**Estado:** pending
+**Estado:** completed
 
 Revisar que todos los archivos modificados durante el plan estén alineados con las convenciones acordadas. Checklist por archivo:
 

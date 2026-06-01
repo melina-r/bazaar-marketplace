@@ -173,7 +173,19 @@ class TestFulfillmentRouter:
         assert response.url == f"{APPLICATION_URL}/fulfillments/{fulfillment_id}/prepare"
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
-        assert response.json()["status"] == "PREPARING"
+        assert response.json() == {
+            "id": fulfillment_id,
+            "orderId": order_id,
+            "sellerId": "seller_001",
+            "status": "PREPARING",
+            "trackingCode": None,
+            "shippingAddress": "Av. Corrientes 1234, CABA",
+            "items": response.json()["items"],
+            "createdAt": response.json()["createdAt"],
+            "updatedAt": response.json()["updatedAt"],
+        }
+        assert response.json()["createdAt"] is not None
+        assert response.json()["updatedAt"] is not None
 
     def test_put_prepare_fulfillment_returns_403_when_not_owner_seller(
         self,
@@ -256,8 +268,19 @@ class TestFulfillmentRouter:
         assert response.url == f"{APPLICATION_URL}/fulfillments/{fulfillment_id}/ship"
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
-        assert response.json()["status"] == "SHIPPED"
-        assert response.json()["trackingCode"] == "TRK-123"
+        assert response.json() == {
+            "id": fulfillment_id,
+            "orderId": order_id,
+            "sellerId": "seller_001",
+            "status": "SHIPPED",
+            "trackingCode": "TRK-123",
+            "shippingAddress": "Av. Corrientes 1234, CABA",
+            "items": response.json()["items"],
+            "createdAt": response.json()["createdAt"],
+            "updatedAt": response.json()["updatedAt"],
+        }
+        assert response.json()["createdAt"] is not None
+        assert response.json()["updatedAt"] is not None
 
     def test_put_ship_fulfillment_returns_200_when_no_tracking_code_in_body(
         self,
@@ -281,8 +304,19 @@ class TestFulfillmentRouter:
         assert response.url == f"{APPLICATION_URL}/fulfillments/{fulfillment_id}/ship"
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
-        assert response.json()["status"] == "SHIPPED"
-        assert response.json()["trackingCode"] is None
+        assert response.json() == {
+            "id": fulfillment_id,
+            "orderId": order_id,
+            "sellerId": "seller_001",
+            "status": "SHIPPED",
+            "trackingCode": None,
+            "shippingAddress": "Av. Corrientes 1234, CABA",
+            "items": response.json()["items"],
+            "createdAt": response.json()["createdAt"],
+            "updatedAt": response.json()["updatedAt"],
+        }
+        assert response.json()["createdAt"] is not None
+        assert response.json()["updatedAt"] is not None
 
     def test_put_ship_fulfillment_returns_409_when_not_in_preparing(
         self,
@@ -343,7 +377,19 @@ class TestFulfillmentRouter:
         assert response.url == f"{APPLICATION_URL}/fulfillments/{fulfillment_id}/confirm-delivery"
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
-        assert response.json()["status"] == "DELIVERED"
+        assert response.json() == {
+            "id": fulfillment_id,
+            "orderId": order_id,
+            "sellerId": "seller_001",
+            "status": "DELIVERED",
+            "trackingCode": None,
+            "shippingAddress": "Av. Corrientes 1234, CABA",
+            "items": response.json()["items"],
+            "createdAt": response.json()["createdAt"],
+            "updatedAt": response.json()["updatedAt"],
+        }
+        assert response.json()["createdAt"] is not None
+        assert response.json()["updatedAt"] is not None
 
     def test_put_confirm_delivery_returns_403_when_buyer_is_not_owner_of_order(
         self,

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -30,17 +32,17 @@ class Order(Base):
     _created_at: Mapped[AutoDateTime] = mapped_column("created_at", nullable=False)
     _updated_at: Mapped[AutoDateTime] = mapped_column("updated_at", nullable=False)
 
-    _items: Mapped[list["OrderItem"]] = relationship(
+    _items: Mapped[list[OrderItem]] = relationship(
         "OrderItem",
         back_populates="_order",
         cascade="all, delete-orphan",
     )
-    _fulfillments: Mapped[list["Fulfillment"]] = relationship(
+    _fulfillments: Mapped[list[Fulfillment]] = relationship(
         "Fulfillment",
         back_populates="_order",
         cascade="all, delete-orphan",
     )
-    _status_history: Mapped[list["OrderStatusHistoryRecord"]] = relationship(
+    _status_history: Mapped[list[OrderStatusHistoryRecord]] = relationship(
         "OrderStatusHistoryRecord",
         back_populates="_order",
         order_by="desc(OrderStatusHistoryRecord._created_at)",
@@ -107,16 +109,16 @@ class Order(Base):
     def updated_at(self) -> datetime:
         return self._updated_at
 
-    def items(self) -> list["OrderItem"]:
+    def items(self) -> list[OrderItem]:
         return self._items
 
-    def fulfillments(self) -> list["Fulfillment"]:
+    def fulfillments(self) -> list[Fulfillment]:
         return self._fulfillments
 
-    def status_history(self) -> list["OrderStatusHistoryRecord"]:
+    def status_history(self) -> list[OrderStatusHistoryRecord]:
         return self._status_history
 
-    # ====================== DERIVED ====================== #
+    # ====================== QUERYING ====================== #
 
     def display_status(self) -> OrderStatus:
         if self.status() == OrderStatus.CONFIRMED and self._all_fulfillments_delivered():
@@ -128,7 +130,7 @@ class Order(Base):
             f.status() == FulfillmentStatus.DELIVERED for f in self._fulfillments
         )
 
-    # ====================== MUTATIONS - CHECKOUT SAGA ====================== #
+    # ====================== MANAGING ====================== #
 
     def advance_to_confirmed(self) -> None:
         if self.status() != OrderStatus.PENDING:

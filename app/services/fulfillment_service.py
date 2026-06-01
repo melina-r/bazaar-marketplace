@@ -17,7 +17,7 @@ class FulfillmentService:
         self._fulfillment_repo = FulfillmentRepository(db_session)
         self._order_repo = OrderRepository(db_session)
 
-    # ====================== ACCESSING ====================== #
+    # ====================== QUERYING ====================== #
 
     def get_fulfillment(self, fulfillment_id: int, seller_id: str) -> Fulfillment:
         fulfillment = self._fulfillment_repo.get_by_id(fulfillment_id)

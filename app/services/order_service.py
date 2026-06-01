@@ -16,7 +16,7 @@ class OrderService:
     def __init__(self, db_session: Session) -> None:
         self._order_repo = OrderRepository(db_session)
 
-    # ====================== ACCESSING ====================== #
+    # ====================== QUERYING ====================== #
 
     def list_my_orders(
         self,

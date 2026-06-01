@@ -148,7 +148,9 @@ class TestInternalRouter:
             json=self._callback_body("CONFIRMED", event_id="evt-002"),
         )
 
+        assert response.url == f"{APPLICATION_URL}/internal/orders/{order_id}/payment-callback"
         assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
         assert response.json() == {}
 
     def test_post_payment_callback_returns_404_when_order_not_found(self) -> None:
@@ -160,11 +162,14 @@ class TestInternalRouter:
         assert response.url == f"{APPLICATION_URL}/internal/orders/9999/payment-callback"
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Not Found"
-        assert body["status"] == status.HTTP_404_NOT_FOUND
-        assert body["instance"] == "/internal/orders/9999/payment-callback"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": response.json()["detail"],
+            "instance": "/internal/orders/9999/payment-callback",
+        }
+        assert response.json()["detail"] is not None
 
     def test_post_payment_callback_returns_502_when_cart_unavailable(
         self,
@@ -186,11 +191,14 @@ class TestInternalRouter:
         assert response.url == f"{APPLICATION_URL}/internal/orders/{order_id}/payment-callback"
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Gateway"
-        assert body["status"] == status.HTTP_502_BAD_GATEWAY
-        assert body["instance"] == f"/internal/orders/{order_id}/payment-callback"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Gateway",
+            "status": status.HTTP_502_BAD_GATEWAY,
+            "detail": response.json()["detail"],
+            "instance": f"/internal/orders/{order_id}/payment-callback",
+        }
+        assert response.json()["detail"] is not None
 
     def test_post_payment_callback_returns_502_when_products_unavailable(
         self,
@@ -212,8 +220,11 @@ class TestInternalRouter:
         assert response.url == f"{APPLICATION_URL}/internal/orders/{order_id}/payment-callback"
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
         assert response.headers["Content-Type"] == "application/problem+json"
-        body = response.json()
-        assert body["type"] == "about:blank"
-        assert body["title"] == "Bad Gateway"
-        assert body["status"] == status.HTTP_502_BAD_GATEWAY
-        assert body["instance"] == f"/internal/orders/{order_id}/payment-callback"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Gateway",
+            "status": status.HTTP_502_BAD_GATEWAY,
+            "detail": response.json()["detail"],
+            "instance": f"/internal/orders/{order_id}/payment-callback",
+        }
+        assert response.json()["detail"] is not None
