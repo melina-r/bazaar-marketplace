@@ -65,7 +65,6 @@ class Order(Base):
         total_amount: Decimal,
         status: OrderStatus,
         shipping_address: str,
-        created_at: datetime | None = None,
     ) -> None:
         if not buyer_id:
             raise ValueError("Order buyer_id cannot be empty")
@@ -81,7 +80,7 @@ class Order(Base):
         self._total_amount = total_amount
         self._status = status
         self._shipping_address = shipping_address
-        now = created_at or datetime.now()
+        now = datetime.now()
         self._created_at = now
         self._updated_at = now
 

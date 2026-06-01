@@ -1,5 +1,4 @@
 from collections.abc import Generator
-from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -30,19 +29,17 @@ class TestOrderService:
         self,
         buyer_id: str = "buyer_001",
         status: OrderStatus = OrderStatus.CONFIRMED,
-        created_at: datetime | None = None,
     ) -> Order:
-        # TODO Plan 2: reemplazar con OrderService.create_order(...) cuando exista
-        return self._repo.save(
-            Order(
-                id=None,
-                buyer_id=buyer_id,
-                total_amount=Decimal("100.00"),
-                status=status,
-                shipping_address="Av. Corrientes 1234, CABA",
-                created_at=created_at,
-            )
+        order = self._service.create_pending_order(
+            buyer_id=buyer_id,
+            total_amount=Decimal("100.00"),
+            shipping_address="Av. Corrientes 1234, CABA",
         )
+        if status == OrderStatus.CONFIRMED:
+            self._service.confirm_order(order.id())
+        elif status == OrderStatus.REJECTED:
+            self._service.reject_order(order.id())
+        return self._repo.get_by_id(order.id())  # type: ignore[return-value]
 
     # ====================== TESTS - list_my_orders ====================== #
 
@@ -82,13 +79,13 @@ class TestOrderService:
         assert total == 0
 
     def test_list_my_orders_returns_orders_ordered_by_created_at_desc(self) -> None:
-        older = self._order(created_at=datetime.now() - timedelta(seconds=5))
-        newer = self._order()
+        first = self._order()   # created_at set automatically at construction time
+        second = self._order()  # created_at always > first (sequential DB commits)
 
         result, _ = self._service.list_my_orders("buyer_001", status=None, page=1, page_size=20)
 
-        assert result[0].id() == newer.id()
-        assert result[1].id() == older.id()
+        assert result[0].id() == second.id()
+        assert result[1].id() == first.id()
 
     # ====================== TESTS - get_my_order ====================== #
 

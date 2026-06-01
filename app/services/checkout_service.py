@@ -12,6 +12,8 @@ from app.services.order_service import OrderService
 
 
 class CheckoutService:
+    # ====================== INITIALIZE ====================== #
+
     def __init__(
         self,
         order_service: OrderService,
@@ -25,6 +27,8 @@ class CheckoutService:
         self._cart_client = cart_client
         self._products_client = products_client
         self._payments_client = payments_client
+
+    # ====================== MANAGING ====================== #
 
     def checkout(
         self,
@@ -70,7 +74,7 @@ class CheckoutService:
             self._order_service.reject_order(order_id)
             self._products_client.release_stock_for_order(order_id)
 
-    # ====================== PRIVATE ======================
+    # ====================== PRIVATE ====================== #
 
     def _create_new_order_for(self, buyer: User, shipping_address: str) -> Order:
         cart_items = self._cart_client.get_cart(buyer)

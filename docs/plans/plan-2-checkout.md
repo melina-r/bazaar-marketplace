@@ -15,9 +15,10 @@ commits: []
 - [x] CP-2.2 — Contracts + Clients HTTP (Cart, Products, Payments) + fixtures + tests
 - [x] CP-2.3 — CheckoutService + OrderRepository.get_active_by_buyer + service tests
 - [x] CP-2.4 — POST /orders/checkout — schemas + router + tests
-- [ ] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
+- [x] CP-2.5 — Payment callback (handle_payment_callback + POST /internal/...) + TODO Plan 2 replacements
 - [ ] CP-2.6 — Revisión cruzada historia 11
-- [ ] CP-2.7 — Reflexión HTTP mocking + cierre
+- [ ] CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
+- [ ] CP-2.8 — Reflexión HTTP mocking + cierre
 
 ## Contexto
 
@@ -255,7 +256,7 @@ feat(orders): historia 11 - POST /orders/checkout
 
 ### CP-2.5 — Payment callback service + router + tests + TODO Plan 2 replacements
 
-**Estado:** in_progress — sub-commit A (service + tests) completado. Faltan: sub-commit B (router + tests) y sub-commit C (TODO Plan 2 replacements).
+**Estado:** in_progress — sub-commits A (service + tests) y B (router + tests) completados. Falta: sub-commit C (TODO Plan 2 replacements).
 
 Callback de Pagos en `CheckoutService.handle_payment_callback`:
 - Si ya CONFIRMED o REJECTED: no-op (deduplicación por business-state)
@@ -329,7 +330,37 @@ Re-leer CAs 1–7 del enunciado (líneas 570–603 de `docs/enunciado.md`) y map
 
 ---
 
-### CP-2.7 — Reflexión HTTP mocking + cierre
+### CP-2.7 — Alineamiento de convenciones en archivos tocados por el plan
+
+**Estado:** pending
+
+Revisar que todos los archivos modificados durante el plan estén alineados con las convenciones acordadas. Checklist por archivo:
+
+**Modelos de dominio** (`app/repositories/models/order.py`, `fulfillment.py`, `order_item.py`):
+- [ ] `from __future__ import annotations` al tope de cada archivo con tipos circulares
+- [ ] Anotaciones sin comillas (ej. `def fn(x: Order) -> None`, no `"Order"`)
+- [ ] Renombrar secciones: `MUTATIONS` → `MANAGING`, `DERIVED` → `QUERYING`
+- [ ] Sin `@property` — todo es método ✅ ya cumple
+- [ ] `created_at`/`updated_at` seteados en `__init__` sin parámetro externo ✅ ya cumple
+
+**Services** (`order_service.py`, `fulfillment_service.py`, `checkout_service.py`):
+- [ ] Renombrar sección: `ACCESSING` → `QUERYING` (métodos que retornan valores)
+- [ ] Ningún service llama `commit()` directamente ✅ ya cumple
+
+**Tests de router** (`test_order_router.py`, `test_fulfillment_router.py`, `test_checkout_router.py`, `test_internal_router.py`):
+- [ ] Formato: blank line antes y después del `response = self._client.xxx()`
+- [ ] Body completo en un solo `assert response.json() == {...}`
+- [ ] Sin acceso directo a repos/DB en setup
+
+**Tests de service** (`test_checkout_service.py`, `test_fulfillment_service.py`, `test_order_service.py`):
+- [ ] Setup de estado vía service/checkout_service, nunca vía repo.save() directo
+- [ ] Sin MagicMock del client — sólo pytest_httpx
+
+**Commit (si hay cambios):** `refactor(orders): align files to project conventions`
+
+---
+
+### CP-2.8 — Reflexión HTTP mocking + cierre
 
 **Estado:** pending
 
@@ -386,6 +417,7 @@ El usuario compartirá un modelo de mejora en este punto. Aplicar lo que corresp
 | 2.3b | feat | `feat(orders): add CheckoutService with saga and resume logic` | |
 | 2.4 | feat | `feat(orders): historia 11 - POST /orders/checkout` | |
 | 2.5a | feat | `feat(orders): add payment callback handling to CheckoutService` | |
+| 2.5-arch | refactor | `refactor(orders): delegate order and fulfillment persistence from CheckoutService to domain services` | |
 | 2.5b | feat | `feat(orders): historia 11 - POST /internal/orders/{order_id}/payment-callback` | |
 | 2.5c | refactor | `refactor(tests): replace TODO Plan 2 markers with proper endpoint/service setup` | |
 | 2.6 | test | `test(orders): cover remaining CA gaps for historia 11` (si aplica) | |
@@ -393,8 +425,8 @@ El usuario compartirá un modelo de mejora en este punto. Aplicar lo que corresp
 
 ## Deuda técnica detectada durante ejecución
 
-**Arquitectura de services — OrderService como único dueño de la persistencia de órdenes:**
-Toda modificación a una orden (create, save items, avanzar estado) debería pasar por `OrderService`, no acceder directo al repositorio desde `CheckoutService` o `FulfillmentService`. `OrderService` expondría métodos de persistencia puros (sin llamadas externas ni saga), y `CheckoutService` lo consumiría para guardar estado mientras maneja la orquestación. Esto alinea con el principio de que el service del dominio es el único intermediario de su entidad. Aplica también a `FulfillmentService`. Atacar en un plan futuro antes del checkpoint final.
+**Arquitectura de services — OrderService como único dueño de la persistencia de órdenes:** ✅ Resuelto entre CP-2.5A y CP-2.5B.
+`CheckoutService` ahora delega toda la persistencia de órdenes y fulfillments a `OrderService` y `FulfillmentService`. El constructor de `CheckoutService` recibe `order_service` y `fulfillment_service` en lugar de `db_session`. Se agregaron 6 métodos a `OrderService` (`get_order_by_id`, `get_active_pending_order_for_buyer`, `create_pending_order`, `add_item_to_order`, `confirm_order`, `reject_order`) y `create_fulfillment_for_seller` a `FulfillmentService`.
 
 ## Notas de ejecución
 

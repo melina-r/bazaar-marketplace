@@ -119,7 +119,22 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 - **Los datos del escenario los arma la propia clase de test con métodos helper `_xxx()`** (ej. `_seller()`, `_confirmed_order()`, `_fulfillment_in(status)`) — son los "mensajes" que la clase entiende para construir el caso. **No usar factories externas** (`tests/factories/` no existe por decisión).
 - **Fixtures de pytest sueltos: solo cuando son necesarios**, típicamente para mockear respuestas de servicios externos (`pytest_httpx`). Para todo lo demás, helpers de la clase.
 - **Testear el mensaje del error, no solo el tipo**: `pytest.raises(DomainError, match="Cannot advance to SHIPPED from CONFIRMED")`. Requiere que la excepción haga `super().__init__(detail)` (ya corregido en todas las de `app/exceptions/`).
-- **Tests de router — tres afirmaciones por response**: (1) `assert response.url == f"{APPLICATION_URL}/..."`, (2) `assert response.headers["Content-Type"] == "application/json"` (éxito) o `"application/problem+json"` (error), (3) `assert response.json() == {...}` comparando el **body completo**. Para campos dinámicos (timestamps, ids generados) usar `response.json()["campo"]` como wildcard dentro del dict esperado. El body de error siempre tiene la forma `{"type": "about:blank", "title": ..., "status": ..., "detail": ..., "instance": ...}`. `APPLICATION_URL` se importa de `tests.conftest`. Usar `from fastapi import status` para los status codes en lugar de enteros.
+- **Tests de router — cuatro afirmaciones por response y espaciado obligatorio**: aplica a **todos** los routers sin excepción. Formato canónico:
+  ```python
+  # --- setup (mocks, helpers de creación de estado) ---
+
+  response = self._client.post(...)   # ← línea en blanco antes y después
+
+  assert response.url == f"{APPLICATION_URL}/..."
+  assert response.status_code == status.HTTP_200_OK           # siempre explícito
+  assert response.headers["Content-Type"] == "application/json"   # o "application/problem+json"
+  assert response.json() == {                                  # body COMPLETO — no campos sueltos
+      "field": known_value,
+      "dynamicField": response.json()["dynamicField"],         # wildcard para ids/timestamps
+  }
+  assert response.json()["dynamicField"] is not None          # verificación del wildcard
+  ```
+  El body de error siempre tiene la forma `{"type": "about:blank", "title": ..., "status": ..., "detail": ..., "instance": ...}`. `APPLICATION_URL` se importa de `tests.conftest`. Usar `from fastapi import status` para los status codes en lugar de enteros. El body completo garantiza que no haya campos extra inesperados en la respuesta.
 - **Tests de router — no crear tests de repositorio separados** si los tests de service ya cubren esos casos (se estaría testeando dos veces lo mismo con la misma DB real). Crear tests de repo solo cuando el user lo pida explícitamente para casos muy edge.
 
 ## Convenciones no derivables del código
@@ -153,6 +168,14 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 - **Todo acceso a la DB pasa por el repositorio**, incluyendo el setup de tests. Nunca usar `db_session.add()` directamente desde un service, test de service ni test de repositorio — siempre llamar al método correspondiente del repo (e.g., `repo.save(order)`). Lo mismo aplica a modificar objetos de dominio: siempre por su interfaz pública, nunca accediendo a atributos privados `_x` desde afuera del modelo.
 - **El repositorio encapsula la gestión de transacciones**: `save()` y otros métodos de escritura del repo commitean internamente — el service **nunca** llama `commit()` ni retiene referencia a `db_session` para gestión de transacciones. La abstracción repo debe ser realizable en memoria sin concepto de commit. Si un método de escritura necesita retornar el ID generado por la DB, hace `flush()` para obtenerlo y luego `commit()` antes de retornar.
 - **Un solo enum de estados por entidad**: no crear enums paralelos (ej. `OrderDisplayStatus` separado de `OrderStatus`) para display vs. almacenamiento. Si un estado es derivado (ej. `DELIVERED`, que no se persiste directamente) se agrega al mismo enum y se computa en `display_status()` del modelo.
+- **`from __future__ import annotations`**: todo archivo con modelos de dominio o clases que tengan anotaciones de tipo circular usa `from __future__ import annotations` al tope, e `if TYPE_CHECKING:` para los imports que sólo se necesitan en anotaciones. Las anotaciones se escriben **sin comillas** (`def fn(x: Foo) -> Bar`, no `"Foo"`). Pendiente de aplicar en los modelos del dominio en CP-2.7 del Plan 2.
+- **Timestamps son responsabilidad del objeto**: `created_at` y `updated_at` los setea el modelo en su `__init__` con `datetime.now()`. No se acepta `created_at` como parámetro externo — ni en el constructor del modelo ni en el service. Ninguna capa superior "le dice al objeto cuándo nació".
+- **Secciones en clases de servicio y modelo**: los métodos se agrupan con comentarios de sección. Formato canónico: `# ====================== <CATEGORÍA> ====================== #`. Vocabulario oficial:
+  - Públicos: `ACCESSING` (accessors simples de instancia), `QUERYING` (métodos que retornan valores o colecciones), `MANAGING` (escritura/mutaciones), `TESTING` (predicados `is*`/`has*` que retornan `bool`).
+  - Privados: `PRIVATE - INITIALIZE`, `PRIVATE - ACCESSING`, `PRIVATE - CONFIGURING`, `PRIVATE - HANDLE ERRORS`, `PRIVATE - COMPARING`.
+  - En modelos de dominio: `PRIVATE - INITIALIZE`, `ACCESSING` (getters de instancia), `QUERYING` (valores derivados como `display_status`), `MANAGING` (transiciones de estado — antes llamado `MUTATIONS`).
+  - En services: `INITIALIZE`, `QUERYING` (métodos que leen y retornan — antes llamado `ACCESSING`), `MANAGING` (escritura), `PRIVATE`.
+  - Aplica a toda clase con más de 3 métodos. Los cambios de vocabulario (`MUTATIONS`→`MANAGING`, `DERIVED`→`QUERYING`, `ACCESSING`→`QUERYING` en services) se ejecutan en CP-2.7 del Plan 2.
 - **Saga mínima — estados intermedios solo cuando los servicios externos no son idempotentes**: si Productos y Pagos manejan idempotencia por `order_id`, el retry puede re-llamarlos sin efecto duplicado y los estados `STOCK_LOCK_PENDING`, `PAYMENT_LINK_PENDING`, etc. son redundantes. Diseñar la saga con el mínimo de estados que garantice corrección; agregar estados intermedios solo si hay un side-effect no idempotente que requiera "marcar que ya ocurrió".
 
 ## Pendientes a no olvidar

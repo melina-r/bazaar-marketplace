@@ -11,8 +11,12 @@ from app.services.models.order_status import OrderStatus
 
 
 class OrderService:
+    # ====================== INITIALIZE ====================== #
+
     def __init__(self, db_session: Session) -> None:
         self._order_repo = OrderRepository(db_session)
+
+    # ====================== ACCESSING ====================== #
 
     def list_my_orders(
         self,
@@ -42,8 +46,13 @@ class OrderService:
     def get_active_pending_order_for_buyer(self, buyer_id: str) -> Order | None:
         return self._order_repo.get_active_by_buyer(buyer_id)
 
+    # ====================== MANAGING ====================== #
+
     def create_pending_order(
-        self, buyer_id: str, total_amount: Decimal, shipping_address: str
+        self,
+        buyer_id: str,
+        total_amount: Decimal,
+        shipping_address: str,
     ) -> Order:
         return self._order_repo.save(
             Order(
