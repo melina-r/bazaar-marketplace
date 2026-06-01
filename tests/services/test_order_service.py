@@ -79,7 +79,7 @@ class TestOrderService:
         assert total == 0
 
     def test_list_my_orders_returns_orders_ordered_by_created_at_desc(self) -> None:
-        first = self._order()   # created_at set automatically at construction time
+        first = self._order()  # created_at set automatically at construction time
         second = self._order()  # created_at always > first (sequential DB commits)
 
         result, _ = self._service.list_my_orders("buyer_001", status=None, page=1, page_size=20)

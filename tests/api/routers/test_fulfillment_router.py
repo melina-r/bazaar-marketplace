@@ -17,7 +17,9 @@ class TestFulfillmentRouter:
 
     # ====================== HELPERS ====================== #
 
-    def _auth_headers(self, profile_id: str = "buyer_001", role: str = "customer") -> dict[str, str]:
+    def _auth_headers(
+        self, profile_id: str = "buyer_001", role: str = "customer"
+    ) -> dict[str, str]:
         return {
             "X-User-ID": f"uid_{profile_id}",
             "X-User-Profile-ID": profile_id,
@@ -321,11 +323,17 @@ class TestFulfillmentRouter:
         mock_cart_clear: Callable,
     ) -> None:
         order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear, buyer_id="buyer_001"
+            mock_cart_get,
+            mock_stock_lock,
+            mock_payments_create_session,
+            mock_cart_clear,
+            buyer_id="buyer_001",
         )
         fulfillment_id = self._fulfillment_id_for(order_id)
         self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
-        self._client.put(f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={})
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
 
         response = self._client.put(
             f"/fulfillments/{fulfillment_id}/confirm-delivery",
@@ -345,11 +353,17 @@ class TestFulfillmentRouter:
         mock_cart_clear: Callable,
     ) -> None:
         order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear, buyer_id="buyer_001"
+            mock_cart_get,
+            mock_stock_lock,
+            mock_payments_create_session,
+            mock_cart_clear,
+            buyer_id="buyer_001",
         )
         fulfillment_id = self._fulfillment_id_for(order_id)
         self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
-        self._client.put(f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={})
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
 
         response = self._client.put(
             f"/fulfillments/{fulfillment_id}/confirm-delivery",
@@ -375,7 +389,11 @@ class TestFulfillmentRouter:
         mock_cart_clear: Callable,
     ) -> None:
         order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear, buyer_id="buyer_001"
+            mock_cart_get,
+            mock_stock_lock,
+            mock_payments_create_session,
+            mock_cart_clear,
+            buyer_id="buyer_001",
         )
         fulfillment_id = self._fulfillment_id_for(order_id)
 

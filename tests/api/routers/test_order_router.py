@@ -148,8 +148,12 @@ class TestOrderRouter:
         mock_cart_clear: Callable,
         mock_stock_release: Callable,
     ) -> None:
-        self._confirmed_order_id(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
-        self._rejected_order_id(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_stock_release)
+        self._confirmed_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
+        self._rejected_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_stock_release
+        )
 
         response = self._client.get("/orders/me?page=1&pageSize=1", headers=self._auth_headers())
 
@@ -176,8 +180,12 @@ class TestOrderRouter:
         mock_cart_clear: Callable,
         mock_stock_release: Callable,
     ) -> None:
-        confirmed_id = self._confirmed_order_id(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
-        self._rejected_order_id(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_stock_release)
+        confirmed_id = self._confirmed_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
+        self._rejected_order_id(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_stock_release
+        )
 
         response = self._client.get("/orders/me?status=CONFIRMED", headers=self._auth_headers())
 
@@ -305,7 +313,11 @@ class TestOrderRouter:
         mock_cart_clear: Callable,
     ) -> None:
         order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear, buyer_id="buyer_001"
+            mock_cart_get,
+            mock_stock_lock,
+            mock_payments_create_session,
+            mock_cart_clear,
+            buyer_id="buyer_001",
         )
 
         response = self._client.get(
@@ -335,8 +347,12 @@ class TestOrderRouter:
         )
         fulfillment_id = self._fulfillment_id_for(order_id)
         self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
-        self._client.put(f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={})
-        self._client.put(f"/fulfillments/{fulfillment_id}/confirm-delivery", headers=self._auth_headers())
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/confirm-delivery", headers=self._auth_headers()
+        )
 
         response = self._client.get(f"/orders/{order_id}", headers=self._auth_headers())
 
@@ -428,7 +444,10 @@ class TestOrderRouter:
             unit_price=50.0,
         )
         order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear,
+            mock_cart_get,
+            mock_stock_lock,
+            mock_payments_create_session,
+            mock_cart_clear,
             cart_item=cart_item,
         )
 
@@ -457,7 +476,11 @@ class TestOrderRouter:
         mock_cart_clear: Callable,
     ) -> None:
         order_id = self._confirmed_order_id(
-            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear, buyer_id="buyer_001"
+            mock_cart_get,
+            mock_stock_lock,
+            mock_payments_create_session,
+            mock_cart_clear,
+            buyer_id="buyer_001",
         )
 
         response = self._client.get(

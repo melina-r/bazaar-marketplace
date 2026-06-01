@@ -75,7 +75,15 @@ class TestFulfillmentService:
         buyer_id: str = "buyer_001",
     ) -> Order:
         mock_cart_get(
-            [CartItem(product_id="7", seller_id="seller_001", title="Remera manga corta", quantity=2, unit_price=75.0)]
+            [
+                CartItem(
+                    product_id="7",
+                    seller_id="seller_001",
+                    title="Remera manga corta",
+                    quantity=2,
+                    unit_price=75.0,
+                )
+            ]
         )
         mock_stock_lock()
         mock_payments_create_session()
@@ -116,7 +124,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         result = self._service.get_fulfillment(fulfillment.id(), seller_id="seller_001")
@@ -135,7 +145,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(PermissionsError):
@@ -150,7 +162,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         result = self._service.prepare(fulfillment.id(), self._seller())
@@ -164,7 +178,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(PermissionsError):
@@ -177,7 +193,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         with pytest.raises(ConflictError, match="Cannot advance to PREPARING from PREPARING"):
@@ -192,7 +210,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         result = self._service.ship(fulfillment.id(), self._seller(), tracking_code="TRK-123")
@@ -207,7 +227,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         result = self._service.ship(fulfillment.id(), self._seller(), tracking_code=None)
@@ -222,7 +244,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(ConflictError, match="Cannot advance to SHIPPED from CONFIRMED"):
@@ -237,7 +261,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.SHIPPED)
 
         result = self._service.confirm_delivery(fulfillment.id(), self._buyer())
@@ -251,7 +277,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.SHIPPED)
 
         with pytest.raises(PermissionsError):
@@ -264,7 +292,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         with pytest.raises(ConflictError, match="Cannot confirm delivery from CONFIRMED"):
@@ -279,7 +309,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
 
         events = self._service.get_order_history(order.id(), self._buyer())
 
@@ -295,7 +327,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
         self._service.prepare(fulfillment.id(), self._seller())
 
@@ -321,7 +355,9 @@ class TestFulfillmentService:
         mock_payments_create_session: Callable,
         mock_cart_clear: Callable,
     ) -> None:
-        order = self._order(mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear)
+        order = self._order(
+            mock_cart_get, mock_stock_lock, mock_payments_create_session, mock_cart_clear
+        )
 
         with pytest.raises(PermissionsError):
             self._service.get_order_history(order.id(), self._buyer("other_buyer"))
