@@ -92,9 +92,11 @@ class CartRouterTestBase:
         unit_price: float = 10.0,
         image_uris: list[str] | None = None,
         status: str = "active",
+        seller_id: str | None = None,
     ) -> dict:
         return {
             "id": product_id,
+            "sellerId": seller_id if seller_id is not None else f"seller-{product_id}",
             "title": title if title is not None else f"Title {product_id}",
             "unitPrice": unit_price,
             "imageUris": image_uris if image_uris is not None else [f"http://img/{product_id}.jpg"],

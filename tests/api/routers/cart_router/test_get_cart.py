@@ -25,6 +25,7 @@ class TestGetCart(CartRouterTestBase):
         items = response.json()["data"]
         assert len(items) == 1
         assert items[0]["userProfileId"] == self._user_profile_id()
+        assert items[0]["sellerId"] == "seller-product-1"
         assert items[0]["title"] == "Title product-1"
         assert items[0]["unitPrice"] == 10.0
         assert items[0]["imageUris"] == ["http://img/product-1.jpg"]

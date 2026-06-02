@@ -9,6 +9,7 @@
         "jsonBody": {
           "data": {
             "id": "product-active",
+            "sellerId": "seller-1",
             "title": "Remera",
             "unitPrice": 10.0,
             "imageUris": ["http://img/product-active.jpg"],
@@ -27,6 +28,7 @@
         "jsonBody": {
           "data": {
             "id": "product-pantalon",
+            "sellerId": "seller-2",
             "title": "Pantalon",
             "unitPrice": 25.0,
             "imageUris": ["http://img/product-pantalon.jpg"],
@@ -45,6 +47,7 @@
         "jsonBody": {
           "data": {
             "id": "product-low-stock",
+            "sellerId": "seller-1",
             "title": "Edicion limitada",
             "unitPrice": 5.0,
             "imageUris": ["http://img/product-low-stock.jpg"],
@@ -63,6 +66,7 @@
         "jsonBody": {
           "data": {
             "id": "product-paused",
+            "sellerId": "seller-2",
             "title": "Producto pausado",
             "unitPrice": 8.0,
             "imageUris": ["http://img/product-paused.jpg"],
@@ -82,6 +86,7 @@
           "data": [
             {
               "id": "product-active",
+              "sellerId": "seller-1",
               "title": "Remera",
               "unitPrice": 10.0,
               "imageUris": ["http://img/product-active.jpg"],
@@ -90,6 +95,7 @@
             },
             {
               "id": "product-pantalon",
+              "sellerId": "seller-2",
               "title": "Pantalon",
               "unitPrice": 25.0,
               "imageUris": ["http://img/product-pantalon.jpg"],
@@ -98,6 +104,7 @@
             },
             {
               "id": "product-low-stock",
+              "sellerId": "seller-1",
               "title": "Edicion limitada",
               "unitPrice": 5.0,
               "imageUris": ["http://img/product-low-stock.jpg"],
@@ -106,6 +113,7 @@
             },
             {
               "id": "product-paused",
+              "sellerId": "seller-2",
               "title": "Producto pausado",
               "unitPrice": 8.0,
               "imageUris": ["http://img/product-paused.jpg"],

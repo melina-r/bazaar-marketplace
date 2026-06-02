@@ -31,6 +31,7 @@ class FakeProductsService:
     def _product(self, product_id: str) -> Product:
         return Product(
             id=product_id,
+            seller_id=f"seller-{product_id}",
             title=f"Title {product_id}",
             unit_price=10.0,
             image_uris=[f"http://img/{product_id}.jpg"],

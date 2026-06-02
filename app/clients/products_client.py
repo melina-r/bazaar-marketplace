@@ -97,6 +97,7 @@ class HttpProductsClient:
     def _parse_product(body: dict[str, Any]) -> Product:
         return Product(
             id=str(body["id"]),
+            seller_id=str(body["sellerId"]),
             title=body["title"],
             unit_price=float(body["unitPrice"]),
             image_uris=list(body["imageUris"]),

@@ -23,6 +23,7 @@ class CartItemResponseSchema(_CamelModel):
     id: str
     user_profile_id: str
     product_id: str
+    seller_id: str
     quantity: int
     title: str
     unit_price: float
@@ -39,6 +40,7 @@ class CartItemResponseSchema(_CamelModel):
             id=view.id,
             user_profile_id=view.user_profile_id,
             product_id=view.product_id,
+            seller_id=view.seller_id,
             quantity=view.quantity,
             title=view.title,
             unit_price=view.unit_price,

@@ -93,6 +93,7 @@ class CartService:
                     id=item.id,
                     user_profile_id=item.user_profile_id,
                     product_id=item.product_id,
+                    seller_id=product.seller_id,
                     quantity=item.quantity,
                     title=product.title,
                     unit_price=product.unit_price,

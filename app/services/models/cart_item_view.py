@@ -7,6 +7,7 @@ class CartItemView:
     id: str
     user_profile_id: str
     product_id: str
+    seller_id: str
     quantity: int
     title: str
     unit_price: float
