@@ -112,6 +112,17 @@ function mapListItemToRow(item: z.infer<typeof gatewayListItemSchema>): AdminUse
   return mapFullDataToRow(item)
 }
 
+const singleUserProfileEnvelopeSchema = z.object({
+  data: gatewayListItemSchema,
+})
+
+/** Detalle de perfil (`SingleUserProfileResponseDto`). */
+export function parseAdminUserProfileDetailResponse(json: unknown): AdminUserProfileRow | null {
+  const parsed = singleUserProfileEnvelopeSchema.safeParse(json)
+  if (!parsed.success) return null
+  return mapListItemToRow(parsed.data.data)
+}
+
 /**
  * Convierte el envelope del gateway a `BffPaginatedList`.
  * `page` / `pageSize` vienen del body cuando el gateway los envía; si no, se infieren.

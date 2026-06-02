@@ -66,7 +66,8 @@ export const ADMIN_PRODUCT_CATEGORY_LABELS: Record<z.infer<typeof categoryEnum>,
 
 function rowStatus(dto: z.infer<typeof adminProductRowSchema>): ProductRowStatus {
   if (dto.adminStatus === 'blocked') return 'disabled_by_admin'
-  if (dto.status === 'paused' || dto.stock <= 0) return 'disabled_by_seller'
+  if (dto.status === 'paused') return 'paused_by_seller'
+  if (dto.stock <= 0) return 'out_of_stock'
   return 'active'
 }
 
@@ -89,7 +90,7 @@ function gatewayDtoToAdminRow(dto: z.infer<typeof adminProductRowSchema>): Admin
     status: rowStatus(dto),
     secondaryAction: rowSecondary(dto),
     category: ADMIN_PRODUCT_CATEGORY_LABELS[dto.category],
-    sellerName: dto.sellerId,
+    sellerId: dto.sellerId,
     currency: 'ARS',
     imageUrl: imageUrl && imageUrl.length > 0 ? imageUrl : undefined,
     priceCents: unitPriceToPriceCents(dto.unitPrice),

@@ -11,6 +11,11 @@ export function bffAdminProductDetailPath(productId: string): string {
 }
 export const BFF_ADMIN_USER_PROFILES_LIST = '/api/gateway/admin/user-profiles' as const
 
+/** Detalle de un perfil (proxea a `GET /api/user-profiles/{id}` upstream). */
+export function bffAdminUserProfileDetailPath(userProfileId: number | string): string {
+  return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}`
+}
+
 /** Métricas agregadas de usuarios (proxea a `GET /api/admin/metrics/users`). */
 export function bffAdminUserMetricsPath(params: {
   startDate: string

@@ -61,9 +61,14 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: /^deshabilitado$/i }))
     await expect(canvas.queryByText('Reloj Cerámico Minimal')).not.toBeInTheDocument()
     await expect(canvas.getByText('Bolso Cuero Orgánico')).toBeInTheDocument()
+    await expect(canvas.getByText('Escultura “Viento”')).toBeInTheDocument()
+    await expect(canvas.queryByText('Novela sin ejemplares')).not.toBeInTheDocument()
 
     await userEvent.click(canvas.getByRole('button', { name: /sin stock/i }))
-    await expect(canvas.getByText('Escultura “Viento”')).toBeInTheDocument()
+    await expect(canvas.queryByText('Bolso Cuero Orgánico')).not.toBeInTheDocument()
+    await expect(
+      await canvas.findByText('Novela sin ejemplares', {}, { timeout: 4000 }),
+    ).toBeInTheDocument()
   },
 }
 

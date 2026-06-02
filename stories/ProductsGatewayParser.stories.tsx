@@ -80,12 +80,12 @@ export const VariantesFilaProducto: Story = {
     await expect(permitido.rows[0].secondaryAction).toBe('disable')
 
     const sinStock = parseProductsGatewayResponse(envelopeWithOne({ ...baseRow, stock: 0 } as Row))
-    await expect(sinStock.rows[0].status).toBe('disabled_by_seller')
+    await expect(sinStock.rows[0].status).toBe('out_of_stock')
 
     const pausado = parseProductsGatewayResponse(
-      envelopeWithOne({ ...baseRow, status: 'paused' } as unknown as Row),
+      envelopeWithOne({ ...baseRow, status: 'paused', stock: 25 } as unknown as Row),
     )
-    await expect(pausado.rows[0].status).toBe('disabled_by_seller')
+    await expect(pausado.rows[0].status).toBe('paused_by_seller')
 
     const precioNoFinito = parseProductsGatewayResponse(
       envelopeWithOne({ ...baseRow, unitPrice: Number.POSITIVE_INFINITY } as Row),

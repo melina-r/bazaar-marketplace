@@ -10,7 +10,7 @@ import type { AdminProductRow } from '@/app/components/table/product-table/ui/Pr
 import { ProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { adminProductsDirectoryRows } from '@/app/lib/fixtures/admin-products-list'
 
-const [rowActive, rowAdminBlocked, rowSellerPaused] = adminProductsDirectoryRows
+const [rowActive, rowAdminBlocked, rowSellerPaused, rowOutOfStock] = adminProductsDirectoryRows
 
 const sample: AdminProductRow = rowActive
 
@@ -78,12 +78,21 @@ export const Pausado: Story = {
   },
 }
 
-export const SinStock: Story = {
+export const PausadoPorVendedor: Story = {
   args: {
     product: rowSellerPaused,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/por vendedor/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/pausado/i)).toBeInTheDocument()
+  },
+}
+
+export const SinStock: Story = {
+  args: {
+    product: rowOutOfStock,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/sin stock/i)).toBeInTheDocument()
   },
 }
 
@@ -130,7 +139,13 @@ export const SinHandlers: Story = {
 
 export const VendedorUnaPalabra: Story = {
   args: {
-    product: { ...sample, id: 'p6', sellerName: 'Luna' },
+    product: {
+      ...sample,
+      id: 'p6',
+      sellerId: '101',
+      sellerName: 'Luna',
+      sellerAvatarUrl: 'https://picsum.photos/seed/luna-seller/128/128',
+    },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Luna')).toBeInTheDocument()

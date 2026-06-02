@@ -13,7 +13,7 @@ import UsuariosPage from '@/app/(backoffice)/usuarios/page'
 import { adminUserMetricsFixture } from '@/app/lib/fixtures/admin-user-metrics'
 
 import { PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT, ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
-import { adminProductsListHandler } from '@/stories/msw/admin-products-list'
+import { adminProductsMswHandlers } from '@/stories/msw/admin-products-list'
 import { stitchListaUsersHandler } from '@/stories/msw/users-admin-stitch-list'
 
 const meta = {
@@ -66,7 +66,7 @@ export const Usuarios: Story = {
 }
 
 export const Productos: Story = {
-  parameters: { msw: { handlers: [adminProductsListHandler] } },
+  parameters: { msw: { handlers: adminProductsMswHandlers } },
   render: () => (
     <PageWrap>
       {/* `ProductosPageClient` usa `useRouter()` (no disponible aquí); el listado real se cubre con MSW. */}

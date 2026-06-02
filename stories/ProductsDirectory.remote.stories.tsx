@@ -11,7 +11,7 @@ import {
   ProductsDirectory,
 } from '@/app/components/table/product-table/ProductsDirectory'
 
-import { adminProductsListHandler } from '@/stories/msw/admin-products-list'
+import { adminProductsMswHandlers } from '@/stories/msw/admin-products-list'
 
 function ProductsDirectoryRemoteDemo(props: ProductsDirectoryRemoteProps) {
   return <ProductsDirectory {...props} />
@@ -22,7 +22,7 @@ const meta = {
   component: ProductsDirectoryRemoteDemo,
   parameters: {
     layout: 'fullscreen',
-    msw: { handlers: [adminProductsListHandler] },
+    msw: { handlers: adminProductsMswHandlers },
   },
   decorators: [
     (Story) => (
@@ -43,6 +43,7 @@ export const ListaDesdeBff: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Reloj Cerámico Minimal')).toBeInTheDocument()
+    await expect(await canvas.findByText('Laura Mitre')).toBeInTheDocument()
     await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/142/)
   },
 }

@@ -15,7 +15,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 
-export type ProductRowStatus = 'active' | 'disabled_by_admin' | 'disabled_by_seller'
+export type ProductRowStatus = 'active' | 'disabled_by_admin' | 'paused_by_seller' | 'out_of_stock'
 
 export type ProductRowSecondaryAction = 'approve' | 'disable'
 
@@ -24,7 +24,9 @@ export type AdminProductRow = {
   name: string
   imageUrl?: string
   category?: string
+  sellerId?: string
   sellerName?: string
+  sellerAvatarUrl?: string
   priceCents?: number
   currency?: string
   status: ProductRowStatus
@@ -80,8 +82,19 @@ function productStatusChip(theme: Theme, status: ProductRowStatus) {
       },
     }
   }
+  if (status === 'paused_by_seller') {
+    return {
+      label: 'Pausado',
+      sx: {
+        ...base,
+        bgcolor: alpha(nc.secondary_container, 0.65),
+        color: nc.on_secondary_container,
+        border: `1px solid ${alpha(nc.secondary, 0.25)}`,
+      },
+    }
+  }
   return {
-    label: 'Deshabilitado\npor vendedor',
+    label: 'Sin stock',
     sx: {
       ...base,
       bgcolor: alpha(nc.outline_variant, 0.45),
@@ -164,8 +177,9 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
       </TableCell>
 
       <TableCell>
-        <Stack direction="row" spacing={1.25} alignItems="center">
+        <Stack direction="row" spacing={1.25} alignItems="center" minWidth={0}>
           <Avatar
+            src={product.sellerAvatarUrl}
             alt=""
             sx={{
               width: 28,
@@ -176,10 +190,10 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
               color: nc.on_secondary_fixed_variant,
             }}
           >
-            {initials(product.sellerName)}
+            {initials(product.sellerName ?? product.sellerId)}
           </Avatar>
-          <Typography variant="body2" sx={{ fontWeight: 700 }}>
-            {product.sellerName ?? '—'}
+          <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
+            {product.sellerName ?? product.sellerId ?? '—'}
           </Typography>
         </Stack>
       </TableCell>
