@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -9,8 +10,10 @@ from sqlalchemy.orm import Session
 from app.repositories.models.payment import Payment
 from app.services.models.payment_status import PaymentStatus
 
+_ORDER_ID = "order-001"
+
 _CHECKOUT_REQUEST = {
-    "order_id": "order-001",
+    "order_id": _ORDER_ID,
     "amount": 2500,
     "description": "Ticket for event",
     "success_url": "https://example.com/success",
@@ -44,7 +47,7 @@ def _seed_payment(
 
 
 @pytest.fixture
-def stripe_client() -> MagicMock:
+def stripe_client() -> Iterator[MagicMock]:
     with patch("app.services.payment_service.stripe.StripeClient") as mock_cls:
         session = MagicMock()
         session.id = "cs_new_001"
@@ -54,7 +57,7 @@ def stripe_client() -> MagicMock:
 
 
 class TestCheckoutSessionIdempotency:
-    def test_missing_profile_header_returns_422(
+    def test_missing_profile_header_returns_400(
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
@@ -63,9 +66,9 @@ class TestCheckoutSessionIdempotency:
             headers={"X-User-Role": "customer"},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
-    def test_missing_role_header_returns_422(
+    def test_missing_role_header_returns_400(
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
@@ -74,7 +77,7 @@ class TestCheckoutSessionIdempotency:
             headers={"X-User-Profile-ID": "profile-abc"},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_non_customer_role_returns_403(
         self, api_client: TestClient, stripe_client: MagicMock
@@ -82,7 +85,7 @@ class TestCheckoutSessionIdempotency:
         response = api_client.post(
             "/api/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
-            headers={"X-User-Profile-ID": "profile-abc", "X-User-Role": "seller"},
+            headers={"X-User-Profile-ID": "profile-abc", "X-User-Role": "admin"},
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -107,7 +110,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         existing = _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_ORDER_ID,
             payment_status=PaymentStatus.PENDING,
             checkout_url="https://checkout.stripe.com/existing-url",
         )
@@ -128,7 +131,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_ORDER_ID,
             payment_status=PaymentStatus.SUCCEEDED,
         )
 
@@ -144,7 +147,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_ORDER_ID,
             payment_status=PaymentStatus.FAILED,
             stripe_session_id="cs_old_failed",
             checkout_url="https://checkout.stripe.com/old",
