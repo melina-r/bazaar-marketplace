@@ -11,6 +11,7 @@ from tests.test_resources.response_builders.payments_api import PaymentsAPIRespo
 from tests.test_resources.response_builders.products_stock_api import (
     ProductsStockAPIResponseBuilder,
 )
+from tests.test_resources.response_builders.profiles_api import ProfilesAPIResponseBuilder
 
 
 class TestOrderRouter:
@@ -22,11 +23,13 @@ class TestOrderRouter:
         cart_api: CartAPIResponseBuilder,
         products_api: ProductsStockAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
+        profiles_api: ProfilesAPIResponseBuilder,
         api_client: TestClient,
     ) -> None:
         self._cart_api = cart_api
         self._products_api = products_api
         self._payments_api = payments_api
+        self._profiles_api = profiles_api
         self._client = api_client
 
     # ====================== HELPERS ====================== #

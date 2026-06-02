@@ -17,9 +17,7 @@ class TestProfilesClient:
     def _client(self) -> ProfilesClient:
         return ProfilesClient(base_url=self._BASE_URL, timeout_seconds=5.0)
 
-    def _profile_response(
-        self, first_name: str = "Juan", last_name: str = "Pérez"
-    ) -> dict:
+    def _profile_response(self, first_name: str = "Juan", last_name: str = "Pérez") -> dict:
         return {"data": {"username": "juanperez", "firstName": first_name, "lastName": last_name}}
 
     # ====================== TESTS - get_user_profile ====================== #

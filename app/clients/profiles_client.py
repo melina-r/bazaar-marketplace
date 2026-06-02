@@ -15,9 +15,7 @@ class ProfilesClient:
         try:
             response = httpx.get(url, timeout=self._timeout_seconds)
         except httpx.RequestError as exc:
-            raise ServiceUnavailableError(
-                f"Could not reach profiles service: {exc}"
-            ) from exc
+            raise ServiceUnavailableError(f"Could not reach profiles service: {exc}") from exc
 
         if response.status_code == 404:
             raise NotFoundError(f"Buyer profile {buyer_id} not found")

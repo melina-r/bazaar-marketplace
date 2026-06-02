@@ -12,8 +12,8 @@ commits: []
 ## Progreso
 
 - [x] CP-3.1 — `ProfilesClient` + tests de client
-- [ ] CP-3.2 — `FulfillmentRepository.list_by_seller_id()` + `FulfillmentService.list_my_sales()` + tests de service
-- [ ] CP-3.3 — `GET /sales/me` + `buyer_name`/`total_amount` en detalle + tests de router
+- [x] CP-3.2 — `FulfillmentRepository.list_by_seller_id()` + `FulfillmentService.list_my_sales()` + tests de service
+- [x] CP-3.3 — `GET /sales/me` + `buyer_name`/`total_amount` en detalle + tests de router
 
 ## Contexto
 
@@ -95,7 +95,7 @@ feat(orders): add profiles client for buyer name resolution
 
 ### CP-3.2 — Repo + Service `list_my_sales` (TDD)
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -125,7 +125,7 @@ feat(orders): add list_by_seller_id to fulfillment repo and list_my_sales to ser
 
 ### CP-3.3 — Schema + Router `GET /sales/me` + detalle completo (TDD)
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 

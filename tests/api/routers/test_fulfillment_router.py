@@ -10,6 +10,7 @@ from tests.test_resources.response_builders.payments_api import PaymentsAPIRespo
 from tests.test_resources.response_builders.products_stock_api import (
     ProductsStockAPIResponseBuilder,
 )
+from tests.test_resources.response_builders.profiles_api import ProfilesAPIResponseBuilder
 
 
 class TestFulfillmentRouter:
@@ -21,11 +22,13 @@ class TestFulfillmentRouter:
         cart_api: CartAPIResponseBuilder,
         products_api: ProductsStockAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
+        profiles_api: ProfilesAPIResponseBuilder,
         api_client: TestClient,
     ) -> None:
         self._cart_api = cart_api
         self._products_api = products_api
         self._payments_api = payments_api
+        self._profiles_api = profiles_api
         self._client = api_client
 
     # ====================== HELPERS ====================== #
@@ -92,10 +95,13 @@ class TestFulfillmentRouter:
             "status": "CONFIRMED",
             "trackingCode": None,
             "shippingAddress": "Av. Corrientes 1234, CABA",
+            "buyerName": self._profiles_api.buyer_name(),
+            "totalAmount": response.json()["totalAmount"],
             "items": response.json()["items"],
             "createdAt": response.json()["createdAt"],
             "updatedAt": response.json()["updatedAt"],
         }
+        assert response.json()["totalAmount"] is not None
         assert response.json()["createdAt"] is not None
         assert response.json()["updatedAt"] is not None
 
@@ -157,10 +163,13 @@ class TestFulfillmentRouter:
             "status": "PREPARING",
             "trackingCode": None,
             "shippingAddress": "Av. Corrientes 1234, CABA",
+            "buyerName": self._profiles_api.buyer_name(),
+            "totalAmount": response.json()["totalAmount"],
             "items": response.json()["items"],
             "createdAt": response.json()["createdAt"],
             "updatedAt": response.json()["updatedAt"],
         }
+        assert response.json()["totalAmount"] is not None
         assert response.json()["createdAt"] is not None
         assert response.json()["updatedAt"] is not None
 
@@ -234,10 +243,13 @@ class TestFulfillmentRouter:
             "status": "SHIPPED",
             "trackingCode": "TRK-123",
             "shippingAddress": "Av. Corrientes 1234, CABA",
+            "buyerName": self._profiles_api.buyer_name(),
+            "totalAmount": response.json()["totalAmount"],
             "items": response.json()["items"],
             "createdAt": response.json()["createdAt"],
             "updatedAt": response.json()["updatedAt"],
         }
+        assert response.json()["totalAmount"] is not None
         assert response.json()["createdAt"] is not None
         assert response.json()["updatedAt"] is not None
 
@@ -264,10 +276,13 @@ class TestFulfillmentRouter:
             "status": "SHIPPED",
             "trackingCode": None,
             "shippingAddress": "Av. Corrientes 1234, CABA",
+            "buyerName": self._profiles_api.buyer_name(),
+            "totalAmount": response.json()["totalAmount"],
             "items": response.json()["items"],
             "createdAt": response.json()["createdAt"],
             "updatedAt": response.json()["updatedAt"],
         }
+        assert response.json()["totalAmount"] is not None
         assert response.json()["createdAt"] is not None
         assert response.json()["updatedAt"] is not None
 
@@ -321,10 +336,13 @@ class TestFulfillmentRouter:
             "status": "DELIVERED",
             "trackingCode": None,
             "shippingAddress": "Av. Corrientes 1234, CABA",
+            "buyerName": self._profiles_api.buyer_name(),
+            "totalAmount": response.json()["totalAmount"],
             "items": response.json()["items"],
             "createdAt": response.json()["createdAt"],
             "updatedAt": response.json()["updatedAt"],
         }
+        assert response.json()["totalAmount"] is not None
         assert response.json()["createdAt"] is not None
         assert response.json()["updatedAt"] is not None
 

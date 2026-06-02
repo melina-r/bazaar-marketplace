@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from fastapi import status as http_status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.profiles_client import ProfilesClientDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.fulfillment_schemas import (
     FulfillmentDetailResponseSchema,
@@ -20,13 +21,15 @@ router = APIRouter(prefix="/fulfillments", tags=["fulfillments"])
 def get_fulfillment(
     db_session: DBSessionDependency,
     user: UserDependency,
+    profiles_client: ProfilesClientDependency,
     fulfillment_id: int,
 ) -> FulfillmentDetailResponseSchema:
     fulfillment = FulfillmentService(db_session).get_fulfillment(
         fulfillment_id=fulfillment_id,
         seller_id=user.profile_id(),
     )
-    return FulfillmentDetailResponseSchema.from_model(fulfillment)
+    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
 
 
 @router.put(
@@ -37,13 +40,15 @@ def get_fulfillment(
 def prepare_fulfillment(
     db_session: DBSessionDependency,
     user: UserDependency,
+    profiles_client: ProfilesClientDependency,
     fulfillment_id: int,
 ) -> FulfillmentDetailResponseSchema:
     fulfillment = FulfillmentService(db_session).prepare(
         fulfillment_id=fulfillment_id,
         seller=user,
     )
-    return FulfillmentDetailResponseSchema.from_model(fulfillment)
+    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
 
 
 @router.put(
@@ -54,6 +59,7 @@ def prepare_fulfillment(
 def ship_fulfillment(
     db_session: DBSessionDependency,
     user: UserDependency,
+    profiles_client: ProfilesClientDependency,
     fulfillment_id: int,
     body: ShipFulfillmentRequestSchema,
 ) -> FulfillmentDetailResponseSchema:
@@ -62,7 +68,8 @@ def ship_fulfillment(
         seller=user,
         tracking_code=body.tracking_code,
     )
-    return FulfillmentDetailResponseSchema.from_model(fulfillment)
+    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
 
 
 @router.put(
@@ -73,10 +80,12 @@ def ship_fulfillment(
 def confirm_delivery(
     db_session: DBSessionDependency,
     user: UserDependency,
+    profiles_client: ProfilesClientDependency,
     fulfillment_id: int,
 ) -> FulfillmentDetailResponseSchema:
     fulfillment = FulfillmentService(db_session).confirm_delivery(
         fulfillment_id=fulfillment_id,
         buyer=user,
     )
-    return FulfillmentDetailResponseSchema.from_model(fulfillment)
+    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)

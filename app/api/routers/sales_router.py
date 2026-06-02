@@ -1,0 +1,45 @@
+from math import ceil
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+from fastapi import status as http_status
+
+from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.user import UserDependency
+from app.api.schemas.fulfillment_schemas import SalesListResponseSchema, SaleSummaryResponseSchema
+from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
+from app.services.fulfillment_service import FulfillmentService
+from app.services.models.fulfillment_status import FulfillmentStatus
+
+router = APIRouter(prefix="/sales", tags=["sales"])
+
+
+@router.get(
+    "/me",
+    status_code=http_status.HTTP_200_OK,
+    summary="Lista mis ventas (vendedor)",
+)
+def list_my_sales(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+    status: FulfillmentStatus | None = None,
+) -> SalesListResponseSchema:
+    fulfillments, total = FulfillmentService(db_session).list_my_sales(
+        seller_id=user.profile_id(),
+        status=status,
+        page=page,
+        page_size=page_size,
+    )
+    total_pages = ceil(total / page_size) if total > 0 else 0
+    return SalesListResponseSchema(
+        data=[SaleSummaryResponseSchema.from_model(f) for f in fulfillments],
+        pagination=PaginationResponseSchema(
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+            has_more=page < total_pages,
+        ),
+    )

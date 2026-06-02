@@ -103,11 +103,9 @@ class TestFulfillmentService:
         mock_cart_clear()
         self._checkout_service.handle_payment_callback(order_id, "CONFIRMED", f"evt-{order_id}")
         order = self._order_repo.get_by_id(order_id)
-        return next(  # type: ignore[return-value]
-            f
-            for f in order.fulfillments()
-            if f.seller_id() == seller_id  # type: ignore[union-attr]
-        )
+        if order is None:
+            raise Exception(f"Order {order_id} not found in test helper")
+        return next(f for f in order.fulfillments() if f.seller_id() == seller_id)
 
     def _seller(self, profile_id: str = "seller_001") -> User:
         return User(
