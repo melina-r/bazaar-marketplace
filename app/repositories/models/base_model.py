@@ -1,13 +1,16 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
-from sqlalchemy import BigInteger, String
+from sqlalchemy import BigInteger, Numeric, String
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 Str = Annotated[str, 255]
 SmallStr = Annotated[str, 50]
 LargeStr = Annotated[str, 1000]
+Int = Annotated[int, int]
 BigInt = Annotated[int, BigInteger]
+Float = Annotated[float, float]
 
 
 class Base(DeclarativeBase):
@@ -21,6 +24,7 @@ class Base(DeclarativeBase):
 
 IntPK = Annotated[int, mapped_column(BigInteger(), primary_key=True)]  # noqa: E501
 AutoDateTime = Annotated[datetime, mapped_column(insert_default=datetime.now)]
+Money = Annotated[Decimal, mapped_column(Numeric(10, 2))]
 
 
 # Note: To allow distribution of classes across multiple files and avoid circular imports due to

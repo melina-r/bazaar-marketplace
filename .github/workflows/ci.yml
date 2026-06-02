@@ -64,6 +64,12 @@ jobs:
       PG_PORT: 5432
       PG_DB: db
       PG_DB_TEST: db_test
+      PRODUCTS_SERVICE_URL: http://localhost:8081
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: 5.0
+      CART_SERVICE_URL: http://localhost:8082
+      CART_SERVICE_TIMEOUT_SECONDS: 5.0
+      PAYMENTS_SERVICE_URL: http://localhost:8083
+      PAYMENTS_SERVICE_TIMEOUT_SECONDS: 5.0
 
     steps:
     - uses: actions/checkout@v4

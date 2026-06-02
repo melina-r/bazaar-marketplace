@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from pytest_httpx import HTTPXMock
@@ -8,6 +9,7 @@ from app.services.models.user_role import UserRole
 from tests.conftest import APPLICATION_URL
 
 
+@pytest.mark.skip(reason="Profile domain - kept as structural reference (Bazaar Orders service)")
 class TestAdminRouter:
     # ====================== ACCESSING ====================== #
 

@@ -29,6 +29,18 @@ class EnvironmentConfiguration(BaseSettings):
         default=5.0,
     )
 
+    cart_service_url: str = Field(alias="CART_SERVICE_URL", default="")
+    cart_service_timeout_seconds: float = Field(
+        alias="CART_SERVICE_TIMEOUT_SECONDS",
+        default=5.0,
+    )
+
+    payments_service_url: str = Field(alias="PAYMENTS_SERVICE_URL", default="")
+    payments_service_timeout_seconds: float = Field(
+        alias="PAYMENTS_SERVICE_TIMEOUT_SECONDS",
+        default=5.0,
+    )
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(

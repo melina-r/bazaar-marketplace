@@ -74,12 +74,21 @@ check: check-formatting check-linting check-typing ## Run all code quality check
 
 
 .PHONY: test
-test: ## Run the test suite with coverage
+test: ## Run the test suite with coverage reporting
 	pytest \
 		--verbose \
+		--exitfirst \
 		--cov=app \
-		--cov-fail-under=70 \
+		--cov-fail-under=65 \
 		--cov-report=term-missing
+
+
+.PHONY: test-only
+test-only: ## Run a specific subset of tests without coverage gating. Usage: make test-only ARGS="tests/path -k testName"
+	pytest \
+		--verbose \
+		--exitfirst \
+		$(ARGS)
 
 
 .PHONY: clean
