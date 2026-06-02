@@ -42,14 +42,14 @@ export type AdminUserProfilesPage = BffPaginatedList<AdminUserProfileRow>
 
 const fullDataListItemSchema = z.object({
   id: z.number(),
-  userId: z.string(),
+  userId: z.string().optional(),
   username: z.string(),
-  email: z.string(),
+  email: z.string().optional(),
   firstName: z.string(),
   lastName: z.string(),
-  imageUri: z.string(),
-  dni: z.string(),
-  location: z.string(),
+  imageUri: z.string().optional(),
+  dni: z.string().optional(),
+  location: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
   isBlocked: z.boolean().optional(),
@@ -81,12 +81,12 @@ function mapFullDataToRow(p: z.infer<typeof fullDataListItemSchema>): AdminUserP
     firstName: p.firstName.trim(),
     lastName: p.lastName.trim(),
     imageUri: optionalTrimmed(p.imageUri),
-    dni: p.dni.trim(),
-    location: p.location.trim(),
+    dni: optionalTrimmed(p.dni) ?? '—',
+    location: optionalTrimmed(p.location) ?? '',
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
     adminStatus: p.isBlocked === true ? 'blocked' : 'allowed',
-    userId: p.userId,
+    userId: optionalTrimmed(p.userId) ?? '',
   }
 }
 

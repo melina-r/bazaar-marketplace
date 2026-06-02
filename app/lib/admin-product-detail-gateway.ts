@@ -64,7 +64,7 @@ export function parseAdminProductResponseJson(json: unknown): ProductDetailDraft
   const images = dto.imageUris.map((src, i) => ({
     id: `${id}-img-${i}`,
     src,
-    alt: i === 0 ? 'Imagen principal' : `Imagen ${i + 1}`,
+    alt: `Imagen ${i + 1}`,
   }))
 
   const physicalOut = dto.stock <= 0
@@ -85,7 +85,6 @@ export function parseAdminProductResponseJson(json: unknown): ProductDetailDraft
     pricing: {
       /** Misma unidad que el OpenAPI (`unitPrice` en pesos ARS enteros). */
       priceArs: dto.unitPrice,
-      unitCostArs: undefined,
     },
     story: {
       curatedDescription: dto.description.trim() || 'Sin descripción.',

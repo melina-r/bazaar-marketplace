@@ -49,7 +49,7 @@ export function adminProductDetailFixture(id: string): AdminProductDetailFixture
         { id: 'i2', src: 'https://picsum.photos/seed/product-zoom/1400/1000', alt: 'Detalle' },
       ],
     },
-    pricing: { priceArs: 14500, unitCostArs: 6200 },
+    pricing: { priceArs: 14500 },
     story: {
       curatedDescription:
         'Inspirado en los tonos tierra de los Valles Calchaquíes, esta pieza combina materiales nobles con un tejido artesanal único.',

@@ -1,46 +1,48 @@
 'use client'
 
-import { useQueries } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { bffJson } from '@/app/lib/api/bff-json'
+import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
 import {
-  type SellerProfileSummary,
-  sellerProfileSummaryFromRow,
-} from '@/app/lib/products/product-seller-profiles'
-import { bffAdminUserProfileDetailPath } from '@/app/lib/query/bff-paths'
+  fetchSellerProfileLookupIndex,
+  resolveSellerProfileSummary,
+  resolveSellerProfilesBatch,
+} from '@/app/lib/products/resolve-seller-profile'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
-import { parseAdminUserProfileDetailResponse } from '@/app/lib/user-profiles-gateway-response'
 
 const SELLER_PROFILE_STALE_MS = 5 * 60 * 1000
 
+/** Vendedor vía listado admin (datos completos para la UI del detalle). */
+export function useSellerProfile(sellerId: string | undefined) {
+  const id = sellerId?.trim() ?? ''
+
+  return useQuery({
+    queryKey: adminQueryKeys.sellerProfileResolved(id),
+    queryFn: async ({ signal }) => {
+      const rows = await fetchSellerProfileLookupIndex(signal)
+      return resolveSellerProfileSummary(id, signal, rows)
+    },
+    enabled: id.length > 0,
+    staleTime: SELLER_PROFILE_STALE_MS,
+  })
+}
+
+/** Tabla: un listado admin compartido para todos los `sellerId` de la página. */
 export function useSellerProfilesLookup(sellerIds: string[]): Map<string, SellerProfileSummary> {
   const uniqueIds = useMemo(
     () => [...new Set(sellerIds.map((id) => id.trim()).filter((id) => id.length > 0))],
     [sellerIds],
   )
 
-  const queries = useQueries({
-    queries: uniqueIds.map((sellerId) => ({
-      queryKey: adminQueryKeys.userProfileDetail(sellerId),
-      queryFn: async ({ signal }: { signal: AbortSignal }) => {
-        const profile = parseAdminUserProfileDetailResponse(
-          await bffJson(bffAdminUserProfileDetailPath(sellerId), signal),
-        )
-        if (!profile) return null
-        return { sellerId, summary: sellerProfileSummaryFromRow(profile) }
-      },
-      enabled: sellerId.length > 0,
-      staleTime: SELLER_PROFILE_STALE_MS,
-    })),
+  const lookupKey = uniqueIds.slice().sort().join('\0')
+
+  const { data } = useQuery({
+    queryKey: adminQueryKeys.sellerProfilesResolved(lookupKey),
+    queryFn: ({ signal }) => resolveSellerProfilesBatch(uniqueIds, signal),
+    enabled: uniqueIds.length > 0,
+    staleTime: SELLER_PROFILE_STALE_MS,
   })
 
-  return useMemo(() => {
-    const map = new Map<string, SellerProfileSummary>()
-    for (const query of queries) {
-      if (!query.data) continue
-      map.set(query.data.sellerId, query.data.summary)
-    }
-    return map
-  }, [queries])
+  return data ?? new Map<string, SellerProfileSummary>()
 }

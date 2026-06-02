@@ -15,11 +15,11 @@ import { SessionLoadingSplash } from '@/app/components/auth/SessionLoadingSplash
 import type { ProductDetailDraft } from '@/app/components/product-detail'
 import {
   ProductDetailHeader,
+  ProductDetailSidebar,
   ProductMediaGallery,
-  ProductPricingCard,
-  ProductStoryCard,
   UnsavedChangesBar,
 } from '@/app/components/product-detail'
+import { applyProductAdminStateChange } from '@/app/components/product-detail/product-admin-state'
 import { bffFetch } from '@/app/lib/api/fetch'
 import {
   draftToAdminUpdateProductRequest,
@@ -27,6 +27,7 @@ import {
 } from '@/app/lib/admin-product-detail-gateway'
 import { bffAdminProductDetailPath } from '@/app/lib/query/bff-paths'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
+import { useSellerProfile } from '@/app/lib/query/use-seller-profiles-lookup'
 
 export type ProductoDetallePageClientProps = {
   productId: string
@@ -55,7 +56,6 @@ async function loadProductDetailDraft(productId: string): Promise<ProductDetailD
 type ProductoDetalleLoadedProps = {
   productId: string
   initialDraft: ProductDetailDraft
-  /** Fuera del hijo que se remonta al guardar (`dataUpdatedAt`), para que el toast no se pierda. */
   notifySaveResult: (payload: SaveFeedbackPayload) => void
 }
 
@@ -67,6 +67,8 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
   const [draft, setDraft] = useState<ProductDetailDraft>(pristine)
   const [editing, setEditing] = useState(false)
   const [dirty, setDirty] = useState(false)
+
+  const sellerProfileQuery = useSellerProfile(draft.sellerId)
 
   const saveMutation = useMutation({
     mutationFn: async (toSave: ProductDetailDraft) => {
@@ -107,50 +109,68 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
     },
   })
 
+  const onAdminStateChange = useCallback((next: Parameters<typeof applyProductAdminStateChange>[1]) => {
+    setDraft((prev) => applyProductAdminStateChange(prev, next))
+    setDirty(true)
+  }, [])
+
   return (
-    <Box sx={{ flex: 1, overflow: 'auto', px: { xs: 2, sm: 3 }, pb: 10, width: '100%' }}>
-      <Stack spacing={3} sx={{ pt: 2 }}>
+    <Box sx={{ flex: 1, overflow: 'auto', px: { xs: 2, sm: 3 }, pb: 12, width: '100%' }}>
+      <Stack spacing={3} sx={{ pt: 2, maxWidth: 1200, mx: 'auto', width: '100%' }}>
         <ProductDetailHeader
           productName={draft.name}
-          stock={draft.stock}
-          sellerPublicationStatus={draft.sellerPublicationStatus}
-          featured={draft.featured}
-          sellerId={draft.sellerId}
+          description={draft.story.curatedDescription}
           categoryLabel={draft.categoryLabel}
-          adminStatus={draft.adminStatus}
           createdAt={draft.createdAt}
           updatedAt={draft.updatedAt}
           editing={editing}
           onBack={() => router.push('/productos')}
           onToggleEditing={() => setEditing((v) => !v)}
-        />
-
-        <Stack spacing={2.5} direction={{ xs: 'column', lg: 'row' }} alignItems="flex-start">
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <ProductMediaGallery images={draft.media.images} editable={editing} />
-          </Box>
-
-          <Stack spacing={2.5} sx={{ width: { xs: '100%', lg: 420 }, flex: '0 0 auto' }}>
-            <ProductPricingCard
-              priceArs={draft.pricing.priceArs}
-              unitCostArs={draft.pricing.unitCostArs}
-              editable={editing}
-              onChange={(next) => {
-                setDraft((prev) => ({ ...prev, pricing: { ...prev.pricing, ...next } }))
-                setDirty(true)
-              }}
-            />
-          </Stack>
-        </Stack>
-
-        <ProductStoryCard
-          curatedDescription={draft.story.curatedDescription}
-          editable={editing}
-          onChange={(next) => {
-            setDraft((prev) => ({ ...prev, story: { ...prev.story, ...next } }))
+          onDescriptionChange={(curatedDescription) => {
+            setDraft((prev) => ({ ...prev, story: { ...prev.story, curatedDescription } }))
             setDirty(true)
           }}
         />
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.1fr) minmax(300px, 380px)' },
+            gap: { xs: 2.5, lg: 3 },
+            alignItems: { xs: 'start', lg: 'stretch' },
+          }}
+        >
+          <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', height: { lg: '100%' } }}>
+            <ProductMediaGallery images={draft.media.images} />
+          </Box>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', height: { lg: '100%' }, minWidth: 0 }}>
+            <ProductDetailSidebar
+            status={{
+              stock: draft.stock,
+              sellerPublicationStatus: draft.sellerPublicationStatus,
+              adminStatus: draft.adminStatus,
+              featured: draft.featured,
+              editing,
+              onAdminStateChange,
+            }}
+            seller={{
+              sellerId: draft.sellerId,
+              profile: sellerProfileQuery.data,
+              loading: sellerProfileQuery.isFetching && Boolean(draft.sellerId?.trim()),
+              loadError: sellerProfileQuery.isError,
+            }}
+            pricing={{
+              priceArs: draft.pricing.priceArs,
+              editable: editing,
+              onChange: (next) => {
+                setDraft((prev) => ({ ...prev, pricing: { ...prev.pricing, ...next } }))
+                setDirty(true)
+              },
+            }}
+            />
+          </Box>
+        </Box>
       </Stack>
 
       <UnsavedChangesBar

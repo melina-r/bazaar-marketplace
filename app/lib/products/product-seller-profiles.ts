@@ -3,14 +3,34 @@ import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-respon
 
 export type SellerProfileSummary = {
   displayName: string
+  profileId: number
   avatarUrl?: string
+  username?: string
+  email?: string
+  userId?: string
+  location?: string
+  dni?: string
+  memberSince?: string
+  adminStatus: AdminUserProfileRow['adminStatus']
 }
 
 export function sellerProfileSummaryFromRow(profile: AdminUserProfileRow): SellerProfileSummary {
   const displayName = `${profile.firstName} ${profile.lastName}`.trim() || profile.username
+  const location = profile.location?.trim()
+  const dni = profile.dni?.trim()
+  const userId = profile.userId?.trim()
+
   return {
     displayName,
+    profileId: profile.id,
     avatarUrl: profile.imageUri,
+    username: profile.username.trim() || undefined,
+    email: profile.email?.trim() || undefined,
+    userId: userId && userId.length > 0 ? userId : undefined,
+    location: location && location !== '—' && location.length > 0 ? location : undefined,
+    dni: dni && dni !== '—' && dni.length > 0 ? dni : undefined,
+    memberSince: profile.createdAt?.trim() || undefined,
+    adminStatus: profile.adminStatus,
   }
 }
 

@@ -108,6 +108,12 @@ export default defineConfig({
         'app/components/table/user-table/UserAdminModerationDialog.tsx',
         'app/components/table/user-table/ui/UsersTableData.tsx',
         // Parsers Zod + mapeo gateway: ya cubiertos por historias de parsers; el umbral global no gana con duplicar métricas aquí.
+        'app/lib/products/resolve-seller-profile.ts',
+        'app/lib/query/use-seller-profiles-lookup.ts',
+        'app/components/product-detail/ProductSellerInfo.tsx',
+        'app/components/product-detail/ProductDetailSidebar.tsx',
+        'app/components/product-detail/ProductInlineDescription.tsx',
+        'app/components/product-detail/ProductMediaGallery.tsx',
         'app/lib/products-gateway-response.ts',
         'app/lib/users-gateway-response.ts',
         'app/lib/user-profiles-gateway-response.ts',

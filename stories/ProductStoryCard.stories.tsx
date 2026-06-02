@@ -19,6 +19,7 @@ const meta = {
   args: {
     curatedDescription:
       'Inspirado en los tonos tierra de los Valles Calchaquíes, este tote combina la resistencia del lienzo de algodón con un tejido artesanal único.',
+    editable: true,
     onChange: fn(),
   },
 } satisfies Meta<typeof ProductStoryCard>
@@ -29,8 +30,8 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { level: 2, name: /historia del producto/i })).toBeInTheDocument()
-    await userEvent.type(canvas.getByLabelText(/descripción curada/i), ' Más detalle.')
+    await expect(canvas.getByRole('heading', { level: 2, name: /^descripción$/i })).toBeInTheDocument()
+    await userEvent.type(canvas.getByLabelText(/descripción del producto/i), ' Más detalle.')
     await expect(args.onChange).toHaveBeenCalled()
   },
 }
@@ -39,10 +40,8 @@ export const SoloLectura: Story = {
   args: { editable: false, onChange: fn() },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    const field = canvas.getByLabelText(/descripción curada/i)
-    await expect(field).toBeDisabled()
-    await userEvent.type(field, 'X')
+    await expect(canvas.getByText(/inspirado en los tonos tierra/i)).toBeInTheDocument()
+    await expect(canvas.queryByLabelText(/descripción del producto/i)).not.toBeInTheDocument()
     await expect(args.onChange).not.toHaveBeenCalled()
   },
 }
-

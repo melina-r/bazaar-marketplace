@@ -1,11 +1,11 @@
 'use client'
 
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { alpha, useTheme } from '@mui/material/styles'
+import { useTheme } from '@mui/material/styles'
 
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { ProductInlineDescription } from '@/app/components/product-detail/ProductInlineDescription'
+import { productDetailSectionSx, productDetailSectionTitleSx } from '@/app/components/product-detail/product-detail-section'
 
 export type ProductStoryCardProps = {
   curatedDescription: string
@@ -13,48 +13,20 @@ export type ProductStoryCardProps = {
   onChange?: (next: { curatedDescription: string }) => void
 }
 
+/** Bloque de descripción en tarjeta (Storybook); en la app va inline en el header. */
 export function ProductStoryCard({ curatedDescription, editable = true, onChange }: ProductStoryCardProps) {
   const theme = useTheme()
-  const nc = theme.stitch.namedColors
 
   return (
-    <Stack
-      spacing={1.5}
-      sx={{
-        borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-        border: `1px solid ${alpha(nc.outline_variant, 0.75)}`,
-        bgcolor: nc.surface_container_lowest,
-        boxShadow: theme.stitch.editorialShadow,
-        p: 2.5,
-      }}
-    >
-      <Typography component="h2" variant="h6" sx={{ fontWeight: 900, color: 'text.primary' }}>
-        Historia del producto
+    <Stack spacing={1.5} sx={productDetailSectionSx(theme)}>
+      <Typography component="h2" variant="subtitle1" sx={productDetailSectionTitleSx(theme)}>
+        Descripción
       </Typography>
-
-      <Typography variant="caption" sx={{ fontWeight: 900, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'text.secondary' }}>
-        Descripción curada
-      </Typography>
-
-      <TextField
-        multiline
-        minRows={6}
-        value={curatedDescription}
-        disabled={!editable}
-        onChange={(e) => {
-          onChange?.({ curatedDescription: e.target.value })
-        }}
-        placeholder="Escribí una descripción clara y orientada a la conversión…"
-        inputProps={{ 'aria-label': 'Descripción curada' }}
-        sx={{
-          '& .MuiOutlinedInput-root': {
-            borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-            bgcolor: alpha(nc.surface_container, 0.25),
-            alignItems: 'flex-start',
-          },
-        }}
+      <ProductInlineDescription
+        description={curatedDescription}
+        editing={editable}
+        onChange={(description) => onChange?.({ curatedDescription: description })}
       />
     </Stack>
   )
 }
-

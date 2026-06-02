@@ -11,17 +11,16 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <Box sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 3 }, minHeight: '40vh' }}>
+      <Box sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 3 }, minHeight: '40vh', maxWidth: 1200, mx: 'auto' }}>
         <Story />
       </Box>
     ),
   ],
   args: {
     productName: 'Artisan Terracotta Tote',
-    stock: 12,
-    sellerPublicationStatus: 'active',
-    featured: true,
-    adminStatus: 'allowed',
+    description:
+      'Bolso de lino teñido en tonos tierra, con asas reforzadas y forro interior de algodón. Ideal para uso diario.',
+    categoryLabel: 'Moda',
     createdAt: '2026-05-10T05:55:06.796190',
     updatedAt: '2026-05-10T05:56:59.146016',
     editing: false,
@@ -37,36 +36,27 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { level: 1, name: /artisan terracotta tote/i })).toBeInTheDocument()
-    await expect(canvas.getByText(/stock:\s*12/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/inventario · detalle/i)).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /volver a productos/i }))
     await expect(args.onBack).toHaveBeenCalled()
-    await userEvent.click(canvas.getByRole('button', { name: /editar campos/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /editar producto/i }))
     await expect(args.onToggleEditing).toHaveBeenCalled()
   },
 }
 
 export const EnEdicion: Story = {
-  args: { editing: true },
+  args: { editing: true, onDescriptionChange: fn() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: /salir de edición/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /cancelar edición/i })).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/descripción del producto/i)).toBeInTheDocument()
   },
 }
 
-export const SinDestacadoSinStock: Story = {
-  args: { featured: false, stock: 0, sellerPublicationStatus: 'paused' },
+export const SinDescripcion: Story = {
+  args: { description: '   ' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/sin stock/i)).toBeInTheDocument()
-    await expect(canvas.queryByText(/destacado/i)).not.toBeInTheDocument()
-  },
-}
-
-export const PausadoConStock: Story = {
-  args: { stock: 59, sellerPublicationStatus: 'paused' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByText(/stock:\s*59/i)).toBeInTheDocument()
-    await expect(canvas.getByText(/publicación:\s*pausada/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/sin descripción/i)).toBeInTheDocument()
   },
 }

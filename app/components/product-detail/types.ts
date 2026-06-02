@@ -3,7 +3,7 @@ export type ProductDetailStatus = 'in_stock' | 'out_of_stock'
 /** Estado de publicación del vendedor en el catálogo (`AdminProductResponseDto.status`). */
 export type SellerPublicationStatus = 'active' | 'paused'
 
-/** Campos del GET admin que el PUT debe reenviar (la UI no los edita todos). */
+/** Campos del GET admin que el PUT reenvía (`stock`, `status`, `adminStatus` editables en detalle). */
 export type ProductDetailPutBaseline = {
   category: 'electronics' | 'fashion' | 'home' | 'books' | 'toys' | 'sports' | 'beauty' | 'automotive' | 'other'
   stock: number
@@ -36,7 +36,6 @@ export type ProductDetailDraft = {
 
   pricing: {
     priceArs: number
-    unitCostArs?: number
   }
 
   story: {

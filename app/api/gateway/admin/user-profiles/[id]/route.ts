@@ -17,8 +17,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     })
   }
 
-  const profileId = Number(id)
-  const profile = adminUserProfilesListFixture.data.find((item) => item.id === profileId)
+  const profile = adminUserProfilesListFixture.data.find(
+    (item) => String(item.id) === id || ('userId' in item && item.userId === id),
+  )
   if (!profile) {
     return NextResponse.json({ title: 'Not Found', status: 404, detail: 'User profile not found' }, { status: 404 })
   }
