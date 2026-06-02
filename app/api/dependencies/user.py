@@ -7,19 +7,25 @@ from app.services.models.user import User
 from app.services.models.user_roles import UserRole
 
 
-def get_user(user_id: UserIdDependency, profile_id: ProfileIdDependency, role: RoleDependency) -> User:
+def get_user(
+    user_id: UserIdDependency, profile_id: ProfileIdDependency, role: RoleDependency
+) -> User:
     return User(user_id, profile_id, role)
 
 
 def get_customer(user: Annotated[User, Depends(get_user)]) -> User:
     if user.role() != UserRole.CUSTOMER:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only customers can perform this action")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Only customers can perform this action"
+        )
     return user
 
 
 def require_customer_role(role: RoleDependency) -> None:
     if role != UserRole.CUSTOMER:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only customers can perform this action")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Only customers can perform this action"
+        )
 
 
 UserDependency = Annotated[User, Depends(get_user)]

@@ -1,7 +1,7 @@
 from sqlalchemy import Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.repositories.models.base_model import AutoDateTime, Base, IntPK, Str, SmallStr, TextStr
+from app.repositories.models.base_model import AutoDateTime, Base, IntPK, SmallStr, Str, TextStr
 
 
 class Payment(Base):
