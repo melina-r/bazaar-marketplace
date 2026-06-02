@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -10,10 +9,8 @@ from sqlalchemy.orm import Session
 from app.repositories.models.payment import Payment
 from app.services.models.payment_status import PaymentStatus
 
-_ORDER_ID = "order-001"
-
 _CHECKOUT_REQUEST = {
-    "order_id": _ORDER_ID,
+    "order_id": "order-001",
     "amount": 2500,
     "description": "Ticket for event",
     "success_url": "https://example.com/success",
@@ -47,7 +44,7 @@ def _seed_payment(
 
 
 @pytest.fixture
-def stripe_client() -> Iterator[MagicMock]:
+def stripe_client() -> MagicMock:
     with patch("app.services.payment_service.stripe.StripeClient") as mock_cls:
         session = MagicMock()
         session.id = "cs_new_001"
@@ -110,7 +107,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         existing = _seed_payment(
             db_session,
-            order_id=_ORDER_ID,
+            order_id=_CHECKOUT_REQUEST["order_id"],
             payment_status=PaymentStatus.PENDING,
             checkout_url="https://checkout.stripe.com/existing-url",
         )
@@ -131,7 +128,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_ORDER_ID,
+            order_id=_CHECKOUT_REQUEST["order_id"],
             payment_status=PaymentStatus.SUCCEEDED,
         )
 
@@ -147,7 +144,7 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_ORDER_ID,
+            order_id=_CHECKOUT_REQUEST["order_id"],
             payment_status=PaymentStatus.FAILED,
             stripe_session_id="cs_old_failed",
             checkout_url="https://checkout.stripe.com/old",
