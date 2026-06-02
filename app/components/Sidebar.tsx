@@ -19,7 +19,10 @@ import Typography from '@mui/material/Typography'
 import type { Theme } from '@mui/material/styles'
 import { useTheme } from '@mui/material/styles'
 import type { SvgIconProps } from '@mui/material/SvgIcon'
-import { useCallback, useState, type ComponentType, type ReactElement } from 'react'
+import { useCallback, useMemo, useState, type ComponentType, type ReactElement } from 'react'
+
+import { useTranslations } from '@/app/i18n/use-translations'
+import type { TranslationKey } from '@/app/i18n/messages/types'
 
 /** Ancho rail expandido (equivalente a `w-64` en el diseño Stitch). */
 export const SIDEBAR_WIDTH_EXPANDED_PX = 256
@@ -47,16 +50,16 @@ export type SidebarNavId = (typeof SIDEBAR_NAV_IDS)[number]
 
 type NavDef = {
   id: SidebarNavId
-  label: string
+  labelKey: TranslationKey
   Icon: ComponentType<SvgIconProps>
 }
 
 const MAIN_NAV: NavDef[] = [
-  { id: 'dashboard', label: 'Dashboard', Icon: DashboardOutlined },
-  { id: 'users', label: 'Usuarios', Icon: GroupOutlined },
-  { id: 'products', label: 'Productos', Icon: ShoppingBagOutlined },
-  { id: 'orders', label: 'Órdenes', Icon: ReceiptLongOutlined },
-  { id: 'metrics', label: 'Métricas', Icon: AnalyticsOutlined },
+  { id: 'dashboard', labelKey: 'shell.sidebar.nav.dashboard', Icon: DashboardOutlined },
+  { id: 'users', labelKey: 'shell.sidebar.nav.users', Icon: GroupOutlined },
+  { id: 'products', labelKey: 'shell.sidebar.nav.products', Icon: ShoppingBagOutlined },
+  { id: 'orders', labelKey: 'shell.sidebar.nav.orders', Icon: ReceiptLongOutlined },
+  { id: 'metrics', labelKey: 'shell.sidebar.nav.metrics', Icon: AnalyticsOutlined },
 ]
 
 export type SidebarProps = {
@@ -169,6 +172,7 @@ export function Sidebar({
 }: SidebarProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed)
   const isControlled = collapsedProp !== undefined
   const collapsed = isControlled ? collapsedProp : internalCollapsed
@@ -195,10 +199,15 @@ export function Sidebar({
 
   const railWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED_PX : SIDEBAR_WIDTH_EXPANDED_PX
 
+  const navItems = useMemo(
+    () => MAIN_NAV.map(({ id, labelKey, Icon }) => ({ id, label: t(labelKey), Icon })),
+    [t],
+  )
+
   return (
     <Box
       component="aside"
-      aria-label="Navegación principal"
+      aria-label={t('shell.sidebar.ariaMain')}
       sx={{
         width: railWidth,
         minHeight: '100vh',
@@ -271,13 +280,13 @@ export function Sidebar({
               whiteSpace: 'nowrap',
             }}
           >
-            Digital Curator
+            {t('shell.sidebar.tagline')}
           </Typography>
         </Box>
       </Stack>
 
-      <List disablePadding sx={{ flex: 1 }} component="nav" aria-label="Secciones del panel">
-        {MAIN_NAV.map(({ id, label, Icon }) => {
+      <List disablePadding sx={{ flex: 1 }} component="nav" aria-label={t('shell.sidebar.ariaSections')}>
+        {navItems.map(({ id, label, Icon }) => {
           const selected = effectiveMain === id
           const btn = (
             <ListItemButton
@@ -310,7 +319,7 @@ export function Sidebar({
       <List
         disablePadding
         component="nav"
-        aria-label="Acciones del rail"
+        aria-label={t('shell.sidebar.ariaRailActions')}
         sx={{
           mt: 'auto',
           borderTop: (t) => `1px solid ${t.palette.divider}`,
@@ -320,10 +329,10 @@ export function Sidebar({
         <ListItem disablePadding sx={{ display: 'block' }}>
           {wrapCollapsedTooltip(
             collapsed,
-            'Expandir menú lateral',
+            t('shell.sidebar.expandMenu'),
             <ListItemButton
               onClick={toggleCollapsed}
-              aria-label={collapsed ? 'Expandir menú lateral' : undefined}
+              aria-label={collapsed ? t('shell.sidebar.expandMenu') : undefined}
               sx={footerActionSx(theme, nc)}
             >
               <ListItemIcon sx={listItemIconSx}>
@@ -337,7 +346,7 @@ export function Sidebar({
                 />
               </ListItemIcon>
               <ListItemText
-                primary="Contraer"
+                primary={t('shell.sidebar.collapse')}
                 slotProps={{ primary: { fontWeight: 700, noWrap: true } }}
                 sx={labelSlotSx(theme, collapsed)}
               />

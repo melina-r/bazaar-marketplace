@@ -28,15 +28,15 @@ export const Default: Story = {
   args: {
     totalValue: 842,
     slices: [
-      { label: 'Completadas', percent: 70 },
-      { label: 'En Proceso', percent: 20 },
-      { label: 'Canceladas', percent: 10 },
+      { label: 'Completed', percent: 70 },
+      { label: 'In progress', percent: 20 },
+      { label: 'Cancelled', percent: 10 },
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('842')).toBeInTheDocument()
-    await expect(canvas.getByText(/completadas/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/completed/i)).toBeInTheDocument()
   },
 }
 

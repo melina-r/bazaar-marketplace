@@ -49,7 +49,7 @@ export const HeadSxObjeto: Story = {
   args: { kind: 'object' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('columnheader', { name: /producto/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /product/i })).toBeInTheDocument()
   },
 }
 
@@ -57,7 +57,7 @@ export const HeadSxArray: Story = {
   args: { kind: 'array' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('columnheader', { name: /vendedor/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /seller/i })).toBeInTheDocument()
   },
 }
 
@@ -65,7 +65,7 @@ export const ConActionsSx: Story = {
   args: { kind: 'actions' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('columnheader', { name: /acciones/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /actions/i })).toBeInTheDocument()
   },
 }
 

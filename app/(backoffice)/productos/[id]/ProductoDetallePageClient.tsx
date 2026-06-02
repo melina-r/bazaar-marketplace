@@ -23,8 +23,10 @@ import { applyProductAdminStateChange } from '@/app/components/product-detail/pr
 import { bffFetch } from '@/app/lib/api/fetch'
 import {
   draftToAdminUpdateProductRequest,
+  MISSING_PUT_BASELINE_ERROR,
   parseAdminProductResponseJson,
 } from '@/app/lib/admin-product-detail-gateway'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { bffAdminProductDetailPath } from '@/app/lib/query/bff-paths'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
 import { useSellerProfile } from '@/app/lib/query/use-seller-profiles-lookup'
@@ -38,17 +40,18 @@ export type SaveFeedbackPayload = {
   message: string
 }
 
-async function loadProductDetailDraft(productId: string): Promise<ProductDetailDraft> {
+async function loadProductDetailDraft(
+  productId: string,
+  t: (key: import('@/app/i18n/messages/types').TranslationKey, params?: Record<string, string | number>) => string,
+): Promise<ProductDetailDraft> {
   const res = await bffFetch(bffAdminProductDetailPath(productId), { cache: 'no-store' })
   if (!res.ok) {
-    throw new Error(`No se pudo cargar el producto (${res.status}).`)
+    throw new Error(t('products.feedback.productLoadFailed', { status: res.status }))
   }
   const json: unknown = await res.json()
   const draft = parseAdminProductResponseJson(json)
   if (!draft) {
-    throw new Error(
-      'El servidor devolvió un producto en un formato no reconocido. Revisá que el gateway exponga `AdminProductResponseDto`.',
-    )
+    throw new Error(t('products.feedback.productParseFailed'))
   }
   return draft
 }
@@ -62,6 +65,7 @@ type ProductoDetalleLoadedProps = {
 function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: ProductoDetalleLoadedProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const { t } = useTranslations()
   const pristine = useMemo(() => initialDraft, [initialDraft])
 
   const [draft, setDraft] = useState<ProductDetailDraft>(pristine)
@@ -95,7 +99,7 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
     onSuccess: (json) => {
       notifySaveResult({
         severity: 'success',
-        message: 'Producto actualizado correctamente.',
+        message: t('products.feedback.productUpdated'),
       })
       const next = parseAdminProductResponseJson(json)
       if (next) {
@@ -104,7 +108,10 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
       void queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
     },
     onError: (e: unknown) => {
-      const message = e instanceof Error ? e.message : 'No se pudo guardar el producto.'
+      let message = t('products.feedback.productSaveFailed')
+      if (e instanceof Error) {
+        message = e.message === MISSING_PUT_BASELINE_ERROR ? t('products.errors.missingPutBaseline') : e.message
+      }
       notifySaveResult({ severity: 'error', message })
     },
   })
@@ -120,7 +127,7 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
         <ProductDetailHeader
           productName={draft.name}
           description={draft.story.curatedDescription}
-          categoryLabel={draft.categoryLabel}
+          categoryKey={draft.categoryKey}
           createdAt={draft.createdAt}
           updatedAt={draft.updatedAt}
           editing={editing}
@@ -189,6 +196,7 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
 }
 
 export function ProductoDetallePageClient({ productId }: ProductoDetallePageClientProps) {
+  const { t } = useTranslations()
   const [toast, setToast] = useState<{
     open: boolean
     severity: 'success' | 'error'
@@ -203,7 +211,7 @@ export function ProductoDetallePageClient({ productId }: ProductoDetallePageClie
 
   const { data, isPending, isError, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: adminQueryKeys.productDetail(productId),
-    queryFn: () => loadProductDetailDraft(productId),
+    queryFn: () => loadProductDetailDraft(productId, t),
     retry: false,
   })
 
@@ -239,7 +247,7 @@ export function ProductoDetallePageClient({ productId }: ProductoDetallePageClie
   }
 
   if (isError || !data) {
-    const message = error instanceof Error ? error.message : 'Error desconocido'
+    const message = error instanceof Error ? error.message : t('common.unknownError')
     return (
       <>
         <Box sx={{ px: { xs: 2, sm: 3 }, py: 3 }}>
@@ -247,7 +255,7 @@ export function ProductoDetallePageClient({ productId }: ProductoDetallePageClie
             severity="error"
             action={
               <Button color="inherit" size="small" onClick={() => void refetch()}>
-                Reintentar
+                {t('products.feedback.retry')}
               </Button>
             }
           >

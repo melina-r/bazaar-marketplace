@@ -24,20 +24,20 @@ type Story = StoryObj<typeof meta>
 export const SinImagen: Story = {
   args: {
     rank: 3,
-    name: 'Producto curado sin foto todavía',
-    viewsLabel: '88 vtas.',
+    name: 'Curated product without photo yet',
+    viewsLabel: '88 sales',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/producto curado/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/curated product/i)).toBeInTheDocument()
   },
 }
 
 export const ConImagen: Story = {
   args: {
     rank: 1,
-    name: 'Vitrina con imagen',
-    viewsLabel: '120 vtas.',
+    name: 'Showcase with image',
+    viewsLabel: '120 sales',
     imageSrc: 'https://images.unsplash.com/photo-1523413651479-597eb2da0ad6?auto=format&fit=crop&w=320&q=60',
   },
   play: async ({ canvasElement }) => {

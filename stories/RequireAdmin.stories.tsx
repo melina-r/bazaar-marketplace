@@ -48,7 +48,7 @@ export const Cargando: Story = {
   args: { value: makeAuth({ status: 'loading' }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const status = await canvas.findByRole('status', { name: /cargando sesión/i })
+    const status = await canvas.findByRole('status', { name: /loading session/i })
     await expect(status).toBeInTheDocument()
     await expect(canvas.queryByTestId('protected')).not.toBeInTheDocument()
   },
@@ -59,13 +59,13 @@ export const SignedOutMuestraLogin: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('heading', { level: 2, name: /hola de nuevo/i }),
+      canvas.getByRole('heading', { level: 2, name: /welcome back/i }),
     ).toBeInTheDocument()
     await expect(canvas.queryByTestId('protected')).not.toBeInTheDocument()
 
     await userEvent.type(canvas.getByRole('textbox', { name: /^email$/i }), 'admin@bazaar.test')
-    await userEvent.type(canvas.getByLabelText('Contraseña'), 'pw123456')
-    await userEvent.click(canvas.getByRole('button', { name: /ingresar/i }))
+    await userEvent.type(canvas.getByLabelText('Password'), 'pw123456')
+    await userEvent.click(canvas.getByRole('button', { name: /sign in/i }))
 
     await expect(args.value.signIn).toHaveBeenCalledWith('admin@bazaar.test', 'pw123456')
   },
@@ -73,12 +73,12 @@ export const SignedOutMuestraLogin: Story = {
 
 export const SignedOutConErrorPropaga: Story = {
   args: {
-    value: makeAuth({ status: 'signed-out' }, 'Tu sesión expiró. Volvé a entrar.'),
+    value: makeAuth({ status: 'signed-out' }, 'Your session expired. Sign in again.'),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const alert = await canvas.findByRole('alert')
-    await expect(alert).toHaveTextContent(/sesión expiró/i)
+    await expect(alert).toHaveTextContent(/session expired/i)
   },
 }
 
@@ -93,7 +93,7 @@ export const SignedInMuestraChildren: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByTestId('protected')).toBeInTheDocument()
     await expect(
-      canvas.queryByRole('heading', { level: 2, name: /hola de nuevo/i }),
+      canvas.queryByRole('heading', { level: 2, name: /welcome back/i }),
     ).not.toBeInTheDocument()
   },
 }

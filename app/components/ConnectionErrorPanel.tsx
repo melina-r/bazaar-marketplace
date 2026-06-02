@@ -11,9 +11,7 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx, bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
-
-const defaultDescription =
-  'No pudimos cargar los datos en este momento. Por favor, verificá tu conexión a internet o intentá nuevamente.'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ConnectionErrorPanelProps = {
   /** Título principal (p. ej. «Error de conexión»). */
@@ -34,17 +32,23 @@ export type ConnectionErrorPanelProps = {
  * Reutilizable en tabla de usuarios, dashboards u otras pantallas que fallen al obtener datos.
  */
 export function ConnectionErrorPanel({
-  title = 'Error de conexión',
-  description = defaultDescription,
+  title,
+  description,
   technicalDetail,
   onRetry,
-  retryLabel = 'Reintentar',
+  retryLabel,
   systemStatusHref = '#',
-  systemStatusLabel = 'Ver estado del sistema',
+  systemStatusLabel,
 }: ConnectionErrorPanelProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const titleId = useId()
+
+  const resolvedTitle = title ?? t('common.connectionError.title')
+  const resolvedDescription = description ?? t('common.connectionError.description')
+  const resolvedRetryLabel = retryLabel ?? t('common.connectionError.retry')
+  const resolvedSystemStatusLabel = systemStatusLabel ?? t('common.connectionError.systemStatus')
 
   return (
     <Box
@@ -98,10 +102,10 @@ export function ConnectionErrorPanel({
                 color: 'text.primary',
               }}
             >
-              {title}
+              {resolvedTitle}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.55, maxWidth: 360 }}>
-              {description}
+              {resolvedDescription}
             </Typography>
             {technicalDetail ? (
               <Typography
@@ -145,7 +149,7 @@ export function ConnectionErrorPanel({
               },
             }}
           >
-            {retryLabel}
+            {resolvedRetryLabel}
           </Button>
 
           <Link
@@ -158,7 +162,7 @@ export function ConnectionErrorPanel({
               '&:hover': { color: 'primary.main' },
             }}
           >
-            {systemStatusLabel}
+            {resolvedSystemStatusLabel}
           </Link>
         </Stack>
       </Paper>

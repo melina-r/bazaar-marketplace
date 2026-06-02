@@ -20,6 +20,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { TrendPulse } from '@/app/components/dashboard/TrendPulse'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type MicroserviceHealth = 'ok' | 'degraded'
 
@@ -71,6 +72,7 @@ export function MicroserviceStatusCard({
   spark,
 }: MicroserviceStatusCardProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
 
   const isDegraded = health === 'degraded'
@@ -169,7 +171,7 @@ export function MicroserviceStatusCard({
               <Chip
                 size="small"
                 icon={<ScheduleRounded sx={{ fontSize: 16 }} aria-hidden />}
-                label={`Uptime ${uptimeLabel}`}
+                label={`${t('dashboard.microservices.uptimePrefix')} ${uptimeLabel}`}
                 sx={{
                   height: 26,
                   fontWeight: 900,
@@ -186,7 +188,7 @@ export function MicroserviceStatusCard({
           <Stack direction="row" spacing={1.75} alignItems="center" sx={{ flexShrink: 0 }}>
             <Stack spacing={0.25} alignItems="flex-end" sx={{ display: { xs: 'none', sm: 'flex' } }}>
               <Typography variant="caption" sx={{ fontWeight: 900, color: nc.on_surface_variant }}>
-                Latencia
+                {t('dashboard.microservices.latency')}
               </Typography>
               <Typography variant="body2" sx={{ fontWeight: 900, color: isDegraded ? theme.palette.error.main : nc.on_surface }}>
                 {latencyMs}ms
@@ -198,9 +200,15 @@ export function MicroserviceStatusCard({
             </Box>
 
             {isDegraded ? (
-              <WarningAmberRounded sx={{ fontSize: 26, color: theme.palette.error.main }} aria-label="Estado degradado" />
+              <WarningAmberRounded
+                sx={{ fontSize: 26, color: theme.palette.error.main }}
+                aria-label={t('dashboard.microservices.healthDegradedAria')}
+              />
             ) : (
-              <CheckCircleRounded sx={{ fontSize: 26, color: alpha(nc.primary, 0.85) }} aria-label="OK" />
+              <CheckCircleRounded
+                sx={{ fontSize: 26, color: alpha(nc.primary, 0.85) }}
+                aria-label={t('dashboard.microservices.healthOkAria')}
+              />
             )}
           </Stack>
         </Stack>
@@ -217,13 +225,14 @@ export type MicroserviceStatusCardSkeletonProps = {
 /** Placeholder con la misma silueta que la tarjeta mientras llega el probe. */
 export function MicroserviceStatusCardSkeleton({ serviceLabel }: MicroserviceStatusCardSkeletonProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
   const accent = nc.primary
 
   return (
     <Card
       aria-busy
-      aria-label={`Cargando estado de ${serviceLabel}`}
+      aria-label={t('dashboard.microservices.loadingServiceAria', { name: serviceLabel })}
       sx={{
         borderRadius: `${bazaarStitchCardBorderRadiusPx * 1.25}px`,
         border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.18 : 0.55)}`,

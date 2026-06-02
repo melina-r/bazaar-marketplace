@@ -4,22 +4,12 @@
 
 import type { ProductDetailDraft } from '@/app/components/product-detail/types'
 import type { components } from '@/app/lib/gateway/openapi-types'
-import { ADMIN_PRODUCT_CATEGORY_LABELS } from '@/app/lib/products-gateway-response'
+import { PRODUCT_CATEGORY_KEYS } from '@/app/lib/products/product-category'
 import { z } from 'zod'
 
 export type AdminUpdateProductRequestDto = components['schemas']['AdminUpdateProductRequestDto']
 
-const categoryEnum = z.enum([
-  'electronics',
-  'fashion',
-  'home',
-  'books',
-  'toys',
-  'sports',
-  'beauty',
-  'automotive',
-  'other',
-])
+const categoryEnum = z.enum(PRODUCT_CATEGORY_KEYS)
 
 export const adminUpdateProductRequestSchema = z.object({
   category: categoryEnum,
@@ -64,7 +54,6 @@ export function parseAdminProductResponseJson(json: unknown): ProductDetailDraft
   const images = dto.imageUris.map((src, i) => ({
     id: `${id}-img-${i}`,
     src,
-    alt: `Imagen ${i + 1}`,
   }))
 
   const physicalOut = dto.stock <= 0
@@ -79,7 +68,7 @@ export function parseAdminProductResponseJson(json: unknown): ProductDetailDraft
     createdAt: dto.createdAt || undefined,
     updatedAt: dto.updatedAt || undefined,
     sellerId: dto.sellerId,
-    categoryLabel: ADMIN_PRODUCT_CATEGORY_LABELS[dto.category],
+    categoryKey: dto.category,
     adminStatus: dto.adminStatus,
     media: { images },
     pricing: {
@@ -87,7 +76,7 @@ export function parseAdminProductResponseJson(json: unknown): ProductDetailDraft
       priceArs: dto.unitPrice,
     },
     story: {
-      curatedDescription: dto.description.trim() || 'Sin descripción.',
+      curatedDescription: dto.description.trim(),
     },
     putBaseline: {
       category: dto.category,
@@ -98,11 +87,13 @@ export function parseAdminProductResponseJson(json: unknown): ProductDetailDraft
   }
 }
 
+export const MISSING_PUT_BASELINE_ERROR = 'MISSING_PUT_BASELINE'
+
 /** Arma el body de `PUT /api/admin/products/{id}` a partir del borrador de pantalla. */
 export function draftToAdminUpdateProductRequest(draft: ProductDetailDraft): AdminUpdateProductRequestDto {
   const b = draft.putBaseline
   if (!b) {
-    throw new Error('No hay metadatos de producto (putBaseline) para guardar. Recargá la página.')
+    throw new Error(MISSING_PUT_BASELINE_ERROR)
   }
   const imageUris = draft.media.images.map((i) => i.src.trim()).filter((s) => s.length > 0)
   return {

@@ -7,12 +7,15 @@ import Typography from '@mui/material/Typography'
 
 import { DashboardMicroservicesClient } from '@/app/components/dashboard/DashboardMicroservicesClient'
 import { DashboardUserTotalCard } from '@/app/components/dashboard/DashboardUserTotalCard'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export function DashboardPageContent() {
+  const { t } = useTranslations()
+
   return (
     <Stack spacing={3} sx={{ pt: 1 }}>
       <Typography component="h1" variant="h5" sx={{ fontWeight: 900, letterSpacing: '-0.02em' }}>
-        Panel
+        {t('dashboard.title')}
       </Typography>
 
       <Grid container spacing={2}>

@@ -39,8 +39,8 @@ export const Default: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/evolución de usuarios/i)).toBeInTheDocument()
-    await expect(canvas.getByText(/datos simulados/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/user growth/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/mock data/i)).toBeInTheDocument()
   },
 }
 

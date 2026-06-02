@@ -9,6 +9,7 @@ import type { Theme } from '@mui/material/styles'
 import type { SxProps } from '@mui/system'
 
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
+import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { ProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { ProductTableHeadRow } from '@/app/components/table/product-table/ui/ProductTableHeadRow'
@@ -34,11 +35,13 @@ export function ProductsTableData({
   onSecondaryActionClick,
   headCellSx,
 }: ProductsTableDataProps) {
+  const { t } = useTranslations()
+
   return (
     <TableContainer component={Paper} elevation={0} sx={{ bgcolor: 'background.default', border: 0, boxShadow: 'none' }}>
       <Table
         size="medium"
-        aria-label="Tabla de productos del backoffice"
+        aria-label={t('products.directory.tableAriaLabel')}
         sx={{
           borderCollapse: 'separate',
           borderSpacing: '0 14px',
@@ -57,7 +60,7 @@ export function ProductsTableData({
       <TablePaginationFooter
         shownCount={rows.length}
         totalCount={totalCount}
-        itemLabel="piezas curadas"
+        itemLabel={t('products.directory.paginationItemLabel')}
         pageCount={pageCount}
         page={page}
         onPageChange={onPageChange}

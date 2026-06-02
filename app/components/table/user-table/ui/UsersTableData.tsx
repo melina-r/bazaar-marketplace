@@ -18,13 +18,14 @@ import type { SxProps } from '@mui/system'
 
 import { EntityAvatar } from '@/app/components/EntityAvatar'
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { UsersTableBodySkeleton } from '@/app/components/table/user-table/ui/UsersTableSkeleton'
 import { UsersTableHeadRow } from '@/app/components/table/user-table/ui/UsersTableHeadRow'
 import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
-function formatRegistered(iso: string, locale = 'es-AR'): string {
+function formatRegistered(iso: string, locale: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
@@ -63,6 +64,7 @@ export function UsersTableData({
   tablePaperSx,
   headCellSx,
 }: UsersTableDataProps) {
+  const { t, intlLocale } = useTranslations()
   const skeletonBarSx: SxProps<Theme> = {
     bgcolor: alpha(nc.outline_variant, 0.55),
     transform: 'none',
@@ -74,7 +76,7 @@ export function UsersTableData({
   return (
     <TableContainer component={Paper} elevation={0} sx={tablePaperSx}>
       <Table
-        aria-label="Tabla de usuarios del backoffice"
+        aria-label={t('users.directory.tableAriaLabel')}
         size="medium"
         aria-busy={bodyLoading}
       >
@@ -138,7 +140,7 @@ export function UsersTableData({
                 </TableCell>
                 <TableCell>
                   <Typography variant="body2" color="text.secondary">
-                    {formatRegistered(u.createdAt)}
+                    {formatRegistered(u.createdAt, intlLocale)}
                   </Typography>
                 </TableCell>
                 <TableCell align="right">
@@ -151,7 +153,9 @@ export function UsersTableData({
                         size="small"
                         startIcon={<LockOpenIcon fontSize="small" aria-hidden />}
                         onClick={() => onAdminStatusActionClick?.(u)}
-                        aria-label={`Desbloquear a ${u.firstName} ${u.lastName}`}
+                        aria-label={t('users.table.rowActions.unblock', {
+                          name: `${u.firstName} ${u.lastName}`.trim(),
+                        })}
                         sx={{
                           fontWeight: 800,
                           fontSize: 12,
@@ -160,7 +164,7 @@ export function UsersTableData({
                           borderRadius: 2,
                         }}
                       >
-                        Desbloquear
+                        {t('users.table.unblock')}
                       </Button>
                     ) : (
                       <Button
@@ -170,7 +174,9 @@ export function UsersTableData({
                         size="small"
                         startIcon={<BlockIcon fontSize="small" aria-hidden />}
                         onClick={() => onAdminStatusActionClick?.(u)}
-                        aria-label={`Bloquear a ${u.firstName} ${u.lastName}`}
+                        aria-label={t('users.table.rowActions.block', {
+                          name: `${u.firstName} ${u.lastName}`.trim(),
+                        })}
                         sx={{
                           fontWeight: 800,
                           fontSize: 12,
@@ -179,7 +185,7 @@ export function UsersTableData({
                           borderRadius: 2,
                         }}
                       >
-                        Bloquear
+                        {t('users.table.block')}
                       </Button>
                     )}
                   </Stack>
@@ -192,7 +198,7 @@ export function UsersTableData({
       <TablePaginationFooter
         shownCount={bodyLoading ? (rows.length > 0 ? rows.length : pageSize) : rows.length}
         totalCount={denominator}
-        itemLabel="perfiles"
+        itemLabel={t('users.directory.paginationItemLabel')}
         pageCount={pageCount}
         page={viewPage}
         onPageChange={onPageChange}

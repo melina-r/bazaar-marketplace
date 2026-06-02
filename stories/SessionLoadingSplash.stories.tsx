@@ -25,7 +25,7 @@ export const PantallaCompleta: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /cargando sesión/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: /loading session/i })).toBeInTheDocument()
   },
 }
 
@@ -40,7 +40,7 @@ export const PanelDetalle: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /cargando detalle del producto/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: /loading product detail/i })).toBeInTheDocument()
   },
 }
 
@@ -77,6 +77,6 @@ export const OverlayEnTarjeta: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /verificando acceso/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: /verifying access/i })).toBeInTheDocument()
   },
 }

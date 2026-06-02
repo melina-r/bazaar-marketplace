@@ -6,6 +6,8 @@ import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import dynamic from 'next/dynamic'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 /** Ver `app/assets/lottie/ATTRIBUTION.txt` por licencia del JSON (export LottieFiles). */
 import tiendaSplashAnimation from '@/app/assets/lottie/Tienda.json'
 
@@ -24,11 +26,16 @@ export type SessionLoadingSplashProps = {
 }
 
 export function SessionLoadingSplash({ variant = 'fullscreen' }: SessionLoadingSplashProps) {
+  const { t } = useTranslations()
   const isOverlay = variant === 'overlay'
   const isPanel = variant === 'panel'
   const lottiePx = isOverlay ? { xs: 120, sm: 140 } : isPanel ? { xs: 140, sm: 168 } : { xs: 200, sm: 240 }
 
-  const caption = isOverlay ? 'Verificando acceso…' : isPanel ? 'Cargando producto…' : 'Entrando al panel…'
+  const caption = isOverlay
+    ? t('login.verifying')
+    : isPanel
+      ? t('session.loadingProduct')
+      : t('session.enteringPanel')
 
   const inner = (
     <Stack spacing={2} alignItems="center" sx={{ px: 3, maxWidth: isOverlay ? 280 : 360 }}>
@@ -45,7 +52,7 @@ export function SessionLoadingSplash({ variant = 'fullscreen' }: SessionLoadingS
     return (
       <Box
         role="status"
-        aria-label="Verificando acceso"
+        aria-label={t('session.aria.verifyingAccess')}
         sx={{
           position: 'absolute',
           inset: 0,
@@ -65,7 +72,7 @@ export function SessionLoadingSplash({ variant = 'fullscreen' }: SessionLoadingS
   return (
     <Box
       role="status"
-      aria-label={isPanel ? 'Cargando detalle del producto' : 'Cargando sesión'}
+      aria-label={isPanel ? t('session.aria.loadingProductDetail') : t('session.aria.loadingSession')}
       sx={{
         flex: isPanel ? 1 : undefined,
         minHeight: isPanel ? 'min(72vh, 560px)' : '100vh',

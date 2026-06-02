@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type SystemStatusCardProps = {
   title: string
@@ -26,6 +27,7 @@ export function SystemStatusCard({
   severity = 'ok',
 }: SystemStatusCardProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
   const isAttention = severity === 'attention'
 
@@ -55,7 +57,9 @@ export function SystemStatusCard({
               </Typography>
             </Box>
 
-            {isAttention ? <WarningAmber fontSize="small" aria-label="Acción requerida" /> : null}
+            {isAttention ? (
+              <WarningAmber fontSize="small" aria-label={t('dashboard.systemStatus.actionRequiredAria')} />
+            ) : null}
           </Stack>
 
           <Stack direction="row" alignItems="baseline" justifyContent="space-between">

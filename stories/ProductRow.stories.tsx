@@ -59,10 +59,10 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvas }) => {
     await expect(canvas.getByText('Reloj Cerámico Minimal')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /ver reloj cerámico minimal/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /view reloj cerámico minimal/i }))
     await expect(args.onViewProduct).toHaveBeenCalled()
 
-    await userEvent.click(canvas.getByRole('button', { name: /bloquear.*reloj cerámico minimal/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /block.*reloj cerámico minimal/i }))
     await expect(args.onSecondaryActionClick).toHaveBeenCalled()
   },
 }
@@ -72,8 +72,8 @@ export const Pausado: Story = {
     product: rowAdminBlocked,
   },
   play: async ({ args, canvas }) => {
-    await expect(canvas.getByText(/deshabilitado/i)).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /habilitar.*bolso cuero orgánico/i }))
+    await expect(canvas.getByText(/disabled/i)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /enable.*bolso cuero orgánico/i }))
     await expect(args.onSecondaryActionClick).toHaveBeenCalled()
   },
 }
@@ -83,7 +83,7 @@ export const PausadoPorVendedor: Story = {
     product: rowSellerPaused,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/pausado/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/paused/i)).toBeInTheDocument()
   },
 }
 
@@ -92,7 +92,7 @@ export const SinStock: Story = {
     product: rowOutOfStock,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/sin stock/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/out of stock/i)).toBeInTheDocument()
   },
 }
 
@@ -132,8 +132,8 @@ export const SinHandlers: Story = {
   },
   play: async ({ canvas }) => {
     // Cubre las ramas de optional chaining (handlers ausentes).
-    await userEvent.click(canvas.getByRole('button', { name: /ver reloj cerámico minimal/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /bloquear.*reloj cerámico minimal/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /view reloj cerámico minimal/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /block.*reloj cerámico minimal/i }))
   },
 }
 
@@ -154,7 +154,7 @@ export const VendedorUnaPalabra: Story = {
 
 export const NombreVacio: Story = {
   args: {
-    product: { ...sample, id: 'p7', name: '   ', category: undefined, imageUrl: undefined },
+    product: { ...sample, id: 'p7', name: '   ', categoryKey: undefined, imageUrl: undefined },
   },
   play: async ({ canvas }) => {
     // Cubre el fallback de inicial "?" cuando el nombre viene vacío/espacios (sin imagen en el avatar).

@@ -41,34 +41,33 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('table', { name: /cargando tabla de productos/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('table', { name: /loading products table/i })).toBeInTheDocument()
     await expect(
-      await canvas.findByRole('table', { name: /tabla de productos del backoffice/i }, { timeout: 4000 }),
+      await canvas.findByRole('table', { name: /backoffice products table/i }, { timeout: 4000 }),
     ).toBeInTheDocument()
     await expect(canvas.getByText('Reloj Cerámico Minimal')).toBeInTheDocument()
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/3/)
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/142/)
-    await expect(canvas.getByRole('button', { name: /actualizar/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /estado: todos/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /^activo$/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /^deshabilitado$/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /sin stock/i })).toBeInTheDocument()
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/3/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/142/)
+    await expect(canvas.getByRole('button', { name: /^refresh$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /status: all/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /^active$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /^disabled$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /out of stock/i })).toBeInTheDocument()
 
-    await userEvent.click(canvas.getByRole('button', { name: /^activo$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^active$/i }))
     await expect(canvas.getByText('Reloj Cerámico Minimal')).toBeInTheDocument()
     await expect(canvas.queryByText('Bolso Cuero Orgánico')).not.toBeInTheDocument()
 
-    await userEvent.click(canvas.getByRole('button', { name: /^deshabilitado$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^disabled$/i }))
     await expect(canvas.queryByText('Reloj Cerámico Minimal')).not.toBeInTheDocument()
     await expect(canvas.getByText('Bolso Cuero Orgánico')).toBeInTheDocument()
     await expect(canvas.getByText('Escultura “Viento”')).toBeInTheDocument()
     await expect(canvas.queryByText('Novela sin ejemplares')).not.toBeInTheDocument()
 
-    await userEvent.click(canvas.getByRole('button', { name: /sin stock/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /out of stock/i }))
     await expect(canvas.queryByText('Bolso Cuero Orgánico')).not.toBeInTheDocument()
     await expect(
       await canvas.findByText('Novela sin ejemplares', {}, { timeout: 4000 }),
     ).toBeInTheDocument()
   },
 }
-

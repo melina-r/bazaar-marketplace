@@ -35,7 +35,7 @@ export const Carrusel: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('img', { name: /vista frontal/i })).toBeInTheDocument()
     await expect(canvas.getByText('1 / 3')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /imagen siguiente/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /next image/i }))
     await expect(canvas.getByText('2 / 3')).toBeInTheDocument()
     await expect(canvas.getByRole('img', { name: /detalle vertical/i })).toBeInTheDocument()
   },
@@ -45,7 +45,7 @@ export const SinImagenes: Story = {
   args: { images: [] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/no tiene imágenes/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/no images in the catalog/i)).toBeInTheDocument()
   },
 }
 
@@ -53,7 +53,7 @@ export const UnaSolaImagen: Story = {
   args: { images: [demoImages[0]] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByRole('button', { name: /imagen siguiente/i })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: /next image/i })).not.toBeInTheDocument()
     await expect(canvas.queryByRole('tablist')).not.toBeInTheDocument()
   },
 }

@@ -1,9 +1,12 @@
-import Typography from '@mui/material/Typography'
+import dynamic from 'next/dynamic'
+
+import { BackofficeRouteLoading } from '@/app/(backoffice)/BackofficeRouteLoading'
+
+const OrdenesPageClient = dynamic(
+  () => import('./OrdenesPageClient').then((m) => m.OrdenesPageClient),
+  { loading: () => <BackofficeRouteLoading /> },
+)
 
 export default function OrdenesPage() {
-  return (
-    <Typography variant="body1" color="text.secondary" sx={{ pt: 1 }}>
-      Órdenes: pantalla en construcción.
-    </Typography>
-  )
+  return <OrdenesPageClient />
 }

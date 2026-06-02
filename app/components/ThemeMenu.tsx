@@ -12,30 +12,34 @@ import MenuItem from '@mui/material/MenuItem'
 import Tooltip from '@mui/material/Tooltip'
 import { alpha, useTheme } from '@mui/material/styles'
 
+import { useTranslations } from '@/app/i18n/use-translations'
 import type { AppThemeId } from '@/app/theme'
 import { useThemeController } from '@/app/theme-context'
 
-const THEME_LABELS: Record<AppThemeId, string> = {
-  'cozy-light': 'Cozy Light',
-  'slate-dark': 'Slate Dark',
-  'midnight-indigo': 'Midnight Indigo',
-}
+const THEME_IDS: AppThemeId[] = ['cozy-light', 'slate-dark', 'midnight-indigo']
 
 export function ThemeMenu() {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const { themeId, setThemeId } = useThemeController()
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
   const open = Boolean(anchorEl)
 
   const menuId = useId()
 
+  const themeLabelKey = {
+    'cozy-light': 'shell.theme.cozyLight',
+    'slate-dark': 'shell.theme.slateDark',
+    'midnight-indigo': 'shell.theme.midnightIndigo',
+  } as const
+
   return (
     <>
-      <Tooltip title="Tema" enterDelay={300}>
+      <Tooltip title={t('shell.theme.tooltip')} enterDelay={300}>
         <IconButton
           type="button"
-          aria-label="Cambiar tema"
+          aria-label={t('shell.theme.aria')}
           aria-haspopup="menu"
           aria-expanded={open ? 'true' : undefined}
           aria-controls={open ? menuId : undefined}
@@ -59,7 +63,7 @@ export function ThemeMenu() {
         anchorEl={anchorEl}
         open={open}
         onClose={() => setAnchorEl(null)}
-        MenuListProps={{ 'aria-label': 'Selector de tema' }}
+        MenuListProps={{ 'aria-label': t('shell.theme.menu') }}
         slotProps={{
           paper: {
             sx: {
@@ -73,7 +77,7 @@ export function ThemeMenu() {
           },
         }}
       >
-        {(Object.keys(THEME_LABELS) as AppThemeId[]).map((id) => (
+        {THEME_IDS.map((id) => (
           <MenuItem
             key={id}
             selected={id === themeId}
@@ -86,7 +90,7 @@ export function ThemeMenu() {
               {id === themeId ? <CheckRounded fontSize="small" /> : null}
             </ListItemIcon>
             <ListItemText
-              primary={THEME_LABELS[id]}
+              primary={t(themeLabelKey[id])}
               primaryTypographyProps={{ variant: 'body2', fontWeight: id === themeId ? 800 : 600 }}
             />
           </MenuItem>
@@ -95,4 +99,3 @@ export function ThemeMenu() {
     </>
   )
 }
-

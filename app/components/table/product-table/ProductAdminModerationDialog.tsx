@@ -12,6 +12,8 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type ProductAdminModerationMode = 'block' | 'approve'
 
 export type ProductAdminModerationDialogProps = {
@@ -23,21 +25,6 @@ export type ProductAdminModerationDialogProps = {
   onConfirm: () => void
 }
 
-function copy(mode: ProductAdminModerationMode, productName: string) {
-  if (mode === 'block') {
-    return {
-      title: 'Bloquear por administración',
-      body: `¿Confirmás que querés marcar «${productName}» como bloqueado por administración? Dejará de estar permitido en el catálogo.`,
-      confirm: 'Aceptar',
-    }
-  }
-  return {
-    title: 'Permitir en catálogo',
-    body: `¿Confirmás que querés marcar «${productName}» como permitido por administración?`,
-    confirm: 'Aceptar',
-  }
-}
-
 export function ProductAdminModerationDialog({
   open,
   productName,
@@ -46,7 +33,13 @@ export function ProductAdminModerationDialog({
   onClose,
   onConfirm,
 }: ProductAdminModerationDialogProps) {
-  const { title, body, confirm } = copy(mode, productName)
+  const { t } = useTranslations()
+
+  const title = mode === 'block' ? t('products.moderation.block.title') : t('products.moderation.approve.title')
+  const body =
+    mode === 'block'
+      ? t('products.moderation.block.body', { productName })
+      : t('products.moderation.approve.body', { productName })
 
   const handleDialogClose = () => {
     if (loading) return
@@ -75,7 +68,7 @@ export function ProductAdminModerationDialog({
         </Typography>
         <IconButton
           type="button"
-          aria-label="Cerrar"
+          aria-label={t('common.close')}
           onClick={() => {
             if (!loading) onClose()
           }}
@@ -94,7 +87,7 @@ export function ProductAdminModerationDialog({
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Stack direction="row" spacing={1.5} width="100%" justifyContent="flex-end" flexWrap="wrap" useFlexGap>
           <Button type="button" variant="outlined" onClick={() => !loading && onClose()} disabled={loading}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -105,7 +98,7 @@ export function ProductAdminModerationDialog({
             startIcon={loading ? <CircularProgress color="inherit" size={18} aria-hidden /> : undefined}
             sx={{ minWidth: loading ? 148 : undefined }}
           >
-            {loading ? 'Guardando…' : confirm}
+            {loading ? t('common.saving') : t('common.confirm')}
           </Button>
         </Stack>
       </DialogActions>

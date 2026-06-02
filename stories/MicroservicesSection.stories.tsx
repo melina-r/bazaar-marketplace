@@ -26,17 +26,17 @@ export const CargandoTarjetas: Story = {
   args: {
     items: [
       { loading: true, kind: 'gateway', name: 'API Gateway' },
-      { loading: true, kind: 'catalog', name: 'Catálogo (productos)' },
-      { loading: true, kind: 'profiles', name: 'Perfiles' },
-      { loading: true, kind: 'carts', name: 'Carritos' },
+      { loading: true, kind: 'catalog', name: 'Catalog (products)' },
+      { loading: true, kind: 'profiles', name: 'Profiles' },
+      { loading: true, kind: 'carts', name: 'Carts' },
       { loading: true, kind: 'wishlist', name: 'Wishlist' },
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText(/cargando estado de api gateway/i)).toBeInTheDocument()
-    await expect(canvas.getByLabelText(/cargando estado de carritos/i)).toBeInTheDocument()
-    await expect(canvas.getByLabelText(/cargando estado de wishlist/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/loading status of api gateway/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/loading status of carts/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/loading status of wishlist/i)).toBeInTheDocument()
   },
 }
 
@@ -54,7 +54,7 @@ export const Default: Story = {
       },
       {
         kind: 'profiles',
-        name: 'Perfiles',
+        name: 'Profiles',
         region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '99.9%',
         latencyMs: 45,
@@ -63,7 +63,7 @@ export const Default: Story = {
       },
       {
         kind: 'catalog',
-        name: 'Catálogo de productos',
+        name: 'Product catalog',
         region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '98.4%',
         latencyMs: 124,
@@ -72,7 +72,7 @@ export const Default: Story = {
       },
       {
         kind: 'carts',
-        name: 'Carritos',
+        name: 'Carts',
         region: MICROSERVICES_REGION_CAPTION,
         uptimeLabel: '99.99%',
         latencyMs: 180,
@@ -92,9 +92,9 @@ export const Default: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/microservicios/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/microservices/i)).toBeInTheDocument()
     await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
-    await expect(canvas.getByText('Catálogo de productos')).toBeInTheDocument()
+    await expect(canvas.getByText('Product catalog')).toBeInTheDocument()
     await expect(canvas.getByText('Wishlist')).toBeInTheDocument()
     await expect(canvas.getAllByText(MICROSERVICES_REGION_CAPTION).length).toBe(5)
   },

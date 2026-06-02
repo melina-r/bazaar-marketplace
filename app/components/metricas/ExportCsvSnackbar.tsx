@@ -7,6 +7,8 @@ import Snackbar from '@mui/material/Snackbar'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type ExportCsvSnackbarProps = {
   open: boolean
   title?: string
@@ -14,14 +16,13 @@ export type ExportCsvSnackbarProps = {
   onClose?: () => void
 }
 
-export function ExportCsvSnackbar({
-  open,
-  title = 'Generando CSV…',
-  description = 'El reporte se descargará automáticamente.',
-  onClose,
-}: ExportCsvSnackbarProps) {
+export function ExportCsvSnackbar({ open, title, description, onClose }: ExportCsvSnackbarProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
+
+  const resolvedTitle = title ?? t('metrics.export.generatingTitle')
+  const resolvedDescription = description ?? t('metrics.export.autoDownloadDescription')
 
   return (
     <Snackbar
@@ -60,17 +61,16 @@ export function ExportCsvSnackbar({
         />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 900, lineHeight: 1.1 }}>
-            {title}
+            {resolvedTitle}
           </Typography>
           <Typography variant="caption" sx={{ color: nc.on_surface_variant, fontWeight: 600 }}>
-            {description}
+            {resolvedDescription}
           </Typography>
         </Box>
-        <IconButton aria-label="Cerrar" size="small" onClick={() => onClose?.()}>
+        <IconButton aria-label={t('common.close')} size="small" onClick={() => onClose?.()}>
           <Close fontSize="small" />
         </IconButton>
       </Box>
     </Snackbar>
   )
 }
-

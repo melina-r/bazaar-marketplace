@@ -41,7 +41,7 @@ export function adminProductDetailFixture(id: string): AdminProductDetailFixture
     createdAt: now,
     updatedAt: now,
     sellerId: 'demo-seller',
-    categoryLabel: 'Moda',
+    categoryKey: 'fashion',
     adminStatus: 'allowed',
     media: {
       images: [

@@ -10,6 +10,8 @@ import dynamic from 'next/dynamic'
 
 import { MetricsCardShell } from './MetricsCardShell'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 const UsersEvolutionBarChart = dynamic(
   () => import('./UsersEvolutionBarChart').then((mod) => mod.UsersEvolutionBarChart),
   {
@@ -35,21 +37,27 @@ export type UsersEvolutionCardProps = {
 
 export function UsersEvolutionCard({
   points,
-  badgeText = '+12.4% vs prev.',
-  title = 'Evolución de Usuarios',
-  subtitle = 'Crecimiento orgánico semanal',
-  footnote = '*Datos simulados para UI. Conectaremos a la API cuando esté lista.',
+  badgeText,
+  title,
+  subtitle,
+  footnote,
 }: UsersEvolutionCardProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
+
+  const resolvedTitle = title ?? t('metrics.usersEvolution.title')
+  const resolvedSubtitle = subtitle ?? t('metrics.usersEvolution.subtitleDefault')
+  const resolvedBadge = badgeText ?? t('metrics.usersEvolution.badgeMock')
+  const resolvedFootnote = footnote ?? t('metrics.usersEvolution.footnoteMock')
 
   return (
     <MetricsCardShell
-      title={title}
-      subtitle={subtitle}
+      title={resolvedTitle}
+      subtitle={resolvedSubtitle}
       action={
         <Chip
-          label={badgeText}
+          label={resolvedBadge}
           size="small"
           sx={{
             bgcolor: alpha(nc.surface_container, 0.9),
@@ -73,9 +81,9 @@ export function UsersEvolutionCard({
         >
           <UsersEvolutionBarChart points={points} />
         </Box>
-        {footnote ? (
+        {resolvedFootnote ? (
           <Typography variant="caption" sx={{ color: nc.on_surface_variant, fontWeight: 600 }}>
-            {footnote}
+            {resolvedFootnote}
           </Typography>
         ) : null}
       </Stack>

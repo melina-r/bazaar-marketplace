@@ -12,7 +12,7 @@ const meta = {
   args: {
     shownCount: 4,
     totalCount: 128,
-    itemLabel: 'usuarios',
+    itemLabel: 'users',
     pageCount: 8,
     page: 1,
     onPageChange: fn(),
@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent('Mostrando 4 de 128 usuarios')
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent('Showing 4 of 128 users')
 
     await userEvent.click(canvas.getByRole('button', { name: /go to page 2/i }))
     await expect(args.onPageChange).toHaveBeenCalled()
@@ -48,7 +48,7 @@ export const UnaSolaPagina: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent('Mostrando 3 de 3 usuarios')
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent('Showing 3 of 3 users')
     expect(canvas.queryByRole('button', { name: /go to page 2/i })).not.toBeInTheDocument()
   },
 }

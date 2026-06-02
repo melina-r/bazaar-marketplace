@@ -40,18 +40,17 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: /estado: todos/i })).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /^activo$/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /^deshabilitado$/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /sin stock/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /actualizar/i }))
+    await expect(canvas.getByRole('button', { name: /status: all/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /^active$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^disabled$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /out of stock/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^refresh$/i }))
   },
 }
 
 export const Loading: Story = {
   render: () => <Demo loaded={false} fetching />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: /actualizar/i })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: /^refresh$/i })).toBeDisabled()
   },
 }
-

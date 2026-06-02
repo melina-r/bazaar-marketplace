@@ -7,6 +7,8 @@ import {
 } from '@firebase/auth'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import type { TranslationKey } from '@/app/i18n/messages/types'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { bffFetch, setUnauthorizedHandler } from '@/app/lib/api/fetch'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
 
@@ -14,13 +16,15 @@ import { AuthContext, type AuthContextValue, type AuthState } from './auth-conte
 
 const ADMIN_AUTHENTICATE_PATH = '/api/admin/authenticate'
 
-function mapFirebaseError(err: unknown): string {
+type Translate = (key: TranslationKey) => string
+
+function mapFirebaseError(err: unknown, t: Translate): string {
   const e = err as { code?: string; message?: string } | null
   const code = (e?.code ?? '').toLowerCase()
   const msg = (e?.message ?? '').toUpperCase()
 
   if (code === 'auth/operation-not-allowed' || msg.includes('OPERATION_NOT_ALLOWED')) {
-    return 'En Firebase Console: Authentication → Sign-in method → habilitá “Correo/contraseña” (Email/Password).'
+    return t('auth.errors.emailPasswordNotEnabled')
   }
 
   if (
@@ -28,19 +32,19 @@ function mapFirebaseError(err: unknown): string {
     msg.includes('API_KEY_NOT_VALID') ||
     msg.includes('INVALID API_KEY')
   ) {
-    return 'La API key no es válida: revisá NEXT_PUBLIC_FIREBASE_API_KEY (mismo proyecto que el resto de NEXT_PUBLIC_FIREBASE_*).'
+    return t('auth.errors.invalidApiKey')
   }
 
   if (code === 'auth/app-not-authorized' || msg.includes('APP_NOT_AUTHORIZED')) {
-    return 'Dominio no autorizado: en Firebase → Authentication → Settings → Authorized domains agregá “localhost”. En Google Cloud, revisá restricciones de la API key (referrers) para http://localhost:3000/*.'
+    return t('auth.errors.appNotAuthorized')
   }
 
   if (code === 'auth/configuration-not-found' || msg.includes('CONFIGURATION_NOT_FOUND')) {
-    return 'Configuración de Firebase incorrecta: authDomain / projectId no coinciden con el proyecto (revisá .env.local).'
+    return t('auth.errors.configurationNotFound')
   }
 
   if (code === 'auth/user-disabled' || msg.includes('USER_DISABLED')) {
-    return 'Esta cuenta está deshabilitada en Firebase.'
+    return t('auth.errors.userDisabled')
   }
 
   switch (code) {
@@ -48,17 +52,18 @@ function mapFirebaseError(err: unknown): string {
     case 'auth/invalid-login-credentials':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Correo o contraseña incorrectos, o el usuario no existe en este proyecto.'
+      return t('auth.errors.invalidCredentials')
     case 'auth/too-many-requests':
-      return 'Demasiados intentos fallidos. Esperá unos minutos.'
+      return t('auth.errors.tooManyRequests')
     case 'auth/network-request-failed':
-      return 'No pudimos conectarnos. Revisá tu conexión.'
+      return t('auth.errors.networkFailed')
     default:
-      return 'No pudimos iniciar sesión. Probá de nuevo.'
+      return t('auth.errors.signInFailed')
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslations()
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const [signInError, setSignInError] = useState<string | null>(null)
 
@@ -94,27 +99,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (res?.status === 401) {
-        setSignInError('No pudimos validar tu sesión. Probá de nuevo.')
+        setSignInError(t('auth.errors.sessionValidationFailed'))
         void firebaseSignOut(auth)
         setState({ status: 'signed-out' })
         return
       }
 
       if (res?.status === 403) {
-        setSignInError('Tu cuenta no tiene permisos de administrador.')
+        setSignInError(t('auth.errors.notAdmin'))
         void firebaseSignOut(auth)
         setState({ status: 'signed-out' })
         return
       }
 
       if (!res) {
-        setSignInError('No pudimos conectar con el servidor de verificación.')
+        setSignInError(t('auth.errors.verificationServerUnreachable'))
         void firebaseSignOut(auth)
         setState({ status: 'signed-out' })
         return
       }
 
-      setSignInError('No pudimos verificar tu acceso. Probá de nuevo.')
+      setSignInError(t('auth.errors.accessVerificationFailed'))
       void firebaseSignOut(auth)
       setState({ status: 'signed-out' })
     })
@@ -122,32 +127,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true
       unsubscribe()
     }
-  }, [adminAuthenticateUrl])
+  }, [adminAuthenticateUrl, t])
 
   useEffect(() => {
     setUnauthorizedHandler((reason) => {
       setSignInError(
-        reason === 'forbidden'
-          ? 'Tu cuenta no tiene permisos para esta acción.'
-          : 'Tu sesión expiró. Volvé a entrar.',
+        reason === 'forbidden' ? t('auth.errors.forbiddenAction') : t('auth.errors.sessionExpired'),
       )
       void firebaseSignOut(getFirebaseAuth())
     })
     return () => setUnauthorizedHandler(null)
-  }, [])
+  }, [t])
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    setSignInError(null)
-    setState({ status: 'loading' })
-    try {
-      const normalizedEmail = email.trim()
-      await signInWithEmailAndPassword(getFirebaseAuth(), normalizedEmail, password)
-    } catch (err) {
-      const mapped = mapFirebaseError(err)
-      setSignInError(mapped)
-      setState({ status: 'signed-out' })
-    }
-  }, [])
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setSignInError(null)
+      setState({ status: 'loading' })
+      try {
+        const normalizedEmail = email.trim()
+        await signInWithEmailAndPassword(getFirebaseAuth(), normalizedEmail, password)
+      } catch (err) {
+        const mapped = mapFirebaseError(err, t)
+        setSignInError(mapped)
+        setState({ status: 'signed-out' })
+      }
+    },
+    [t],
+  )
 
   const signOut = useCallback(async () => {
     await firebaseSignOut(getFirebaseAuth())

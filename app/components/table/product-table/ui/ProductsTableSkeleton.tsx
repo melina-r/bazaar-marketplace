@@ -13,6 +13,7 @@ import type { Theme } from '@mui/material/styles'
 import type { SxProps } from '@mui/system'
 
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { ProductTableHeadRow } from '@/app/components/table/product-table/ui/ProductTableHeadRow'
 
 export type ProductsTableSkeletonProps = {
@@ -24,6 +25,7 @@ export type ProductsTableSkeletonProps = {
 }
 
 export function ProductsTableSkeleton({ headCellSx, shownCount = 5, totalCount = 142 }: ProductsTableSkeletonProps) {
+  const { t } = useTranslations()
   const rowCount = Math.max(1, shownCount)
   const pageCount = Math.max(1, Math.ceil(Math.max(0, totalCount) / rowCount))
 
@@ -31,7 +33,7 @@ export function ProductsTableSkeleton({ headCellSx, shownCount = 5, totalCount =
     <TableContainer component={Paper} elevation={0} sx={{ bgcolor: 'background.default', border: 0, boxShadow: 'none' }}>
       <Table
         size="medium"
-        aria-label="Cargando tabla de productos"
+        aria-label={t('products.directory.loadingTableAriaLabel')}
         aria-busy="true"
         sx={{ borderCollapse: 'separate', borderSpacing: '0 14px' }}
       >
@@ -99,7 +101,7 @@ export function ProductsTableSkeleton({ headCellSx, shownCount = 5, totalCount =
       <TablePaginationFooter
         shownCount={rowCount}
         totalCount={totalCount}
-        itemLabel="piezas curadas"
+        itemLabel={t('products.directory.paginationItemLabel')}
         pageCount={pageCount}
         page={1}
         onPageChange={() => {}}

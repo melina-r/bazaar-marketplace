@@ -14,6 +14,7 @@ import type { Theme } from '@mui/material/styles'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type DismissibleFeedbackVariant = 'info' | 'success' | 'error'
 
@@ -107,6 +108,7 @@ export function DismissibleFeedback({
   onClose,
 }: DismissibleFeedbackProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const isControlled = open !== undefined
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const visible = isControlled ? Boolean(open) : internalOpen
@@ -149,7 +151,7 @@ export function DismissibleFeedback({
         type="button"
         size="small"
         onClick={handleClose}
-        aria-label="Cerrar aviso"
+        aria-label={t('common.dismissNotice')}
         sx={{
           position: 'absolute',
           top: 8,

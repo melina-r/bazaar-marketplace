@@ -7,17 +7,21 @@ import Typography from '@mui/material/Typography'
 import type { Theme } from '@mui/material/styles'
 import type { SxProps } from '@mui/system'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type UsersTableHeadRowProps = {
   headCellSx: SxProps<Theme>
 }
 
 export function UsersTableHeadRow({ headCellSx }: UsersTableHeadRowProps) {
+  const { t } = useTranslations()
+
   return (
     <TableRow>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 240 }}>
         <Stack spacing={0.35}>
           <Typography component="span" sx={{ font: 'inherit', color: 'inherit' }}>
-            Perfil
+            {t('users.table.columns.profile')}
           </Typography>
           <Typography
             component="span"
@@ -30,26 +34,25 @@ export function UsersTableHeadRow({ headCellSx }: UsersTableHeadRowProps) {
               opacity: 0.9,
             }}
           >
-            & usuario
+            {t('users.table.columns.profileSub')}
           </Typography>
         </Stack>
       </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 200 }}>
-        Email
+        {t('users.table.columns.email')}
       </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 120 }}>
-        DNI
+        {t('users.table.columns.dni')}
       </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 160 }}>
-        Ubicación
+        {t('users.table.columns.location')}
       </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 140 }}>
-        Alta
+        {t('users.table.columns.registered')}
       </TableCell>
       <TableCell component="th" scope="col" align="right" sx={{ ...headCellSx, width: 120 }}>
-        Acciones
+        {t('users.table.columns.actions')}
       </TableCell>
     </TableRow>
   )
 }
-

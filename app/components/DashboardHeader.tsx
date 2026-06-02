@@ -9,9 +9,11 @@ import Stack from '@mui/material/Stack'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import type { NotificationListItem } from '@/app/components/notifications-types'
+import { LocaleMenu } from '@/app/components/LocaleMenu'
 import { NotificationsMenu } from '@/app/components/NotificationsMenu'
 import { ThemeMenu } from '@/app/components/ThemeMenu'
 import { UserMenu } from '@/app/components/UserMenu'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type DashboardHeaderProps = {
   /** Si es `true`, muestra el buscador global (hoy desactivado en el shell hasta conectarlo al BFF). */
@@ -41,7 +43,7 @@ export type DashboardHeaderProps = {
  */
 export function DashboardHeader({
   showGlobalSearch = false,
-  searchPlaceholder = 'Buscar productos, órdenes…',
+  searchPlaceholder,
   searchValue,
   onSearchChange,
   userName = 'Curador Jefe',
@@ -59,6 +61,8 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t('shell.header.searchPlaceholder')
 
   const headerBg = theme.palette.background.default
 
@@ -89,10 +93,10 @@ export function DashboardHeader({
             }}
           >
             <OutlinedInput
-              placeholder={searchPlaceholder}
+              placeholder={resolvedSearchPlaceholder}
               value={searchValue}
               onChange={(e) => onSearchChange?.(e.target.value)}
-              inputProps={{ 'aria-label': 'Buscar en el panel' }}
+              inputProps={{ 'aria-label': t('shell.header.searchAria') }}
               fullWidth
               size="medium"
               startAdornment={
@@ -145,6 +149,8 @@ export function DashboardHeader({
           />
 
           <ThemeMenu />
+
+          <LocaleMenu />
 
           <Divider orientation="vertical" flexItem sx={{ borderColor: nc.outline_variant, display: { xs: 'none', sm: 'block' } }} />
 

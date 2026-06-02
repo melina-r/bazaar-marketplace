@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type UnsavedChangesBarProps = {
   open: boolean
@@ -18,6 +19,7 @@ export type UnsavedChangesBarProps = {
 export function UnsavedChangesBar({ open, saving, onDiscard, onSave }: UnsavedChangesBarProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   if (!open) return null
 
@@ -25,7 +27,7 @@ export function UnsavedChangesBar({ open, saving, onDiscard, onSave }: UnsavedCh
     <Paper
       elevation={0}
       role="region"
-      aria-label="Cambios sin guardar"
+      aria-label={t('products.detail.unsaved.regionAria')}
       sx={{
         position: 'fixed',
         left: '50%',
@@ -43,7 +45,7 @@ export function UnsavedChangesBar({ open, saving, onDiscard, onSave }: UnsavedCh
       }}
     >
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }} justifyContent="space-between">
-        <Typography sx={{ fontWeight: 800 }}>Tenés cambios sin guardar</Typography>
+        <Typography sx={{ fontWeight: 800 }}>{t('products.detail.unsaved.message')}</Typography>
 
         <Stack direction="row" spacing={1} justifyContent={{ xs: 'flex-end', sm: 'flex-end' }}>
           <Button
@@ -52,7 +54,7 @@ export function UnsavedChangesBar({ open, saving, onDiscard, onSave }: UnsavedCh
             onClick={onDiscard}
             sx={{ fontWeight: 900, textTransform: 'none', color: alpha(nc.inverse_on_surface, 0.9) }}
           >
-            Descartar
+            {t('products.detail.unsaved.discard')}
           </Button>
           <Button
             type="button"
@@ -69,11 +71,10 @@ export function UnsavedChangesBar({ open, saving, onDiscard, onSave }: UnsavedCh
               '&:hover': { bgcolor: 'primary.dark', backgroundImage: 'none' },
             }}
           >
-            {saving ? 'Guardando…' : 'Guardar cambios'}
+            {saving ? t('products.detail.unsaved.saving') : t('products.detail.unsaved.save')}
           </Button>
         </Stack>
       </Stack>
     </Paper>
   )
 }
-

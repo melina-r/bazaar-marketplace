@@ -14,6 +14,8 @@ import type { Theme } from '@mui/material/styles'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
+import type { ProductCategoryKey } from '@/app/lib/products/product-category'
 
 export type ProductRowStatus = 'active' | 'disabled_by_admin' | 'paused_by_seller' | 'out_of_stock'
 
@@ -23,7 +25,8 @@ export type AdminProductRow = {
   id: string
   name: string
   imageUrl?: string
-  category?: string
+  /** Clave de categoría del gateway (`electronics`, `fashion`, …). */
+  categoryKey?: ProductCategoryKey
   sellerId?: string
   sellerName?: string
   sellerAvatarUrl?: string
@@ -39,15 +42,18 @@ export type ProductRowProps = {
   onSecondaryActionClick?: (product: AdminProductRow) => void
 }
 
-function formatMoney(cents?: number, currency = 'ARS', locale = 'es-AR'): string {
+function formatMoney(cents?: number, currency = 'ARS', locale = 'en-US'): string {
   if (cents === undefined || cents === null) return '—'
   const n = Number(cents)
   if (!Number.isFinite(n)) return '—'
-  // En el mock: "$12.500" (sin decimales).
   return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(n / 100)
 }
 
-function productStatusChip(theme: Theme, status: ProductRowStatus) {
+function productStatusChip(
+  theme: Theme,
+  status: ProductRowStatus,
+  label: string,
+) {
   const nc = theme.stitch.namedColors
   const r = `${bazaarStitchShapeBorderRadiusPx}px`
   const base = {
@@ -62,7 +68,7 @@ function productStatusChip(theme: Theme, status: ProductRowStatus) {
 
   if (status === 'active') {
     return {
-      label: 'Activo',
+      label,
       sx: {
         ...base,
         bgcolor: alpha(nc.tertiary_fixed, 0.55),
@@ -73,7 +79,7 @@ function productStatusChip(theme: Theme, status: ProductRowStatus) {
   }
   if (status === 'disabled_by_admin') {
     return {
-      label: 'Deshabilitado\npor admin',
+      label,
       sx: {
         ...base,
         bgcolor: nc.error_container,
@@ -84,7 +90,7 @@ function productStatusChip(theme: Theme, status: ProductRowStatus) {
   }
   if (status === 'paused_by_seller') {
     return {
-      label: 'Pausado',
+      label,
       sx: {
         ...base,
         bgcolor: alpha(nc.secondary_container, 0.65),
@@ -94,7 +100,7 @@ function productStatusChip(theme: Theme, status: ProductRowStatus) {
     }
   }
   return {
-    label: 'Sin stock',
+    label,
     sx: {
       ...base,
       bgcolor: alpha(nc.outline_variant, 0.45),
@@ -115,13 +121,22 @@ function initials(name?: string) {
 export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: ProductRowProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
-  const status = productStatusChip(theme, product.status)
+  const { t, categoryLabel, intlLocale } = useTranslations()
+
+  const statusLabels: Record<ProductRowStatus, string> = {
+    active: t('products.table.rowStatus.active'),
+    disabled_by_admin: t('products.table.rowStatus.disabledByAdmin'),
+    paused_by_seller: t('products.table.rowStatus.pausedBySeller'),
+    out_of_stock: t('products.table.rowStatus.outOfStock'),
+  }
+
+  const status = productStatusChip(theme, product.status, statusLabels[product.status])
+  const categoryText = product.categoryKey ? categoryLabel(product.categoryKey) : null
 
   return (
     <TableRow
       hover
       sx={{
-        // En el diseño, cada fila se percibe como "card" sobre el fondo.
         filter: `drop-shadow(0 10px 20px ${alpha(nc.inverse_surface, 0.08)})`,
         '& td': {
           py: 2.25,
@@ -170,7 +185,7 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
               {product.name}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-              {product.category ? `Categoría: ${product.category}` : '—'}
+              {categoryText ? `${t('products.table.categoryPrefix')} ${categoryText}` : '—'}
             </Typography>
           </Stack>
         </Stack>
@@ -200,7 +215,7 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
 
       <TableCell>
         <Typography variant="body2" sx={{ fontWeight: 900, letterSpacing: '-0.02em' }}>
-          {formatMoney(product.priceCents, product.currency)}
+          {formatMoney(product.priceCents, product.currency, intlLocale)}
         </Typography>
       </TableCell>
 
@@ -212,7 +227,7 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
         <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end">
           <IconButton
             size="small"
-            aria-label={`Ver ${product.name}`}
+            aria-label={t('products.table.rowActions.view', { name: product.name })}
             onClick={() => onViewProduct?.(product)}
             sx={{
               color: alpha(nc.on_surface_variant, 0.7),
@@ -227,8 +242,8 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
               size="small"
               aria-label={
                 product.secondaryAction === 'approve'
-                  ? `Habilitar ${product.name} en el catálogo (admin)`
-                  : `Bloquear ${product.name} por administración`
+                  ? t('products.table.rowActions.approveInCatalog', { name: product.name })
+                  : t('products.table.rowActions.blockByAdmin', { name: product.name })
               }
               onClick={() => onSecondaryActionClick?.(product)}
               sx={{
@@ -249,4 +264,3 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
     </TableRow>
   )
 }
-

@@ -38,14 +38,14 @@ export const BloquearUsuarioOk: Story = {
 
     await canvas.findByText('Laura Mitre')
 
-    await userEvent.click(canvas.getByRole('button', { name: /bloquear a laura mitre/i }))
-    const dialog = await doc.findByRole('dialog', { name: /bloquear usuario/i })
+    await userEvent.click(canvas.getByRole('button', { name: /block laura mitre/i }))
+    const dialog = await doc.findByRole('dialog', { name: /block user/i })
     await expect(within(dialog).getByText(/laura mitre/i)).toBeInTheDocument()
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /^bloquear$/i }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^block$/i }))
 
     await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
-    const toast = await doc.findByText(/usuario bloqueado correctamente/i, {}, { timeout: 4000 })
+    const toast = await doc.findByText(/user blocked successfully/i, {}, { timeout: 4000 })
     await expect(toast).toBeInTheDocument()
   },
 }
@@ -68,12 +68,12 @@ export const DesbloquearUsuarioOk: Story = {
 
     await canvas.findByText('Marcos Díaz')
 
-    await userEvent.click(canvas.getByRole('button', { name: /desbloquear a marcos d/i }))
-    const dialog = await doc.findByRole('dialog', { name: /desbloquear usuario/i })
-    await userEvent.click(within(dialog).getByRole('button', { name: /^desbloquear$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /unblock marcos d/i }))
+    const dialog = await doc.findByRole('dialog', { name: /unblock user/i })
+    await userEvent.click(within(dialog).getByRole('button', { name: /^unblock$/i }))
 
     await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
-    const toast = await doc.findByText(/usuario desbloqueado correctamente/i, {}, { timeout: 4000 })
+    const toast = await doc.findByText(/user unblocked successfully/i, {}, { timeout: 4000 })
     await expect(toast).toBeInTheDocument()
   },
 }
@@ -85,12 +85,12 @@ export const CancelarConfirmacion: Story = {
     const doc = within(canvasElement.ownerDocument.body)
 
     await canvas.findByText('Laura Mitre')
-    await userEvent.click(canvas.getByRole('button', { name: /bloquear a laura mitre/i }))
-    const dialog = await doc.findByRole('dialog', { name: /bloquear usuario/i })
+    await userEvent.click(canvas.getByRole('button', { name: /block laura mitre/i }))
+    const dialog = await doc.findByRole('dialog', { name: /block user/i })
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /^cancelar$/i }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^cancel$/i }))
     await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
-    await expect(doc.queryByText(/usuario bloqueado correctamente/i)).not.toBeInTheDocument()
+    await expect(doc.queryByText(/user blocked successfully/i)).not.toBeInTheDocument()
   },
 }
 
@@ -119,9 +119,9 @@ export const ErrorAlBloquear: Story = {
     const doc = within(canvasElement.ownerDocument.body)
 
     await canvas.findByText('Laura Mitre')
-    await userEvent.click(canvas.getByRole('button', { name: /bloquear a laura mitre/i }))
-    const dialog = await doc.findByRole('dialog', { name: /bloquear usuario/i })
-    await userEvent.click(within(dialog).getByRole('button', { name: /^bloquear$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /block laura mitre/i }))
+    const dialog = await doc.findByRole('dialog', { name: /block user/i })
+    await userEvent.click(within(dialog).getByRole('button', { name: /^block$/i }))
 
     const toast = await doc.findByText(/no se pudo bloquear: el usuario est/i, {}, { timeout: 6000 })
     await expect(toast).toBeInTheDocument()

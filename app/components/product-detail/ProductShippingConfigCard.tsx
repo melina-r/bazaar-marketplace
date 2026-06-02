@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductShippingConfigCardProps = {
   freeShipping: boolean
@@ -17,6 +18,7 @@ export type ProductShippingConfigCardProps = {
 export function ProductShippingConfigCard({ freeShipping, showroomPickup, editable = true, onChange }: ProductShippingConfigCardProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   const rowSx = {
     display: 'flex',
@@ -41,31 +43,30 @@ export function ProductShippingConfigCard({ freeShipping, showroomPickup, editab
       }}
     >
       <Typography component="h2" variant="h6" sx={{ fontWeight: 900, color: 'text.primary' }}>
-        Configuración de envío
+        {t('products.detail.shipping.title')}
       </Typography>
 
       <Stack spacing={1.25}>
         <Stack direction="row" sx={rowSx}>
-          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Envío gratis</Typography>
+          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>{t('products.detail.shipping.freeShipping')}</Typography>
           <Switch
             checked={freeShipping}
             disabled={!editable}
             onChange={(_, v) => onChange?.({ freeShipping: v, showroomPickup })}
-            slotProps={{ input: { 'aria-label': 'Envío gratis' } }}
+            slotProps={{ input: { 'aria-label': t('products.detail.shipping.freeShipping') } }}
           />
         </Stack>
 
         <Stack direction="row" sx={rowSx}>
-          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Retiro en showroom</Typography>
+          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>{t('products.detail.shipping.showroomPickup')}</Typography>
           <Switch
             checked={showroomPickup}
             disabled={!editable}
             onChange={(_, v) => onChange?.({ freeShipping, showroomPickup: v })}
-            slotProps={{ input: { 'aria-label': 'Retiro en showroom' } }}
+            slotProps={{ input: { 'aria-label': t('products.detail.shipping.showroomPickup') } }}
           />
         </Stack>
       </Stack>
     </Stack>
   )
 }
-

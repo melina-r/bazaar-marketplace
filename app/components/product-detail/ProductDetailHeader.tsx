@@ -15,12 +15,14 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import { ProductInlineDescription } from '@/app/components/product-detail/ProductInlineDescription'
 import { productDetailEyebrowSx, productDetailSectionSx } from '@/app/components/product-detail/product-detail-section'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { dateFromGatewayAdminIso } from '@/app/lib/gateway/date-from-gateway-admin-iso'
+import type { ProductCategoryKey } from '@/app/lib/products/product-category'
 
 export type ProductDetailHeaderProps = {
   productName: string
   description: string
-  categoryLabel?: string
+  categoryKey?: ProductCategoryKey
   createdAt?: string
   updatedAt?: string
   editing: boolean
@@ -29,18 +31,12 @@ export type ProductDetailHeaderProps = {
   onDescriptionChange?: (description: string) => void
 }
 
-function clientPreferredLocales(): Intl.LocalesArgument {
-  if (typeof navigator === 'undefined') return undefined
-  if (navigator.languages?.length) return [...navigator.languages]
-  return navigator.language || undefined
-}
-
-function formatAdminTimestamp(iso: string | undefined, locales?: Intl.LocalesArgument, timeZone?: string): string | null {
+function formatAdminTimestamp(iso: string | undefined, locale: string, timeZone?: string): string | null {
   const s = iso?.trim()
   if (!s) return null
   const d = dateFromGatewayAdminIso(s)
   if (Number.isNaN(d.getTime())) return s
-  return new Intl.DateTimeFormat(locales as string[], {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
     ...(timeZone ? { timeZone } : {}),
@@ -50,7 +46,7 @@ function formatAdminTimestamp(iso: string | undefined, locales?: Intl.LocalesArg
 export function ProductDetailHeader({
   productName,
   description,
-  categoryLabel,
+  categoryKey,
   createdAt,
   updatedAt,
   editing,
@@ -60,10 +56,10 @@ export function ProductDetailHeader({
 }: ProductDetailHeaderProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t, categoryLabel, intlLocale } = useTranslations()
 
   const clientFormattedDates = useMemo(() => {
     if (typeof window === 'undefined') return null
-    const locales = clientPreferredLocales()
     let timeZone: string | undefined
     try {
       timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -71,13 +67,14 @@ export function ProductDetailHeader({
       timeZone = undefined
     }
     return {
-      created: formatAdminTimestamp(createdAt, locales, timeZone),
-      updated: formatAdminTimestamp(updatedAt, locales, timeZone),
+      created: formatAdminTimestamp(createdAt, intlLocale, timeZone),
+      updated: formatAdminTimestamp(updatedAt, intlLocale, timeZone),
     }
-  }, [createdAt, updatedAt])
+  }, [createdAt, updatedAt, intlLocale])
 
   const createdFmt = clientFormattedDates?.created ?? null
   const updatedFmt = clientFormattedDates?.updated ?? null
+  const categoryText = categoryKey ? categoryLabel(categoryKey) : null
 
   return (
     <Stack spacing={2}>
@@ -89,10 +86,10 @@ export function ProductDetailHeader({
           onClick={onBack}
           sx={{ fontWeight: 800, textTransform: 'none', color: 'text.secondary', px: 0.5 }}
         >
-          Volver a productos
+          {t('products.detail.header.back')}
         </Button>
         <Typography component="span" sx={productDetailEyebrowSx(theme)}>
-          Inventario · Detalle
+          {t('products.detail.header.eyebrow')}
         </Typography>
       </Stack>
 
@@ -122,10 +119,10 @@ export function ProductDetailHeader({
               >
                 {productName}
               </Typography>
-              {categoryLabel ? (
+              {categoryText ? (
                 <Chip
                   size="small"
-                  label={categoryLabel}
+                  label={categoryText}
                   sx={{ fontWeight: 800, borderRadius: 999, bgcolor: alpha(nc.primary_container, 0.35) }}
                 />
               ) : null}
@@ -139,9 +136,9 @@ export function ProductDetailHeader({
 
             {createdFmt || updatedFmt ? (
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }} suppressHydrationWarning>
-                {createdFmt ? <>Creado {createdFmt}</> : null}
+                {createdFmt ? t('products.detail.header.created', { date: createdFmt }) : null}
                 {createdFmt && updatedFmt ? ' · ' : null}
-                {updatedFmt ? <>Actualizado {updatedFmt}</> : null}
+                {updatedFmt ? t('products.detail.header.updated', { date: updatedFmt }) : null}
               </Typography>
             ) : null}
           </Stack>
@@ -170,7 +167,7 @@ export function ProductDetailHeader({
                   }),
             }}
           >
-            {editing ? 'Cancelar edición' : 'Editar producto'}
+            {editing ? t('products.detail.header.cancelEdit') : t('products.detail.header.edit')}
           </Button>
         </Stack>
       </Paper>

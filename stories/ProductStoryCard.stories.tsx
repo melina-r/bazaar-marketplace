@@ -30,8 +30,8 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { level: 2, name: /^descripción$/i })).toBeInTheDocument()
-    await userEvent.type(canvas.getByLabelText(/descripción del producto/i), ' Más detalle.')
+    await expect(canvas.getByRole('heading', { level: 2, name: /^description$/i })).toBeInTheDocument()
+    await userEvent.type(canvas.getByLabelText(/product description/i), ' Más detalle.')
     await expect(args.onChange).toHaveBeenCalled()
   },
 }
@@ -41,7 +41,7 @@ export const SoloLectura: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/inspirado en los tonos tierra/i)).toBeInTheDocument()
-    await expect(canvas.queryByLabelText(/descripción del producto/i)).not.toBeInTheDocument()
+    await expect(canvas.queryByLabelText(/product description/i)).not.toBeInTheDocument()
     await expect(args.onChange).not.toHaveBeenCalled()
   },
 }

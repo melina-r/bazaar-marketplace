@@ -44,7 +44,7 @@ export const ListaDesdeBff: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Reloj Cerámico Minimal')).toBeInTheDocument()
     await expect(await canvas.findByText('Laura Mitre')).toBeInTheDocument()
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/142/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/142/)
   },
 }
 
@@ -58,7 +58,7 @@ export const ErrorHttp: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const retry = await canvas.findByRole('button', { name: /reintentar/i })
+    const retry = await canvas.findByRole('button', { name: /try again/i })
     await expect(retry).toBeInTheDocument()
     await userEvent.click(retry)
   },
@@ -79,7 +79,7 @@ export const Vacio: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText(/no hay productos para mostrar/i)).toBeInTheDocument()
+    await expect(await canvas.findByText(/no products to display/i)).toBeInTheDocument()
   },
 }
 
@@ -99,7 +99,7 @@ export const FiltroSinResultados: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Reloj Cerámico Minimal')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /^deshabilitado$/i }))
-    await expect(await canvas.findByText(/no hay productos en este filtro/i)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /^disabled$/i }))
+    await expect(await canvas.findByText(/no products match this filter/i)).toBeInTheDocument()
   },
 }

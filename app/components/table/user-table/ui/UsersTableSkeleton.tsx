@@ -13,6 +13,7 @@ import { alpha, type Theme } from '@mui/material/styles'
 import type { SxProps } from '@mui/system'
 
 import { UsersTableHeadRow } from '@/app/components/table/user-table/ui/UsersTableHeadRow'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
@@ -78,6 +79,7 @@ export type UsersTableSkeletonProps = {
 }
 
 export function UsersTableSkeleton({ nc, tablePaperSx, headCellSx, skeletonBarSx }: UsersTableSkeletonProps) {
+  const { t } = useTranslations()
   const skeletonFooter = (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
@@ -102,7 +104,7 @@ export function UsersTableSkeleton({ nc, tablePaperSx, headCellSx, skeletonBarSx
 
   return (
     <TableContainer component={Paper} elevation={0} sx={tablePaperSx}>
-      <Table aria-label="Cargando tabla de usuarios" aria-busy="true" size="medium">
+      <Table aria-label={t('users.directory.loadingTableAriaLabel')} aria-busy="true" size="medium">
         <TableHead>
           <UsersTableHeadRow headCellSx={headCellSx} />
         </TableHead>

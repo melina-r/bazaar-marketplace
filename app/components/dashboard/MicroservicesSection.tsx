@@ -5,6 +5,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 import {
   MicroserviceStatusCard,
   MicroserviceStatusCardSkeleton,
@@ -24,9 +26,11 @@ function isSectionItemLoading(it: MicroservicesSectionItem): it is Extract<Micro
   return 'loading' in it && it.loading === true
 }
 
-export function MicroservicesSection({ title = 'Microservicios', items }: MicroservicesSectionProps) {
+export function MicroservicesSection({ title, items }: MicroservicesSectionProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
+  const resolvedTitle = title ?? t('dashboard.microservices.title')
 
   return (
     <Stack spacing={2}>
@@ -60,7 +64,7 @@ export function MicroservicesSection({ title = 'Microservicios', items }: Micros
             },
           }}
         >
-          {title}
+          {resolvedTitle}
         </Typography>
       </Stack>
 

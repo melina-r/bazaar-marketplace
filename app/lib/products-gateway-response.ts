@@ -6,22 +6,13 @@
 
 import type { AdminProductRow, ProductRowSecondaryAction, ProductRowStatus } from '@/app/components/table/product-table/ui/ProductRow'
 import type { BffPaginatedList } from '@/app/lib/gateway/bff-paginated-list'
+import { PRODUCT_CATEGORY_KEYS, type ProductCategoryKey } from '@/app/lib/products/product-category'
 import { z } from 'zod'
 
 /** Listado de productos admin tal como lo consume el directorio (tabla + totales). */
 export type AdminProductListPage = BffPaginatedList<AdminProductRow>
 
-const categoryEnum = z.enum([
-  'electronics',
-  'fashion',
-  'home',
-  'books',
-  'toys',
-  'sports',
-  'beauty',
-  'automotive',
-  'other',
-])
+const categoryEnum = z.enum(PRODUCT_CATEGORY_KEYS)
 
 const adminProductRowSchema = z.object({
   id: z.number().int(),
@@ -51,19 +42,6 @@ const multipleAdminProductsSchema = z.object({
   pagination: paginationSchema,
 })
 
-/** Etiquetas ES para `category` del gateway (listado admin y detalle). */
-export const ADMIN_PRODUCT_CATEGORY_LABELS: Record<z.infer<typeof categoryEnum>, string> = {
-  electronics: 'Electrónica',
-  fashion: 'Moda',
-  home: 'Hogar',
-  books: 'Libros',
-  toys: 'Juguetes',
-  sports: 'Deportes',
-  beauty: 'Belleza',
-  automotive: 'Automotor',
-  other: 'Otros',
-}
-
 function rowStatus(dto: z.infer<typeof adminProductRowSchema>): ProductRowStatus {
   if (dto.adminStatus === 'blocked') return 'disabled_by_admin'
   if (dto.status === 'paused') return 'paused_by_seller'
@@ -89,7 +67,7 @@ function gatewayDtoToAdminRow(dto: z.infer<typeof adminProductRowSchema>): Admin
     name: dto.title.trim(),
     status: rowStatus(dto),
     secondaryAction: rowSecondary(dto),
-    category: ADMIN_PRODUCT_CATEGORY_LABELS[dto.category],
+    categoryKey: dto.category as ProductCategoryKey,
     sellerId: dto.sellerId,
     currency: 'ARS',
     imageUrl: imageUrl && imageUrl.length > 0 ? imageUrl : undefined,

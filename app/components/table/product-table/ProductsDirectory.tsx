@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
+import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { ProductsTable } from '@/app/components/table/product-table/ProductsTable'
 import { ProductsTableSkeleton } from '@/app/components/table/product-table/ui/ProductsTableSkeleton'
@@ -20,9 +21,6 @@ import { useProducts } from '@/app/lib/query/use-admin-products-directory'
 import { useSellerProfilesLookup } from '@/app/lib/query/use-seller-profiles-lookup'
 
 export const PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT = BFF_ADMIN_PRODUCTS_LIST
-
-const PRODUCTS_LIST_ERROR_DESCRIPTION =
-  'No pudimos cargar el catálogo en este momento. Verificá tu conexión o intentá nuevamente.'
 
 type SharedDirectoryProps = {
   pageSize?: number
@@ -62,6 +60,7 @@ const eyebrowSx = {
 export function ProductsDirectory(props: ProductsDirectoryProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const isRemote = isRemoteProps(props)
 
   const pageSizeStatic = props.pageSize ?? 5
@@ -155,13 +154,13 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
   const pageHeader = (
     <Stack spacing={1}>
       <Typography component="span" sx={eyebrowSx}>
-        Inventario
+        {t('products.directory.eyebrow')}
       </Typography>
       <Typography component="h2" variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}>
-        Productos
+        {t('products.directory.title')}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-        Estado, curaduría y acciones sobre el catálogo.
+        {t('products.directory.subtitle')}
       </Typography>
     </Stack>
   )
@@ -191,12 +190,12 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
   let body: ReactNode
   switch (bodyKind) {
     case 'error': {
-      const detail = dataError ?? 'Error desconocido'
+      const detail = dataError ?? t('products.directory.unknownError')
       body = (
         <ConnectionErrorPanel
           technicalDetail={detail}
           onRetry={directory.refresh}
-          description={PRODUCTS_LIST_ERROR_DESCRIPTION}
+          description={t('products.directory.listErrorDescription')}
         />
       )
       break
@@ -207,14 +206,14 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
     case 'empty':
       body = (
         <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          No hay productos para mostrar.
+          {t('products.directory.empty')}
         </Alert>
       )
       break
     case 'emptyFilter':
       body = (
         <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          No hay productos en este filtro.
+          {t('products.directory.emptyFilter')}
         </Alert>
       )
       break

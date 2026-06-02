@@ -19,7 +19,7 @@ const meta = {
   argTypes: {
     autoHideAfterMs: {
       control: { type: 'number', min: 0, step: 500 },
-      description: '0 = sin auto-cierre (solo botón cerrar).',
+      description: '0 = no auto-dismiss (close button only).',
     },
   },
   decorators: [
@@ -34,61 +34,60 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Solo lectura visual: el `play` no cierra el aviso. */
+/** Visual-only: the `play` does not dismiss the notice. */
 const playSoloVisible = async (canvasElement: HTMLElement, role: 'alert' | 'status', name: RegExp) => {
   const canvas = within(canvasElement)
   await expect(canvas.getByRole(role, { name })).toBeInTheDocument()
-  await expect(canvas.getByRole('button', { name: /cerrar aviso/i })).toBeInTheDocument()
+  await expect(canvas.getByRole('button', { name: /dismiss notice/i })).toBeInTheDocument()
 }
 
 export const Error: Story = {
   args: {
     variant: 'error',
-    title: 'Aviso de moderación',
-    description:
-      'Los productos marcados en coral fueron restringidos por infringir términos de calidad.',
+    title: 'Moderation notice',
+    description: 'Products marked in coral were restricted for quality policy violations.',
     onClose: fn(),
   },
   play: async ({ canvasElement }) => {
-    await playSoloVisible(canvasElement, 'alert', /aviso de moderación/i)
+    await playSoloVisible(canvasElement, 'alert', /moderation notice/i)
   },
 }
 
 export const Info: Story = {
   args: {
     variant: 'info',
-    title: 'Novedades del catálogo',
-    description: 'Podés filtrar por estado o actualizar la lista para ver los últimos cambios.',
+    title: 'Catalog updates',
+    description: 'You can filter by status or refresh the list to see the latest changes.',
     onClose: fn(),
   },
   play: async ({ canvasElement }) => {
-    await playSoloVisible(canvasElement, 'status', /novedades del catálogo/i)
+    await playSoloVisible(canvasElement, 'status', /catalog updates/i)
   },
 }
 
 export const Success: Story = {
   args: {
     variant: 'success',
-    title: 'Cambios guardados',
-    description: 'La publicación quedó actualizada correctamente.',
+    title: 'Changes saved',
+    description: 'The listing was updated successfully.',
     onClose: fn(),
   },
   play: async ({ canvasElement }) => {
-    await playSoloVisible(canvasElement, 'status', /cambios guardados/i)
+    await playSoloVisible(canvasElement, 'status', /changes saved/i)
   },
 }
 
 export const SoloTitulo: Story = {
   args: {
     variant: 'info',
-    title: 'Sin descripción',
+    title: 'No description',
     onClose: fn(),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { name: /^sin descripción$/i, level: 3 })).toBeInTheDocument()
-    await expect(canvas.getByRole('status', { name: /sin descripción/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /cerrar aviso/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('heading', { name: /^no description$/i, level: 3 })).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: /no description/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /dismiss notice/i })).toBeInTheDocument()
   },
 }
 
@@ -98,13 +97,13 @@ function ControlledDemo() {
     <Box>
       <DismissibleFeedback
         variant="info"
-        title="Panel sincronizado"
-        description="Este aviso está controlado por el contenedor."
+        title="Panel synced"
+        description="This notice is controlled by the container."
         open={open}
         onClose={() => setOpen(false)}
       />
       <Box aria-live="polite" sx={{ mt: 2, typography: 'body2', color: 'text.secondary' }}>
-        {open ? 'Visible' : 'Oculto'}
+        {open ? 'Visible' : 'Hidden'}
       </Box>
     </Box>
   )
@@ -113,50 +112,50 @@ function ControlledDemo() {
 export const Controlado: Story = {
   args: {
     variant: 'info',
-    title: 'Panel sincronizado',
+    title: 'Panel synced',
   },
   render: () => <ControlledDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Visible')).toBeInTheDocument()
-    await expect(canvas.getByRole('status', { name: /panel sincronizado/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /cerrar aviso/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: /panel synced/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /dismiss notice/i })).toBeInTheDocument()
   },
 }
 
-/** Interacción: aquí sí se prueba el cierre (modo no controlado). */
+/** Interaction: tests dismiss in uncontrolled mode. */
 export const InteraccionCierra: Story = {
-  name: 'Interacción · cerrar (no controlado)',
+  name: 'Interaction · dismiss (uncontrolled)',
   args: {
     variant: 'error',
-    title: 'Probar cierre',
-    description: 'Esta historia ejecuta el click en Cerrar al correr tests.',
+    title: 'Test dismiss',
+    description: 'This story clicks Dismiss when tests run.',
     onClose: fn(),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    const region = canvas.getByRole('alert', { name: /probar cierre/i })
+    const region = canvas.getByRole('alert', { name: /test dismiss/i })
     await expect(region).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /cerrar aviso/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /dismiss notice/i }))
     await expect(args.onClose).toHaveBeenCalled()
-    await expect(canvas.queryByRole('alert', { name: /probar cierre/i })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('alert', { name: /test dismiss/i })).not.toBeInTheDocument()
   },
 }
 
-/** Interacción: cierre en modo controlado. */
+/** Interaction: dismiss in controlled mode. */
 export const InteraccionControlado: Story = {
-  name: 'Interacción · cerrar (controlado)',
+  name: 'Interaction · dismiss (controlled)',
   args: {
     variant: 'info',
-    title: 'Panel sincronizado',
+    title: 'Panel synced',
   },
   render: () => <ControlledDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Visible')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /cerrar aviso/i }))
-    await expect(await canvas.findByText('Oculto')).toBeInTheDocument()
-    await expect(canvas.queryByRole('status', { name: /panel sincronizado/i })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /dismiss notice/i }))
+    await expect(await canvas.findByText('Hidden')).toBeInTheDocument()
+    await expect(canvas.queryByRole('status', { name: /panel synced/i })).not.toBeInTheDocument()
   },
 }
 
@@ -173,7 +172,7 @@ function CornerToastDemo({
     <>
       <Box sx={{ p: 2 }}>
         <Button variant="contained" onClick={() => setToastOpen(true)}>
-          Mostrar aviso
+          Show notice
         </Button>
       </Box>
       <Portal>
@@ -203,9 +202,9 @@ function CornerToastDemo({
   )
 }
 
-/** Botón que abre el aviso fijo abajo a la derecha, entrando desde abajo (`Slide`). */
+/** Button opens a fixed bottom-right notice entering from below (`Slide`). */
 export const EsquinaInferiorDerecha: Story = {
-  name: 'Demo · esquina inferior derecha',
+  name: 'Demo · bottom-right corner',
   parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
@@ -216,8 +215,8 @@ export const EsquinaInferiorDerecha: Story = {
   ],
   args: {
     variant: 'info',
-    title: 'Aviso desde la esquina',
-    description: 'Entró desde abajo. Con auto-cierre en 0 ms solo podés cerrar con la X.',
+    title: 'Corner notice',
+    description: 'Entered from below. With auto-dismiss at 0 ms you can only close with the X.',
     autoHideAfterMs: 0,
   },
   render: (args) => (
@@ -231,27 +230,27 @@ export const EsquinaInferiorDerecha: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
-    await userEvent.click(canvas.getByRole('button', { name: /mostrar aviso/i }))
-    await expect(await doc.findByRole('status', { name: /aviso desde la esquina/i }, { timeout: 2000 })).toBeInTheDocument()
-    await expect(doc.getByRole('button', { name: /cerrar aviso/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /show notice/i }))
+    await expect(await doc.findByRole('status', { name: /corner notice/i }, { timeout: 2000 })).toBeInTheDocument()
+    await expect(doc.getByRole('button', { name: /dismiss notice/i })).toBeInTheDocument()
   },
 }
 
-/** Auto-cierre tras N ms (sin click en cerrar). */
+/** Auto-dismiss after N ms (no dismiss click). */
 export const InteraccionAutoOculta: Story = {
-  name: 'Interacción · auto-cierre',
+  name: 'Interaction · auto-dismiss',
   args: {
     variant: 'success',
-    title: 'Se cierra sola',
-    description: 'En unos instantes desaparece sola.',
+    title: 'Auto-dismisses',
+    description: 'It will disappear in a moment.',
     autoHideAfterMs: 900,
     onClose: fn(),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /se cierra sola/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('status', { name: /auto-dismisses/i })).toBeInTheDocument()
     await waitFor(() => expect(args.onClose).toHaveBeenCalled(), { timeout: 3000 })
-    await waitFor(() => expect(canvas.queryByRole('status', { name: /se cierra sola/i })).not.toBeInTheDocument(), {
+    await waitFor(() => expect(canvas.queryByRole('status', { name: /auto-dismisses/i })).not.toBeInTheDocument(), {
       timeout: 3000,
     })
   },

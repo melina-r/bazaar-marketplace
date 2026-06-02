@@ -32,13 +32,13 @@ export const Rail: Story = {
     const dashboard = canvas.getByRole('button', { name: /^dashboard$/i })
     await expect(dashboard).toHaveAttribute('aria-current', 'page')
 
-    await userEvent.click(canvas.getByRole('button', { name: /^usuarios$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^users$/i }))
     await expect(args.onNavigate).toHaveBeenCalledWith('users')
 
-    await userEvent.click(canvas.getByRole('button', { name: /^contraer$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^collapse$/i }))
     await expect(args.onCollapsedChange).toHaveBeenLastCalledWith(true)
 
-    await userEvent.click(canvas.getByRole('button', { name: /expandir menú lateral/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /expand sidebar/i }))
     await expect(args.onCollapsedChange).toHaveBeenLastCalledWith(false)
   },
 }
@@ -51,7 +51,7 @@ export const Colapsada: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Bazaar')).not.toBeVisible()
-    await expect(canvas.getByRole('button', { name: /^productos$/i })).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('button', { name: /^products$/i })).toHaveAttribute('aria-current', 'page')
   },
 }
 
@@ -74,6 +74,6 @@ export const ConLayout: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: /^órdenes$/i })).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('button', { name: /^orders$/i })).toHaveAttribute('aria-current', 'page')
   },
 }

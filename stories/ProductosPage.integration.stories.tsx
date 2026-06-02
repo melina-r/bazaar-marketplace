@@ -72,25 +72,25 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
 
-    await expect(canvas.getByRole('button', { name: /^productos$/i })).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('button', { name: /^products$/i })).toHaveAttribute('aria-current', 'page')
 
-    await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
-    await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /notifications/i }))
+    await expect(await doc.findByRole('heading', { name: /^notifications$/i })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(canvas.getByRole('button', { name: /cambiar tema/i }))
-    await expect(await doc.findByRole('menu', { name: /selector de tema/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /change theme/i }))
+    await expect(await doc.findByRole('menu', { name: /theme selector/i })).toBeInTheDocument()
     await userEvent.click(doc.getByRole('menuitem', { name: /midnight indigo/i }))
 
-    await expect(canvas.getByRole('table', { name: /cargando tabla de productos/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('table', { name: /loading products table/i })).toBeInTheDocument()
 
-    const table = await canvas.findByRole('table', { name: /tabla de productos del backoffice/i }, { timeout: 4000 })
+    const table = await canvas.findByRole('table', { name: /backoffice products table/i }, { timeout: 4000 })
     await expect(table).toBeInTheDocument()
     await expect(canvas.getByText('Reloj Cerámico Minimal')).toBeInTheDocument()
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/4/)
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/142/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/4/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/142/)
 
-    await userEvent.click(canvas.getByRole('button', { name: /^actualizar$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^refresh$/i }))
   },
 }
 

@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type TablePaginationFooterProps = {
   /** Cantidad de elementos que se muestran actualmente (p. ej. filas en la página). */
@@ -33,6 +34,7 @@ export function TablePaginationFooter({
 }: TablePaginationFooterProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   return (
     <Stack
@@ -48,11 +50,11 @@ export function TablePaginationFooter({
       }}
     >
       <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-        Mostrando{' '}
+        {t('common.pagination.showing')}{' '}
         <Box component="span" sx={{ color: 'text.primary', fontWeight: 800 }}>
           {shownCount}
         </Box>{' '}
-        de{' '}
+        {t('common.pagination.of')}{' '}
         <Box component="span" sx={{ color: 'text.primary', fontWeight: 800 }}>
           {totalCount}
         </Box>{' '}

@@ -15,6 +15,8 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 import { useCallback, useId, useMemo, useState, type MouseEvent } from 'react'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type UserMenuProps = {
   userName: string
   userRole: string
@@ -36,6 +38,7 @@ export function UserMenu({
 }: UserMenuProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
   const open = Boolean(anchorEl)
@@ -72,7 +75,7 @@ export function UserMenu({
         component="button"
         type="button"
         onClick={handleOpen}
-        aria-label="Menú de usuario"
+        aria-label={t('shell.userMenu.aria')}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? 'user-menu-popover' : undefined}
@@ -150,7 +153,7 @@ export function UserMenu({
         <MenuList dense disablePadding>
           <MenuItem onClick={() => run(onProfileClick)} sx={{ py: 1.1, px: 2 }}>
             <PersonOutline sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-            Mi Perfil
+            {t('shell.userMenu.profile')}
           </MenuItem>
           <MenuItem
             disabled={!onInviteCuratorClick}
@@ -158,11 +161,11 @@ export function UserMenu({
             sx={{ py: 1.1, px: 2 }}
           >
             <PersonAddAltOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-            Invitá a un curador
+            {t('shell.userMenu.inviteCurator')}
           </MenuItem>
           <MenuItem onClick={() => run(onSettingsClick)} sx={{ py: 1.1, px: 2 }}>
             <SettingsOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-            Ajustes
+            {t('shell.userMenu.settings')}
           </MenuItem>
         </MenuList>
 
@@ -171,7 +174,7 @@ export function UserMenu({
         <MenuList dense disablePadding>
           <MenuItem onClick={() => run(onLogoutClick)} sx={{ py: 1.2, px: 2, color: 'primary.main', fontWeight: 800 }}>
             <LogoutOutlined sx={{ mr: 1.25 }} />
-            Cerrar Sesión
+            {t('shell.userMenu.logout')}
           </MenuItem>
         </MenuList>
       </Popover>

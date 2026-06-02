@@ -12,6 +12,7 @@ import type { AdminProductRow } from '@/app/components/table/product-table/ui/Pr
 import { PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT, ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
 import { ProductAdminModerationDialog, type ProductAdminModerationMode } from '@/app/components/table/product-table/ProductAdminModerationDialog'
 import { putAdminProductCatalogAdminStatus } from '@/app/lib/admin-product-catalog-moderation'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
 
 type ModerationState =
@@ -21,6 +22,7 @@ type ModerationState =
 export function ProductosPageClient() {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const { t } = useTranslations()
 
   const [moderation, setModeration] = useState<ModerationState>({ open: false })
   const [snackbar, setSnackbar] = useState<{ open: boolean; severity: 'success' | 'error'; message: string }>({
@@ -42,13 +44,13 @@ export function ProductosPageClient() {
       setSnackbar({
         open: true,
         severity: 'success',
-        message: 'Estado de administración actualizado.',
+        message: t('products.feedback.adminStatusUpdated'),
       })
       await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.productDetail(productId) })
     },
     onError: (e: unknown) => {
-      const message = e instanceof Error ? e.message : 'No se pudo actualizar el producto.'
+      const message = e instanceof Error ? e.message : t('products.feedback.productUpdateFailed')
       setSnackbar({ open: true, severity: 'error', message })
     },
   })

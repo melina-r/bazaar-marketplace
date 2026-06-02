@@ -33,7 +33,7 @@ export const SinOnClose: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /^cerrar$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^close$/i }))
   },
 }
 
@@ -72,7 +72,7 @@ export const Demo: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: /mostrar snackbar/i }))
     await expect(canvas.getByRole('status')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /^cerrar$/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^close$/i }))
     await expect(args.onClose).toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: /mostrar snackbar/i }))
     await expect(canvas.getByRole('status')).toBeInTheDocument()

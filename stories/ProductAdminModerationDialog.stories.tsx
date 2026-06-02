@@ -35,7 +35,7 @@ function DialogHarness({
   return (
     <Box sx={{ p: 2 }}>
       <Button type="button" onClick={() => setOpen(true)}>
-        Abrir diálogo
+        Open dialog
       </Button>
       <ProductAdminModerationDialog
         open={open}
@@ -63,16 +63,16 @@ export const Bloquear: Story = {
   play: async ({ args, canvasElement }) => {
     const doc = within(canvasElement.ownerDocument.body)
 
-    await expect(await doc.findByRole('dialog', { name: /bloquear por administración/i })).toBeInTheDocument()
-    await userEvent.click(doc.getByRole('button', { name: /^cancelar$/i }))
+    await expect(await doc.findByRole('dialog', { name: /block by administration/i })).toBeInTheDocument()
+    await userEvent.click(doc.getByRole('button', { name: /^cancel$/i }))
     await expect(args.onClose).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
 
     const abrirDialogo = () =>
-      doc.getByRole('button', { name: /abrir diálogo/i, hidden: true })
+      doc.getByRole('button', { name: /open dialog/i, hidden: true })
 
     await userEvent.click(abrirDialogo())
-    await userEvent.click(doc.getByRole('button', { name: /^cerrar$/i }))
+    await userEvent.click(doc.getByRole('button', { name: /^close$/i }))
     await expect(args.onClose).toHaveBeenCalledTimes(2)
     await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
 
@@ -84,7 +84,7 @@ export const Bloquear: Story = {
     await waitFor(() => expect(doc.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 4000 })
 
     await userEvent.click(abrirDialogo())
-    await userEvent.click(doc.getByRole('button', { name: /^aceptar$/i }))
+    await userEvent.click(doc.getByRole('button', { name: /^confirm$/i }))
     await expect(args.onConfirm).toHaveBeenCalledTimes(1)
   },
 }
@@ -93,7 +93,7 @@ export const Permitir: Story = {
   args: { mode: 'approve' },
   play: async ({ canvasElement }) => {
     const doc = within(canvasElement.ownerDocument.body)
-    await expect(await doc.findByRole('dialog', { name: /permitir en catálogo/i })).toBeInTheDocument()
+    await expect(await doc.findByRole('dialog', { name: /allow in catalog/i })).toBeInTheDocument()
   },
 }
 
@@ -102,9 +102,9 @@ export const Cargando: Story = {
   play: async ({ canvasElement }) => {
     const doc = within(canvasElement.ownerDocument.body)
     const dialog = await doc.findByRole('dialog')
-    await expect(within(dialog).getByRole('button', { name: /^cancelar$/i })).toBeDisabled()
-    await expect(within(dialog).getByRole('button', { name: /^cerrar$/i })).toBeDisabled()
-    await expect(within(dialog).getByRole('button', { name: /guardando/i })).toBeDisabled()
+    await expect(within(dialog).getByRole('button', { name: /^cancel$/i })).toBeDisabled()
+    await expect(within(dialog).getByRole('button', { name: /^close$/i })).toBeDisabled()
+    await expect(within(dialog).getByRole('button', { name: /saving/i })).toBeDisabled()
     await expect(dialog).toBeInTheDocument()
   },
 }

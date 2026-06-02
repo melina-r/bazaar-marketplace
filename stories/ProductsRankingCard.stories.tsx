@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /ver reporte completo/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /view full report/i }))
     await expect(args.onViewFullReportClick).toHaveBeenCalled()
   },
 }
@@ -100,7 +100,7 @@ export const SinHandlerReporte: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /ver reporte completo/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /view full report/i }))
   },
 }
 

@@ -20,6 +20,7 @@ import {
 } from '@/app/components/product-detail/product-detail-section'
 import type { ProductDetailDraft } from '@/app/components/product-detail/types'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductCatalogStatusCardProps = {
   stock: number
@@ -28,7 +29,6 @@ export type ProductCatalogStatusCardProps = {
   featured?: boolean
   editing: boolean
   onAdminStateChange?: (next: ProductAdminStateChange) => void
-  /** Sin tarjeta propia (panel lateral unificado). */
   embedded?: boolean
 }
 
@@ -104,6 +104,7 @@ export function ProductCatalogStatusCard({
 }: ProductCatalogStatusCardProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const admin = adminStatus ?? 'allowed'
 
   const fieldSx = {
@@ -118,17 +119,21 @@ export function ProductCatalogStatusCard({
   const publicationTone: StatusRowProps['tone'] = sellerPublicationStatus === 'active' ? 'success' : 'warning'
   const adminTone: StatusRowProps['tone'] = admin === 'blocked' ? 'error' : 'success'
 
+  const stockLabel = t('products.detail.catalogStatus.edit.stockLabel')
+  const publicationLabel = t('products.detail.catalogStatus.edit.sellerPublicationLabel')
+  const adminModerationLabel = t('products.detail.catalogStatus.edit.adminModerationLabel')
+
   const body = (
     <>
       {editing ? (
         <Stack spacing={2}>
           <TextField
             type="number"
-            label="Unidades en stock"
+            label={stockLabel}
             size="small"
             fullWidth
             value={stock}
-            inputProps={{ min: 0, step: 1, 'aria-label': 'Stock en unidades' }}
+            inputProps={{ min: 0, step: 1, 'aria-label': t('products.detail.catalogStatus.edit.stockAria') }}
             onChange={(e) => {
               const raw = e.target.value
               const parsed = raw === '' ? 0 : Number.parseInt(raw, 10)
@@ -138,10 +143,10 @@ export function ProductCatalogStatusCard({
             sx={fieldSx}
           />
           <FormControl size="small" fullWidth sx={fieldSx}>
-            <InputLabel id="product-detail-publication-label">Publicación del vendedor</InputLabel>
+            <InputLabel id="product-detail-publication-label">{publicationLabel}</InputLabel>
             <Select
               labelId="product-detail-publication-label"
-              label="Publicación del vendedor"
+              label={publicationLabel}
               value={sellerPublicationStatus}
               onChange={(e) =>
                 onAdminStateChange?.({
@@ -149,22 +154,22 @@ export function ProductCatalogStatusCard({
                 })
               }
             >
-              <MenuItem value="active">Activa en catálogo</MenuItem>
-              <MenuItem value="paused">Pausada por el vendedor</MenuItem>
+              <MenuItem value="active">{t('products.detail.catalogStatus.edit.sellerPublicationActive')}</MenuItem>
+              <MenuItem value="paused">{t('products.detail.catalogStatus.edit.sellerPublicationPaused')}</MenuItem>
             </Select>
           </FormControl>
           <FormControl size="small" fullWidth sx={fieldSx}>
-            <InputLabel id="product-detail-admin-label">Moderación admin</InputLabel>
+            <InputLabel id="product-detail-admin-label">{adminModerationLabel}</InputLabel>
             <Select
               labelId="product-detail-admin-label"
-              label="Moderación admin"
+              label={adminModerationLabel}
               value={admin}
               onChange={(e) =>
                 onAdminStateChange?.({ adminStatus: e.target.value as ProductDetailDraft['adminStatus'] })
               }
             >
-              <MenuItem value="allowed">Visible (permitido)</MenuItem>
-              <MenuItem value="blocked">Bloqueado por admin</MenuItem>
+              <MenuItem value="allowed">{t('products.detail.catalogStatus.edit.adminVisible')}</MenuItem>
+              <MenuItem value="blocked">{t('products.detail.catalogStatus.edit.adminBlocked')}</MenuItem>
             </Select>
           </FormControl>
         </Stack>
@@ -181,29 +186,41 @@ export function ProductCatalogStatusCard({
           }}
         >
           <StatusRow
-            label="Inventario"
-            value={stock <= 0 ? 'Sin stock' : `${stock} unidades`}
+            label={t('products.detail.catalogStatus.inventory')}
+            value={
+              stock <= 0
+                ? t('products.detail.catalogStatus.outOfStock')
+                : t('products.detail.catalogStatus.stockUnitsCount', { count: stock })
+            }
             tone={stockTone}
           />
           <StatusRow
-            label="Publicación"
-            value={sellerPublicationStatus === 'active' ? 'Activa' : 'Pausada'}
+            label={t('products.detail.catalogStatus.publication')}
+            value={
+              sellerPublicationStatus === 'active'
+                ? t('products.detail.catalogStatus.publicationActive')
+                : t('products.detail.catalogStatus.publicationPaused')
+            }
             tone={publicationTone}
           />
           <StatusRow
-            label="Moderación admin"
-            value={admin === 'blocked' ? 'Bloqueado' : 'Permitido'}
+            label={t('products.detail.catalogStatus.adminModeration')}
+            value={
+              admin === 'blocked'
+                ? t('products.detail.catalogStatus.adminBlocked')
+                : t('products.detail.catalogStatus.adminAllowed')
+            }
             tone={adminTone}
           />
           {featured ? (
             <Stack direction="row" alignItems="center" justifyContent="space-between">
               <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
-                Destacado
+                {t('products.detail.catalogStatus.featured')}
               </Typography>
               <Chip
                 size="small"
                 icon={<Star fontSize="small" aria-hidden />}
-                label="Sí"
+                label={t('common.yes')}
                 sx={{
                   fontWeight: 800,
                   bgcolor: alpha(nc.tertiary_container, 0.45),
@@ -221,7 +238,7 @@ export function ProductCatalogStatusCard({
     return (
       <Stack spacing={1.5}>
         <Typography component="span" sx={productDetailSubsectionLabelSx(theme)}>
-          Estado
+          {t('products.detail.catalogStatus.statusLabel')}
         </Typography>
         {body}
       </Stack>
@@ -231,7 +248,7 @@ export function ProductCatalogStatusCard({
   return (
     <Stack spacing={2} sx={productDetailSectionSx(theme)}>
       <Typography component="h2" variant="subtitle1" sx={productDetailSectionTitleSx(theme)}>
-        Estado en catálogo
+        {t('products.detail.catalogStatus.sectionTitle')}
       </Typography>
       {body}
     </Stack>

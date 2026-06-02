@@ -5,7 +5,9 @@ import { initialize, mswLoader } from 'msw-storybook-addon'
 import React, { useState } from 'react'
 
 import { makeStorybookQueryClient } from '../app/lib/query/query-provider'
+import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY } from '../app/i18n/locale'
 import { createAppTheme } from '../app/theme'
+import { LocaleControllerProvider } from '../app/locale-context'
 import { ThemeControllerProvider, useThemeController } from '../app/theme-context'
 import '../app/globals.css'
 
@@ -21,10 +23,12 @@ const preview = {
         return (
           <StorybookQueryProvider>
             <StyledEngineProvider injectFirst>
-              <ThemeProvider theme={createAppTheme('cozy-light')}>
-                <CssBaseline />
-                <Story />
-              </ThemeProvider>
+              <LocaleControllerProvider>
+                <ThemeProvider theme={createAppTheme('cozy-light')}>
+                  <CssBaseline />
+                  <Story />
+                </ThemeProvider>
+              </LocaleControllerProvider>
             </StyledEngineProvider>
           </StorybookQueryProvider>
         )
@@ -32,18 +36,28 @@ const preview = {
       return (
         <StorybookQueryProvider>
           <StyledEngineProvider injectFirst>
-            <ThemeControllerProvider>
-              <ThemeBridge>
-                <CssBaseline />
-                <Story />
-              </ThemeBridge>
-            </ThemeControllerProvider>
+            <LocaleControllerProvider>
+              <ThemeControllerProvider>
+                <ThemeBridge>
+                  <CssBaseline />
+                  <Story />
+                </ThemeBridge>
+              </ThemeControllerProvider>
+            </LocaleControllerProvider>
           </StyledEngineProvider>
         </StorybookQueryProvider>
       )
     },
   ],
-  loaders: [mswLoader],
+  loaders: [
+    async () => {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, DEFAULT_LOCALE)
+        window.dispatchEvent(new Event('bazaar-locale-change'))
+      }
+    },
+    mswLoader,
+  ],
   parameters: {
     controls: {
       matchers: {

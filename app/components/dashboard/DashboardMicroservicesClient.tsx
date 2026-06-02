@@ -3,6 +3,8 @@
 import { useQueries } from '@tanstack/react-query'
 
 import { MicroservicesSection, type MicroservicesSectionItem } from '@/app/components/dashboard/MicroservicesSection'
+import type { TranslationKey } from '@/app/i18n/messages/types'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { bffFetch } from '@/app/lib/api/fetch'
 import {
   microserviceCardFromProbe,
@@ -27,37 +29,39 @@ const DASHBOARD_MICROSERVICE_PROBE_SLOTS = [
   {
     probeKey: 'gateway' as const,
     kind: 'gateway' as const,
-    name: 'API Gateway',
+    nameKey: 'dashboard.microservices.services.gateway' as TranslationKey,
     bffUrl: BFF_GATEWAY_HEALTH,
   },
   {
     probeKey: 'products' as const,
     kind: 'catalog' as const,
-    name: 'Catálogo (productos)',
+    nameKey: 'dashboard.microservices.services.catalog' as TranslationKey,
     bffUrl: bffGatewayAdminReadyzPath('products'),
   },
   {
     probeKey: 'profiles' as const,
     kind: 'profiles' as const,
-    name: 'Perfiles',
+    nameKey: 'dashboard.microservices.services.profiles' as TranslationKey,
     bffUrl: bffGatewayAdminReadyzPath('profiles'),
   },
   {
     probeKey: 'carts' as const,
     kind: 'carts' as const,
-    name: 'Carritos',
+    nameKey: 'dashboard.microservices.services.carts' as TranslationKey,
     bffUrl: bffGatewayAdminReadyzPath('carts'),
   },
   {
     probeKey: 'wishlists' as const,
     kind: 'wishlist' as const,
-    name: 'Wishlist',
+    nameKey: 'dashboard.microservices.services.wishlist' as TranslationKey,
     bffUrl: bffGatewayAdminReadyzPath('wishlists'),
   },
 ] as const
 
 /** Una query por probe; cada tarjeta puede pasar de skeleton a datos en cuanto responde, sin esperar al resto. */
 export function DashboardMicroservicesClient() {
+  const { t } = useTranslations()
+
   const queryResults = useQueries({
     queries: DASHBOARD_MICROSERVICE_PROBE_SLOTS.map((slot) => ({
       queryKey: adminQueryKeys.dashboardMicroserviceProbe(slot.probeKey),
@@ -73,12 +77,16 @@ export function DashboardMicroservicesClient() {
   })
 
   const items: MicroservicesSectionItem[] = DASHBOARD_MICROSERVICE_PROBE_SLOTS.map((slot, i) => {
+    const serviceName = t(slot.nameKey)
     const q = queryResults[i]
     if (q.isPending) {
-      return { loading: true as const, kind: slot.kind, name: slot.name }
+      return { loading: true as const, kind: slot.kind, name: serviceName }
     }
     const probe = q.data ?? { ok: false, latencyMs: 0 }
-    return microserviceCardFromProbe({ kind: slot.kind, name: slot.name }, probe)
+    return {
+      ...microserviceCardFromProbe({ kind: slot.kind, name: serviceName }, probe),
+      uptimeLabel: probe.ok ? t('dashboard.microservices.probeReady') : t('dashboard.microservices.probeNoResponse'),
+    }
   })
 
   return <MicroservicesSection items={items} />

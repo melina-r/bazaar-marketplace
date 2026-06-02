@@ -18,6 +18,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 import { Fragment, type ReactElement } from 'react'
 
 import type { NotificationCategory, NotificationListItem } from '@/app/components/notifications-types'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type NotificationsPanelProps = {
   items: NotificationListItem[]
@@ -60,6 +61,7 @@ export function NotificationsPanel({
 }: NotificationsPanelProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   return (
     <Stack sx={{ minWidth: 0 }}>
@@ -71,7 +73,7 @@ export function NotificationsPanel({
         spacing={1}
       >
         <Typography id={titleId} component="h2" variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-          Notificaciones
+          {t('shell.notifications.title')}
         </Typography>
         <Button
           type="button"
@@ -88,14 +90,14 @@ export function NotificationsPanel({
             '&:hover': { bgcolor: alpha(nc.primary, 0.06) },
           }}
         >
-          Marcar todas como leídas
+          {t('shell.notifications.markAllRead')}
         </Button>
       </Stack>
 
       {items.length === 0 ? (
         <Box sx={{ px: 2, py: 4, textAlign: 'center' }}>
           <Typography variant="body2" color="text.secondary">
-            No hay notificaciones nuevas.
+            {t('shell.notifications.empty')}
           </Typography>
         </Box>
       ) : (
@@ -186,7 +188,7 @@ export function NotificationsPanel({
             '&:hover': { bgcolor: alpha(nc.primary, 0.06) },
           }}
         >
-          Ver todas las notificaciones
+          {t('shell.notifications.viewAll')}
         </Button>
       </Box>
     </Stack>

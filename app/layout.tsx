@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Bazaar Backoffice",
-  description: "Panel de administración — Bazaar",
+  description: "Bazaar administration panel",
 };
 
 export default function RootLayout({
@@ -19,7 +19,7 @@ export default function RootLayout({
   const authMode = (process.env.NEXT_PUBLIC_BAZAAR_AUTH_MODE ?? "mock").trim();
 
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body className="min-h-full flex flex-col antialiased">
         <MuiProviders>
           <AppQueryProvider>

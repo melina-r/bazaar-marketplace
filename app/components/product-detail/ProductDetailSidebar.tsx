@@ -10,6 +10,7 @@ import { ProductCatalogStatusCard, type ProductCatalogStatusCardProps } from '@/
 import { ProductPricingCard, type ProductPricingCardProps } from '@/app/components/product-detail/ProductPricingCard'
 import { ProductSellerInfo, type ProductSellerInfoProps } from '@/app/components/product-detail/ProductSellerInfo'
 import { productDetailSectionSx, productDetailSectionTitleSx } from '@/app/components/product-detail/product-detail-section'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductDetailSidebarProps = {
   status: ProductCatalogStatusCardProps
@@ -20,11 +21,12 @@ export type ProductDetailSidebarProps = {
 export function ProductDetailSidebar({ status, seller, pricing }: ProductDetailSidebarProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   return (
     <Stack spacing={2.5} sx={{ ...productDetailSectionSx(theme), height: '100%', flex: 1, minHeight: 0, boxSizing: 'border-box' }}>
       <Typography component="h2" variant="subtitle1" sx={productDetailSectionTitleSx(theme)}>
-        Catálogo y venta
+        {t('products.detail.sidebar.title')}
       </Typography>
 
       <ProductCatalogStatusCard {...status} embedded />

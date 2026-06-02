@@ -6,6 +6,8 @@ import IconButton from '@mui/material/IconButton'
 import { alpha } from '@mui/material/styles'
 import { forwardRef } from 'react'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type NotificationsButtonProps = {
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void
   /** Color del borde del punto (p. ej. fondo del header) para que funda con el fondo. */
@@ -29,6 +31,8 @@ export const NotificationsButton = forwardRef<HTMLButtonElement, NotificationsBu
     },
     ref,
   ) {
+    const { t } = useTranslations()
+
     return (
       <Badge
         overlap="circular"
@@ -47,7 +51,7 @@ export const NotificationsButton = forwardRef<HTMLButtonElement, NotificationsBu
           ref={ref}
           type="button"
           onClick={onClick}
-          aria-label="Notificaciones"
+          aria-label={t('shell.notifications.aria')}
           aria-haspopup="dialog"
           aria-expanded={ariaExpanded}
           aria-controls={ariaControls}

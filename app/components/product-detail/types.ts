@@ -25,8 +25,8 @@ export type ProductDetailDraft = {
   updatedAt?: string
   /** `sellerId` del gateway (listado admin). */
   sellerId?: string
-  /** Categoría legible (misma convención que el listado). */
-  categoryLabel?: string
+  /** Categoría del gateway (`electronics`, `fashion`, …). */
+  categoryKey?: ProductDetailPutBaseline['category']
   /** `adminStatus` del gateway (`AdminProductResponseDto`). */
   adminStatus?: 'allowed' | 'blocked'
 

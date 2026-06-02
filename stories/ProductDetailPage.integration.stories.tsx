@@ -28,7 +28,7 @@ function ProductDetailPageComposition() {
     updatedAt: now,
     featured: true,
     adminStatus: 'allowed',
-    categoryLabel: 'Moda',
+    categoryKey: 'fashion',
     sellerId: '101',
     media: {
       images: [
@@ -84,7 +84,7 @@ function ProductDetailPageComposition() {
           <ProductDetailHeader
             productName={draft.name}
             description={draft.story.curatedDescription}
-            categoryLabel={draft.categoryLabel}
+            categoryKey={draft.categoryKey}
             createdAt={draft.createdAt}
             updatedAt={draft.updatedAt}
             editing={editing}
@@ -174,22 +174,22 @@ export const Default: Story = {
     const doc = within(canvasElement.ownerDocument.body)
 
     await expect(canvas.getByRole('heading', { level: 1, name: /artisan terracotta tote/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /editar producto/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /edit product/i })).toBeInTheDocument()
     await expect(canvas.getByText(/inspirado en los tonos tierra/i)).toBeInTheDocument()
 
-    await userEvent.click(canvas.getByRole('button', { name: /editar producto/i }))
-    await expect(canvas.getByLabelText(/descripción del producto/i)).toBeInTheDocument()
-    await expect(canvas.getByLabelText(/stock en unidades/i)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /edit product/i }))
+    await expect(canvas.getByLabelText(/product description/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/stock in units/i)).toBeInTheDocument()
 
-    await userEvent.clear(canvas.getByLabelText(/stock en unidades/i))
-    await userEvent.type(canvas.getByLabelText(/stock en unidades/i), '0')
+    await userEvent.clear(canvas.getByLabelText(/stock in units/i))
+    await userEvent.type(canvas.getByLabelText(/stock in units/i), '0')
 
-    await userEvent.type(canvas.getByLabelText(/descripción del producto/i), ' +1')
-    const bar = await doc.findByRole('region', { name: /cambios sin guardar/i })
+    await userEvent.type(canvas.getByLabelText(/product description/i), ' +1')
+    const bar = await doc.findByRole('region', { name: /unsaved changes/i })
     await expect(bar).toBeInTheDocument()
 
     const barScope = within(bar)
-    await userEvent.click(barScope.getByRole('button', { name: /^guardar cambios$/i }))
-    await expect(await barScope.findByRole('button', { name: /guardando/i })).toBeInTheDocument()
+    await userEvent.click(barScope.getByRole('button', { name: /^save changes$/i }))
+    await expect(await barScope.findByRole('button', { name: /saving/i })).toBeInTheDocument()
   },
 }

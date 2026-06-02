@@ -9,6 +9,8 @@ import dynamic from 'next/dynamic'
 
 import { MetricsCardShell } from './MetricsCardShell'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 const OrdersByStatusPieChart = dynamic(
   () => import('./OrdersByStatusPieChart').then((mod) => mod.OrdersByStatusPieChart),
   {
@@ -31,14 +33,19 @@ export type OrdersByStatusCardProps = {
 }
 
 export function OrdersByStatusCard({
-  totalLabel = 'TOTAL',
+  totalLabel,
   totalValue,
   slices,
-  title = 'Órdenes por Estado',
-  subtitle = 'Distribución logística actual',
+  title,
+  subtitle,
 }: OrdersByStatusCardProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
+
+  const resolvedTotalLabel = totalLabel ?? t('metrics.ordersByStatus.totalLabel')
+  const resolvedTitle = title ?? t('metrics.ordersByStatus.title')
+  const resolvedSubtitle = subtitle ?? t('metrics.ordersByStatus.subtitle')
 
   const colors = [
     nc.primary,
@@ -72,7 +79,7 @@ export function OrdersByStatusCard({
   })()
 
   return (
-    <MetricsCardShell title={title} subtitle={subtitle}>
+    <MetricsCardShell title={resolvedTitle} subtitle={resolvedSubtitle}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems="center">
         <Box sx={{ position: 'relative', width: 220, height: 220, flexShrink: 0 }}>
           <OrdersByStatusPieChart
@@ -99,7 +106,7 @@ export function OrdersByStatusCard({
               {totalValue}
             </Typography>
             <Typography variant="overline" sx={{ letterSpacing: '0.18em', fontWeight: 900, color: nc.on_surface_variant }}>
-              {totalLabel}
+              {resolvedTotalLabel}
             </Typography>
           </Box>
         </Box>

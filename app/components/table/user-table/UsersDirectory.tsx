@@ -12,6 +12,7 @@ import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
 import { UsersTable } from '@/app/components/table/user-table/UsersTable'
 import { UsersTableToolbar } from '@/app/components/table/user-table/ui'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/directory-list-effective-total'
 import { directoryPaginationPageCount } from '@/app/lib/query/directory-pagination-page-count'
 import { BFF_ADMIN_USER_PROFILES_LIST } from '@/app/lib/query/bff-paths'
@@ -22,9 +23,6 @@ export type UsersDirectoryProps = {
   /** Pedido del admin para alternar el estado del usuario (abrirá el modal de confirmación). */
   onAdminStatusActionClick?: (user: AdminUserProfileRow) => void
 }
-
-const USERS_LIST_ERROR_DESCRIPTION =
-  'No pudimos cargar la lista de usuarios en este momento. Por favor, verificá tu conexión a internet o intentá nuevamente.'
 
 const eyebrowSx = {
   display: 'block',
@@ -63,6 +61,7 @@ function buildUserProfilesListUrl(
 export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
 
   const [page, setPage] = useState(1)
   const pageSizeParam = 5
@@ -140,13 +139,13 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
   const pageHeader = (
     <Stack spacing={1}>
       <Typography component="span" sx={eyebrowSx}>
-        Directorio
+        {t('users.directory.eyebrow')}
       </Typography>
       <Typography component="h2" variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}>
-        Usuarios
+        {t('users.directory.title')}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-        Perfiles de usuario registrados en la plataforma. Podés filtrar por nombre o email (coincide con el gateway).
+        {t('users.directory.subtitle')}
       </Typography>
     </Stack>
   )
@@ -165,12 +164,12 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
   let body: ReactNode
   switch (bodyKind) {
     case 'error': {
-      const detail = directory.error ?? 'Error desconocido'
+      const detail = directory.error ?? t('users.directory.unknownError')
       body = (
         <ConnectionErrorPanel
           technicalDetail={detail}
           onRetry={directory.refresh}
-          description={USERS_LIST_ERROR_DESCRIPTION}
+          description={t('users.directory.listErrorDescription')}
         />
       )
       break
@@ -178,9 +177,7 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
     case 'empty':
       body = (
         <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          {hasActiveSearch
-            ? 'No hay usuarios que coincidan con la búsqueda. Probá con otro nombre o email.'
-            : 'No hay usuarios para mostrar.'}
+          {hasActiveSearch ? t('users.directory.emptySearch') : t('users.directory.empty')}
         </Alert>
       )
       break

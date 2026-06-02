@@ -32,13 +32,13 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /30 días/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /30 days/i }))
     await expect(args.onPeriodChange).toHaveBeenCalledWith('30d')
-    await userEvent.click(canvas.getByRole('button', { name: /90 días/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /90 days/i }))
     await expect(args.onPeriodChange).toHaveBeenCalledWith('90d')
-    await userEvent.click(canvas.getByRole('button', { name: /7 días/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /7 days/i }))
     await expect(args.onPeriodChange).toHaveBeenCalledWith('7d')
-    await userEvent.click(canvas.getByRole('button', { name: /exportar csv/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /export csv/i }))
     await expect(args.onExportCsvClick).toHaveBeenCalled()
   },
 }
@@ -51,8 +51,8 @@ export const SinCallbacks: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /90 días/i }))
-    expect(canvas.queryByRole('button', { name: /exportar csv/i })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /90 days/i }))
+    expect(canvas.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument()
   },
 }
 
@@ -76,10 +76,10 @@ export const ModoOscuro: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /7 días/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /7 days/i }))
     await expect(args.onPeriodChange).toHaveBeenCalledWith('7d')
-    await userEvent.click(canvas.getByRole('button', { name: /90 días/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /30 días/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /90 days/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /30 days/i }))
   },
 }
 

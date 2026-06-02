@@ -22,6 +22,7 @@ import {
 } from '@/app/design-tokens/bazaar-stitch'
 import { SessionLoadingSplash } from '@/app/components/auth/SessionLoadingSplash'
 import { useOptionalAuth } from '@/app/lib/auth/auth-context'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type LoginFormValues = {
   email: string
@@ -62,6 +63,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
   const auth = useOptionalAuth()
+  const { t } = useTranslations()
   const sessionBusy = auth?.state.status === 'loading'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -69,7 +71,11 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
   const [submitting, setSubmitting] = useState(false)
 
   const formBusy = submitting || sessionBusy
-  const primaryCtaLabel = submitting ? 'Ingresando…' : sessionBusy ? 'Verificando acceso…' : 'Ingresar'
+  const primaryCtaLabel = submitting
+    ? t('login.submitting')
+    : sessionBusy
+      ? t('login.verifying')
+      : t('login.submit')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -193,7 +199,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                 lineHeight: 1.25,
               }}
             >
-              Curaduría Digital con sello Argentino.
+              {t('login.heroQuote')}
             </Typography>
             <Box
               sx={{
@@ -242,7 +248,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                 letterSpacing: '-0.01em',
               }}
             >
-              Digital Curator
+              {t('login.tagline')}
             </Typography>
           </Box>
 
@@ -250,10 +256,10 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
             <Stack spacing={4}>
               <Stack spacing={1}>
                 <Typography component="h2" variant="h4" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                  ¡Hola de nuevo!
+                  {t('login.titleGreeting')}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Ingresá tus credenciales para gestionar el panel.
+                  {t('login.subtitleForm')}
                 </Typography>
               </Stack>
 
@@ -267,7 +273,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                 <Stack spacing={3}>
                   <Stack spacing={0.75}>
                     <Typography component="label" htmlFor="login-email" sx={labelSx}>
-                      Email
+                      {t('login.emailLabel')}
                     </Typography>
                     <TextField
                       id="login-email"
@@ -289,7 +295,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                   <Stack spacing={0.75}>
                     <Stack direction="row" alignItems="center" justifyContent="space-between">
                       <Typography component="label" htmlFor="login-password" sx={labelSx}>
-                        Contraseña
+                        {t('login.passwordLabel')}
                       </Typography>
                       <Link
                         href="#"
@@ -300,7 +306,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                           color: nc.tertiary,
                         }}
                       >
-                        ¿Te la olvidaste?
+                        {t('login.forgotPassword')}
                       </Link>
                     </Stack>
                     <TextField
@@ -321,7 +327,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                           endAdornment: (
                             <InputAdornment position="end">
                               <IconButton
-                                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                                 aria-pressed={showPassword}
                                 edge="end"
                                 size="small"
@@ -381,7 +387,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                           letterSpacing: '0.2em',
                         }}
                       >
-                        O también
+                        {t('login.orAlso')}
                       </Typography>
                       <Box sx={{ flex: 1, height: '1px', bgcolor: nc.surface_variant }} />
                     </Stack>
@@ -408,7 +414,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                         alt=""
                         sx={{ width: 20, height: 20, mr: 1, objectFit: 'contain' }}
                       />
-                      Continuar con Google
+                      {t('login.google')}
                     </Button>
                   </Stack>
                 </Stack>
@@ -425,7 +431,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
             }}
           >
             <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
-              Acceso exclusivo para personal de curaduría y administración de <strong>Bazaar S.A.</strong>
+              {t('login.footerNote')} <strong>{t('login.footerCompany')}</strong>
             </Typography>
           </Box>
         </Box>

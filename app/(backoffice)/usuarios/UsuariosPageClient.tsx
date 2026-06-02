@@ -13,6 +13,7 @@ import {
 } from '@/app/components/table/user-table/UserAdminModerationDialog'
 import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
 import { setAdminUserProfileAdminStatus } from '@/app/lib/admin-user-profile-moderation'
+import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 type ModerationState =
@@ -25,6 +26,7 @@ const INITIAL_SNACKBAR: SnackbarState = { open: false, severity: 'success', mess
 
 export function UsuariosPageClient() {
   const queryClient = useQueryClient()
+  const { t } = useTranslations()
 
   const [moderation, setModeration] = useState<ModerationState>({ open: false })
   const [snackbar, setSnackbar] = useState<SnackbarState>(INITIAL_SNACKBAR)
@@ -56,14 +58,14 @@ export function UsuariosPageClient() {
         severity: 'success',
         message:
           variables.target === 'blocked'
-            ? 'Usuario bloqueado correctamente.'
-            : 'Usuario desbloqueado correctamente.',
+            ? t('users.feedback.blocked')
+            : t('users.feedback.unblocked'),
       })
       await queryClient.invalidateQueries({ queryKey: ['admin', 'user-profiles'] })
     },
     onError: (e: unknown) => {
       const message =
-        e instanceof Error && e.message ? e.message : 'No se pudo actualizar el usuario.'
+        e instanceof Error && e.message ? e.message : t('users.feedback.updateFailed')
       setSnackbar({ open: true, severity: 'error', message })
     },
   })

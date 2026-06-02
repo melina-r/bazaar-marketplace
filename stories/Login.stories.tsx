@@ -22,11 +22,11 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { level: 2, name: /hola de nuevo/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('heading', { level: 2, name: /welcome back/i })).toBeInTheDocument()
 
     await userEvent.type(canvas.getByRole('textbox', { name: /^email$/i }), 'admin@bazaar.com.ar')
-    await userEvent.type(canvas.getByLabelText(/^contraseña$/i), 'bazaar1234')
-    await userEvent.click(canvas.getByRole('button', { name: /ingresar/i }))
+    await userEvent.type(canvas.getByLabelText(/^password$/i), 'bazaar1234')
+    await userEvent.click(canvas.getByRole('button', { name: /sign in/i }))
 
     await expect(args.onSubmit).toHaveBeenCalledWith({
       email: 'admin@bazaar.com.ar',
@@ -38,19 +38,19 @@ export const Default: Story = {
 export const ContinuarConGoogle: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /continuar con google/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /continue with google/i }))
     await expect(args.onGoogleClick).toHaveBeenCalled()
   },
 }
 
 export const ConError: Story = {
   args: {
-    errorMessage: 'Correo o contraseña incorrectos. Probá de nuevo.',
+    errorMessage: 'Incorrect email or password. Try again.',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const alert = await canvas.findByRole('alert')
-    await expect(alert).toHaveTextContent(/incorrectos/i)
+    await expect(alert).toHaveTextContent(/incorrect email or password/i)
   },
 }
 
@@ -58,14 +58,14 @@ export const MostrarContraseña: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     // Texto exacto: /contraseña/i también matchea el aria-label "Mostrar contraseña".
-    const input = canvas.getByLabelText('Contraseña')
+    const input = canvas.getByLabelText('Password')
     await userEvent.type(input, 'clave123')
     await expect(input).toHaveAttribute('type', 'password')
 
-    await userEvent.click(canvas.getByRole('button', { name: /mostrar contraseña/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /show password/i }))
     await expect(input).toHaveAttribute('type', 'text')
 
-    await userEvent.click(canvas.getByRole('button', { name: /ocultar contraseña/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /hide password/i }))
     await expect(input).toHaveAttribute('type', 'password')
   },
 }

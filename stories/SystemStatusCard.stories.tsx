@@ -24,9 +24,9 @@ type Story = StoryObj<typeof meta>
 
 export const Ok: Story = {
   args: {
-    title: 'Estado del Sistema',
-    description: 'Todos los servicios están operando con normalidad en Buenos Aires.',
-    metricLabel: 'Latencia',
+    title: 'System status',
+    description: 'All services are operating normally in Buenos Aires.',
+    metricLabel: 'Latency',
     metricValue: '24ms',
     severity: 'ok',
   },
@@ -34,9 +34,9 @@ export const Ok: Story = {
 
 export const Attention: Story = {
   args: {
-    title: 'Estado del Sistema',
-    description: 'Detectamos degradación en algunos servicios. Revisá el gateway.',
-    metricLabel: 'Latencia',
+    title: 'System status',
+    description: 'We detected degradation in some services. Check the gateway.',
+    metricLabel: 'Latency',
     metricValue: '450ms',
     severity: 'attention',
   },
@@ -44,25 +44,24 @@ export const Attention: Story = {
 
 export const WithContext: Story = {
   args: {
-    title: 'Estado del Sistema',
-    description: 'Todos los servicios están operando con normalidad en Buenos Aires.',
-    metricLabel: 'Latencia',
+    title: 'System status',
+    description: 'All services are operating normally in Buenos Aires.',
+    metricLabel: 'Latency',
     metricValue: '24ms',
     severity: 'ok',
   },
   render: () => (
     <Stack spacing={2}>
       <Typography variant="h6" sx={{ fontWeight: 900 }}>
-        Sistema
+        System
       </Typography>
       <SystemStatusCard
-        title="Estado del Sistema"
-        description="Todos los servicios están operando con normalidad en Buenos Aires."
-        metricLabel="Latencia"
+        title="System status"
+        description="All services are operating normally in Buenos Aires."
+        metricLabel="Latency"
         metricValue="24ms"
         severity="ok"
       />
     </Stack>
   ),
 }
-

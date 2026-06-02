@@ -49,16 +49,16 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
 
-    await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
-    await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
-    await expect(doc.getByText(/marcar todas como leídas/i)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /notifications/i }))
+    await expect(await doc.findByRole('heading', { name: /^notifications$/i })).toBeInTheDocument()
+    await expect(doc.getByText(/mark all as read/i)).toBeInTheDocument()
     await expect(doc.getByText(/Reloj Cerámico/i)).toBeInTheDocument()
     await expect(args.onNotificationsOpen).toHaveBeenCalled()
 
-    await userEvent.click(doc.getByRole('button', { name: /marcar todas como leídas/i }))
+    await userEvent.click(doc.getByRole('button', { name: /mark all as read/i }))
     await expect(args.onMarkAllRead).toHaveBeenCalled()
 
-    await userEvent.click(doc.getByRole('button', { name: /ver todas las notificaciones/i }))
+    await userEvent.click(doc.getByRole('button', { name: /view all notifications/i }))
     await expect(args.onViewAll).toHaveBeenCalled()
   },
 }
@@ -70,8 +70,8 @@ export const ListaVacia: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
-    await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
-    await expect(await doc.findByText(/no hay notificaciones nuevas/i)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /notifications/i }))
+    await expect(await doc.findByText(/no new notifications/i)).toBeInTheDocument()
   },
 }
 

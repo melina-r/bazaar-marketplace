@@ -81,7 +81,7 @@ export const BuscadorPorNombre: Story = {
   play: async ({ canvas }) => {
     const search = await canvas.findByRole(
       'searchbox',
-      { name: /buscar usuarios por nombre o email/i },
+      { name: /search users by name or email/i },
       { timeout: 10_000 },
     )
     await userEvent.type(search, 'Laura')
@@ -102,22 +102,22 @@ export const ListaStitch: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i }, { timeout: 4000 })
+    const table = await canvas.findByRole('table', { name: /backoffice users table/i }, { timeout: 4000 })
     await expect(table).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /perfil/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /profile/i })).toBeInTheDocument()
     await expect(canvas.getByRole('columnheader', { name: /^email$/i })).toBeInTheDocument()
     await expect(canvas.getByRole('columnheader', { name: /^dni$/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /ubicación/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('columnheader', { name: /^alta$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /location/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /^joined$/i })).toBeInTheDocument()
     await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 6000 })).toBeInTheDocument()
     await expect(canvas.getByText('laura.mitre@bazaar.test')).toBeInTheDocument()
     await expect(canvas.getByText('@laura.mitre')).toBeInTheDocument()
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/5/)
-    await expect(canvas.getByText(/mostrando/i)).toHaveTextContent(/128/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/5/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/128/)
     // Acción única por fila según `adminStatus`: la fixture tiene mezcla allowed/blocked.
-    await expect(canvas.getByRole('button', { name: /bloquear a laura mitre/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /desbloquear a marcos d/i })).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /actualizar/i }))
+    await expect(canvas.getByRole('button', { name: /block laura mitre/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /unblock marcos d/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /^refresh$/i }))
     await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
   },
 }
@@ -248,7 +248,7 @@ export const RespuestaSinArray: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('status')).toHaveTextContent(/no hay usuarios/i)
+    await expect(await canvas.findByRole('status')).toHaveTextContent(/no users to display/i)
   },
 }
 
@@ -263,7 +263,7 @@ export const Vacio: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('status')).toHaveTextContent(/no hay usuarios/i)
+    await expect(await canvas.findByRole('status')).toHaveTextContent(/no users to display/i)
   },
 }
 
@@ -279,11 +279,11 @@ export const ErrorServidor: Story = {
   },
   play: async ({ canvas }) => {
     const alert = await canvas.findByRole('alert')
-    await expect(alert).toHaveTextContent(/error de conexión/i)
-    await expect(alert).toHaveTextContent(/lista de usuarios/i)
+    await expect(alert).toHaveTextContent(/connection error/i)
+    await expect(alert).toHaveTextContent(/user list/i)
     await expect(alert).toHaveTextContent(/503/)
-    await expect(canvas.getByRole('button', { name: /^reintentar$/i })).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: /ver estado del sistema/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /^try again$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('link', { name: /system status/i })).toBeInTheDocument()
   },
 }
 
@@ -299,9 +299,9 @@ export const Cargando: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const table = await canvas.findByRole('table', { name: /tabla de usuarios del backoffice/i })
+    const table = await canvas.findByRole('table', { name: /backoffice users table/i })
     await expect(table).toHaveAttribute('aria-busy', 'true')
-    await expect(canvas.getByRole('columnheader', { name: /^alta$/i })).toBeInTheDocument()
+    await expect(canvas.getByRole('columnheader', { name: /^joined$/i })).toBeInTheDocument()
   },
 }
 
@@ -316,12 +316,11 @@ export const AccionBloquearDesbloquear: Story = {
     await canvas.findByText('Laura Mitre')
 
     // Laura está `allowed` ⇒ aparece "Bloquear".
-    const bloquearLaura = canvas.getByRole('button', { name: /bloquear a laura mitre/i })
+    const bloquearLaura = canvas.getByRole('button', { name: /block laura mitre/i })
     await userEvent.click(bloquearLaura)
     await expect(args.onAdminStatusActionClick).toHaveBeenCalledTimes(1)
 
-    // Marcos está `blocked` ⇒ aparece "Desbloquear".
-    const desbloquearMarcos = canvas.getByRole('button', { name: /desbloquear a marcos d/i })
+    const desbloquearMarcos = canvas.getByRole('button', { name: /unblock marcos d/i })
     await userEvent.click(desbloquearMarcos)
     await expect(args.onAdminStatusActionClick).toHaveBeenCalledTimes(2)
   },

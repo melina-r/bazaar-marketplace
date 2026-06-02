@@ -20,7 +20,7 @@ export const Activo: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/activo/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/active/i)).toBeInTheDocument()
   },
 }
 
@@ -30,7 +30,7 @@ export const Bloqueado: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/bloqueado/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/blocked/i)).toBeInTheDocument()
   },
 }
 

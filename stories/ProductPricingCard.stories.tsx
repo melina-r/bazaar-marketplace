@@ -28,8 +28,8 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { level: 2, name: /^precio$/i })).toBeInTheDocument()
-    await userEvent.type(canvas.getByLabelText(/precio de venta/i), '{selectall}15000')
+    await expect(canvas.getByRole('heading', { level: 2, name: /^price$/i })).toBeInTheDocument()
+    await userEvent.type(canvas.getByLabelText(/sale price/i), '{selectall}15000')
     await expect(args.onChange).toHaveBeenCalled()
   },
 }
@@ -38,7 +38,7 @@ export const SoloLectura: Story = {
   args: { editable: false, onChange: fn() },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText(/precio de venta/i)).toBeDisabled()
+    await expect(canvas.getByLabelText(/sale price/i)).toBeDisabled()
     await expect(args.onChange).not.toHaveBeenCalled()
   },
 }

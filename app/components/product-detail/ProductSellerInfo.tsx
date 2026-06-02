@@ -16,6 +16,7 @@ import {
   productDetailSubsectionLabelSx,
 } from '@/app/components/product-detail/product-detail-section'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { dateFromGatewayAdminIso } from '@/app/lib/gateway/date-from-gateway-admin-iso'
 import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
 
@@ -36,12 +37,12 @@ function initials(name: string): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
 }
 
-function formatMemberSince(iso: string | undefined): string | null {
+function formatMemberSince(iso: string | undefined, locale: string): string | null {
   const s = iso?.trim()
   if (!s) return null
   const d = dateFromGatewayAdminIso(s)
   if (Number.isNaN(d.getTime())) return null
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(d)
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d)
 }
 
 type SellerMetaItem = { label: string; value: string }
@@ -90,26 +91,32 @@ export function ProductSellerInfo({
 }: ProductSellerInfoProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t, intlLocale } = useTranslations()
   const id = sellerId?.trim()
 
-  const memberSinceLabel = useMemo(() => formatMemberSince(profile?.memberSince), [profile?.memberSince])
+  const memberSinceLabel = useMemo(
+    () => formatMemberSince(profile?.memberSince, intlLocale),
+    [profile?.memberSince, intlLocale],
+  )
 
   if (!id) return null
 
-  const displayName = profile?.displayName ?? (loadError ? 'Vendedor no disponible' : `Perfil #${id}`)
+  const displayName =
+    profile?.displayName ??
+    (loadError ? t('products.detail.seller.unavailable') : t('products.detail.seller.profileFallback', { id }))
   const profileIdLabel = profile?.profileId != null ? String(profile.profileId) : id
 
   const metaItems: SellerMetaItem[] = []
-  if (profile?.email) metaItems.push({ label: 'Email', value: profile.email })
-  if (profile?.location) metaItems.push({ label: 'Ubicación', value: profile.location })
-  if (profile?.dni) metaItems.push({ label: 'DNI', value: profile.dni })
-  if (memberSinceLabel) metaItems.push({ label: 'En Bazaar desde', value: memberSinceLabel })
+  if (profile?.email) metaItems.push({ label: t('products.detail.seller.meta.email'), value: profile.email })
+  if (profile?.location) metaItems.push({ label: t('products.detail.seller.meta.location'), value: profile.location })
+  if (profile?.dni) metaItems.push({ label: t('products.detail.seller.meta.dni'), value: profile.dni })
+  if (memberSinceLabel) metaItems.push({ label: t('products.detail.seller.meta.memberSince'), value: memberSinceLabel })
 
   const body = (
     <Stack spacing={1.75} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={2} alignItems="center" sx={{ width: '100%' }}>
         {loading ? (
-          <CircularProgress size={AVATAR_SIZE} aria-label="Cargando vendedor" sx={{ flexShrink: 0 }} />
+          <CircularProgress size={AVATAR_SIZE} aria-label={t('products.detail.seller.loading')} sx={{ flexShrink: 0 }} />
         ) : (
           <Avatar
             src={profile?.avatarUrl}
@@ -136,7 +143,7 @@ export function ProductSellerInfo({
             {profile?.adminStatus === 'blocked' ? (
               <Chip
                 size="small"
-                label="Cuenta bloqueada"
+                label={t('products.detail.seller.accountBlocked')}
                 color="error"
                 variant="outlined"
                 sx={{ height: 22, fontWeight: 800, fontSize: 11 }}
@@ -154,8 +161,8 @@ export function ProductSellerInfo({
       <SellerMetaGrid items={metaItems} />
 
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, lineHeight: 1.45 }}>
-        ID de perfil · {profileIdLabel}
-        {profile?.userId && profile.userId !== id ? ` · UID · ${profile.userId}` : null}
+        {t('products.detail.seller.profileId', { id: profileIdLabel })}
+        {profile?.userId && profile.userId !== id ? ` · ${t('products.detail.seller.uid', { id: profile.userId })}` : null}
       </Typography>
     </Stack>
   )
@@ -164,7 +171,7 @@ export function ProductSellerInfo({
     return (
       <Stack spacing={1.5} sx={{ width: '100%', flex: 1, minHeight: 0, justifyContent: 'flex-end' }}>
         <Typography component="span" sx={productDetailSubsectionLabelSx(theme)}>
-          Vendedor
+          {t('products.detail.seller.title')}
         </Typography>
         {body}
       </Stack>
@@ -174,7 +181,7 @@ export function ProductSellerInfo({
   return (
     <Stack spacing={1.75} sx={{ ...productDetailSectionSx(theme), width: '100%' }}>
       <Typography component="h2" variant="subtitle1" sx={productDetailSectionTitleSx(theme)}>
-        Vendedor
+        {t('products.detail.seller.title')}
       </Typography>
       {body}
     </Stack>

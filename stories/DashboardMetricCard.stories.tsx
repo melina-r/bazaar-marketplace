@@ -29,38 +29,38 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {
-    title: 'Usuarios totales',
+    title: 'Total users',
     value: '1,240',
-    supportingText: '+ 12% este mes',
+    supportingText: '+ 12% this month',
     delta: { value: '+12%', direction: 'up' },
   },
 }
 
 export const Attention: Story = {
   args: {
-    title: 'Alertas de moderación',
+    title: 'Moderation alerts',
     value: '12',
-    supportingText: 'Acción requerida',
+    supportingText: 'Action required',
     tone: 'attention',
-    delta: { value: '12', direction: 'up', label: 'pendientes' },
+    delta: { value: '12', direction: 'up', label: 'pending' },
   },
 }
 
 export const SoloEtiquetaDelta: Story = {
   args: {
-    title: 'Métrica mínima',
+    title: 'Minimal metric',
     value: '42',
-    delta: { value: '+2', direction: 'up', label: 'vs. ayer' },
+    delta: { value: '+2', direction: 'up', label: 'vs. yesterday' },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/vs\. ayer/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/vs\. yesterday/i)).toBeInTheDocument()
   },
 }
 
 export const ModoOscuro: Story = {
   args: {
-    title: 'Subida',
+    title: 'Uptick',
     value: '900',
   },
   parameters: { themeControllerProvider: false },
@@ -78,14 +78,14 @@ export const ModoOscuro: Story = {
     <Stack spacing={2} direction="row" flexWrap="wrap" useFlexGap>
       <Box sx={{ width: 260 }}>
         <DashboardMetricCard
-          title="Subida"
+          title="Uptick"
           value="900"
-          supportingText="Semana"
+          supportingText="Week"
           delta={{ value: '+4%', direction: 'up' }}
         />
       </Box>
       <Box sx={{ width: 260 }}>
-        <DashboardMetricCard title="Bajada" value="12" supportingText="Hoy" delta={{ value: '-3%', direction: 'down' }} />
+        <DashboardMetricCard title="Downtick" value="12" supportingText="Today" delta={{ value: '-3%', direction: 'down' }} />
       </Box>
     </Stack>
   ),
@@ -98,39 +98,38 @@ export const ModoOscuro: Story = {
 
 export const RowExample: Story = {
   args: {
-    title: 'Usuarios totales',
+    title: 'Total users',
     value: '1,240',
   },
   render: () => (
     <Stack spacing={2}>
       <Typography variant="h6" sx={{ fontWeight: 900 }}>
-        Métricas (ejemplo)
+        Metrics (example)
       </Typography>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <DashboardMetricCard
-            title="Usuarios totales"
+            title="Total users"
             value="1,240"
-            supportingText="+ 12% este mes"
+            supportingText="+ 12% this month"
             delta={{ value: '+12%', direction: 'up' }}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <DashboardMetricCard
-            title="Órdenes recientes"
+            title="Recent orders"
             value="85"
-            supportingText="Hoy"
-            delta={{ value: 'Pico de tráfico', direction: 'down' }}
+            supportingText="Today"
+            delta={{ value: 'Traffic spike', direction: 'down' }}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <DashboardMetricCard title="Productos activos" value="5,430" supportingText="Stock saludable" />
+          <DashboardMetricCard title="Active products" value="5,430" supportingText="Healthy stock" />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <DashboardMetricCard title="Alertas de moderación" value="12" supportingText="Acción requerida" tone="attention" />
+          <DashboardMetricCard title="Moderation alerts" value="12" supportingText="Action required" tone="attention" />
         </Grid>
       </Grid>
     </Stack>
   ),
 }
-

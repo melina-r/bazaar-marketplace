@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react'
 
 import { productDetailSectionSx, productDetailSectionTitleSx } from '@/app/components/product-detail/product-detail-section'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductMediaGalleryImage = {
   id: string
@@ -34,6 +35,7 @@ function clampGalleryIndex(i: number, count: number): number {
 export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const [index, setIndex] = useState(0)
 
   const count = images.length
@@ -80,7 +82,7 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
     <Stack spacing={2} sx={{ ...productDetailSectionSx(theme), height: '100%', flex: 1, minHeight: 0 }}>
       <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1}>
         <Typography component="h2" variant="subtitle1" sx={productDetailSectionTitleSx(theme)}>
-          Imágenes
+          {t('products.detail.media.title')}
         </Typography>
         {count > 0 ? (
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }} aria-live="polite">
@@ -91,8 +93,8 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
 
       <Box
         role="region"
-        aria-label="Galería de imágenes del producto"
-        aria-roledescription="carrusel"
+        aria-label={t('products.detail.media.galleryAria')}
+        aria-roledescription={t('products.detail.media.carouselRole')}
         sx={viewportSx}
       >
         {current ? (
@@ -100,7 +102,7 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
             <Box
               component="img"
               src={current.src}
-              alt={current.alt ?? `Imagen ${safeIndex + 1} del producto`}
+              alt={current.alt ?? t('products.detail.media.imageAlt', { index: safeIndex + 1 })}
               sx={{
                 maxWidth: '100%',
                 maxHeight: '100%',
@@ -114,7 +116,7 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
               <>
                 <IconButton
                   type="button"
-                  aria-label="Imagen anterior"
+                  aria-label={t('products.detail.media.prev')}
                   onClick={goPrev}
                   sx={{ ...navButtonSx, left: 12 }}
                   size="small"
@@ -123,7 +125,7 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
                 </IconButton>
                 <IconButton
                   type="button"
-                  aria-label="Imagen siguiente"
+                  aria-label={t('products.detail.media.next')}
                   onClick={goNext}
                   sx={{ ...navButtonSx, right: 12 }}
                   size="small"
@@ -135,13 +137,13 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
           </>
         ) : (
           <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, px: 2, textAlign: 'center' }}>
-            Este producto no tiene imágenes en el catálogo.
+            {t('products.detail.media.empty')}
           </Typography>
         )}
       </Box>
 
       {count > 1 ? (
-        <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap role="tablist" aria-label="Miniaturas">
+        <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap role="tablist" aria-label={t('products.detail.media.thumbnails')}>
           {images.map((img, i) => {
             const selected = i === safeIndex
             return (
@@ -151,7 +153,7 @@ export function ProductMediaGallery({ images }: ProductMediaGalleryProps) {
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                aria-label={img.alt ?? `Ver imagen ${i + 1}`}
+                aria-label={img.alt ?? t('products.detail.media.viewImage', { index: i + 1 })}
                 onClick={() => setIndex(i)}
                 sx={{
                   p: 0,

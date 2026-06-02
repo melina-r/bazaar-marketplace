@@ -8,6 +8,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type MetricsPeriodId = '7d' | '30d' | '90d'
 
 export type MetricsToolbarProps = {
@@ -18,6 +20,7 @@ export type MetricsToolbarProps = {
 
 export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: MetricsToolbarProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
 
   return (
@@ -46,7 +49,7 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
               whiteSpace: { md: 'nowrap' },
             }}
           >
-            Período de Análisis
+            {t('metrics.toolbar.analysisPeriod')}
           </Typography>
           <ButtonGroup
             variant="outlined"
@@ -65,7 +68,7 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
                 bgcolor: period === '7d' ? alpha(nc.primary, theme.palette.mode === 'dark' ? 0.25 : 0.12) : 'transparent',
               }}
             >
-              7 días
+              {t('metrics.toolbar.period7d')}
             </Button>
             <Button
               aria-pressed={period === '30d'}
@@ -74,7 +77,7 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
                 bgcolor: period === '30d' ? alpha(nc.primary, theme.palette.mode === 'dark' ? 0.25 : 0.12) : 'transparent',
               }}
             >
-              30 días
+              {t('metrics.toolbar.period30d')}
             </Button>
             <Button
               aria-pressed={period === '90d'}
@@ -83,7 +86,7 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
                 bgcolor: period === '90d' ? alpha(nc.primary, theme.palette.mode === 'dark' ? 0.25 : 0.12) : 'transparent',
               }}
             >
-              90 días
+              {t('metrics.toolbar.period90d')}
             </Button>
           </ButtonGroup>
         </Stack>
@@ -105,10 +108,9 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
             '&:hover': { backgroundImage: theme.stitch.mainCtaGradient, opacity: 0.96 },
           }}
         >
-          Exportar CSV
+          {t('metrics.toolbar.exportCsv')}
         </Button>
       ) : null}
     </Stack>
   )
 }
-

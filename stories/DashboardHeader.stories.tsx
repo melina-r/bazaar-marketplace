@@ -38,21 +38,26 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const doc = within(canvasElement.ownerDocument.body)
 
-    expect(canvas.queryByRole('textbox', { name: /buscar en el panel/i })).not.toBeInTheDocument()
+    expect(canvas.queryByRole('textbox', { name: /search the panel/i })).not.toBeInTheDocument()
     await expect(canvas.getByText('Curador Jefe')).toBeInTheDocument()
 
-    await userEvent.click(canvas.getByRole('button', { name: /notificaciones/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /notifications/i }))
     await expect(args.onNotificationsClick).toHaveBeenCalled()
-    await expect(await doc.findByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
+    await expect(await doc.findByRole('heading', { name: /^notifications$/i })).toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(canvas.getByRole('button', { name: /cambiar tema/i }))
-    await expect(await doc.findByRole('menu', { name: /selector de tema/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /change theme/i }))
+    await expect(await doc.findByRole('menu', { name: /theme selector/i })).toBeInTheDocument()
     await userEvent.click(doc.getByRole('menuitem', { name: /slate dark/i }))
 
+    await userEvent.click(canvas.getByRole('button', { name: /change language/i }))
+    await expect(await doc.findByRole('menu', { name: /language selector/i })).toBeInTheDocument()
+    await userEvent.click(doc.getByRole('menuitem', { name: /español/i }))
+    await userEvent.keyboard('{Escape}')
+
     await userEvent.click(canvas.getByRole('button', { name: /menú de usuario/i }))
-    await expect(await doc.findByText('Mi Perfil')).toBeInTheDocument()
+    await expect(await doc.findByText('Mi perfil')).toBeInTheDocument()
     await userEvent.click(doc.getByRole('menuitem', { name: /cerrar sesión/i }))
     await expect(args.onLogoutClick).toHaveBeenCalled()
   },
@@ -65,8 +70,8 @@ export const ConBusquedaGlobal: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByPlaceholderText(/buscar productos/i)).toBeInTheDocument()
-    await userEvent.type(canvas.getByRole('textbox', { name: /buscar en el panel/i }), 'orden')
+    await expect(canvas.getByPlaceholderText(/search products/i)).toBeInTheDocument()
+    await userEvent.type(canvas.getByRole('textbox', { name: /search the panel/i }), 'orden')
     await expect(args.onSearchChange).toHaveBeenCalled()
   },
 }

@@ -27,7 +27,7 @@ function rowFromProbe(
     region: MICROSERVICES_REGION_CAPTION,
     latencyMs: probe.latencyMs,
     health: probe.ok ? 'ok' : 'degraded',
-    uptimeLabel: probe.ok ? 'readyz OK' : 'sin respuesta',
+    uptimeLabel: probe.ok ? 'readyz OK' : 'no response',
     spark: sparkFromLatency(probe.latencyMs),
   }
 }
@@ -44,9 +44,9 @@ export function microserviceCardFromProbe(
 export function mapProbesToMicroserviceItems(probes: GatewayMicroserviceProbes): MicroserviceStatusCardProps[] {
   return [
     rowFromProbe({ kind: 'gateway', name: 'API Gateway' }, probes.gateway),
-    rowFromProbe({ kind: 'catalog', name: 'Catálogo (productos)' }, probes.products),
-    rowFromProbe({ kind: 'profiles', name: 'Perfiles' }, probes.profiles),
-    rowFromProbe({ kind: 'carts', name: 'Carritos' }, probes.carts),
+    rowFromProbe({ kind: 'catalog', name: 'Catalog (products)' }, probes.products),
+    rowFromProbe({ kind: 'profiles', name: 'Profiles' }, probes.profiles),
+    rowFromProbe({ kind: 'carts', name: 'Carts' }, probes.carts),
     rowFromProbe({ kind: 'wishlist', name: 'Wishlist' }, probes.wishlists),
   ]
 }
@@ -65,7 +65,7 @@ export function getDecorativeMicroserviceItems(): MicroserviceStatusCardProps[] 
     },
     {
       kind: 'profiles',
-      name: 'Perfiles',
+      name: 'Profiles',
       region: MICROSERVICES_REGION_CAPTION,
       uptimeLabel: '99.9%',
       latencyMs: 45,
@@ -74,7 +74,7 @@ export function getDecorativeMicroserviceItems(): MicroserviceStatusCardProps[] 
     },
     {
       kind: 'catalog',
-      name: 'Catálogo de productos',
+      name: 'Product catalog',
       region: MICROSERVICES_REGION_CAPTION,
       uptimeLabel: '98.4%',
       latencyMs: 124,
@@ -83,7 +83,7 @@ export function getDecorativeMicroserviceItems(): MicroserviceStatusCardProps[] 
     },
     {
       kind: 'carts',
-      name: 'Carritos',
+      name: 'Carts',
       region: MICROSERVICES_REGION_CAPTION,
       uptimeLabel: '99.99%',
       latencyMs: 180,

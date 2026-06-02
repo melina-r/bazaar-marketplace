@@ -12,6 +12,8 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type UserAdminModerationMode = 'block' | 'activate'
 
 export type UserAdminModerationDialogProps = {
@@ -23,21 +25,6 @@ export type UserAdminModerationDialogProps = {
   onConfirm: () => void
 }
 
-function copy(mode: UserAdminModerationMode, userFullName: string) {
-  if (mode === 'block') {
-    return {
-      title: 'Bloquear usuario',
-      body: `¿Confirmás que querés bloquear a «${userFullName}»? Mientras esté bloqueado no podrá operar en la plataforma.`,
-      confirm: 'Bloquear',
-    }
-  }
-  return {
-    title: 'Desbloquear usuario',
-    body: `¿Confirmás que querés desbloquear a «${userFullName}»? Volverá a poder operar en la plataforma.`,
-    confirm: 'Desbloquear',
-  }
-}
-
 export function UserAdminModerationDialog({
   open,
   userFullName,
@@ -46,7 +33,15 @@ export function UserAdminModerationDialog({
   onClose,
   onConfirm,
 }: UserAdminModerationDialogProps) {
-  const { title, body, confirm } = copy(mode, userFullName)
+  const { t } = useTranslations()
+
+  const title =
+    mode === 'block' ? t('users.moderation.block.title') : t('users.moderation.activate.title')
+  const body =
+    mode === 'block'
+      ? t('users.moderation.block.body', { userFullName })
+      : t('users.moderation.activate.body', { userFullName })
+  const confirm = mode === 'block' ? t('users.table.block') : t('users.table.unblock')
 
   const handleDialogClose = () => {
     if (loading) return
@@ -75,7 +70,7 @@ export function UserAdminModerationDialog({
         </Typography>
         <IconButton
           type="button"
-          aria-label="Cerrar"
+          aria-label={t('common.close')}
           onClick={() => {
             if (!loading) onClose()
           }}
@@ -94,7 +89,7 @@ export function UserAdminModerationDialog({
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Stack direction="row" spacing={1.5} width="100%" justifyContent="flex-end" flexWrap="wrap" useFlexGap>
           <Button type="button" variant="outlined" onClick={() => !loading && onClose()} disabled={loading}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -106,7 +101,7 @@ export function UserAdminModerationDialog({
             startIcon={loading ? <CircularProgress color="inherit" size={18} aria-hidden /> : undefined}
             sx={{ minWidth: loading ? 148 : undefined }}
           >
-            {loading ? 'Procesando…' : confirm}
+            {loading ? t('common.processing') : confirm}
           </Button>
         </Stack>
       </DialogActions>

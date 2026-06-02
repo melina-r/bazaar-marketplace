@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { DashboardMetricCard } from '@/app/components/dashboard/DashboardMetricCard'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { bffJson } from '@/app/lib/api/bff-json'
 import { BFF_ADMIN_USER_PROFILES_LIST } from '@/app/lib/query/bff-paths'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
@@ -11,6 +12,8 @@ import { parseAdminUserProfilesGatewayResponse } from '@/app/lib/user-profiles-g
 const listEndpoint = `${BFF_ADMIN_USER_PROFILES_LIST}?page=1&pageSize=1`
 
 export function DashboardUserTotalCard() {
+  const { t, intlLocale } = useTranslations()
+
   const query = useQuery({
     queryKey: adminQueryKeys.userProfiles(listEndpoint),
     queryFn: async ({ signal }) => parseAdminUserProfilesGatewayResponse(await bffJson(listEndpoint, signal)),
@@ -18,13 +21,19 @@ export function DashboardUserTotalCard() {
   })
 
   const value =
-    query.isSuccess ? query.data.total.toLocaleString('es-AR') : query.isPending ? '…' : '—'
+    query.isSuccess ? query.data.total.toLocaleString(intlLocale) : query.isPending ? '…' : '—'
 
   const supportingText = query.isError
-    ? 'No pudimos cargar el total'
+    ? t('dashboard.userTotal.loadError')
     : query.isSuccess
-      ? 'Perfiles en el directorio'
+      ? t('dashboard.userTotal.supportingText')
       : undefined
 
-  return <DashboardMetricCard title="Usuarios totales" value={value} supportingText={supportingText} />
+  return (
+    <DashboardMetricCard
+      title={t('dashboard.userTotal.title')}
+      value={value}
+      supportingText={supportingText}
+    />
+  )
 }

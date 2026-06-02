@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductInlineDescriptionProps = {
   description: string
@@ -15,6 +16,7 @@ export type ProductInlineDescriptionProps = {
 export function ProductInlineDescription({ description, editing, onChange }: ProductInlineDescriptionProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t } = useTranslations()
   const trimmed = description.trim()
 
   if (editing) {
@@ -30,8 +32,8 @@ export function ProductInlineDescription({ description, editing, onChange }: Pro
         maxRows={5}
         value={description}
         onChange={(e) => onChange?.(e.target.value)}
-        placeholder="Descripción en el catálogo…"
-        inputProps={{ 'aria-label': 'Descripción del producto' }}
+        placeholder={t('products.detail.description.placeholder')}
+        inputProps={{ 'aria-label': t('products.detail.description.aria') }}
         sx={{
           maxWidth: 640,
           '& .MuiOutlinedInput-root': {
@@ -50,7 +52,7 @@ export function ProductInlineDescription({ description, editing, onChange }: Pro
   if (!trimmed) {
     return (
       <Typography variant="body1" color="text.secondary" sx={{ fontStyle: 'italic', fontWeight: 500 }}>
-        Sin descripción
+        {t('products.detail.description.empty')}
       </Typography>
     )
   }

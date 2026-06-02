@@ -35,8 +35,8 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('heading', { name: /^notificaciones$/i })).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /marcar todas como leídas/i }))
+    await expect(canvas.getByRole('heading', { name: /^notifications$/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /mark all as read/i }))
     await expect(args.onMarkAllRead).toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: /ventas/i }))
     await expect(args.onItemClick).toHaveBeenCalledWith('2')
@@ -47,6 +47,6 @@ export const Vacio: Story = {
   args: { items: [] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/no hay notificaciones nuevas/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/no new notifications/i)).toBeInTheDocument()
   },
 }

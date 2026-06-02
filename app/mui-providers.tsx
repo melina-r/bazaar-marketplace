@@ -6,6 +6,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
 import { ThemeControllerProvider, useThemeController } from "./theme-context";
+import { LocaleControllerProvider } from "./locale-context";
 
 export default function MuiProviders({
   children,
@@ -14,9 +15,11 @@ export default function MuiProviders({
 }>) {
   return (
     <AppRouterCacheProvider options={{ enableCssLayer: false }}>
-      <ThemeControllerProvider>
-        <MuiThemeBridge>{children}</MuiThemeBridge>
-      </ThemeControllerProvider>
+      <LocaleControllerProvider>
+        <ThemeControllerProvider>
+          <MuiThemeBridge>{children}</MuiThemeBridge>
+        </ThemeControllerProvider>
+      </LocaleControllerProvider>
     </AppRouterCacheProvider>
   );
 }

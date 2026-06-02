@@ -30,10 +30,10 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('region', { name: /cambios sin guardar/i })).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /descartar/i }))
+    await expect(canvas.getByRole('region', { name: /unsaved changes/i })).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: /^discard$/i }))
     await expect(args.onDiscard).toHaveBeenCalled()
-    await userEvent.click(canvas.getByRole('button', { name: /guardar cambios/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /^save changes$/i }))
     await expect(args.onSave).toHaveBeenCalled()
   },
 }
@@ -42,7 +42,6 @@ export const Cerrado: Story = {
   args: { open: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByRole('region', { name: /cambios sin guardar/i })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('region', { name: /unsaved changes/i })).not.toBeInTheDocument()
   },
 }
-

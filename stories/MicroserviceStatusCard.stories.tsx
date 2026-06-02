@@ -39,7 +39,7 @@ export const SkeletonEstado: Story = {
   render: () => <MicroserviceStatusCardSkeleton serviceLabel="API Gateway" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText(/cargando estado de api gateway/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/loading status of api gateway/i)).toBeInTheDocument()
   },
 }
 
@@ -65,7 +65,7 @@ export const Ok: Story = {
 export const Degraded: Story = {
   args: {
     kind: 'catalog',
-    name: 'Catálogo de productos',
+    name: 'Product catalog',
     region: 'sa-east-1',
     uptimeLabel: '98.4%',
     latencyMs: 124,
@@ -75,7 +75,7 @@ export const Degraded: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('124ms')).toBeInTheDocument()
-    await expect(canvas.getByLabelText(/estado degradado/i)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(/degraded status/i)).toBeInTheDocument()
   },
 }
 
@@ -111,7 +111,7 @@ export const ModoOscuro: Story = {
   ],
   args: {
     kind: 'carts',
-    name: 'Carritos',
+    name: 'Carts',
     region: 'global-edge',
     uptimeLabel: '99.99%',
     latencyMs: 88,
@@ -121,6 +121,6 @@ export const ModoOscuro: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByTestId('trend-pulse')).toBeInTheDocument()
-    await expect(canvas.getByText(/carritos/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/carts/i)).toBeInTheDocument()
   },
 }

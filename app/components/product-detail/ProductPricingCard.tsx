@@ -12,10 +12,7 @@ import {
   productDetailSubsectionLabelSx,
 } from '@/app/components/product-detail/product-detail-section'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
-
-function ars(n: number) {
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
-}
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductPricingCardProps = {
   priceArs: number
@@ -27,12 +24,16 @@ export type ProductPricingCardProps = {
 export function ProductPricingCard({ priceArs, editable = true, onChange, embedded = false }: ProductPricingCardProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
+  const { t, intlLocale } = useTranslations()
+
+  const formatArs = (n: number) =>
+    new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
 
   const field = (
     <TextField
       fullWidth
       size="small"
-      value={ars(priceArs)}
+      value={formatArs(priceArs)}
       inputMode="numeric"
       disabled={!editable}
       onChange={(e) => {
@@ -40,7 +41,7 @@ export function ProductPricingCard({ priceArs, editable = true, onChange, embedd
         const nextPrice = raw === '' ? 0 : Number(raw)
         onChange?.({ priceArs: nextPrice })
       }}
-      inputProps={{ 'aria-label': 'Precio de venta' }}
+      inputProps={{ 'aria-label': t('products.detail.pricing.salePriceAria') }}
       sx={{
         '& .MuiOutlinedInput-root': {
           borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
@@ -56,7 +57,7 @@ export function ProductPricingCard({ priceArs, editable = true, onChange, embedd
     return (
       <Stack spacing={1}>
         <Typography component="span" sx={productDetailSubsectionLabelSx(theme)}>
-          Precio de venta
+          {t('products.detail.pricing.salePriceLabel')}
         </Typography>
         {field}
       </Stack>
@@ -66,11 +67,11 @@ export function ProductPricingCard({ priceArs, editable = true, onChange, embedd
   return (
     <Stack spacing={2} sx={productDetailSectionSx(theme)}>
       <Typography component="h2" variant="subtitle1" sx={productDetailSectionTitleSx(theme)}>
-        Precio
+        {t('products.detail.pricing.title')}
       </Typography>
       <Box>
         <Typography variant="caption" sx={{ fontWeight: 900, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'text.secondary' }}>
-          Precio de venta
+          {t('products.detail.pricing.salePriceLabel')}
         </Typography>
         <Box sx={{ mt: 0.75 }}>{field}</Box>
       </Box>

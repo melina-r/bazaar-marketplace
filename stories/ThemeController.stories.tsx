@@ -11,7 +11,7 @@ import { ThemeControllerProvider, useThemeController } from '@/app/theme-context
 function ThemeIdReader() {
   const { themeId } = useThemeController()
   return (
-    <Typography component="div" role="status" aria-label="Tema actual">
+    <Typography component="div" role="status" aria-label="Current theme">
       {themeId}
     </Typography>
   )
@@ -48,7 +48,7 @@ export const LeeLocalStorageValido: Story = {
   args: { preset: 'valid' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /tema actual/i })).toHaveTextContent('slate-dark')
+    await expect(canvas.getByRole('status', { name: /current theme/i })).toHaveTextContent('slate-dark')
   },
 }
 
@@ -56,7 +56,7 @@ export const LeeLocalStorageInvalido: Story = {
   args: { preset: 'invalid' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /tema actual/i })).toHaveTextContent('cozy-light')
+    await expect(canvas.getByRole('status', { name: /current theme/i })).toHaveTextContent('cozy-light')
   },
 }
 
@@ -73,7 +73,7 @@ export const HookSinProviderUsaFallback: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status', { name: /tema actual/i })).toHaveTextContent('cozy-light')
+    await expect(canvas.getByRole('status', { name: /current theme/i })).toHaveTextContent('cozy-light')
   },
 }
 

@@ -11,6 +11,7 @@ import Stack from '@mui/material/Stack'
 
 import { MetricsToolbar, type MetricsPeriodId } from '@/app/components/metricas/MetricsToolbar'
 import { UsersEvolutionCard } from '@/app/components/metricas/UsersEvolutionCard'
+import { useTranslations } from '@/app/i18n/use-translations'
 import { bffJson } from '@/app/lib/api/bff-json'
 import { userMetricsParamsForPeriod } from '@/app/lib/metrics-user-query'
 import { bffAdminUserMetricsPath } from '@/app/lib/query/bff-paths'
@@ -20,6 +21,7 @@ import {
 } from '@/app/lib/user-metrics-gateway-response'
 
 export function MetricasPageClient() {
+  const { t, intlLocale } = useTranslations()
   const [period, setPeriod] = useState<MetricsPeriodId>('7d')
   const params = useMemo(() => userMetricsParamsForPeriod(period), [period])
   const endpoint = useMemo(() => bffAdminUserMetricsPath(params), [params])
@@ -37,7 +39,9 @@ export function MetricasPageClient() {
 
   const badgeText =
     metricsQuery.data !== undefined && metricsQuery.data !== null
-      ? `${metricsQuery.data.totalUsersOverall.toLocaleString('es-AR')} usuarios`
+      ? t('metrics.usersEvolution.usersCount', {
+          count: metricsQuery.data.totalUsersOverall.toLocaleString(intlLocale),
+        })
       : undefined
 
   return (
@@ -46,19 +50,18 @@ export function MetricasPageClient() {
 
       {metricsQuery.isPending ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress aria-label="Cargando métricas de usuarios" />
+          <CircularProgress aria-label={t('metrics.usersEvolution.loadingAria')} />
         </Box>
       ) : metricsQuery.isError || metricsQuery.data === null ? (
         <Alert severity="warning" variant="outlined">
-          No pudimos cargar la evolución de usuarios. Intentá de nuevo más tarde o revisá el estado del servicio de
-          perfiles.
+          {t('metrics.usersEvolution.loadError')}
         </Alert>
       ) : (
         <UsersEvolutionCard
           points={chartPoints.length > 0 ? chartPoints : [{ label: '—', value: 0 }]}
           badgeText={badgeText}
-          title="Evolución de Usuarios"
-          subtitle={`Altas por intervalo (${params.interval}) en el período seleccionado.`}
+          title={t('metrics.usersEvolution.title')}
+          subtitle={t('metrics.usersEvolution.subtitleInterval', { interval: params.interval })}
           footnote=""
         />
       )}

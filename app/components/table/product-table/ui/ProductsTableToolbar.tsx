@@ -8,15 +8,9 @@ import Stack from '@mui/material/Stack'
 import { alpha, type Theme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductListFilter = 'all' | 'active' | 'disabled' | 'out_of_stock'
-
-const FILTER_LABELS = {
-  all: 'Estado: Todos',
-  active: 'Activo',
-  disabled: 'Deshabilitado',
-  out_of_stock: 'Sin stock',
-} as const satisfies Record<ProductListFilter, string>
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
@@ -29,7 +23,16 @@ export type ProductsTableToolbarProps = {
   nc: StitchNamedColors
 }
 
+const FILTER_KEYS = {
+  all: 'products.table.filters.all',
+  active: 'products.table.filters.active',
+  disabled: 'products.table.filters.disabled',
+  out_of_stock: 'products.table.filters.outOfStock',
+} as const satisfies Record<ProductListFilter, `products.table.filters.${string}`>
+
 export function ProductsTableToolbar({ loaded, fetching, filter, onFilter, onRefresh, nc }: ProductsTableToolbarProps) {
+  const { t } = useTranslations()
+
   const filterButtonSx = (active: boolean) => ({
     px: 2.75,
     py: 1,
@@ -72,7 +75,7 @@ export function ProductsTableToolbar({ loaded, fetching, filter, onFilter, onRef
             aria-pressed={filter === key}
             sx={filterButtonSx(filter === key)}
           >
-            {FILTER_LABELS[key]}
+            {t(FILTER_KEYS[key])}
           </Button>
         ))}
       </Stack>
@@ -103,9 +106,8 @@ export function ProductsTableToolbar({ loaded, fetching, filter, onFilter, onRef
           },
         }}
       >
-        Actualizar
+        {t('products.table.refresh')}
       </Button>
     </Stack>
   )
 }
-

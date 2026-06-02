@@ -9,6 +9,8 @@ import { alpha, useTheme } from '@mui/material/styles'
 import { MetricsCardShell } from './MetricsCardShell'
 import { RankingProductTile, type RankingProductTileProps } from './RankingProductTile'
 
+import { useTranslations } from '@/app/i18n/use-translations'
+
 export type ProductsRankingCardProps = {
   items: RankingProductTileProps[]
   title?: string
@@ -18,17 +20,21 @@ export type ProductsRankingCardProps = {
 
 export function ProductsRankingCard({
   items,
-  title = 'Ranking de Productos Más Vendidos',
-  subtitle = 'Top 5 Curaduría Bazaar',
+  title,
+  subtitle,
   onViewFullReportClick,
 }: ProductsRankingCardProps) {
   const theme = useTheme()
+  const { t } = useTranslations()
   const nc = theme.stitch.namedColors
+
+  const resolvedTitle = title ?? t('metrics.productsRanking.title')
+  const resolvedSubtitle = subtitle ?? t('metrics.productsRanking.subtitle')
 
   return (
     <MetricsCardShell
-      title={title}
-      subtitle={subtitle}
+      title={resolvedTitle}
+      subtitle={resolvedSubtitle}
       action={
         <Link
           component="button"
@@ -47,9 +53,9 @@ export function ProductsRankingCard({
             borderRadius: 999,
             '&:hover': { bgcolor: alpha(nc.primary, 0.08) },
           }}
-          aria-label="Ver reporte completo"
+          aria-label={t('metrics.productsRanking.viewFullReportAria')}
         >
-          Ver reporte completo <ArrowForward fontSize="small" aria-hidden />
+          {t('metrics.productsRanking.viewFullReport')} <ArrowForward fontSize="small" aria-hidden />
         </Link>
       }
     >
@@ -59,7 +65,7 @@ export function ProductsRankingCard({
         ))}
       </Stack>
       <Typography variant="caption" sx={{ color: nc.on_surface_variant, fontWeight: 600, mt: 2, display: 'block' }}>
-        *Mock visual. La lista final saldrá del endpoint de métricas.
+        {t('metrics.productsRanking.footnoteMock')}
       </Typography>
     </MetricsCardShell>
   )

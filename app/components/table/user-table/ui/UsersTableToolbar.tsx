@@ -11,6 +11,7 @@ import TextField from '@mui/material/TextField'
 import { alpha, type Theme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { useTranslations } from '@/app/i18n/use-translations'
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
@@ -19,7 +20,6 @@ export type UsersTableToolbarProps = {
   fetching: boolean
   onRefresh: () => void
   nc: StitchNamedColors
-  /** Texto del buscador (nombre o email); se sincroniza con el padre. */
   searchValue: string
   onSearchChange: (value: string) => void
 }
@@ -32,6 +32,8 @@ export function UsersTableToolbar({
   searchValue,
   onSearchChange,
 }: UsersTableToolbarProps) {
+  const { t } = useTranslations()
+
   return (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
@@ -44,8 +46,8 @@ export function UsersTableToolbar({
         inputMode="search"
         value={searchValue}
         onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Buscar por nombre o email…"
-        inputProps={{ 'aria-label': 'Buscar usuarios por nombre o email', role: 'searchbox' }}
+        placeholder={t('users.table.search.placeholder')}
+        inputProps={{ 'aria-label': t('users.table.search.aria'), role: 'searchbox' }}
         size="small"
         sx={{
           flex: 1,
@@ -66,7 +68,7 @@ export function UsersTableToolbar({
               <InputAdornment position="end">
                 <IconButton
                   size="small"
-                  aria-label="Limpiar búsqueda"
+                  aria-label={t('users.table.search.clear')}
                   onClick={() => onSearchChange('')}
                   edge="end"
                 >
@@ -104,7 +106,7 @@ export function UsersTableToolbar({
           },
         }}
       >
-        Actualizar
+        {t('users.table.refresh')}
       </Button>
     </Stack>
   )
