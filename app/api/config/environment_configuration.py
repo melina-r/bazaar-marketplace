@@ -21,6 +21,8 @@ class EnvironmentConfiguration(BaseSettings):
     stripe_secret_key: str = Field(alias="STRIPE_SECRET_KEY")
     stripe_webhook_secret: str = Field(alias="STRIPE_WEBHOOK_SECRET")
 
+    marketplace_internal_base_url: str = Field(alias="MARKETPLACE_INTERNAL_BASE_URL")
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(

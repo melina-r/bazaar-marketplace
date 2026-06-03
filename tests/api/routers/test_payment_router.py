@@ -196,7 +196,10 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_001", "payment_status": "paid"}}},
+            {
+                "type": "checkout.session.completed",
+                "data": {"object": {"id": "cs_wh_001", "payment_status": "paid"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -215,7 +218,10 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_001b", "payment_status": "unpaid"}}},
+            {
+                "type": "checkout.session.completed",
+                "data": {"object": {"id": "cs_wh_001b", "payment_status": "unpaid"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -234,7 +240,10 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.async_payment_succeeded", "data": {"object": {"id": "cs_wh_001c"}}},
+            {
+                "type": "checkout.session.async_payment_succeeded",
+                "data": {"object": {"id": "cs_wh_001c"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -253,7 +262,10 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.async_payment_failed", "data": {"object": {"id": "cs_wh_001d"}}},
+            {
+                "type": "checkout.session.async_payment_failed",
+                "data": {"object": {"id": "cs_wh_001d"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -291,7 +303,10 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_003", "payment_status": "paid"}}},
+            {
+                "type": "checkout.session.completed",
+                "data": {"object": {"id": "cs_wh_003", "payment_status": "paid"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
