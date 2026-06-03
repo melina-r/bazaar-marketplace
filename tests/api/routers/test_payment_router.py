@@ -1,16 +1,19 @@
+from collections.abc import Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy.orm import Session
 
 from app.repositories.models.payment import Payment
 from app.services.models.payment_status import PaymentStatus
 
+_ORDER_ID = "order-001"
 
 _CHECKOUT_REQUEST = {
-    "order_id": "order-001",
+    "order_id": _ORDER_ID,
     "amount": 2500,
     "description": "Ticket for event",
     "success_url": "https://example.com/success",
@@ -44,7 +47,7 @@ def _seed_payment(
 
 
 @pytest.fixture
-def stripe_client() -> MagicMock:
+def stripe_client() -> Iterator[MagicMock]:
     with patch("app.services.payment_service.stripe.StripeClient") as mock_cls:
         session = MagicMock()
         session.id = "cs_new_001"
@@ -54,8 +57,7 @@ def stripe_client() -> MagicMock:
 
 
 class TestCheckoutSessionIdempotency:
-
-    def test_missing_profile_header_returns_422(
+    def test_missing_profile_header_returns_400(
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
@@ -64,9 +66,9 @@ class TestCheckoutSessionIdempotency:
             headers={"X-User-Role": "customer"},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
-    def test_missing_role_header_returns_422(
+    def test_missing_role_header_returns_400(
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
@@ -75,7 +77,7 @@ class TestCheckoutSessionIdempotency:
             headers={"X-User-Profile-ID": "profile-abc"},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_non_customer_role_returns_403(
         self, api_client: TestClient, stripe_client: MagicMock
@@ -83,7 +85,7 @@ class TestCheckoutSessionIdempotency:
         response = api_client.post(
             "/api/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
-            headers={"X-User-Profile-ID": "profile-abc", "X-User-Role": "seller"},
+            headers={"X-User-Profile-ID": "profile-abc", "X-User-Role": "admin"},
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -91,7 +93,9 @@ class TestCheckoutSessionIdempotency:
     def test_new_order_creates_stripe_session_and_pending_payment(
         self, api_client: TestClient, db_session: Session, stripe_client: MagicMock
     ) -> None:
-        response = api_client.post("/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS)
+        response = api_client.post(
+            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+        )
 
         assert response.status_code == status.HTTP_201_CREATED
         assert response.json()["payment_url"] == "https://checkout.stripe.com/pay/cs_new_001"
@@ -106,12 +110,14 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         existing = _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_ORDER_ID,
             payment_status=PaymentStatus.PENDING,
             checkout_url="https://checkout.stripe.com/existing-url",
         )
 
-        response = api_client.post("/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS)
+        response = api_client.post(
+            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+        )
 
         assert response.status_code == status.HTTP_201_CREATED
         assert response.json()["payment_url"] == existing.checkout_url
@@ -125,11 +131,13 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_ORDER_ID,
             payment_status=PaymentStatus.SUCCEEDED,
         )
 
-        response = api_client.post("/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS)
+        response = api_client.post(
+            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+        )
 
         assert response.status_code == status.HTTP_409_CONFLICT
         stripe_client.return_value.checkout.sessions.create.assert_not_called()
@@ -139,31 +147,28 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_CHECKOUT_REQUEST["order_id"],
+            order_id=_ORDER_ID,
             payment_status=PaymentStatus.FAILED,
             stripe_session_id="cs_old_failed",
             checkout_url="https://checkout.stripe.com/old",
         )
 
-        response = api_client.post("/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS)
+        response = api_client.post(
+            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+        )
 
         assert response.status_code == status.HTTP_201_CREATED
         assert response.json()["payment_url"] == "https://checkout.stripe.com/pay/cs_new_001"
         stripe_client.return_value.checkout.sessions.create.assert_called_once()
 
-        payments = (
-            db_session.query(Payment)
-            .filter_by(order_id=_CHECKOUT_REQUEST["order_id"])
-            .all()
-        )
+        payments = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).all()
         assert len(payments) == 2
         pending = next(p for p in payments if p.status == PaymentStatus.PENDING)
         assert pending.stripe_session_id == "cs_new_001"
 
 
 class TestWebhookIdempotency:
-
-    def _post_webhook(self, api_client: TestClient, event: dict) -> MagicMock:
+    def _post_webhook(self, api_client: TestClient, event: dict) -> Response:
         with patch(
             "app.api.routers.payment_router.stripe.Webhook.construct_event",
             return_value=event,
