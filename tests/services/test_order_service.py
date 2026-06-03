@@ -1,14 +1,19 @@
 from collections.abc import Generator
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
 from sqlalchemy.orm import Session
 
+from app.exceptions.domain_error import DomainError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
+from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.order_status import OrderStatus
+from app.services.models.user import User
+from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
 
 
@@ -40,6 +45,16 @@ class TestOrderService:
         elif status == OrderStatus.REJECTED:
             self._service.reject_order(order.id())
         return self._repo.get_by_id(order.id())  # type: ignore[return-value]
+
+    def _admin(self) -> User:
+        return User(user_id="uid_admin", user_profile_id="admin_001", user_role=UserRole.ADMIN)
+
+    def _customer(self, profile_id: str = "buyer_001") -> User:
+        return User(
+            user_id=f"uid_{profile_id}",
+            user_profile_id=profile_id,
+            user_role=UserRole.CUSTOMER,
+        )
 
     # ====================== TESTS - list_my_orders ====================== #
 
@@ -107,3 +122,112 @@ class TestOrderService:
 
         with pytest.raises(PermissionsError):
             self._service.get_my_order(order_id=order.id(), buyer_id="other_buyer")
+
+    # ====================== TESTS - admin_list_orders ====================== #
+
+    def test_admin_list_orders_returns_all_orders_across_buyers(self) -> None:
+        self._order(buyer_id="buyer_001")
+        self._order(buyer_id="buyer_002")
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=None, page=1, page_size=20
+        )
+
+        assert total == 2
+        assert {order.buyer_id() for order in result} == {"buyer_001", "buyer_002"}
+
+    def test_admin_list_orders_filters_by_status(self) -> None:
+        self._order(buyer_id="buyer_001", status=OrderStatus.CONFIRMED)
+        self._order(buyer_id="buyer_002", status=OrderStatus.REJECTED)
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=OrderStatus.CONFIRMED, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert result[0].status() == OrderStatus.CONFIRMED
+
+    def test_admin_list_orders_returns_orders_ordered_by_created_at_desc(self) -> None:
+        first = self._order(buyer_id="buyer_001")
+        second = self._order(buyer_id="buyer_002")
+
+        result, _ = self._service.admin_list_orders(
+            self._admin(), status=None, page=1, page_size=20
+        )
+
+        assert result[0].id() == second.id()
+        assert result[1].id() == first.id()
+
+    def test_admin_list_orders_rejects_non_admin(self) -> None:
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._service.admin_list_orders(self._customer(), status=None, page=1, page_size=20)
+
+    # ====================== TESTS - admin_get_order ====================== #
+
+    def test_admin_get_order_returns_order_with_details(self) -> None:
+        order = self._order(buyer_id="buyer_007")
+
+        result = self._service.admin_get_order(self._admin(), order_id=order.id())
+
+        assert result.id() == order.id()
+        assert result.buyer_id() == "buyer_007"
+
+    def test_admin_get_order_raises_not_found_when_order_does_not_exist(self) -> None:
+        with pytest.raises(NotFoundError, match="Order 9999 not found"):
+            self._service.admin_get_order(self._admin(), order_id=9999)
+
+    def test_admin_get_order_rejects_non_admin(self) -> None:
+        order = self._order(buyer_id="buyer_001")
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._service.admin_get_order(self._customer(), order_id=order.id())
+
+    # ====================== TESTS - get_order_metrics ====================== #
+
+    def _wide_range(self) -> tuple[datetime, datetime]:
+        return datetime(2000, 1, 1), datetime(2999, 12, 31)
+
+    def test_get_order_metrics_returns_total_distribution_and_evolution(self) -> None:
+        self._order(buyer_id="buyer_001", status=OrderStatus.CONFIRMED)
+        self._order(buyer_id="buyer_002", status=OrderStatus.CONFIRMED)
+        self._order(buyer_id="buyer_003", status=OrderStatus.REJECTED)
+        start_date, end_date = self._wide_range()
+
+        metrics = self._service.get_order_metrics(
+            self._admin(), start_date, end_date, MetricsInterval.DAILY
+        )
+
+        assert metrics.total_orders_overall() == 3
+        assert metrics.orders_by_status() == {"CONFIRMED": 2, "REJECTED": 1}
+        assert sum(metrics.orders_by_interval().values()) == 3
+
+    def test_get_order_metrics_excludes_orders_outside_date_range(self) -> None:
+        self._order(buyer_id="buyer_001", status=OrderStatus.CONFIRMED)
+
+        metrics = self._service.get_order_metrics(
+            self._admin(),
+            datetime(2000, 1, 1),
+            datetime(2000, 1, 2),
+            MetricsInterval.DAILY,
+        )
+
+        assert metrics.total_orders_overall() == 0
+        assert metrics.orders_by_status() == {}
+        assert metrics.orders_by_interval() == {}
+
+    def test_get_order_metrics_rejects_non_admin(self) -> None:
+        start_date, end_date = self._wide_range()
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._service.get_order_metrics(
+                self._customer(), start_date, end_date, MetricsInterval.DAILY
+            )
+
+    def test_get_order_metrics_raises_on_inverted_date_range(self) -> None:
+        with pytest.raises(DomainError, match="End date must be greater than or equal"):
+            self._service.get_order_metrics(
+                self._admin(),
+                datetime(2999, 1, 1),
+                datetime(2000, 1, 1),
+                MetricsInterval.DAILY,
+            )

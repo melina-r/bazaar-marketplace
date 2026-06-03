@@ -4,6 +4,7 @@ from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.fulfillment_repository import FulfillmentRepository
 from app.repositories.models.fulfillment import Fulfillment
+from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
 from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.history_event import HistoryEvent
@@ -37,35 +38,15 @@ class FulfillmentService:
             raise PermissionsError(
                 f"Order {order_id} does not belong to buyer {buyer.profile_id()}"
             )
+        return self._build_order_history_events(order)
 
-        order_events = [
-            HistoryEvent(
-                level="order",
-                from_status=record.from_status() if record.from_status() else None,
-                to_status=record.to_status(),
-                actor_type=record.actor_type(),
-                actor_id=record.actor_id(),
-                created_at=record.created_at(),
-            )
-            for record in order.status_history()
-        ]
-
-        fulfillment_records = self._fulfillment_repo.list_fulfillment_history_by_order_id(order_id)
-        fulfillment_events = [
-            HistoryEvent(
-                level="fulfillment",
-                from_status=record.from_status() if record.from_status() else None,
-                to_status=record.to_status(),
-                actor_type=record.actor_type(),
-                actor_id=record.actor_id(),
-                created_at=record.created_at(),
-            )
-            for record in fulfillment_records
-        ]
-
-        all_events = order_events + fulfillment_events
-        all_events.sort(key=lambda e: e.created_at, reverse=True)
-        return all_events
+    def admin_get_order_history(self, user: User, order_id: int) -> list[HistoryEvent]:
+        if not user.is_admin():
+            raise PermissionsError("Admin role required")
+        order = self._order_repo.get_by_id(order_id)
+        if order is None:
+            raise NotFoundError(f"Order {order_id} not found")
+        return self._build_order_history_events(order)
 
     # ====================== MANAGING ====================== #
 
@@ -110,3 +91,37 @@ class FulfillmentService:
         fulfillment.confirm_delivery(buyer)
         self._fulfillment_repo.save(fulfillment)
         return fulfillment
+
+    # ====================== PRIVATE ====================== #
+
+    def _build_order_history_events(self, order: Order) -> list[HistoryEvent]:
+        order_events = [
+            HistoryEvent(
+                level="order",
+                from_status=record.from_status() if record.from_status() else None,
+                to_status=record.to_status(),
+                actor_type=record.actor_type(),
+                actor_id=record.actor_id(),
+                created_at=record.created_at(),
+            )
+            for record in order.status_history()
+        ]
+
+        fulfillment_records = self._fulfillment_repo.list_fulfillment_history_by_order_id(
+            order.id()
+        )
+        fulfillment_events = [
+            HistoryEvent(
+                level="fulfillment",
+                from_status=record.from_status() if record.from_status() else None,
+                to_status=record.to_status(),
+                actor_type=record.actor_type(),
+                actor_id=record.actor_id(),
+                created_at=record.created_at(),
+            )
+            for record in fulfillment_records
+        ]
+
+        all_events = order_events + fulfillment_events
+        all_events.sort(key=lambda event: event.created_at, reverse=True)
+        return all_events

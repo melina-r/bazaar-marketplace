@@ -82,6 +82,382 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 2: Admin Orders & Metrics",
+			"item": [
+				{
+					"name": "2.1 GET /admin/orders as admin returns paginated list",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body has data array and pagination\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.data).to.be.an('array');",
+									"    pm.expect(j.pagination).to.have.property('total');",
+									"    pm.expect(j.pagination).to.have.property('page');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"orders"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 GET /admin/orders as customer is forbidden",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									"pm.test(\"Problem+json body with Admin role required\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.status).to.eql(403);",
+									"    pm.expect(j.detail).to.eql('Admin role required');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"orders"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 GET /admin/orders/{id} unknown returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									"pm.test(\"Detail mentions order not found\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.detail).to.eql('Order 999999 not found');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/orders/999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"orders",
+								"999999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 GET /metrics/orders as admin returns aggregates",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body exposes order metric aggregates\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.totalOrdersOverall).to.be.a('number');",
+									"    pm.expect(j.ordersByStatus).to.be.an('object');",
+									"    pm.expect(j.ordersByInterval).to.be.an('object');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?startDate=2000-01-01T00:00:00&endDate=2999-12-31T00:00:00&interval=daily",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2000-01-01T00:00:00"
+								},
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								},
+								{
+									"key": "interval",
+									"value": "daily"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 GET /metrics/orders as customer is forbidden",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?startDate=2000-01-01T00:00:00&endDate=2999-12-31T00:00:00&interval=daily",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2000-01-01T00:00:00"
+								},
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								},
+								{
+									"key": "interval",
+									"value": "daily"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GET /metrics/orders without startDate returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?endDate=2999-12-31T00:00:00&interval=daily",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								},
+								{
+									"key": "interval",
+									"value": "daily"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 GET /metrics/orders without interval returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?startDate=2000-01-01T00:00:00&endDate=2999-12-31T00:00:00",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2000-01-01T00:00:00"
+								},
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [

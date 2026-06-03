@@ -80,6 +80,13 @@ class TestFulfillmentService:
             user_role=UserRole.CUSTOMER,
         )
 
+    def _admin(self) -> User:
+        return User(
+            user_id="uid_admin",
+            user_profile_id="admin_001",
+            user_role=UserRole.ADMIN,
+        )
+
     def _order(
         self,
         mock_cart_clear: Callable,
@@ -284,3 +291,27 @@ class TestFulfillmentService:
 
         with pytest.raises(PermissionsError):
             self._service.get_order_history(order.id(), self._buyer("other_buyer"))
+
+    # ====================== TESTS - admin_get_order_history ====================== #
+
+    def test_admin_get_order_history_returns_events_for_any_order(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        order = self._order(mock_cart_clear, buyer_id="buyer_042")
+        fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
+        self._service.prepare(fulfillment.id(), self._seller())
+
+        events = self._service.admin_get_order_history(self._admin(), order.id())
+
+        assert len(events) == 2
+        assert {event.level for event in events} == {"order", "fulfillment"}
+
+    def test_admin_get_order_history_raises_not_found_when_order_does_not_exist(self) -> None:
+        with pytest.raises(NotFoundError, match="Order 9999 not found"):
+            self._service.admin_get_order_history(self._admin(), 9999)
+
+    def test_admin_get_order_history_rejects_non_admin(self, mock_cart_clear: Callable) -> None:
+        order = self._order(mock_cart_clear)
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._service.admin_get_order_history(self._buyer(), order.id())

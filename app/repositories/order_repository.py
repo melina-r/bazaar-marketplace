@@ -1,8 +1,12 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session, selectinload
 
 from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
 from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
+from app.services.models.metrics_interval import MetricsInterval
+from app.services.models.order_metrics_result import OrderMetricsResult
 from app.services.models.order_status import OrderStatus
 
 
@@ -63,3 +67,64 @@ class OrderRepository:
         total = query.count()
         orders = query.order_by(Order._created_at.desc()).limit(limit).offset(offset).all()
         return orders, total
+
+    def list_all(
+        self,
+        status: OrderStatus | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Order], int]:
+        query = self._db.query(Order)
+        if status is not None:
+            query = query.filter(Order._status == status)
+        total = query.count()
+        orders = (
+            query.options(
+                selectinload(Order._items),
+                selectinload(Order._fulfillments),
+            )
+            .order_by(Order._created_at.desc())
+            .limit(limit)
+            .offset(offset)
+            .all()
+        )
+        return orders, total
+
+    # ====================== QUERYING - METRICS ====================== #
+
+    def get_order_metrics(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+        interval: MetricsInterval,
+    ) -> OrderMetricsResult:
+        rows = (
+            self._db.query(Order._status, Order._created_at)
+            .filter(Order._created_at >= start_date, Order._created_at <= end_date)
+            .all()
+        )
+
+        orders_by_status: dict[str, int] = {}
+        orders_by_interval: dict[str, int] = {}
+        for status, created_at in rows:
+            status_key = str(status)
+            orders_by_status[status_key] = orders_by_status.get(status_key, 0) + 1
+            interval_key = self._interval_key_for(created_at, interval)
+            orders_by_interval[interval_key] = orders_by_interval.get(interval_key, 0) + 1
+
+        return OrderMetricsResult(
+            total_orders_overall=len(rows),
+            orders_by_status=orders_by_status,
+            orders_by_interval=orders_by_interval,
+        )
+
+    def _interval_key_for(self, moment: datetime, interval: MetricsInterval) -> str:
+        if interval == MetricsInterval.DAILY:
+            return moment.strftime("%Y-%m-%d")
+        if interval == MetricsInterval.WEEKLY:
+            return moment.strftime("%Y-W%W")
+        if interval == MetricsInterval.MONTHLY:
+            return moment.strftime("%Y-%m")
+        if interval == MetricsInterval.YEARLY:
+            return moment.strftime("%Y")
+        raise ValueError(f"Invalid interval: {interval}")
