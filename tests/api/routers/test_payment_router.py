@@ -184,7 +184,7 @@ class TestWebhookIdempotency:
                 headers={"stripe-signature": "t=1,v1=abc"},
             )
 
-    def test_checkout_completed_marks_payment_as_succeeded(
+    def test_checkout_completed_with_paid_status_marks_payment_as_succeeded(
         self, api_client: TestClient, db_session: Session
     ) -> None:
         payment = _seed_payment(
@@ -196,12 +196,69 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_001"}}},
+            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_001", "payment_status": "paid"}}},
         )
 
         assert response.status_code == status.HTTP_200_OK
         db_session.refresh(payment)
         assert payment.status == PaymentStatus.SUCCEEDED
+
+    def test_checkout_completed_with_unpaid_status_is_ignored(
+        self, api_client: TestClient, db_session: Session
+    ) -> None:
+        payment = _seed_payment(
+            db_session,
+            order_id="order-002b",
+            payment_status=PaymentStatus.PENDING,
+            stripe_session_id="cs_wh_001b",
+        )
+
+        response = self._post_webhook(
+            api_client,
+            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_001b", "payment_status": "unpaid"}}},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        db_session.refresh(payment)
+        assert payment.status == PaymentStatus.PENDING
+
+    def test_async_payment_succeeded_marks_payment_as_succeeded(
+        self, api_client: TestClient, db_session: Session
+    ) -> None:
+        payment = _seed_payment(
+            db_session,
+            order_id="order-002c",
+            payment_status=PaymentStatus.PENDING,
+            stripe_session_id="cs_wh_001c",
+        )
+
+        response = self._post_webhook(
+            api_client,
+            {"type": "checkout.session.async_payment_succeeded", "data": {"object": {"id": "cs_wh_001c"}}},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        db_session.refresh(payment)
+        assert payment.status == PaymentStatus.SUCCEEDED
+
+    def test_async_payment_failed_marks_payment_as_failed(
+        self, api_client: TestClient, db_session: Session
+    ) -> None:
+        payment = _seed_payment(
+            db_session,
+            order_id="order-002d",
+            payment_status=PaymentStatus.PENDING,
+            stripe_session_id="cs_wh_001d",
+        )
+
+        response = self._post_webhook(
+            api_client,
+            {"type": "checkout.session.async_payment_failed", "data": {"object": {"id": "cs_wh_001d"}}},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        db_session.refresh(payment)
+        assert payment.status == PaymentStatus.FAILED
 
     def test_checkout_expired_marks_payment_as_failed(
         self, api_client: TestClient, db_session: Session
@@ -234,7 +291,7 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_003"}}},
+            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_003", "payment_status": "paid"}}},
         )
 
         assert response.status_code == status.HTTP_200_OK

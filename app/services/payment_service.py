@@ -12,10 +12,8 @@ from app.services.models.payment_status import PaymentStatus
 _CURRENCY = "usd"
 _SESSION_TTL_SECONDS = 1800  # 30 minutes (Stripe minimum)
 
-_WEBHOOK_HANDLED_EVENTS = {
-    "checkout.session.completed": PaymentStatus.SUCCEEDED,
-    "checkout.session.expired": PaymentStatus.FAILED,
-}
+_SUCCEEDED_EVENTS = {"checkout.session.completed", "checkout.session.async_payment_succeeded"}
+_FAILED_EVENTS = {"checkout.session.async_payment_failed", "checkout.session.expired"}
 
 
 class PaymentService:
@@ -82,11 +80,19 @@ class PaymentService:
         return saved, session.url  # type: ignore[return-value]
 
     def handle_webhook(self, event: stripe.Event) -> None:
-        new_status = _WEBHOOK_HANDLED_EVENTS.get(event["type"])
-        if new_status is None:
+        event_type = event["type"]
+        session_data = event["data"]["object"]
+
+        if event_type in _SUCCEEDED_EVENTS:
+            if event_type == "checkout.session.completed" and session_data.get("payment_status") != "paid":
+                return
+            new_status = PaymentStatus.SUCCEEDED
+        elif event_type in _FAILED_EVENTS:
+            new_status = PaymentStatus.FAILED
+        else:
             return
 
-        session_id: str = event["data"]["object"]["id"]
+        session_id: str = session_data["id"]
         payment = self._payment_repository.find_by_stripe_session_id(session_id)
         if payment:
             self._payment_repository.update_status(payment, new_status)
