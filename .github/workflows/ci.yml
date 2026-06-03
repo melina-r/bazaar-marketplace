@@ -78,6 +78,7 @@ jobs:
       PG_DB_TEST: db_test
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
       STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      ORDERS_SERVICE_BASE_URL: http://localhost:8000
 
     steps:
     - uses: actions/checkout@v4
