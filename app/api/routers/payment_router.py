@@ -1,3 +1,5 @@
+from typing import Any
+
 import stripe
 from fastapi import APIRouter, HTTPException, Request, status
 
@@ -10,14 +12,14 @@ from app.services.payment_service import PaymentService
 
 router = APIRouter(tags=["Payments"])
 
-_ERROR_RESPONSES = {
+_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
     status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
     status.HTTP_409_CONFLICT: {"model": ErrorResponse},
     status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorResponse},
 }
 
-_WEBHOOK_ERROR_RESPONSES = {
+_WEBHOOK_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
     status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
     status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorResponse},

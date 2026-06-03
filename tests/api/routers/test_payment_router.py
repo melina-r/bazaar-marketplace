@@ -18,7 +18,11 @@ _CHECKOUT_REQUEST: dict[str, Any] = {
     "cancelUrl": "https://example.com/cancel",
 }
 
-_GATEWAY_HEADERS = {"X-User-ID": "user-123", "X-User-Profile-ID": "profile-abc", "X-User-Role": "customer"}
+_GATEWAY_HEADERS = {
+    "X-User-ID": "user-123",
+    "X-User-Profile-ID": "profile-abc",
+    "X-User-Role": "customer",
+}
 
 
 def _seed_payment(
@@ -82,7 +86,11 @@ class TestCheckoutSessionIdempotency:
         response = api_client.post(
             "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
-            headers={"X-User-ID": "user-123", "X-User-Profile-ID": "profile-abc", "X-User-Role": "admin"},
+            headers={
+                "X-User-ID": "user-123",
+                "X-User-Profile-ID": "profile-abc",
+                "X-User-Role": "admin",
+            },
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
