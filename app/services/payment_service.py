@@ -46,9 +46,10 @@ class PaymentService:
         # TODO: accept profile_id, call profile service to get user email, and pass
         # it as customer_email in the session params so Stripe pre-fills the checkout form.
         # TODO: to support saved payment methods, look up or create a Stripe Customer for the
-        # profile_id (store cus_... ID in a customers table keyed by profile_id), then pass
-        # customer=stripe_customer_id and saved_payment_method_options=
-        # {"payment_method_save": "enabled"} to show the "save my card" checkbox.
+        # profile_id (store the cus_... ID in a customers table keyed by profile_id), then pass
+        # customer=stripe_customer_id and
+        # saved_payment_method_options={"payment_method_save": "enabled"} to show the "save my
+        # card" checkbox on the Stripe Checkout page. No card data is stored in this app.
         session = self._stripe.checkout.sessions.create(
             params={
                 "mode": "payment",

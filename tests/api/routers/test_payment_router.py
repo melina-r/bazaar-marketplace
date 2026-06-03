@@ -18,7 +18,7 @@ _CHECKOUT_REQUEST: dict[str, Any] = {
     "cancelUrl": "https://example.com/cancel",
 }
 
-_GATEWAY_HEADERS = {"X-User-Profile-ID": "profile-abc", "X-User-Role": "customer"}
+_GATEWAY_HEADERS = {"X-User-ID": "user-123", "X-User-Profile-ID": "profile-abc", "X-User-Role": "customer"}
 
 
 def _seed_payment(
@@ -54,11 +54,11 @@ def stripe_client() -> Generator[MagicMock, None, None]:
 
 
 class TestCheckoutSessionIdempotency:
-    def test_missing_profile_header_returns_422(
+    def test_missing_profile_header_returns_400(
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session",
+            "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
             headers={"X-User-Role": "customer"},
         )
@@ -69,7 +69,7 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session",
+            "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
             headers={"X-User-Profile-ID": "profile-abc"},
         )
@@ -80,9 +80,9 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session",
+            "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
-            headers={"X-User-Profile-ID": "profile-abc", "X-User-Role": "admin"},
+            headers={"X-User-ID": "user-123", "X-User-Profile-ID": "profile-abc", "X-User-Role": "admin"},
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -91,7 +91,7 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, db_session: Session, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -113,11 +113,11 @@ class TestCheckoutSessionIdempotency:
         )
 
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["payment_url"] == existing.checkout_url
+        assert response.json()["paymentUrl"] == existing.checkout_url
         stripe_client.return_value.checkout.sessions.create.assert_not_called()
 
         count = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).count()
@@ -133,7 +133,7 @@ class TestCheckoutSessionIdempotency:
         )
 
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT
@@ -151,7 +151,7 @@ class TestCheckoutSessionIdempotency:
         )
 
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -171,7 +171,7 @@ class TestWebhookIdempotency:
             return_value=event,
         ):
             return api_client.post(
-                "/api/payments/events",
+                "/payments/events",
                 content=b"raw-payload",
                 headers={"stripe-signature": "t=1,v1=abc"},
             )
@@ -253,13 +253,13 @@ class TestWebhookIdempotency:
         assert payment.status == PaymentStatus.PENDING
 
     def test_missing_signature_header_returns_401(self, api_client: TestClient) -> None:
-        response = api_client.post("/api/payments/events", content=b"raw-payload")
+        response = api_client.post("/payments/events", content=b"raw-payload")
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_invalid_signature_returns_400(self, api_client: TestClient) -> None:
         response = api_client.post(
-            "/api/payments/events",
+            "/payments/events",
             content=b"raw-payload",
             headers={"stripe-signature": "bad-sig"},
         )
