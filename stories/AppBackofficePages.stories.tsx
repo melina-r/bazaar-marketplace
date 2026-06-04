@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import type { ReactNode } from 'react'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import Box from '@mui/material/Box'
 import { http, HttpResponse } from 'msw'
@@ -79,7 +79,25 @@ export const Productos: Story = {
   },
 }
 
+const ordersListResponse = {
+  data: [
+    { id: 1024, buyerId: 'buyer-abcdef123456', totalAmount: 48900, status: 'paid', createdAt: '2026-05-21T14:30:00.000Z' },
+    { id: 1023, buyerId: 'buyer-zzzzzz000000', totalAmount: 12000, status: 'pending', createdAt: '2026-05-20T09:05:00.000Z' },
+  ],
+  pagination: { page: 1, pageSize: 10, total: 2, totalPages: 1, hasMore: false },
+}
+
+const emptyOrdersResponse = {
+  data: [],
+  pagination: { page: 1, pageSize: 10, total: 0, totalPages: 0, hasMore: false },
+}
+
 export const Ordenes: Story = {
+  parameters: {
+    msw: {
+      handlers: [http.get('/api/gateway/admin/orders', () => HttpResponse.json(ordersListResponse))],
+    },
+  },
   render: () => (
     <PageWrap>
       <OrdenesPage />
@@ -87,7 +105,52 @@ export const Ordenes: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText(/orders:/i, {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(
+      await canvas.findByRole('heading', { name: /^orders$/i, level: 2 }, { timeout: 12_000 }),
+    ).toBeInTheDocument()
+    await expect(await canvas.findByText('#1024', {}, { timeout: 8000 })).toBeInTheDocument()
+
+    // Filtrar por estado ejercita el toolbar + refetch (vuelve a la página 1).
+    await userEvent.click(await canvas.findByRole('button', { name: /^paid$/i }))
+    await expect(await canvas.findByText('#1024', {}, { timeout: 8000 })).toBeInTheDocument()
+  },
+}
+
+export const OrdenesVacia: Story = {
+  parameters: {
+    msw: {
+      handlers: [http.get('/api/gateway/admin/orders', () => HttpResponse.json(emptyOrdersResponse))],
+    },
+  },
+  render: () => (
+    <PageWrap>
+      <OrdenesPage />
+    </PageWrap>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText(/no orders to show/i, {}, { timeout: 12_000 })).toBeInTheDocument()
+  },
+}
+
+export const OrdenesError: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/gateway/admin/orders', () => new HttpResponse(null, { status: 500 })),
+      ],
+    },
+  },
+  render: () => (
+    <PageWrap>
+      <OrdenesPage />
+    </PageWrap>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText(/could not load the orders list/i, {}, { timeout: 12_000 }),
+    ).toBeInTheDocument()
   },
 }
 

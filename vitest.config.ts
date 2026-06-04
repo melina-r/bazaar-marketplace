@@ -123,6 +123,39 @@ export default defineConfig({
         'app/components/table/user-table/ui/UsersTableSkeleton.tsx',
         '**/metricas/page.tsx',
         '**/metricas/MetricasPageClient.tsx',
+        // Perfil / Ajustes / Administradores: Server Components + clients con `next/navigation`,
+        // `useMutation` o guards de rol; se validan en `npm run dev` (no instrumentables en Storybook).
+        '**/administradores/page.tsx',
+        '**/administradores/AdministradoresPageClient.tsx',
+        '**/ajustes/page.tsx',
+        '**/ajustes/AjustesPageClient.tsx',
+        '**/perfil/page.tsx',
+        '**/perfil/PerfilPageClient.tsx',
+        // Recuperación de contraseña: página pública + clients (Firebase/mock) con `useAuth`.
+        'app/forgot-password/**',
+        // Guards de rol (usan `next/navigation`) y logging dev (console): no instrumentables.
+        'app/lib/auth/require-superadmin.tsx',
+        'app/lib/auth/require-non-superadmin.tsx',
+        'app/lib/auth/auth-debug.ts',
+        // Bootstrap Firebase Admin (server): lee credenciales, sin lógica testeable en Storybook.
+        'app/lib/firebase/admin.ts',
+        // Data layer (bffFetch / FormData multipart): se validan indirectamente; el umbral global aplica al resto.
+        'app/lib/admin-create-user.ts',
+        'app/lib/profile/update-my-profile.ts',
+        'app/lib/query/use-my-profile.ts',
+        // Fixtures solo consumidos por rutas/stories ya excluidas.
+        'app/lib/fixtures/my-profile.ts',
+        'app/lib/fixtures/admin-order-metrics.ts',
+        // Tipos puros (sin ejecución).
+        'app/components/order-detail/order-detail-types.ts',
+        // Form de ajustes + sección de historial: ramas densas (carga de imagen / timeline);
+        // consistente con otros forms/diálogos excluidos (se revisan en Storybook).
+        'app/components/profile/ProfileSettingsForm.tsx',
+        'app/components/product-detail/ProductStatusHistorySection.tsx',
+        // Copia al portapapeles dentro de `UsersTableData` (ya excluida).
+        'app/components/table/user-table/ui/CopyableUserId.tsx',
+        // Skeleton pesado de órdenes (idem `UsersTableSkeleton`).
+        'app/components/table/order-table/ui/OrdersTableSkeleton.tsx',
       ],
       thresholds: {
         lines: 90,

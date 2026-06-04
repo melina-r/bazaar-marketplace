@@ -63,3 +63,32 @@ export const SinEdicion: Story = {
     await expect(canvas.queryByRole('button', { name: /edit profile/i })).not.toBeInTheDocument()
   },
 }
+
+const minimalBlockedProfile: AdminUserProfileRow = {
+  id: 99,
+  userId: '',
+  username: 'sin.datos',
+  email: '',
+  firstName: '',
+  lastName: '',
+  imageUri: undefined,
+  dni: '',
+  location: '',
+  createdAt: '2024-01-15T08:00:00.000Z',
+  updatedAt: '',
+  adminStatus: 'blocked',
+}
+
+export const BloqueadoYMinimo: Story = {
+  name: 'Bloqueado / datos mínimos',
+  args: { profile: minimalBlockedProfile, roleLabel: 'Admin' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // Sin nombre/apellido, cae al username como título.
+    await expect(canvas.getByText('sin.datos')).toBeInTheDocument()
+    // Estado bloqueado.
+    await expect(canvas.getByText(/blocked/i)).toBeInTheDocument()
+    // Campos vacíos se muestran como guion (email, dni, ubicación, userId).
+    await expect(canvas.getAllByText('—').length).toBeGreaterThanOrEqual(4)
+  },
+}
