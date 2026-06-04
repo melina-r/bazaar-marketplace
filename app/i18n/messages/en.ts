@@ -13,6 +13,7 @@ export const enMessages = {
         products: 'Products',
         orders: 'Orders',
         metrics: 'Metrics',
+        admins: 'Administrators',
       },
     },
     header: {
@@ -284,11 +285,18 @@ export const enMessages = {
       columns: {
         profile: 'Profile',
         profileSub: '& user',
+        userId: 'User ID',
         email: 'Email',
         dni: 'DNI',
         location: 'Location',
         registered: 'Joined',
         actions: 'Actions',
+      },
+      copyId: {
+        label: 'Copy User ID',
+        copied: 'Copied!',
+        aria: 'Copy User ID {id}',
+        empty: 'No User ID',
       },
       search: {
         placeholder: 'Search by name or email…',
@@ -317,6 +325,27 @@ export const enMessages = {
       blocked: 'User blocked successfully.',
       unblocked: 'User unblocked successfully.',
       updateFailed: 'Could not update the user.',
+    },
+  },
+  admins: {
+    directory: {
+      eyebrow: 'Administration',
+      title: 'Administrators',
+      subtitle:
+        'Grant the administrator role to an existing Firebase user by entering their UID. Only a superadmin can do this.',
+    },
+    form: {
+      title: 'Grant administrator role',
+      uidLabel: 'Firebase UID',
+      uidPlaceholder: 'e.g. 8x2K…aBcD',
+      uidHelp: 'Paste the exact UID from Firebase Authentication.',
+      submit: 'Grant role',
+      uidRequired: 'Enter a UID to continue.',
+    },
+    feedback: {
+      success: 'Administrator role granted to {uid}.',
+      notFound: 'No Firebase user exists with that UID.',
+      failed: 'Could not grant the administrator role.',
     },
   },
   session: {

@@ -11,6 +11,7 @@ import type { TranslationKey } from '@/app/i18n/messages/types'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { bffFetch, setUnauthorizedHandler } from '@/app/lib/api/fetch'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
+import { isSuperAdminClaims } from '@/app/lib/auth/superadmin'
 
 import { AuthContext, type AuthContextValue, type AuthState } from './auth-context'
 
@@ -90,10 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // `res.ok` cubre 2xx estándar; el BFF normaliza 204 del gateway a 200 + JSON.
       const ok = Boolean(res && res.ok)
       if (ok) {
+        // Leemos los custom claims del token para saber si es superadmin (solo UX;
+        // el gateway igualmente valida en cada endpoint "superadmin only").
+        const tokenResult = await user.getIdTokenResult().catch(() => null)
+        if (cancelled) return
+        const isSuperAdmin = isSuperAdminClaims(tokenResult?.claims)
+
         setSignInError(null)
         setState({
           status: 'signed-in',
           user: { uid: user.uid, email: user.email, displayName: user.displayName },
+          isSuperAdmin,
         })
         return
       }

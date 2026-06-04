@@ -19,6 +19,7 @@ import type { SxProps } from '@mui/system'
 import { EntityAvatar } from '@/app/components/EntityAvatar'
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
 import { useTranslations } from '@/app/i18n/use-translations'
+import { CopyableUserId } from '@/app/components/table/user-table/ui/CopyableUserId'
 import { UsersTableBodySkeleton } from '@/app/components/table/user-table/ui/UsersTableSkeleton'
 import { UsersTableHeadRow } from '@/app/components/table/user-table/ui/UsersTableHeadRow'
 import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
@@ -122,6 +123,9 @@ export function UsersTableData({
                       </Typography>
                     </Stack>
                   </Stack>
+                </TableCell>
+                <TableCell>
+                  <CopyableUserId userId={u.userId} />
                 </TableCell>
                 <TableCell>
                   <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>

@@ -87,6 +87,7 @@ export const SignedInMuestraChildren: Story = {
     value: makeAuth({
       status: 'signed-in',
       user: { uid: 'u1', email: 'admin@bazaar.test', displayName: 'Admin' },
+      isSuperAdmin: true,
     }),
   },
   play: async ({ canvasElement }) => {

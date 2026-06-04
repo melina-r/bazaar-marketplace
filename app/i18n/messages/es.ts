@@ -15,6 +15,7 @@ export const esMessages: AppMessages = {
         products: 'Productos',
         orders: 'Órdenes',
         metrics: 'Métricas',
+        admins: 'Administradores',
       },
     },
     header: {
@@ -286,11 +287,18 @@ export const esMessages: AppMessages = {
       columns: {
         profile: 'Perfil',
         profileSub: '& usuario',
+        userId: 'User ID',
         email: 'Email',
         dni: 'DNI',
         location: 'Ubicación',
         registered: 'Alta',
         actions: 'Acciones',
+      },
+      copyId: {
+        label: 'Copiar User ID',
+        copied: '¡Copiado!',
+        aria: 'Copiar User ID {id}',
+        empty: 'Sin User ID',
       },
       search: {
         placeholder: 'Buscar por nombre o email…',
@@ -319,6 +327,27 @@ export const esMessages: AppMessages = {
       blocked: 'Usuario bloqueado correctamente.',
       unblocked: 'Usuario desbloqueado correctamente.',
       updateFailed: 'No se pudo actualizar el usuario.',
+    },
+  },
+  admins: {
+    directory: {
+      eyebrow: 'Administración',
+      title: 'Administradores',
+      subtitle:
+        'Otorgá el rol de administrador a un usuario de Firebase existente ingresando su UID. Solo un superadmin puede hacerlo.',
+    },
+    form: {
+      title: 'Asignar rol de administrador',
+      uidLabel: 'Firebase UID',
+      uidPlaceholder: 'Ej.: 8x2K…aBcD',
+      uidHelp: 'Pegá el UID exacto del usuario en Firebase Authentication.',
+      submit: 'Asignar rol',
+      uidRequired: 'Ingresá un UID para continuar.',
+    },
+    feedback: {
+      success: 'Rol de administrador asignado a {uid}.',
+      notFound: 'No existe un usuario de Firebase con ese UID.',
+      failed: 'No se pudo asignar el rol de administrador.',
     },
   },
   session: {

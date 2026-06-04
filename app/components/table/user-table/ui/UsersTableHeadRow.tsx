@@ -39,6 +39,9 @@ export function UsersTableHeadRow({ headCellSx }: UsersTableHeadRowProps) {
         </Stack>
       </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 200 }}>
+        {t('users.table.columns.userId')}
+      </TableCell>
+      <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 200 }}>
         {t('users.table.columns.email')}
       </TableCell>
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 120 }}>

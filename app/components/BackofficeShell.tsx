@@ -8,6 +8,7 @@ import { signOut as firebaseSignOut } from '@firebase/auth'
 import { AdminShell } from '@/app/components/AdminShell'
 import { DashboardHeader } from '@/app/components/DashboardHeader'
 import { Sidebar, type SidebarNavId } from '@/app/components/Sidebar'
+import { useIsSuperAdmin } from '@/app/lib/auth/auth-context'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
 
 const MOCK_AUTH_STORAGE_KEY = 'bazaar-admin:mock-auth'
@@ -18,6 +19,7 @@ function activeFromPath(pathname: string | null): SidebarNavId {
   if (pathname.startsWith('/productos')) return 'products'
   if (pathname.startsWith('/ordenes')) return 'orders'
   if (pathname.startsWith('/metricas')) return 'metrics'
+  if (pathname.startsWith('/administradores')) return 'admins'
   return 'dashboard'
 }
 
@@ -27,18 +29,21 @@ const routes: Record<SidebarNavId, string> = {
   products: '/productos',
   orders: '/ordenes',
   metrics: '/metricas',
+  admins: '/administradores',
 }
 
 export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const activeItem = activeFromPath(pathname)
+  const isSuperAdmin = useIsSuperAdmin()
 
   return (
     <AdminShell
       sidebar={
         <Sidebar
           activeItem={activeItem}
+          hiddenItems={isSuperAdmin ? undefined : ['admins']}
           onNavigate={(id) => {
             router.push(routes[id])
           }}

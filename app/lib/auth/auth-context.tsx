@@ -11,7 +11,7 @@ export type AuthUser = {
 export type AuthState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  | { status: 'signed-in'; user: AuthUser }
+  | { status: 'signed-in'; user: AuthUser; isSuperAdmin: boolean }
 
 export type AuthContextValue = {
   state: AuthState
@@ -33,4 +33,16 @@ export function useAuth(): AuthContextValue {
 /** Fuera de `<AuthProvider>` devuelve `null` (p. ej. mock auth o Storybook). */
 export function useOptionalAuth(): AuthContextValue | null {
   return useContext(AuthContext)
+}
+
+/**
+ * `true` si el usuario actual puede acceder a las secciones de superadmin.
+ *
+ * Sin `<AuthProvider>` (modo mock / Storybook) se considera permitido para no
+ * romper el desarrollo local ni las historias. En modo Firebase usa el flag real.
+ */
+export function useIsSuperAdmin(): boolean {
+  const ctx = useContext(AuthContext)
+  if (!ctx) return true
+  return ctx.state.status === 'signed-in' && ctx.state.isSuperAdmin
 }
