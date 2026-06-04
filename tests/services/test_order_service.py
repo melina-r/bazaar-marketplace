@@ -30,11 +30,18 @@ class TestOrderService:
 
     # ====================== HELPERS ====================== #
 
+    def _buyer_id(self) -> str:
+        return "buyer_001"
+
+    def _other_buyer_id(self) -> str:
+        return "buyer_002"
+
     def _order(
         self,
-        buyer_id: str = "buyer_001",
+        buyer_id: str | None = None,
         status: OrderStatus = OrderStatus.CONFIRMED,
     ) -> Order:
+        buyer_id = buyer_id or self._buyer_id()
         order = self._service.create_pending_order(
             buyer_id=buyer_id,
             total_amount=Decimal("100.00"),
@@ -61,66 +68,78 @@ class TestOrderService:
     def test_list_my_orders_returns_orders_for_buyer(self) -> None:
         order = self._order()
 
-        result, total = self._service.list_my_orders("buyer_001", status=None, page=1, page_size=20)
+        orders, total = self._service.list_my_orders(
+            self._buyer_id(), status=None, page=1, page_size=20
+        )
 
         assert total == 1
-        assert result[0].id() == order.id()
-        assert result[0].buyer_id() == "buyer_001"
+        returned_order = orders[0]
+        assert returned_order.id() == order.id()
+        assert returned_order.buyer_id() == self._buyer_id()
 
     def test_list_my_orders_excludes_other_buyers_orders(self) -> None:
-        self._order(buyer_id="buyer_001")
-        self._order(buyer_id="buyer_002")
+        self._order(buyer_id=self._buyer_id())
+        self._order(buyer_id=self._other_buyer_id())
 
-        result, total = self._service.list_my_orders("buyer_001", status=None, page=1, page_size=20)
+        orders, total = self._service.list_my_orders(
+            self._buyer_id(), status=None, page=1, page_size=20
+        )
 
         assert total == 1
-        assert result[0].buyer_id() == "buyer_001"
+        assert orders[0].buyer_id() == self._buyer_id()
 
     def test_list_my_orders_filters_by_status(self) -> None:
         self._order(status=OrderStatus.CONFIRMED)
         self._order(status=OrderStatus.REJECTED)
 
-        result, total = self._service.list_my_orders(
-            "buyer_001", status=OrderStatus.CONFIRMED, page=1, page_size=20
+        orders, total = self._service.list_my_orders(
+            self._buyer_id(), status=OrderStatus.CONFIRMED, page=1, page_size=20
         )
 
         assert total == 1
-        assert result[0].status() == OrderStatus.CONFIRMED
+        assert orders[0].status() == OrderStatus.CONFIRMED
 
     def test_list_my_orders_returns_empty_when_no_orders(self) -> None:
-        result, total = self._service.list_my_orders("buyer_001", status=None, page=1, page_size=20)
+        orders, total = self._service.list_my_orders(
+            self._buyer_id(), status=None, page=1, page_size=20
+        )
 
-        assert result == []
+        assert orders == []
         assert total == 0
 
     def test_list_my_orders_returns_orders_ordered_by_created_at_desc(self) -> None:
-        first = self._order()  # created_at set automatically at construction time
-        second = self._order()  # created_at always > first (sequential DB commits)
+        first = self._order()
+        second = self._order()
 
-        result, _ = self._service.list_my_orders("buyer_001", status=None, page=1, page_size=20)
+        orders, _ = self._service.list_my_orders(
+            self._buyer_id(), status=None, page=1, page_size=20
+        )
 
-        assert result[0].id() == second.id()
-        assert result[1].id() == first.id()
+        assert orders[0].id() == second.id()
+        assert orders[1].id() == first.id()
 
     # ====================== TESTS - get_my_order ====================== #
 
     def test_get_my_order_returns_order_for_buyer(self) -> None:
         order = self._order()
 
-        result = self._service.get_my_order(order_id=order.id(), buyer_id="buyer_001")
+        returned_order = self._service.get_my_order(order_id=order.id(), buyer_id=self._buyer_id())
 
-        assert result.id() == order.id()
-        assert result.buyer_id() == "buyer_001"
-        assert result.shipping_address() == "Av. Corrientes 1234, CABA"
+        assert returned_order.id() == order.id()
+        assert returned_order.buyer_id() == self._buyer_id()
+        assert returned_order.shipping_address() == "Av. Corrientes 1234, CABA"
 
     def test_get_my_order_raises_not_found_when_order_does_not_exist(self) -> None:
         with pytest.raises(NotFoundError, match="Order 9999 not found"):
-            self._service.get_my_order(order_id=9999, buyer_id="buyer_001")
+            self._service.get_my_order(order_id=9999, buyer_id=self._buyer_id())
 
     def test_get_my_order_raises_permissions_error_when_buyer_is_not_owner(self) -> None:
-        order = self._order(buyer_id="buyer_001")
+        order = self._order()
 
-        with pytest.raises(PermissionsError):
+        with pytest.raises(
+            PermissionsError,
+            match=f"Order {order.id()} does not belong to buyer other_buyer",
+        ):
             self._service.get_my_order(order_id=order.id(), buyer_id="other_buyer")
 
     # ====================== TESTS - admin_list_orders ====================== #
