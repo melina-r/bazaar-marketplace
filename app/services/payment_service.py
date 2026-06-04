@@ -4,6 +4,7 @@ import stripe
 from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
+from app.clients.orders_client import notify_payment_callback
 from app.exceptions.conflict_error import ConflictError
 from app.repositories.models.payment import Payment
 from app.repositories.payment_repository import PaymentRepository
@@ -96,6 +97,12 @@ class PaymentService:
             return
 
         session_id: str = session_data["id"]
-        payment = self._payment_repository.find_by_stripe_session_id(session_id)
+        order_id: str = session_data["client_reference_id"]
+
+        payment = self._payment_repository.find_by_stripe_data(session_id, order_id)
         if payment:
             self._payment_repository.update_status(payment, new_status)
+            notify_payment_callback(
+                order_id=order_id,
+                result=new_status,
+            )
