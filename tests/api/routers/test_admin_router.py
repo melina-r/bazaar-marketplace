@@ -285,9 +285,7 @@ class TestAdminRouter:
         assert response.json()["events"][1]["createdAt"] is not None
 
     def test_admin_get_order_history_returns_404_when_order_does_not_exist(self) -> None:
-        response = self._client.get(
-            "/admin/orders/9999/history", headers=self._admin_headers()
-        )
+        response = self._client.get("/admin/orders/9999/history", headers=self._admin_headers())
 
         assert response.url == f"{APPLICATION_URL}/admin/orders/9999/history"
         assert response.status_code == status.HTTP_404_NOT_FOUND
