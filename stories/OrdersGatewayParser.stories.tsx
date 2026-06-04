@@ -23,7 +23,8 @@ export const Valido: Story = {
     const page = parseOrdersGatewayResponse({
       data: [
         { id: 1024, buyerId: 'buyer-1', totalAmount: 48900, status: 'paid', createdAt: '2026-05-21T14:30:00.000Z' },
-        { id: 1023, buyerId: 'buyer-2', totalAmount: 12000, status: 'pending', createdAt: '2026-05-20T09:05:00.000Z' },
+        // El gateway real envía `totalAmount` (y a veces `id`) como string → debe coercionarse.
+        { id: '1023', buyerId: 'buyer-2', totalAmount: '5.00', status: 'PENDING', createdAt: '2026-05-20T09:05:00.000Z' },
       ],
       pagination: { page: 2, pageSize: 10, total: 42, totalPages: 5, hasMore: true },
     })
@@ -33,6 +34,9 @@ export const Valido: Story = {
     await expect(page.rows[0].id).toBe('1024')
     await expect(page.rows[0].buyerId).toBe('buyer-1')
     await expect(page.rows[0].totalAmount).toBe(48900)
+    // `id` y `totalAmount` en string se coercionan correctamente.
+    await expect(page.rows[1].id).toBe('1023')
+    await expect(page.rows[1].totalAmount).toBe(5)
     await expect(page.total).toBe(42)
     await expect(page.page).toBe(2)
     await expect(page.pageSize).toBe(10)

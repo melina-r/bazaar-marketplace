@@ -69,6 +69,16 @@ export function bffAdminUserProfileActivatePath(userProfileId: number | string, 
 
 export const BFF_ADMIN_ORDERS_LIST = '/api/gateway/admin/orders' as const
 
+/** Detalle admin de una orden (proxea a `GET /api/admin/orders/{order_id}` upstream). */
+export function bffAdminOrderDetailPath(orderId: string): string {
+  return `/api/gateway/admin/orders/${encodeURIComponent(orderId)}`
+}
+
+/** Historial de transiciones de una orden (proxea a `GET /api/admin/orders/{order_id}/history`). */
+export function bffAdminOrderHistoryPath(orderId: string): string {
+  return `/api/gateway/admin/orders/${encodeURIComponent(orderId)}/history`
+}
+
 /** Health del gateway (mismo origen; el Route Handler proxea a `GET /health` upstream). */
 export const BFF_GATEWAY_HEALTH = '/api/gateway/health' as const
 

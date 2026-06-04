@@ -156,6 +156,17 @@ export default defineConfig({
         'app/components/table/user-table/ui/CopyableUserId.tsx',
         // Skeleton pesado de órdenes (idem `UsersTableSkeleton`).
         'app/components/table/order-table/ui/OrdersTableSkeleton.tsx',
+        // Fila de órdenes: avatar + lookup de comprador (ramas densas, igual que `UsersTableData`).
+        'app/components/table/order-table/ui/OrdersTableData.tsx',
+        // Listado de órdenes: page glue + client con `useRouter` (la story usa `OrdersDirectory` directo).
+        '**/ordenes/page.tsx',
+        '**/ordenes/OrdenesPageClient.tsx',
+        // Detalle de orden: Server Component + client con `next/navigation` y `bffFetch`.
+        'app/**/ordenes/[id]/page.tsx',
+        'app/**/ordenes/[id]/OrdenDetallePageClient.tsx',
+        'app/lib/query/use-admin-order-detail.ts',
+        // Fixture de detalle de orden: solo consumido por rutas/stories ya excluidas.
+        'app/lib/fixtures/admin-order-detail.ts',
       ],
       thresholds: {
         lines: 90,

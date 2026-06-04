@@ -1,7 +1,11 @@
 'use client'
 
+import VisibilityRounded from '@mui/icons-material/VisibilityRounded'
+
 import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -13,19 +17,22 @@ import Typography from '@mui/material/Typography'
 import { alpha, type Theme } from '@mui/material/styles'
 import type { SxProps } from '@mui/system'
 
+import { EntityAvatar } from '@/app/components/EntityAvatar'
 import { TablePaginationFooter } from '@/app/components/table/TablePaginationFooter'
 import { OrdersTableBodySkeleton } from '@/app/components/table/order-table/ui/OrdersTableSkeleton'
 import { OrdersTableHeadRow } from '@/app/components/table/order-table/ui/OrdersTableHeadRow'
 import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminOrderRow } from '@/app/lib/orders-gateway-response'
 import { orderStatusTone } from '@/app/lib/orders/order-status-format'
+import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
+import { dateFromGatewayAdminIso } from '@/app/lib/gateway/date-from-gateway-admin-iso'
 import { softStatusChipColors } from '@/app/lib/ui/status-chip-colors'
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
 function formatDate(iso: string, locale: string): string {
   if (!iso) return '—'
-  const d = new Date(iso)
+  const d = dateFromGatewayAdminIso(iso)
   if (Number.isNaN(d.getTime())) return iso
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(d)
 }
@@ -58,6 +65,10 @@ export type OrdersTableDataProps = {
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
+  /** Perfiles del comprador resueltos por `buyerId` (userId o id numérico del perfil). */
+  buyerProfiles?: Map<string, SellerProfileSummary>
+  /** Navegación al detalle de la orden. */
+  onViewDetail?: (orderId: string) => void
   bodyLoading?: boolean
   theme: Theme
   nc: StitchNamedColors
@@ -72,6 +83,8 @@ export function OrdersTableData({
   viewPage,
   denominator,
   onPageChange,
+  buyerProfiles,
+  onViewDetail,
   bodyLoading = false,
   theme,
   nc,
@@ -106,52 +119,103 @@ export function OrdersTableData({
           />
         ) : (
           <TableBody>
-            {rows.map((order) => (
-              <TableRow
-                key={order.id}
-                hover
-                sx={{
-                  '&:last-of-type td': { borderBottom: 0 },
-                  '& td': { borderColor: nc.outline_variant, py: 1.75 },
-                }}
-              >
-                <TableCell>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: nc.on_surface, fontFamily: 'monospace' }}>
-                    #{order.id}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Tooltip title={order.buyerId} placement="top" arrow>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace', cursor: 'default' }}>
-                      {truncateBuyerId(order.buyerId)}
+            {rows.map((order) => {
+              const profile = buyerProfiles?.get(order.buyerId)
+              return (
+                <TableRow
+                  key={order.id}
+                  hover
+                  sx={{
+                    '&:last-of-type td': { borderBottom: 0 },
+                    '& td': { borderColor: nc.outline_variant, py: 1.75 },
+                  }}
+                >
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: nc.on_surface, fontFamily: 'monospace' }}>
+                      #{order.id}
                     </Typography>
-                  </Tooltip>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    {formatMoney(order.totalAmount)}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={<StatusLabel status={order.status} t={t} />}
-                    size="small"
-                    sx={{
-                      fontWeight: 800,
-                      fontSize: 12,
-                      borderRadius: 999,
-                      height: 26,
-                      ...softStatusChipColors(theme, orderStatusTone(order.status)),
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    {formatDate(order.createdAt, intlLocale)}
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell>
+                    <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
+                      <EntityAvatar
+                        src={profile?.avatarUrl}
+                        name={profile?.displayName ?? order.buyerId}
+                        dotColor={nc.tertiary}
+                        size={40}
+                      />
+                      <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+                        {profile ? (
+                          <>
+                            <Typography
+                              sx={{
+                                fontFamily: theme.typography.subtitle1.fontFamily,
+                                fontWeight: 700,
+                                letterSpacing: '-0.02em',
+                              }}
+                            >
+                              {profile.displayName}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{ fontSize: '0.8rem', wordBreak: 'break-word' }}
+                            >
+                              {profile.username ? `@${profile.username}` : profile.email ?? order.buyerId}
+                            </Typography>
+                          </>
+                        ) : (
+                          <Tooltip title={order.buyerId} placement="top" arrow>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{ fontFamily: 'monospace', cursor: 'default', wordBreak: 'break-word' }}
+                            >
+                              {truncateBuyerId(order.buyerId)}
+                            </Typography>
+                          </Tooltip>
+                        )}
+                      </Stack>
+                    </Stack>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {formatMoney(order.totalAmount)}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      label={<StatusLabel status={order.status} t={t} />}
+                      size="small"
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: 12,
+                        borderRadius: 999,
+                        height: 26,
+                        ...softStatusChipColors(theme, orderStatusTone(order.status)),
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" color="text.secondary">
+                      {formatDate(order.createdAt, intlLocale)}
+                    </Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Tooltip title={t('orders.table.viewDetail')} placement="top" arrow>
+                      <IconButton
+                        type="button"
+                        size="small"
+                        color="primary"
+                        onClick={() => onViewDetail?.(order.id)}
+                        aria-label={t('orders.table.viewDetail')}
+                      >
+                        <VisibilityRounded fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         )}
       </Table>

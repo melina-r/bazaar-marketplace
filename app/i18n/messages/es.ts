@@ -521,10 +521,11 @@ export const esMessages: AppMessages = {
     table: {
       columns: {
         id: 'ID',
-        buyer: 'Comprador (UID)',
+        buyer: 'Comprador',
         total: 'Total',
         status: 'Estado',
         date: 'Fecha',
+        actions: 'Acciones',
       },
       filters: {
         all: 'Todos',
@@ -535,6 +536,8 @@ export const esMessages: AppMessages = {
         cancelled: 'Cancelados',
       },
       refresh: 'Actualizar',
+      viewDetail: 'Ver detalle',
+      unknownBuyer: 'Comprador desconocido',
     },
     status: {
       pending: 'Pendiente',

@@ -519,10 +519,11 @@ export const enMessages = {
     table: {
       columns: {
         id: 'ID',
-        buyer: 'Buyer (UID)',
+        buyer: 'Buyer',
         total: 'Total',
         status: 'Status',
         date: 'Date',
+        actions: 'Actions',
       },
       filters: {
         all: 'All',
@@ -533,6 +534,8 @@ export const enMessages = {
         cancelled: 'Cancelled',
       },
       refresh: 'Refresh',
+      viewDetail: 'View detail',
+      unknownBuyer: 'Unknown buyer',
     },
     status: {
       pending: 'Pending',

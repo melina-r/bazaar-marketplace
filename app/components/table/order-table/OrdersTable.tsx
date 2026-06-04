@@ -6,6 +6,7 @@ import { useTheme } from '@mui/material/styles'
 import { OrdersTableData } from '@/app/components/table/order-table/ui/OrdersTableData'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import type { AdminOrderRow } from '@/app/lib/orders-gateway-response'
+import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
 
 export type OrdersTableProps = {
   rows: AdminOrderRow[]
@@ -14,6 +15,8 @@ export type OrdersTableProps = {
   viewPage: number
   denominator: number
   onPageChange: (page: number) => void
+  buyerProfiles?: Map<string, SellerProfileSummary>
+  onViewDetail?: (orderId: string) => void
   bodyLoading?: boolean
 }
 
@@ -28,6 +31,8 @@ export function OrdersTable({
   viewPage,
   denominator,
   onPageChange,
+  buyerProfiles,
+  onViewDetail,
   bodyLoading = false,
 }: OrdersTableProps) {
   const theme = useTheme()
@@ -62,6 +67,8 @@ export function OrdersTable({
         viewPage={viewPage}
         denominator={denominator}
         onPageChange={onPageChange}
+        buyerProfiles={buyerProfiles}
+        onViewDetail={onViewDetail}
         bodyLoading={bodyLoading}
         theme={theme}
         nc={nc}

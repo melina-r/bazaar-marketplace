@@ -31,6 +31,9 @@ export function OrdersTableHeadRow({ headCellSx }: OrdersTableHeadRowProps) {
       <TableCell component="th" scope="col" sx={{ ...headCellSx, minWidth: 130 }}>
         {t('orders.table.columns.date')}
       </TableCell>
+      <TableCell component="th" scope="col" align="right" sx={{ ...headCellSx, minWidth: 80 }}>
+        {t('orders.table.columns.actions')}
+      </TableCell>
     </TableRow>
   )
 }

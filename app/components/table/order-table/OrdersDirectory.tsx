@@ -17,6 +17,7 @@ import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/direct
 import { directoryPaginationPageCount } from '@/app/lib/query/directory-pagination-page-count'
 import { BFF_ADMIN_ORDERS_LIST } from '@/app/lib/query/bff-paths'
 import { useOrders } from '@/app/lib/query/use-admin-orders-directory'
+import { useSellerProfilesLookup } from '@/app/lib/query/use-seller-profiles-lookup'
 
 export const ORDERS_DIRECTORY_DEFAULT_ENDPOINT = BFF_ADMIN_ORDERS_LIST
 
@@ -37,10 +38,15 @@ function buildOrdersUrl(page: number, pageSize: number, filter: OrderListFilter)
   return `${BFF_ADMIN_ORDERS_LIST}?${qs.toString()}`
 }
 
+export type OrdersDirectoryProps = {
+  /** Navegación al detalle de una orden. La inyecta el page client (mantiene este componente testeable en Storybook). */
+  onViewDetail?: (orderId: string) => void
+}
+
 /**
  * Directorio de órdenes: header + toolbar (filtros de estado + actualizar) + tabla paginada.
  */
-export function OrdersDirectory() {
+export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
   const { t } = useTranslations()
@@ -57,6 +63,9 @@ export function OrdersDirectory() {
 
   const pageSize = directory.serverPageSize
   const rowCount = directory.allRows.length
+
+  const buyerIds = useMemo(() => directory.allRows.map((o) => o.buyerId), [directory.allRows])
+  const buyerProfiles = useSellerProfilesLookup(buyerIds)
 
   const effectiveTotal = useMemo(
     () =>
@@ -139,6 +148,8 @@ export function OrdersDirectory() {
         viewPage={viewPage}
         denominator={effectiveTotal}
         onPageChange={(next) => setPage(next)}
+        buyerProfiles={buyerProfiles}
+        onViewDetail={onViewDetail}
         bodyLoading={bodyLoading}
       />
     )

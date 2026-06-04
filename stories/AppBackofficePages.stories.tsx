@@ -7,11 +7,11 @@ import { http, HttpResponse } from 'msw'
 
 import DashboardPage from '@/app/(backoffice)/page'
 import MetricasPage from '@/app/(backoffice)/metricas/page'
-import OrdenesPage from '@/app/(backoffice)/ordenes/page'
 import UsuariosPage from '@/app/(backoffice)/usuarios/page'
 
 import { adminUserMetricsFixture } from '@/app/lib/fixtures/admin-user-metrics'
 
+import { OrdersDirectory } from '@/app/components/table/order-table/OrdersDirectory'
 import { PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT, ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
 import { adminProductsMswHandlers } from '@/stories/msw/admin-products-list'
 import { stitchListaUsersHandler } from '@/stories/msw/users-admin-stitch-list'
@@ -81,7 +81,8 @@ export const Productos: Story = {
 
 const ordersListResponse = {
   data: [
-    { id: 1024, buyerId: 'buyer-abcdef123456', totalAmount: 48900, status: 'paid', createdAt: '2026-05-21T14:30:00.000Z' },
+    // `buyerId` coincide con `userId` de la fixture de perfiles → resuelve avatar + nombre.
+    { id: 1024, buyerId: 'fixture-uid-laura', totalAmount: 48900, status: 'paid', createdAt: '2026-05-21T14:30:00.000Z' },
     { id: 1023, buyerId: 'buyer-zzzzzz000000', totalAmount: 12000, status: 'pending', createdAt: '2026-05-20T09:05:00.000Z' },
   ],
   pagination: { page: 1, pageSize: 10, total: 2, totalPages: 1, hasMore: false },
@@ -95,12 +96,17 @@ const emptyOrdersResponse = {
 export const Ordenes: Story = {
   parameters: {
     msw: {
-      handlers: [http.get('/api/gateway/admin/orders', () => HttpResponse.json(ordersListResponse))],
+      handlers: [
+        http.get('/api/gateway/admin/orders', () => HttpResponse.json(ordersListResponse)),
+        // Resuelve el comprador (avatar + nombre) a partir del listado de perfiles.
+        stitchListaUsersHandler,
+      ],
     },
   },
   render: () => (
     <PageWrap>
-      <OrdenesPage />
+      {/* `OrdenesPageClient` usa `useRouter()` (no disponible aquí); el listado real se cubre con MSW. */}
+      <OrdersDirectory />
     </PageWrap>
   ),
   play: async ({ canvasElement }) => {
@@ -109,6 +115,11 @@ export const Ordenes: Story = {
       await canvas.findByRole('heading', { name: /^orders$/i, level: 2 }, { timeout: 12_000 }),
     ).toBeInTheDocument()
     await expect(await canvas.findByText('#1024', {}, { timeout: 8000 })).toBeInTheDocument()
+
+    // El comprador se muestra con nombre resuelto (no el UID crudo).
+    await expect(await canvas.findByText(/laura mitre/i, {}, { timeout: 8000 })).toBeInTheDocument()
+    // Cada fila ofrece la acción "ver detalle".
+    await expect((await canvas.findAllByRole('button', { name: /view detail/i })).length).toBeGreaterThan(0)
 
     // Filtrar por estado ejercita el toolbar + refetch (vuelve a la página 1).
     await userEvent.click(await canvas.findByRole('button', { name: /^paid$/i }))
@@ -124,7 +135,7 @@ export const OrdenesVacia: Story = {
   },
   render: () => (
     <PageWrap>
-      <OrdenesPage />
+      <OrdersDirectory />
     </PageWrap>
   ),
   play: async ({ canvasElement }) => {
@@ -143,7 +154,7 @@ export const OrdenesError: Story = {
   },
   render: () => (
     <PageWrap>
-      <OrdenesPage />
+      <OrdersDirectory />
     </PageWrap>
   ),
   play: async ({ canvasElement }) => {

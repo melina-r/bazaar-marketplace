@@ -28,9 +28,11 @@ const paginationSchema = z.object({
 })
 
 const orderSummarySchema = z.object({
-  id: z.number().int(),
+  // El gateway puede enviar `id` como número o string numérico.
+  id: z.coerce.number().int(),
   buyerId: z.string().min(1),
-  totalAmount: z.number(),
+  // `totalAmount` llega como decimal en string (p. ej. "5.00"); lo coercionamos a número.
+  totalAmount: z.coerce.number(),
   status: z.string().min(1),
   createdAt: z.string(),
 })
