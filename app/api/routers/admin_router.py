@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
-from app.api.dependencies.products_client import ProductsServiceDependency
+from app.api.dependencies.products_client import ProductsClientDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.fulfillment_schemas import (
     OrderHistoryEventResponseSchema,
@@ -85,7 +85,7 @@ def admin_block_user_profile(
     user_profile_id: int,
     db_session: DBSessionDependency,
     user: UserDependency,
-    products_service: ProductsServiceDependency,
+    products_service: ProductsClientDependency,
 ) -> None:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
@@ -103,7 +103,7 @@ def admin_activate_user_profile(
     user_profile_id: int,
     db_session: DBSessionDependency,
     user: UserDependency,
-    products_service: ProductsServiceDependency,
+    products_service: ProductsClientDependency,
 ) -> None:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")

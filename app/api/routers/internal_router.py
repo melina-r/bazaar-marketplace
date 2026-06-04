@@ -20,6 +20,5 @@ def handle_payment_callback(
     checkout_service.handle_payment_callback(
         order_id=order_id,
         result=body.result,
-        event_id=body.event_id,
     )
     return {}

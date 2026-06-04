@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session, selectinload
 
+from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.fulfillment import Fulfillment
 from app.repositories.models.fulfillment_status_history_record import (
     FulfillmentStatusHistoryRecord,
@@ -17,8 +18,8 @@ class FulfillmentRepository:
         self._db.commit()
         return fulfillment
 
-    def get_by_id(self, fulfillment_id: int) -> Fulfillment | None:
-        return (
+    def get_by_id(self, fulfillment_id: int) -> Fulfillment:
+        fulfillment = (
             self._db.query(Fulfillment)
             .options(
                 selectinload(Fulfillment._order).selectinload(Order._items),
@@ -27,6 +28,9 @@ class FulfillmentRepository:
             .filter(Fulfillment._id == fulfillment_id)
             .first()
         )
+        if fulfillment is None:
+            raise NotFoundError(f"Fulfillment {fulfillment_id} not found")
+        return fulfillment
 
     def list_by_seller_id(
         self,
