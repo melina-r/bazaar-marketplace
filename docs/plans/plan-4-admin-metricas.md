@@ -1,9 +1,9 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: 4
 nombre: Admin y Métricas (correcciones post-rebase)
 fecha_inicio: 2026-06-04
-fecha_cierre:
+fecha_cierre: 2026-06-04
 commits: []
 ---
 
@@ -12,8 +12,8 @@ commits: []
 ## Progreso
 
 - [x] CP-4.1 — `total_amount_transacted` en métricas de órdenes (historia 21 CA 3)
-- [ ] CP-4.2 — Corregir wildcards circulares en tests de admin
-- [ ] CP-4.3 — Test 404 para `GET /admin/orders/{id}/history`
+- [x] CP-4.2 — Corregir wildcards circulares en tests de admin
+- [x] CP-4.3 — Test 404 para `GET /admin/orders/{id}/history`
 
 ## Contexto
 
@@ -103,7 +103,7 @@ feat(orders): add total_amount_transacted to order metrics (historia 21 CA3)
 
 ### CP-4.2 — Corregir wildcards circulares en tests de admin
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -142,7 +142,7 @@ refactor(tests): fix circular wildcards in admin router tests
 
 ### CP-4.3 — Test 404 para historial de orden admin
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 

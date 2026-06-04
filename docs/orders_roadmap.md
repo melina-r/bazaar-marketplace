@@ -17,9 +17,8 @@
 | **0** | Foundation (scaffolding mínimo del servicio) | — | — |
 | **1** ✅ | Modelo de Órdenes + Estado y seguimiento | 12, 13 | 7 |
 | **2** ✅ | Checkout (la historia grande) | 11 | 8 |
-| **3** | Vistas de Vendedor | 16 | 3 |
-| **4** | Vistas de Admin | 20 | 2 |
-| **5** | Métricas | 21 (parcial — la parte de órdenes) | 5 |
+| **3** ✅ | Vistas de Vendedor | 16 | 3 |
+| **4** ✅ | Admin y Métricas (correcciones post-rebase) | 20, 21 (parcial) | 7 |
 
 **Total obligatorias cubiertas por el servicio de Órdenes: 25 pts** (de los 63 obligatorios del proyecto entero).
 
@@ -138,7 +137,7 @@ Cubre los 7 CA de la historia, incluidos los de concurrencia (CA 4), idempotenci
 
 ---
 
-### Plan 3 — Vistas de Vendedor
+### Plan 3 — Vistas de Vendedor ✅ (completado)
 
 **Objetivo**
 Completar la vista del vendedor sobre sus ventas: listado paginado y filtros.
@@ -161,7 +160,7 @@ Completar la vista del vendedor sobre sus ventas: listado paginado y filtros.
 
 ---
 
-### Plan 4 — Vistas de Admin
+### Plan 4 — Admin y Métricas ✅ (completado)
 
 **Objetivo**
 Listado y detalle de órdenes desde el rol admin.
