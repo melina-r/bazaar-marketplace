@@ -341,10 +341,281 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 3: Seller Reviews",
+			"item": [
+				{
+					"name": "3.1 POST Create Seller Review - happy path",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.collectionVariables.set(\"seller_order_id\", \"seller-order-\" + Date.now());",
+									"pm.collectionVariables.set(\"seller_id\", \"seller-\" + Date.now());"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response body has expected shape\", function () {",
+									"    var body = pm.response.json().data;",
+									"    pm.expect(body).to.have.property(\"id\");",
+									"    pm.expect(body.orderId).to.eql(pm.collectionVariables.get(\"seller_order_id\"));",
+									"    pm.expect(body.sellerId).to.eql(pm.collectionVariables.get(\"seller_id\"));",
+									"    pm.expect(body.buyerProfileId).to.eql(pm.environment.get(\"x-user-profile-id\"));",
+									"    pm.expect(body.score).to.eql(4);",
+									"    pm.expect(body.comment).to.eql(\"excelente vendedor\");",
+									"    pm.expect(body).to.have.property(\"createdAt\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
+							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
+							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"{{seller_order_id}}\",\n  \"sellerId\": \"{{seller_id}}\",\n  \"score\": 4,\n  \"comment\": \"excelente vendedor\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/seller-reviews",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 POST Create Seller Review - duplicate returns 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
+							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
+							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"{{seller_order_id}}\",\n  \"sellerId\": \"{{seller_id}}\",\n  \"score\": 3,\n  \"comment\": \"otra vez\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/seller-reviews",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 POST Create Seller Review - score out of range returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
+							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
+							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"order-invalid\",\n  \"sellerId\": \"seller-invalid\",\n  \"score\": 99,\n  \"comment\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/seller-reviews",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 GET List Seller Reviews - returns created review",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Listing contains the previously created review\", function () {",
+									"    var body = pm.response.json();",
+									"    pm.expect(body.data).to.be.an(\"array\");",
+									"    pm.expect(body.data.length).to.be.at.least(1);",
+									"    pm.expect(body.data.every(function (item) {",
+									"        return item.sellerId === pm.collectionVariables.get(\"seller_id\");",
+									"    })).to.eql(true);",
+									"    pm.expect(body.pagination.page).to.eql(1);",
+									"    pm.expect(body.pagination.pageSize).to.eql(20);",
+									"    pm.expect(body.pagination.total).to.be.at.least(1);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/seller-reviews/{{seller_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews", "{{seller_id}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.5 GET Seller Rating - returns rating for reviewed seller",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response body has expected shape\", function () {",
+									"    var body = pm.response.json().data;",
+									"    pm.expect(body).to.have.property(\"averageScore\");",
+									"    pm.expect(body).to.have.property(\"totalReviews\");",
+									"    pm.expect(body.averageScore).to.eql(4);",
+									"    pm.expect(body.totalReviews).to.eql(1);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/seller-reviews/{{seller_id}}/rating",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews", "{{seller_id}}", "rating"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.6 GET Seller Rating - returns zeros for unknown seller",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Rating is zero for unknown seller\", function () {",
+									"    var body = pm.response.json().data;",
+									"    pm.expect(body.averageScore).to.eql(0);",
+									"    pm.expect(body.totalReviews).to.eql(0);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/seller-reviews/seller-without-reviews-e2e/rating",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews", "seller-without-reviews-e2e", "rating"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.7 GET List Seller Reviews - empty for unknown seller",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response data is an empty array\", function () {",
+									"    var body = pm.response.json();",
+									"    pm.expect(body.data).to.be.an(\"array\");",
+									"    pm.expect(body.data.length).to.eql(0);",
+									"    pm.expect(body.pagination.total).to.eql(0);",
+									"    pm.expect(body.pagination.hasMore).to.eql(false);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/seller-reviews/seller-without-reviews-e2e",
+							"host": ["{{base_url}}"],
+							"path": ["seller-reviews", "seller-without-reviews-e2e"]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [
 		{ "key": "order_id", "value": "" },
-		{ "key": "product_id", "value": "" }
+		{ "key": "product_id", "value": "" },
+		{ "key": "seller_order_id", "value": "" },
+		{ "key": "seller_id", "value": "" }
 	]
 }

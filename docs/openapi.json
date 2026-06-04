@@ -205,6 +205,165 @@
           }
         }
       }
+    },
+    "/seller-reviews": {
+      "post": {
+        "tags": ["Seller Review"],
+        "summary": "Create a new seller review",
+        "description": "Creates a seller review for a given order. Only one review is allowed per (order, buyer).",
+        "operationId": "create_seller_review_seller_reviews_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "title": "X-User-ID" },
+            "description": "ID del usuario (Firebase UID) inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "title": "X-User-Profile-ID" },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/UserRole" },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSellerReviewRequestSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleSellerReviewResponseSchema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A review for this (order, buyer) already exists"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/seller-reviews/{seller_id}": {
+      "get": {
+        "tags": ["Seller Review"],
+        "summary": "List reviews for a seller",
+        "description": "Returns reviews for the given seller, ordered by creation date (newest first). Use `page` and `pageSize` query parameters to paginate.",
+        "operationId": "list_seller_reviews_seller_reviews__seller_id__get",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "title": "Seller Id" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "title": "PageSize"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSellerReviewsResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/seller-reviews/{seller_id}/rating": {
+      "get": {
+        "tags": ["Seller Review"],
+        "summary": "Get rating for a seller",
+        "description": "Returns the average score and total number of reviews for the given seller. Returns zeros when the seller has no reviews.",
+        "operationId": "get_seller_review_rating_seller_reviews__seller_id__rating_get",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "title": "Seller Id" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReviewRatingResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -326,6 +485,113 @@
         "required": ["data"],
         "properties": {
           "data": { "$ref": "#/components/schemas/ProductReviewRatingSchema" }
+        }
+      },
+      "CreateSellerReviewRequestSchema": {
+        "type": "object",
+        "title": "CreateSellerReviewRequestSchema",
+        "required": ["orderId", "sellerId", "score"],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "title": "Order Id"
+          },
+          "sellerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "title": "Seller Id"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Score between 1 and 5",
+            "title": "Score"
+          },
+          "comment": {
+            "anyOf": [
+              { "type": "string", "maxLength": 1000 },
+              { "type": "null" }
+            ],
+            "default": null,
+            "title": "Comment"
+          }
+        }
+      },
+      "SellerReviewResponseSchema": {
+        "type": "object",
+        "title": "SellerReviewResponseSchema",
+        "required": [
+          "id",
+          "orderId",
+          "sellerId",
+          "buyerProfileId",
+          "score",
+          "comment",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "integer", "title": "Id" },
+          "orderId": { "type": "string", "title": "Order Id" },
+          "sellerId": { "type": "string", "title": "Seller Id" },
+          "buyerProfileId": { "type": "string", "title": "Buyer Profile Id" },
+          "score": { "type": "integer", "title": "Score" },
+          "comment": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Comment"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        }
+      },
+      "SingleSellerReviewResponseSchema": {
+        "type": "object",
+        "title": "SingleSellerReviewResponseSchema",
+        "required": ["data"],
+        "properties": {
+          "data": { "$ref": "#/components/schemas/SellerReviewResponseSchema" }
+        }
+      },
+      "ListSellerReviewsResponseSchema": {
+        "type": "object",
+        "title": "ListSellerReviewsResponseSchema",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SellerReviewResponseSchema" },
+            "title": "Data"
+          },
+          "pagination": { "$ref": "#/components/schemas/PaginationResponseSchema" }
+        }
+      },
+      "SellerReviewRatingSchema": {
+        "type": "object",
+        "title": "SellerReviewRatingSchema",
+        "required": ["averageScore", "totalReviews"],
+        "properties": {
+          "averageScore": { "type": "number", "title": "Average Score" },
+          "totalReviews": { "type": "integer", "title": "Total Reviews" }
+        }
+      },
+      "SellerReviewRatingResponseSchema": {
+        "type": "object",
+        "title": "SellerReviewRatingResponseSchema",
+        "required": ["data"],
+        "properties": {
+          "data": { "$ref": "#/components/schemas/SellerReviewRatingSchema" }
         }
       },
       "UserRole": {
