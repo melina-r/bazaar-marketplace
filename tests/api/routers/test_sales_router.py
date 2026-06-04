@@ -76,7 +76,7 @@ class TestSalesRouter:
         mock_cart_clear()
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json={"eventId": f"evt-{order_id}", "result": "CONFIRMED"},
+            json={"result": "CONFIRMED"},
         )
         order_resp = self._client.get(f"/orders/{order_id}", headers=self._buyer_headers(buyer_id))
         return int(

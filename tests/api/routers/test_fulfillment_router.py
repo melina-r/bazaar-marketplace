@@ -67,7 +67,7 @@ class TestFulfillmentRouter:
         mock_cart_clear()
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json={"eventId": "setup", "result": "CONFIRMED"},
+            json={"result": "CONFIRMED"},
         )
         return order_id
 
