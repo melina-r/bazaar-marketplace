@@ -123,6 +123,22 @@ class Product(Base):
     def stock(self) -> int:
         return self._stock
 
+    def decrease_stock(self, quantity: int) -> None:
+        if quantity <= 0:
+            raise ValueError("Product stock decrement must be greater than zero")
+        if quantity > self._stock:
+            raise ValueError("Product stock cannot be negative")
+
+        self._stock -= quantity
+        self._updated_at = datetime.now()
+
+    def increase_stock(self, quantity: int) -> None:
+        if quantity <= 0:
+            raise ValueError("Product stock increment must be greater than zero")
+
+        self._stock += quantity
+        self._updated_at = datetime.now()
+
     def admin_status(self) -> str:
         return self._admin_status
 

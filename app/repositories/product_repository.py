@@ -1,13 +1,18 @@
+from collections import defaultdict
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Query, Session
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.sql.elements import UnaryExpression
 
+from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.product import Product
 from app.repositories.models.product_status_history_record import ProductStatusHistoryRecord
+from app.repositories.models.stock_lock import StockLock
+from app.repositories.models.stock_lock_item import StockLockItem
 from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.catalog_sort import CatalogSort
 from app.services.models.create_product_data import CreateProductData
@@ -238,6 +243,78 @@ class ProductRepository:
         self._db_session.commit()
         for product in products:
             self._db_session.refresh(product)
+
+    # ====================== MANAGING - STOCK LOCKS ====================== #
+
+    def _get_stock_lock_by_order_id(self, order_id: int) -> StockLock | None:
+        return self._db_session.query(StockLock).filter(StockLock._order_id == order_id).first()
+
+    def _normalize_stock_lock_items(self, items: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        quantities_by_product_id: dict[int, int] = defaultdict(int)
+        for product_id, quantity in items:
+            quantities_by_product_id[product_id] += quantity
+        return list(quantities_by_product_id.items())
+
+    def lock_stock(self, order_id: int, items: list[tuple[int, int]]) -> None:
+        if self._get_stock_lock_by_order_id(order_id) is not None:
+            return
+
+        normalized_items = self._normalize_stock_lock_items(items)
+        products = (
+            self._db_session.query(Product)
+            .filter(Product._id.in_([product_id for product_id, _ in normalized_items]))
+            .with_for_update()
+            .all()
+        )
+        products_by_id = {product.id(): product for product in products}
+
+        missing_product_ids = [
+            product_id for product_id, _ in normalized_items if product_id not in products_by_id
+        ]
+        if missing_product_ids:
+            raise NotFoundError(f"Product '{missing_product_ids[0]}' not found")
+
+        stock_lock = StockLock(order_id=order_id)
+        self._db_session.add(stock_lock)
+
+        try:
+            self._db_session.flush()
+        except IntegrityError:
+            self._db_session.rollback()
+            if self._get_stock_lock_by_order_id(order_id) is not None:
+                return
+            raise
+
+        for product_id, quantity in normalized_items:
+            product = products_by_id[product_id]
+            if product.stock() < quantity:
+                self._db_session.rollback()
+                raise ConflictError(f"Insufficient stock for product {product_id}")
+
+        for product_id, quantity in normalized_items:
+            product = products_by_id[product_id]
+            product.decrease_stock(quantity)
+            self._db_session.add(
+                StockLockItem(order_id=order_id, product_id=product_id, quantity=quantity)
+            )
+
+        self._db_session.commit()
+
+    def release_stock(self, order_id: int) -> None:
+        stock_lock = self._get_stock_lock_by_order_id(order_id)
+        if stock_lock is None:
+            raise NotFoundError(f"Stock lock for order '{order_id}' not found")
+
+        for item in stock_lock.items():
+            product = (
+                self._db_session.query(Product).filter(Product._id == item.product_id()).first()
+            )
+            if product is None:
+                raise NotFoundError(f"Product '{item.product_id()}' not found")
+            product.increase_stock(item.quantity())
+
+        self._db_session.delete(stock_lock)
+        self._db_session.commit()
 
     # ====================== MANAGING - PRODUCT STATUS HISTORY RECORD ====================== #
 

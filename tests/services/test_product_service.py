@@ -3,9 +3,12 @@ from collections.abc import Generator
 import pytest
 from sqlalchemy.orm import Session
 
+from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.product import Product
+from app.repositories.models.stock_lock import StockLock
+from app.repositories.models.stock_lock_item import StockLockItem
 from app.services.models.admin_update_product_data import AdminUpdateProductData
 from app.services.models.create_product_data import CreateProductData
 from app.services.models.product_admin_status import ProductAdminStatus
@@ -977,6 +980,112 @@ class TestProductService:
         assert history[0].field_name() == "status"
         assert history[0].old_status() == ProductStatus.ACTIVE
         assert history[0].new_status() == ProductStatus.PAUSED
+
+    # ====================== TESTS - STOCK LOCKS ====================== #
+
+    def test_lock_stock_decrements_stock_and_is_idempotent(self) -> None:
+        first_product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+        second_product = self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._another_product_category(),
+                title=self._another_product_title(),
+                description=self._another_product_description(),
+                image_uris=self._another_product_image_uris(),
+                unit_price=self._another_product_unit_price(),
+                initial_stock=self._another_product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+
+        order_id = 42
+        items = [(first_product.id(), 3), (second_product.id(), 5)]
+
+        self._product_service.lock_stock(order_id, items)
+        self._product_service.lock_stock(order_id, items)
+
+        fetched_first_product = self._product_service.get_product_by_product_id(
+            self._user(),
+            first_product.id(),
+        )
+        fetched_second_product = self._product_service.get_product_by_product_id(
+            self._user(),
+            second_product.id(),
+        )
+
+        assert fetched_first_product.stock() == self._product_stock() - 3
+        assert fetched_second_product.stock() == self._another_product_stock() - 5
+        assert self.db_session.query(StockLock).count() == 1
+        assert self.db_session.query(StockLockItem).count() == 2
+
+    def test_lock_stock_rolls_back_when_stock_is_insufficient(self) -> None:
+        first_product = self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+        second_product = self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._another_product_category(),
+                title=self._another_product_title(),
+                description=self._another_product_description(),
+                image_uris=self._another_product_image_uris(),
+                unit_price=self._another_product_unit_price(),
+                initial_stock=self._another_product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+
+        with pytest.raises(
+            ConflictError,
+            match=f"Insufficient stock for product {second_product.id()}",
+        ):
+            self._product_service.lock_stock(
+                43,
+                [(first_product.id(), 3), (second_product.id(), second_product.stock() + 1)],
+            )
+
+        assert (
+            self._product_service.get_product_by_product_id(
+                self._user(),
+                first_product.id(),
+            ).stock()
+            == first_product.stock()
+        )
+        assert (
+            self._product_service.get_product_by_product_id(
+                self._user(),
+                second_product.id(),
+            ).stock()
+            == second_product.stock()
+        )
+        assert self.db_session.query(StockLock).count() == 0
+        assert self.db_session.query(StockLockItem).count() == 0
+
+    def test_release_stock_restores_stock_and_removes_lock(self) -> None:
+        product = self._product_service.create_product(self._user(), self._create_product_data())
+
+        order_id = 44
+        self._product_service.lock_stock(order_id, [(product.id(), 7)])
+
+        locked_product = self._product_service.get_product_by_product_id(self._user(), product.id())
+        assert locked_product.stock() == self._product_stock() - 7
+
+        self._product_service.release_stock(order_id)
+
+        released_product = self._product_service.get_product_by_product_id(
+            self._user(),
+            product.id(),
+        )
+        assert released_product.stock() == self._product_stock()
+        assert self.db_session.query(StockLock).count() == 0
+        assert self.db_session.query(StockLockItem).count() == 0
+
+        with pytest.raises(NotFoundError, match=f"Stock lock for order '{order_id}' not found"):
+            self._product_service.release_stock(order_id)
 
     def test_admin_update_product_status_creates_history_record(self) -> None:
         created_product = self._product_service.create_product(

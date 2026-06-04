@@ -274,3 +274,90 @@ class TestAdminRouter:
         assert response.headers["Content-Type"] == "application/json"
 
         assert response.content == b""
+
+    # ====================== TESTS - STOCK LOCKS ====================== #
+
+    def test_internal_lock_stock_successfully_and_is_idempotent(
+        self, api_client: TestClient
+    ) -> None:
+        create_product_response = self._post_new_product(api_client)
+        product_id = create_product_response.json()["data"]["id"]
+
+        response = api_client.post(
+            "/internal/products/stock-locks",
+            json={
+                "orderId": 42,
+                "items": [{"productId": product_id, "quantity": 7}],
+            },
+        )
+
+        assert response.url == f"{APPLICATION_URL}/internal/products/stock-locks"
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.content == b""
+
+        response = api_client.post(
+            "/internal/products/stock-locks",
+            json={
+                "orderId": 42,
+                "items": [{"productId": product_id, "quantity": 7}],
+            },
+        )
+
+        assert response.url == f"{APPLICATION_URL}/internal/products/stock-locks"
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.content == b""
+
+        fetched_product_response = api_client.get(
+            f"/products/{product_id}",
+            headers=self._customer_headers(),
+        )
+        assert fetched_product_response.status_code == status.HTTP_200_OK
+        assert fetched_product_response.json()["data"]["stock"] == self._product_stock() - 7
+
+    def test_internal_lock_stock_with_insufficient_stock(self, api_client: TestClient) -> None:
+        create_product_response = self._post_new_product(api_client)
+        product_id = create_product_response.json()["data"]["id"]
+
+        response = api_client.post(
+            "/internal/products/stock-locks",
+            json={
+                "orderId": 43,
+                "items": [{"productId": product_id, "quantity": self._product_stock() + 1}],
+            },
+        )
+
+        assert response.url == f"{APPLICATION_URL}/internal/products/stock-locks"
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Conflict",
+            "status": status.HTTP_409_CONFLICT,
+            "detail": f"Insufficient stock for product {product_id}",
+            "instance": "/internal/products/stock-locks",
+        }
+
+        fetched_product_response = api_client.get(
+            f"/products/{product_id}",
+            headers=self._customer_headers(),
+        )
+        assert fetched_product_response.status_code == status.HTTP_200_OK
+        assert fetched_product_response.json()["data"]["stock"] == self._product_stock()
+
+    def test_internal_release_stock_returns_404_when_lock_does_not_exist(
+        self, api_client: TestClient
+    ) -> None:
+        response = api_client.delete("/internal/products/stock-locks/9999")
+
+        assert response.url == f"{APPLICATION_URL}/internal/products/stock-locks/9999"
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": "Stock lock for order '9999' not found",
+            "instance": "/internal/products/stock-locks/9999",
+        }

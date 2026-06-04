@@ -135,3 +135,11 @@ class ProductService:
 
     def activate_seller(self, user: User, seller_id: str) -> None:
         self._product_repository.activate_seller(user, seller_id)
+
+    # ====================== MANAGING - STOCK LOCKS ====================== #
+
+    def lock_stock(self, order_id: int, items: list[tuple[int, int]]) -> None:
+        self._product_repository.lock_stock(order_id, items)
+
+    def release_stock(self, order_id: int) -> None:
+        self._product_repository.release_stock(order_id)
