@@ -17,7 +17,7 @@ class OrderStatusHistoryRecord(Base):
 
     _id: Mapped[IntPK] = mapped_column("id")
 
-    _order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    _order_id: Mapped[int] = mapped_column("order_id", ForeignKey("orders.id"), nullable=False)
     _from_status: Mapped[Str | None] = mapped_column("from_status", nullable=True)
     _to_status: Mapped[Str] = mapped_column("to_status", nullable=False)
     _actor_type: Mapped[Str] = mapped_column("actor_type", nullable=False)

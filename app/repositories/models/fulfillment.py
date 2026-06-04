@@ -25,7 +25,7 @@ class Fulfillment(Base):
 
     _id: Mapped[IntPK] = mapped_column("id")
 
-    _order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    _order_id: Mapped[int] = mapped_column("order_id", ForeignKey("orders.id"), nullable=False)
     _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False, index=True)
     _status: Mapped[Str] = mapped_column("status", nullable=False)
     _tracking_code: Mapped[Str | None] = mapped_column("tracking_code", nullable=True)

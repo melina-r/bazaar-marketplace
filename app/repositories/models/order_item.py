@@ -17,7 +17,7 @@ class OrderItem(Base):
 
     _id: Mapped[IntPK] = mapped_column("id")
 
-    _order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
+    _order_id: Mapped[int] = mapped_column("order_id", ForeignKey("orders.id"), nullable=False)
     _seller_id: Mapped[Str] = mapped_column("seller_id", nullable=False, index=True)
     _product_id: Mapped[Str] = mapped_column("product_id", nullable=False)
     _title: Mapped[Str] = mapped_column("title", nullable=False)

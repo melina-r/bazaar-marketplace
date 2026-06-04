@@ -17,7 +17,9 @@ class FulfillmentStatusHistoryRecord(Base):
 
     _id: Mapped[IntPK] = mapped_column("id")
 
-    _fulfillment_id: Mapped[int] = mapped_column(ForeignKey("fulfillments.id"), nullable=False)
+    _fulfillment_id: Mapped[int] = mapped_column(
+        "fulfillment_id", ForeignKey("fulfillments.id"), nullable=False
+    )
     _from_status: Mapped[Str | None] = mapped_column("from_status", nullable=True)
     _to_status: Mapped[Str] = mapped_column("to_status", nullable=False)
     _actor_type: Mapped[Str] = mapped_column("actor_type", nullable=False)
