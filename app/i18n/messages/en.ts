@@ -59,6 +59,19 @@ export const enMessages = {
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     forgotPassword: 'Forgot it?',
+    forgot: {
+      title: 'Reset your password',
+      description:
+        "Enter your account email and we'll send you a link to set a new password.",
+      emailLabel: 'Email',
+      submit: 'Send reset link',
+      sending: 'Sending…',
+      backToLogin: 'Back to sign in',
+      emailRequired: 'Enter your email.',
+      successTitle: 'Check your inbox',
+      success:
+        "If an account exists for {email}, we've sent a link to reset your password. It may take a few minutes to arrive.",
+    },
     submit: 'Sign in',
     submitting: 'Signing in…',
     verifying: 'Verifying access…',
@@ -584,6 +597,8 @@ export const enMessages = {
       configurationNotFound:
         'Incorrect Firebase configuration: authDomain / projectId do not match the project (check .env.local).',
       userDisabled: 'This account is disabled in Firebase.',
+      invalidEmail: 'The email address is not valid.',
+      resetFailed: "We couldn't send the recovery email. Try again.",
       invalidCredentials: 'Incorrect email or password, or the user does not exist in this project.',
       tooManyRequests: 'Too many failed attempts. Wait a few minutes.',
       networkFailed: 'We could not connect. Check your connection.',

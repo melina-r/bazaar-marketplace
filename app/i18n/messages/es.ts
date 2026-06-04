@@ -61,6 +61,19 @@ export const esMessages: AppMessages = {
     showPassword: 'Mostrar contraseña',
     hidePassword: 'Ocultar contraseña',
     forgotPassword: '¿Te la olvidaste?',
+    forgot: {
+      title: 'Recuperar contraseña',
+      description:
+        'Ingresá el email de tu cuenta y te enviaremos un enlace para establecer una nueva contraseña.',
+      emailLabel: 'Email',
+      submit: 'Enviar enlace',
+      sending: 'Enviando…',
+      backToLogin: 'Volver al inicio de sesión',
+      emailRequired: 'Ingresá tu email.',
+      successTitle: 'Revisá tu correo',
+      success:
+        'Si existe una cuenta para {email}, te enviamos un enlace para restablecer la contraseña. Puede tardar unos minutos en llegar.',
+    },
     submit: 'Ingresar',
     submitting: 'Ingresando…',
     verifying: 'Verificando acceso…',
@@ -586,6 +599,8 @@ export const esMessages: AppMessages = {
       configurationNotFound:
         'Configuración de Firebase incorrecta: authDomain / projectId no coinciden con el proyecto (revisá .env.local).',
       userDisabled: 'Esta cuenta está deshabilitada en Firebase.',
+      invalidEmail: 'El email no es válido.',
+      resetFailed: 'No pudimos enviar el correo de recuperación. Probá de nuevo.',
       invalidCredentials: 'Correo o contraseña incorrectos, o el usuario no existe en este proyecto.',
       tooManyRequests: 'Demasiados intentos fallidos. Esperá unos minutos.',
       networkFailed: 'No pudimos conectarnos. Revisá tu conexión.',

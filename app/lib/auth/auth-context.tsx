@@ -18,6 +18,11 @@ export type AuthContextValue = {
   signInError: string | null
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  /**
+   * Envía el correo de restablecimiento de contraseña.
+   * Resuelve en éxito; lanza `Error` con un mensaje ya localizado en caso de fallo.
+   */
+  resetPassword: (email: string) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

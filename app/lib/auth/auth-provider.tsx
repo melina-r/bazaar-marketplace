@@ -2,6 +2,7 @@
 
 import {
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from '@firebase/auth'
@@ -47,6 +48,10 @@ function mapFirebaseError(err: unknown, t: Translate): string {
 
   if (code === 'auth/user-disabled' || msg.includes('USER_DISABLED')) {
     return t('auth.errors.userDisabled')
+  }
+
+  if (code === 'auth/invalid-email' || msg.includes('INVALID_EMAIL')) {
+    return t('auth.errors.invalidEmail')
   }
 
   switch (code) {
@@ -200,9 +205,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(getFirebaseAuth())
   }, [])
 
+  const resetPassword = useCallback(
+    async (email: string) => {
+      const normalizedEmail = email.trim()
+      authLog('resetPassword → intento', { email: normalizedEmail })
+      try {
+        await sendPasswordResetEmail(getFirebaseAuth(), normalizedEmail)
+        authLog('resetPassword ✓ (correo enviado)', { email: normalizedEmail })
+      } catch (err) {
+        const code = ((err as { code?: string } | null)?.code ?? '').toLowerCase()
+        // No revelamos si la cuenta existe (evita enumeración de usuarios): tratamos
+        // "user-not-found" como éxito y mostramos el mismo mensaje neutro.
+        if (code === 'auth/user-not-found') {
+          authWarn('resetPassword: cuenta inexistente (respuesta neutra)', { email: normalizedEmail })
+          return
+        }
+        authError('resetPassword ✗', err, { email: normalizedEmail })
+        throw new Error(mapFirebaseError(err, t))
+      }
+    },
+    [t],
+  )
+
   const value = useMemo<AuthContextValue>(
-    () => ({ state, signInError, signIn, signOut }),
-    [state, signInError, signIn, signOut],
+    () => ({ state, signInError, signIn, signOut, resetPassword }),
+    [state, signInError, signIn, signOut, resetPassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
