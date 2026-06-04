@@ -74,9 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="${DEPLOY_CLOUD_RUN_REGION}-docker.pkg.dev/${DEPLOY_CLOUD_RUN_PROJECT_ID}/${DEPLOY_CLOUD_RUN_ARTIFACT_REPO}/${DEPLOY_CLOUD_RUN_IMAGE_NAME}:${GITHUB_SHA}"
-          docker build --platform linux/amd64 -f "${{ inputs.dockerfile_path }}" -t "$IMAGE" .
-          docker push "$IMAGE"
+          IMAGE_BASE="${DEPLOY_CLOUD_RUN_REGION}-docker.pkg.dev/${DEPLOY_CLOUD_RUN_PROJECT_ID}/${DEPLOY_CLOUD_RUN_ARTIFACT_REPO}/${DEPLOY_CLOUD_RUN_IMAGE_NAME}"
+          IMAGE_SHA="${IMAGE_BASE}:${GITHUB_SHA}"
+          SANITIZED_REF=$(echo "${GITHUB_REF_NAME}" | tr '/' '-')
+          IMAGE_REF="${IMAGE_BASE}:${SANITIZED_REF}"
+          docker build --platform linux/amd64 -f "${{ inputs.dockerfile_path }}" -t "$IMAGE_SHA" -t "$IMAGE_REF" .
+          docker push "$IMAGE_SHA"
+          docker push "$IMAGE_REF"
 
       - name: Deploy to Cloud Run
         shell: bash
