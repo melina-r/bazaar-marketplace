@@ -12,6 +12,7 @@ import { StripeIpMiddleware } from './common/middleware/stripe-ip.middleware';
 import { GcpModule } from './gcp/gcp.module';
 import { HealthModule } from './health/health.module';
 import { PaymentsModule } from './payments/payment-events.module';
+import { OrdersModule } from './orders/orders.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ProductsModule } from './products/products.module';
 import { ReviewsModule } from './reviews/reviews.module';
@@ -26,6 +27,7 @@ import { WishlistsModule } from './wishlists/wishlists.module';
     GcpModule,
     HealthModule,
     PaymentsModule,
+    OrdersModule,
     ProfilesModule,
     ProductsModule,
     ReviewsModule,

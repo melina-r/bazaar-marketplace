@@ -44,6 +44,7 @@ describe('bazaar-gateway → /api/admin (e2e contrato)', () => {
             () => ({
               PRODUCTS_UPSTREAM_URL: 'http://127.0.0.1:9',
               PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
+              ORDERS_UPSTREAM_URL: 'http://127.0.0.1:9',
             }),
           ],
         }),

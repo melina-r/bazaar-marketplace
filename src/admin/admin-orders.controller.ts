@@ -1,0 +1,158 @@
+import {
+  Controller,
+  Get,
+  Param,
+  ParseEnumPipe,
+  ParseIntPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
+import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import { ApiOrdersIdentityHeaders } from '../auth/orders-identity-headers.swagger';
+import type { RequestWithUser } from '../auth/request-with-user';
+import { ROLE } from '../auth/roles';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { OrdersClient } from '../orders/orders.client';
+import {
+  ErrorResponseDto,
+  MetricsInterval,
+  OrderDetailResponseDto,
+  OrderHistoryResponseDto,
+  OrderMetricsResponseDto,
+  OrdersListResponseDto,
+} from '../orders/dto';
+
+/**
+ * Los admins del backoffice suelen no tener fila en bazaar-profiles; el upstream de
+ * órdenes igual exige `X-User-Profile-ID`. Usamos 0 como perfil sintético solo en
+ * estas rutas (las acciones de orden por comprador/vendedor sí pasan por ProfileResolverGuard).
+ */
+const ADMIN_ORDERS_SYNTHETIC_PROFILE_ID = 0;
+
+@ApiTags('Admin — Orders')
+@ApiBearerAuth('firebase')
+@Controller('api/admin')
+@UseGuards(FirebaseAuthGuard, RolesGuard)
+@Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
+export class AdminOrdersController {
+  constructor(private readonly orders: OrdersClient) {}
+
+  @Get('orders')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({ summary: 'Lista todas las órdenes del sistema (admin, paginado + filtro)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiOkResponse({ type: OrdersListResponseDto })
+  @ApiForbiddenResponse({ description: 'Sin rol admin' })
+  adminListOrders(
+    @Req() req: RequestWithUser,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('status') status?: string,
+  ): Promise<OrdersListResponseDto> {
+    const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
+    const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
+    return this.orders.adminListOrders(
+      req.user!.uid,
+      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      {
+        page: Number.isFinite(pageNum) ? pageNum : undefined,
+        pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
+        status,
+      },
+    );
+  }
+
+  @Get('metrics/orders')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({
+    summary: 'Métricas de órdenes: total, distribución por estado y evolución (admin)',
+  })
+  @ApiQuery({
+    name: 'startDate',
+    required: true,
+    description: 'Inicio del rango (ISO 8601).',
+    example: '2026-01-01T00:00:00.000Z',
+  })
+  @ApiQuery({
+    name: 'endDate',
+    required: true,
+    description: 'Fin del rango (ISO 8601).',
+    example: '2026-12-31T23:59:59.999Z',
+  })
+  @ApiQuery({ name: 'interval', required: true, enum: MetricsInterval })
+  @ApiOkResponse({ type: OrderMetricsResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Parámetros inválidos (rango de fechas o interval).',
+    type: ErrorResponseDto,
+  })
+  @ApiForbiddenResponse({ description: 'Sin rol admin' })
+  getOrderMetrics(
+    @Req() req: RequestWithUser,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('interval', new ParseEnumPipe(MetricsInterval)) interval: MetricsInterval,
+  ): Promise<OrderMetricsResponseDto> {
+    return this.orders.getOrderMetrics(
+      req.user!.uid,
+      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      { startDate, endDate, interval },
+    );
+  }
+
+  @Get('orders/:order_id/history')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({ summary: 'Historial de transiciones de una orden (admin)' })
+  @ApiParam({ name: 'order_id', type: Number })
+  @ApiOkResponse({ type: OrderHistoryResponseDto })
+  @ApiForbiddenResponse({ description: 'Sin rol admin' })
+  adminGetOrderHistory(
+    @Req() req: RequestWithUser,
+    @Param('order_id', ParseIntPipe) order_id: number,
+  ): Promise<OrderHistoryResponseDto> {
+    return this.orders.adminGetOrderHistory(
+      req.user!.uid,
+      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      order_id,
+    );
+  }
+
+  @Get('orders/:order_id')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({ summary: 'Detalle de una orden por ID (admin)' })
+  @ApiParam({ name: 'order_id', type: Number })
+  @ApiOkResponse({ type: OrderDetailResponseDto })
+  @ApiNotFoundResponse({
+    description: 'Order not found',
+    type: ErrorResponseDto,
+  })
+  @ApiForbiddenResponse({ description: 'Sin rol admin' })
+  adminGetOrderById(
+    @Req() req: RequestWithUser,
+    @Param('order_id', ParseIntPipe) order_id: number,
+  ): Promise<OrderDetailResponseDto> {
+    return this.orders.adminGetOrderById(
+      req.user!.uid,
+      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      order_id,
+    );
+  }
+}
