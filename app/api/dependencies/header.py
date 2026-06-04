@@ -1,4 +1,3 @@
-# app/dependencies/headers.py
 from typing import Annotated
 
 from fastapi import Header

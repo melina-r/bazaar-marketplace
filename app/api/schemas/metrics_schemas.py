@@ -6,11 +6,6 @@ from pydantic.alias_generators import to_camel
 from app.services.models.order_metrics_result import OrderMetricsResult
 
 
-class UserMetricsResponseSchema(BaseModel):
-    total_users_overall: int
-    total_users_by_interval: dict[str, int]
-
-
 class OrderMetricsResponseSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
