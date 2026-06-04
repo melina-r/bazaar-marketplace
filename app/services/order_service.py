@@ -4,7 +4,6 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.exceptions.domain_error import DomainError
-from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
@@ -64,10 +63,7 @@ class OrderService:
     def admin_get_order(self, user: User, order_id: int) -> Order:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
-        order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
-        return order
+        return self._order_repo.get_by_id(order_id)
 
     # ====================== QUERYING - METRICS ====================== #
 

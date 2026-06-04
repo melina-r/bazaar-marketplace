@@ -50,8 +50,6 @@ class FulfillmentService:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
         order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
         return self._build_order_history_events(order)
 
     # ====================== MANAGING ====================== #
