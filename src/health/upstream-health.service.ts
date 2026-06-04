@@ -8,6 +8,9 @@ export enum UpstreamProbeService {
   profiles = 'profiles',
   carts = 'carts',
   wishlists = 'wishlists',
+  orders = 'orders',
+  reviews = 'reviews',
+  payments = 'payments',
 }
 
 export type UpstreamProbeKind = 'livez' | 'readyz';
@@ -31,6 +34,17 @@ const UPSTREAM_ENV_BY_SERVICE: Record<
   [UpstreamProbeService.wishlists]: {
     urlEnv: 'WISHLISTS_UPSTREAM_URL',
     audienceEnv: 'WISHLISTS_AUDIENCE',
+  },
+  [UpstreamProbeService.orders]: {
+    urlEnv: 'ORDERS_UPSTREAM_URL',
+    audienceEnv: 'ORDERS_AUDIENCE',
+  },
+  [UpstreamProbeService.reviews]: {
+    urlEnv: 'REVIEWS_UPSTREAM_URL',
+    audienceEnv: 'REVIEWS_AUDIENCE',
+  },
+  [UpstreamProbeService.payments]: {
+    urlEnv: 'PAYMENTS_UPSTREAM_URL',
   },
 };
 
