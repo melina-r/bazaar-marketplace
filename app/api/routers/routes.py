@@ -11,4 +11,4 @@ def register_routes(app: FastAPI) -> None:
         return RedirectResponse(url="/docs")
 
     app.include_router(health_router)
-    app.include_router(payment_router, prefix="/api")
+    app.include_router(payment_router)

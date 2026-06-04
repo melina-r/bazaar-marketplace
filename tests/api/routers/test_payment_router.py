@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+from collections.abc import Generator
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -10,17 +11,18 @@ from sqlalchemy.orm import Session
 from app.repositories.models.payment import Payment
 from app.services.models.payment_status import PaymentStatus
 
-_ORDER_ID = "order-001"
-
-_CHECKOUT_REQUEST = {
-    "order_id": _ORDER_ID,
+_CHECKOUT_REQUEST: dict[str, Any] = {
+    "orderId": "order-001",
     "amount": 2500,
-    "description": "Ticket for event",
-    "success_url": "https://example.com/success",
-    "cancel_url": "https://example.com/cancel",
+    "successUrl": "https://example.com/success",
+    "cancelUrl": "https://example.com/cancel",
 }
 
-_GATEWAY_HEADERS = {"X-User-Profile-ID": "profile-abc", "X-User-Role": "customer"}
+_GATEWAY_HEADERS = {
+    "X-User-ID": "user-123",
+    "X-User-Profile-ID": "profile-abc",
+    "X-User-Role": "customer",
+}
 
 
 def _seed_payment(
@@ -38,7 +40,6 @@ def _seed_payment(
         status=payment_status,
         stripe_session_id=stripe_session_id,
         checkout_url=checkout_url,
-        description="Test",
     )
     db.add(payment)
     db.commit()
@@ -47,7 +48,7 @@ def _seed_payment(
 
 
 @pytest.fixture
-def stripe_client() -> Iterator[MagicMock]:
+def stripe_client() -> Generator[MagicMock, None, None]:
     with patch("app.services.payment_service.stripe.StripeClient") as mock_cls:
         session = MagicMock()
         session.id = "cs_new_001"
@@ -61,7 +62,7 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session",
+            "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
             headers={"X-User-Role": "customer"},
         )
@@ -72,7 +73,7 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session",
+            "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
             headers={"X-User-Profile-ID": "profile-abc"},
         )
@@ -83,9 +84,13 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session",
+            "/payments/checkout-session",
             json=_CHECKOUT_REQUEST,
-            headers={"X-User-Profile-ID": "profile-abc", "X-User-Role": "admin"},
+            headers={
+                "X-User-ID": "user-123",
+                "X-User-Profile-ID": "profile-abc",
+                "X-User-Role": "admin",
+            },
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -94,14 +99,14 @@ class TestCheckoutSessionIdempotency:
         self, api_client: TestClient, db_session: Session, stripe_client: MagicMock
     ) -> None:
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["payment_url"] == "https://checkout.stripe.com/pay/cs_new_001"
+        assert response.json()["paymentUrl"] == "https://checkout.stripe.com/pay/cs_new_001"
         stripe_client.return_value.checkout.sessions.create.assert_called_once()
 
-        payment = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).one()
+        payment = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).one()
         assert payment.status == PaymentStatus.PENDING
         assert payment.stripe_session_id == "cs_new_001"
 
@@ -110,20 +115,20 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         existing = _seed_payment(
             db_session,
-            order_id=_ORDER_ID,
+            order_id=_CHECKOUT_REQUEST["orderId"],
             payment_status=PaymentStatus.PENDING,
             checkout_url="https://checkout.stripe.com/existing-url",
         )
 
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["payment_url"] == existing.checkout_url
+        assert response.json()["paymentUrl"] == existing.checkout_url
         stripe_client.return_value.checkout.sessions.create.assert_not_called()
 
-        count = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).count()
+        count = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).count()
         assert count == 1
 
     def test_order_with_succeeded_payment_returns_409(
@@ -131,12 +136,12 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_ORDER_ID,
+            order_id=_CHECKOUT_REQUEST["orderId"],
             payment_status=PaymentStatus.SUCCEEDED,
         )
 
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT
@@ -147,21 +152,21 @@ class TestCheckoutSessionIdempotency:
     ) -> None:
         _seed_payment(
             db_session,
-            order_id=_ORDER_ID,
+            order_id=_CHECKOUT_REQUEST["orderId"],
             payment_status=PaymentStatus.FAILED,
             stripe_session_id="cs_old_failed",
             checkout_url="https://checkout.stripe.com/old",
         )
 
         response = api_client.post(
-            "/api/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
+            "/payments/checkout-session", json=_CHECKOUT_REQUEST, headers=_GATEWAY_HEADERS
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["payment_url"] == "https://checkout.stripe.com/pay/cs_new_001"
+        assert response.json()["paymentUrl"] == "https://checkout.stripe.com/pay/cs_new_001"
         stripe_client.return_value.checkout.sessions.create.assert_called_once()
 
-        payments = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["order_id"]).all()
+        payments = db_session.query(Payment).filter_by(order_id=_CHECKOUT_REQUEST["orderId"]).all()
         assert len(payments) == 2
         pending = next(p for p in payments if p.status == PaymentStatus.PENDING)
         assert pending.stripe_session_id == "cs_new_001"
@@ -174,12 +179,12 @@ class TestWebhookIdempotency:
             return_value=event,
         ):
             return api_client.post(
-                "/api/payments/events",
+                "/payments/events",
                 content=b"raw-payload",
                 headers={"stripe-signature": "t=1,v1=abc"},
             )
 
-    def test_checkout_completed_marks_payment_as_succeeded(
+    def test_checkout_completed_with_paid_status_marks_payment_as_succeeded(
         self, api_client: TestClient, db_session: Session
     ) -> None:
         payment = _seed_payment(
@@ -191,12 +196,81 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_001"}}},
+            {
+                "type": "checkout.session.completed",
+                "data": {"object": {"id": "cs_wh_001", "payment_status": "paid"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
         db_session.refresh(payment)
         assert payment.status == PaymentStatus.SUCCEEDED
+
+    def test_checkout_completed_with_unpaid_status_is_ignored(
+        self, api_client: TestClient, db_session: Session
+    ) -> None:
+        payment = _seed_payment(
+            db_session,
+            order_id="order-002b",
+            payment_status=PaymentStatus.PENDING,
+            stripe_session_id="cs_wh_001b",
+        )
+
+        response = self._post_webhook(
+            api_client,
+            {
+                "type": "checkout.session.completed",
+                "data": {"object": {"id": "cs_wh_001b", "payment_status": "unpaid"}},
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        db_session.refresh(payment)
+        assert payment.status == PaymentStatus.PENDING
+
+    def test_async_payment_succeeded_marks_payment_as_succeeded(
+        self, api_client: TestClient, db_session: Session
+    ) -> None:
+        payment = _seed_payment(
+            db_session,
+            order_id="order-002c",
+            payment_status=PaymentStatus.PENDING,
+            stripe_session_id="cs_wh_001c",
+        )
+
+        response = self._post_webhook(
+            api_client,
+            {
+                "type": "checkout.session.async_payment_succeeded",
+                "data": {"object": {"id": "cs_wh_001c"}},
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        db_session.refresh(payment)
+        assert payment.status == PaymentStatus.SUCCEEDED
+
+    def test_async_payment_failed_marks_payment_as_failed(
+        self, api_client: TestClient, db_session: Session
+    ) -> None:
+        payment = _seed_payment(
+            db_session,
+            order_id="order-002d",
+            payment_status=PaymentStatus.PENDING,
+            stripe_session_id="cs_wh_001d",
+        )
+
+        response = self._post_webhook(
+            api_client,
+            {
+                "type": "checkout.session.async_payment_failed",
+                "data": {"object": {"id": "cs_wh_001d"}},
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        db_session.refresh(payment)
+        assert payment.status == PaymentStatus.FAILED
 
     def test_checkout_expired_marks_payment_as_failed(
         self, api_client: TestClient, db_session: Session
@@ -229,7 +303,10 @@ class TestWebhookIdempotency:
 
         response = self._post_webhook(
             api_client,
-            {"type": "checkout.session.completed", "data": {"object": {"id": "cs_wh_003"}}},
+            {
+                "type": "checkout.session.completed",
+                "data": {"object": {"id": "cs_wh_003", "payment_status": "paid"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -256,13 +333,13 @@ class TestWebhookIdempotency:
         assert payment.status == PaymentStatus.PENDING
 
     def test_missing_signature_header_returns_401(self, api_client: TestClient) -> None:
-        response = api_client.post("/api/payments/events", content=b"raw-payload")
+        response = api_client.post("/payments/events", content=b"raw-payload")
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_invalid_signature_returns_400(self, api_client: TestClient) -> None:
         response = api_client.post(
-            "/api/payments/events",
+            "/payments/events",
             content=b"raw-payload",
             headers={"stripe-signature": "bad-sig"},
         )
