@@ -32,7 +32,7 @@
 
 > **Quién corre qué**: `make test` y `make check` **los corre el usuario**, no el agente — son lentos y consumen créditos sin valor. El agente edita archivos y le indica al usuario cuándo correr cada cosa.
 
-- `make test` — pytest con `--exitfirst` y cobertura mínima **50%** (bajada temporalmente desde 70% mientras el código de Profiles vive sin tests activos; subir a 70% conforme aterrice código de Órdenes).
+- `make test` — pytest con `--exitfirst` y cobertura mínima **70%**.
 - `make test-only ARGS="..."` — subset de tests sin gate de cobertura (ej. `make test-only ARGS="tests/api -k health"`).
 - `make check` — Ruff format + Ruff lint + Mypy.
 - `make run-dev` — uvicorn con hot reload en `:8080`.
@@ -111,13 +111,12 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 **Convenciones generales:**
 
 - Cada CP del plan lista los tests **por capa** (omitiendo las capas que no toca).
-- Los tests rotos del dominio Profiles **no se arreglan**, se skipean con `@pytest.mark.skip(reason="Profile domain - kept as structural reference (Bazaar Orders service)")` a nivel de clase. Si Mypy protesta, agregar `# type: ignore[call-arg]` puntual.
-- Threshold de coverage **mínimo 50% durante el Plan 0**. Plan de subida: cada plan define su umbral. Objetivo final: 70% (lo que pide el enunciado).
+- Threshold de coverage: **70%** (lo que pide el enunciado; ya en el Makefile con `--cov-fail-under=70`).
 - Tests de objetos / dependencies aisladas: **no se escriben**. Cobertura llega via routers/services que las consumen.
 
 **Estilo de los archivos de test** (referencia canónica: [tests/services/test_order_service.py](tests/services/test_order_service.py)):
 
-- **Una clase `TestX` por archivo**, con secciones marcadas por comentarios con formato único: `# ====================== NOMBRE ====================== #` — exactamente 22 `=` a cada lado, siempre con `#` al final. Aplica a todas las capas (client, service, router, repository, model) sin excepción. Deuda técnica: `test_cart_client.py`, `test_payments_client.py` y `test_checkout_service.py` faltan el `#` final — corregir en el sweep de cleanup final.
+- **Una clase `TestX` por archivo**, con secciones marcadas por comentarios con formato único: `# ====================== NOMBRE ====================== #` — exactamente 22 `=` a cada lado, siempre con `#` al final. Aplica a todas las capas (client, service, router, repository, model) sin excepción.
 - **Setup vía fixture `setup` autouse dentro de la clase** que setea `self._db_session` (y el service/repo bajo prueba). No fixtures sueltos a nivel módulo. **Excepción: capa Model** — los tests de transiciones y dominio son pura unidad sin DB; los objetos se crean en memoria sin `db_session`. Si un método accede a una relación (ej. `confirm_delivery` lee `self._order`), se setea explícitamente: `f._order = order`.
 - **Los datos del escenario los arma la propia clase de test con métodos helper `_xxx()`** (ej. `_seller()`, `_confirmed_order()`, `_fulfillment_in(status)`) — son los "mensajes" que la clase entiende para construir el caso. **No usar factories externas** (`tests/factories/` no existe por decisión).
 - **Fixtures de pytest sueltos: solo cuando son necesarios**, típicamente para mockear respuestas de servicios externos (`pytest_httpx`). Para todo lo demás, helpers de la clase.
@@ -163,13 +162,11 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 
 ## Convención de archivos del dominio
 
-- **Código nuevo de Órdenes**: archivos nuevos. **No editar** `user_profile_*`, `products_client.py`, `google_id_token_provider.py` (son del dominio Profiles y quedan como referencia hasta el cleanup final — que puede no ser un borrado total, ver pendientes).
-- **Reutilizable de Profiles** (neutral al dominio): healthchecks, exception handlers, logger, middlewares, conftest, lifespan, `error_response` schema, dependencies de DB. Sirven tal cual o con cambios chicos — usar antes de reinventar.
-- **Tests de Profiles que rompan** por cambios en código compartido (ej. firma de `User`): **no se arreglan**, se skipean con `@pytest.mark.skip(reason="Profile domain - kept as structural reference (Bazaar Orders service)")` a nivel de clase. El código del test queda visible como referencia de cómo se testea un router/service. Si Mypy protesta por llamadas con firma vieja, agregar `# type: ignore[call-arg]` puntual.
+- **Código de Órdenes**: todo el código en `app/` y `tests/` es del dominio Órdenes. El cleanup de Profiles fue completado (plan-cleanup-profiles, 2026-06-04).
 - Arquitectura por capas: `Router → Service → Repository → Model`. Dependencias inyectadas vía FastAPI deps en `app/api/dependencies/`.
 - **Modelos rich-object**: los modelos del dominio son **objetos con comportamiento**, no data-holders anémicos. Referencia canónica: [app/repositories/models/order.py](app/repositories/models/order.py) y [app/repositories/models/fulfillment.py](app/repositories/models/fulfillment.py). Eso es: atributos privados (`_id`, `_status`, ...), accessors públicos sin prefijo (`id()`, `status()`), validaciones de invariantes en el `__init__`, y métodos de dominio (`advance_to_shipped`, `confirm_delivery`, ...) que mutan el estado **y** agregan el registro de history en la misma operación. Lógica de derivación también vive en el modelo (ej. `Order.display_status()`).
 - **No `@dataclass` para objetos**: el mismo patrón de atributos privados + accessors públicos aplica a los modelos de clientes HTTP (`CartItem`, `StockLockItem`, etc.). `@dataclass` se reserva exclusivamente para schemas de Pydantic/serialización. Nunca para objetos que representen entidades, value objects o datos de servicios externos.
-- **Patrón Parametrization para creación desde el boundary router→service**: cuando un router recibe un schema Pydantic con datos de creación que no tiene sentido pasar directamente al service, se crea un objeto intermedio llamado `<Entidad>CreationParametrization` (ej. `OrderCreationParametrization`) en `app/services/models/`. El router traduce su schema a la Parametrization; el service recibe la Parametrization y no sabe que existe Pydantic. Referencia existente: `CreateUserProfileData` sigue este espíritu (candidato a renombrar). **Cuándo no aplica**: cuando la creación es interna al service (ej. `CheckoutService` creando la orden desde el carrito) — en ese caso el service construye el objeto directamente con datos que ya tiene, sin Parametrization.
+- **Patrón Parametrization para creación desde el boundary router→service**: cuando un router recibe un schema Pydantic con datos de creación que no tiene sentido pasar directamente al service, se crea un objeto intermedio llamado `<Entidad>CreationParametrization` (ej. `OrderCreationParametrization`) en `app/services/models/`. El router traduce su schema a la Parametrization; el service recibe la Parametrization y no sabe que existe Pydantic. Referencia canónica: `OrderCreationParametrization` en [app/services/models/](app/services/models/). **Cuándo no aplica**: cuando la creación es interna al service (ej. `CheckoutService` creando la orden desde el carrito) — en ese caso el service construye el objeto directamente con datos que ya tiene, sin Parametrization.
 - **La máquina de estados es responsabilidad del propio modelo**, no un módulo aparte. Cada método de transición valida su precondición inline. Nada de carpeta `state_machines/`.
 - **`ConflictError` para transiciones inválidas, `DomainError` para invariantes del constructor**: si el estado actual no permite la operación → `ConflictError` (→ 409 Conflict). Si el objeto se construye con datos inválidos (monto negativo, campo vacío) → `ValueError` o `DomainError` (→ 400). Nunca usar `DomainError` para errores de transición de estado. Si las transiciones se vuelven un grafo complejo / con polimorfismo real, recién ahí se considera extraer (no antes — ver mínimo viable en memory). Para estados simples, `StrEnum` alcanza.
 - **Todo acceso a la DB pasa por el repositorio**, incluyendo el setup de tests. Nunca usar `db_session.add()` directamente desde un service, test de service ni test de repositorio — siempre llamar al método correspondiente del repo (e.g., `repo.save(order)`). Lo mismo aplica a modificar objetos de dominio: siempre por su interfaz pública, nunca accediendo a atributos privados `_x` desde afuera del modelo.
@@ -189,13 +186,10 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
 
 ## Pendientes a no olvidar
 
-- **Deuda de coverage**: threshold actual en 65% (Plan 2 cerrado). Subir gradualmente hasta 70% (lo que pide el enunciado). Cada plan define su umbral.
-- **Deuda de tests/ignores skipeados**: cada `@pytest.mark.skip` y cada `# type: ignore[call-arg]` en tests de Profiles es deuda visible. Revisar en el cleanup final si esos tests todavía sirven como referencia o se pueden borrar limpiamente.
-- **Cleanup final de Profiles**: antes del checkpoint final, decidir qué del código de Profiles se borra y qué se conserva como referencia estructural. No necesariamente es un borrado total — el código de Profiles sirve para ver patrones de testing y armado de routers/services.
 - **TTL job de órdenes `PENDING`** ([ADR-004](docs/adr/ADR-004-ttl-pending-asyncio-lifespan.md)): diseño cerrado, implementación postergada. Imprescindible antes del checkpoint que evalúe robustez del flujo distribuido (riesgo: stock colgado en demo).
 - **Contratos con Productos / Pagos / Carrito**: implementados con stubs en Plan 2. Validar los contratos reales con los otros equipos antes de integración end-to-end (O2/O3/O4 del architecture design).
+- **Plan 5 — Métricas avanzadas**: métricas de evolución temporal (últimos 7/30/90 días, CA 5 de Historia 21). Requiere coordinación con el equipo de Métricas para el contrato (pull vs. push).
 
 ## Fuera de alcance actual
 
 - Historias **optativas** que tocan Órdenes (34 cupón, 35 cancelar, 36 reembolso, 37 notificaciones). Se decidirá con el equipo si se toman.
-- Integración con servicio de **Métricas** (Plan 5 del roadmap, requiere contrato con ese equipo).
