@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse
 from app.api.schemas.error_response import ErrorResponse
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.order_not_delivered_error import OrderNotDeliveredError
+from app.exceptions.orders_service_unavailable_error import OrdersServiceUnavailableError
 from app.logger.application_logger import application_logger
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
@@ -77,6 +79,38 @@ def register_exception_handlers(app: FastAPI) -> None:
 
         return _build_json_error_response(
             status.HTTP_409_CONFLICT,
+            detail,
+            request.url.path,
+        )
+
+    @app.exception_handler(OrderNotDeliveredError)
+    async def order_not_delivered_handler(
+        request: Request, exc: OrderNotDeliveredError
+    ) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_warning(
+            f"Order not delivered: '[{error_class}] {detail}'",
+        )
+
+        return _build_json_error_response(
+            status.HTTP_409_CONFLICT,
+            detail,
+            request.url.path,
+        )
+
+    @app.exception_handler(OrdersServiceUnavailableError)
+    async def orders_service_unavailable_handler(
+        request: Request, exc: OrdersServiceUnavailableError
+    ) -> JSONResponse:
+        error_class = type(exc).__name__
+        detail = exc.detail
+        application_logger.emit_error(
+            f"Orders service unavailable: '[{error_class}] {detail}'",
+        )
+
+        return _build_json_error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
             detail,
             request.url.path,
         )

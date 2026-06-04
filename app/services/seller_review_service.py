@@ -4,6 +4,8 @@ from app.repositories.models.seller_review import SellerReview
 from app.repositories.seller_review_repository import SellerReviewRepository
 from app.services.models.create_seller_review_data import CreateSellerReviewData
 from app.services.models.user import User
+from app.services.order_validation_service import OrderValidationService
+from app.services.protocols.orders_service import OrdersService
 
 
 class SellerReviewService:
@@ -14,7 +16,9 @@ class SellerReviewService:
         self,
         user: User,
         data: CreateSellerReviewData,
+        orders_service: OrdersService,
     ) -> SellerReview:
+        OrderValidationService(orders_service).assert_order_is_reviewable(user, data.order_id)
         return self._seller_review_repository.create_seller_review(
             buyer_profile_id=user.profile_id,
             order_id=data.order_id,

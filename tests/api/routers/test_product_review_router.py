@@ -1,6 +1,8 @@
 from fastapi import status
 from fastapi.testclient import TestClient
 
+from tests.fixtures.fake_orders_service import FakeOrdersService
+
 BUYER_HEADERS = {
     "X-User-ID": "user-1",
     "X-User-Profile-ID": "buyer-1",
@@ -107,6 +109,32 @@ class TestCreateProductReview:
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT
+
+    def test_rejects_review_when_order_is_not_delivered(
+        self, api_client: TestClient, fake_orders_service: FakeOrdersService
+    ) -> None:
+        fake_orders_service.set_order_status("order-1", "CONFIRMED")
+
+        response = api_client.post(
+            "/product-reviews",
+            json=_create_payload(order_id="order-1"),
+            headers=BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_409_CONFLICT
+
+    def test_rejects_review_when_order_does_not_exist(
+        self, api_client: TestClient, fake_orders_service: FakeOrdersService
+    ) -> None:
+        fake_orders_service.set_order_status("order-1", None)
+
+        response = api_client.post(
+            "/product-reviews",
+            json=_create_payload(order_id="order-1"),
+            headers=BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_different_buyers_can_review_same_product_in_same_order(
         self, api_client: TestClient

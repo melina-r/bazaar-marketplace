@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.config.environment_configuration import environment_configuration
 from app.api.dependencies.database import get_db_session
+from app.api.dependencies.orders_client import get_orders_service
 from app.main import create_app
 from app.repositories.models import Base
+from tests.fixtures.fake_orders_service import FakeOrdersService
 
 pg_user = environment_configuration.pg_user
 pg_password = environment_configuration.pg_password
@@ -44,13 +46,22 @@ def db_session() -> Generator[Session, None, None]:
         yield session
 
 
+@pytest.fixture
+def fake_orders_service() -> FakeOrdersService:
+    return FakeOrdersService()
+
+
 @pytest.fixture(autouse=True)
-def app(db_session: Session) -> Generator[FastAPI, None, None]:
+def app(
+    db_session: Session,
+    fake_orders_service: FakeOrdersService,
+) -> Generator[FastAPI, None, None]:
     def override_get_db_session() -> Generator:
         yield db_session
 
     app = create_app()
     app.dependency_overrides[get_db_session] = override_get_db_session
+    app.dependency_overrides[get_orders_service] = lambda: fake_orders_service
 
     yield app
 

@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.orders_client import OrdersServiceDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.api.schemas.product_review_schemas import (
@@ -32,10 +33,9 @@ router = APIRouter(tags=["Product Review"])
 def create_product_review(
     db_session: DBSessionDependency,
     user: UserDependency,
+    orders_service: OrdersServiceDependency,
     payload: CreateProductReviewRequestSchema,
 ) -> SingleProductReviewResponseSchema:
-    # TODO: validar contra el servicio de órdenes que la orden esté en estado "entregada"
-    # antes de permitir la calificación (CA1 / CA3 de "Calificar producto y vendedor").
     product_review = ProductReviewService(db_session).create_product_review(
         user,
         CreateProductReviewData(
@@ -44,6 +44,7 @@ def create_product_review(
             score=payload.score,
             comment=payload.comment,
         ),
+        orders_service,
     )
     return SingleProductReviewResponseSchema(
         data=ProductReviewResponseSchema.model_validate(product_review)

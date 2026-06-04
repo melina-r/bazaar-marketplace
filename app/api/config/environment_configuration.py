@@ -18,6 +18,12 @@ class EnvironmentConfiguration(BaseSettings):
     pg_db: str = Field(alias="PG_DB")
     pg_db_test: str = Field(alias="PG_DB_TEST", default="db_test")
 
+    orders_service_url: str = Field(alias="ORDERS_SERVICE_URL")
+    orders_service_timeout_seconds: float = Field(
+        alias="ORDERS_SERVICE_TIMEOUT_SECONDS",
+        default=5.0,
+    )
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(

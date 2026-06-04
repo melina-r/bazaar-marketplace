@@ -1,0 +1,17 @@
+{
+  "mappings": [
+    {
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/orders/.*" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "id": "order-e2e",
+          "buyerId": "user-profile-e2e-123",
+          "status": "DELIVERED"
+        }
+      }
+    }
+  ]
+}

@@ -76,6 +76,7 @@ jobs:
       PG_PORT: 5432
       PG_DB: db
       PG_DB_TEST: db_test
+      ORDERS_SERVICE_URL: http://orders:8080
 
     steps:
     - uses: actions/checkout@v4
