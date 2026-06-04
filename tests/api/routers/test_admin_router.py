@@ -68,7 +68,7 @@ class TestAdminRouter:
         mock_cart_clear()
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json={"eventId": "setup", "result": "CONFIRMED"},
+            json={"result": "CONFIRMED"},
         )
         return order_id
 
@@ -86,7 +86,7 @@ class TestAdminRouter:
         mock_stock_release(order_id)
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json={"eventId": "setup", "result": "REJECTED"},
+            json={"result": "REJECTED"},
         )
         return order_id
 
@@ -107,8 +107,24 @@ class TestAdminRouter:
         assert response.url == f"{APPLICATION_URL}/admin/orders"
         assert response.status_code == status.HTTP_200_OK
         assert response.headers["Content-Type"] == "application/json"
+        data = response.json()["data"]
         assert response.json() == {
-            "data": response.json()["data"],
+            "data": [
+                {
+                    "id": data[0]["id"],
+                    "buyerId": data[0]["buyerId"],
+                    "totalAmount": data[0]["totalAmount"],
+                    "status": data[0]["status"],
+                    "createdAt": data[0]["createdAt"],
+                },
+                {
+                    "id": data[1]["id"],
+                    "buyerId": data[1]["buyerId"],
+                    "totalAmount": data[1]["totalAmount"],
+                    "status": data[1]["status"],
+                    "createdAt": data[1]["createdAt"],
+                },
+            ],
             "pagination": {
                 "page": 1,
                 "pageSize": 20,
@@ -117,7 +133,10 @@ class TestAdminRouter:
                 "hasMore": False,
             },
         }
-        assert {order["buyerId"] for order in response.json()["data"]} == {"buyer_001", "buyer_002"}
+        assert {order["buyerId"] for order in data} == {"buyer_001", "buyer_002"}
+        assert {order["status"] for order in data} == {"CONFIRMED", "REJECTED"}
+        assert all(order["totalAmount"] is not None for order in data)
+        assert all(order["createdAt"] is not None for order in data)
 
     def test_admin_list_orders_filters_by_status(
         self, mock_cart_clear: Callable, mock_stock_release: Callable
@@ -148,6 +167,8 @@ class TestAdminRouter:
                 "hasMore": False,
             },
         }
+        assert response.json()["data"][0]["totalAmount"] is not None
+        assert response.json()["data"][0]["createdAt"] is not None
 
     def test_admin_list_orders_returns_403_when_not_admin(self) -> None:
         response = self._client.get("/admin/orders", headers=self._buyer_headers())
@@ -184,7 +205,12 @@ class TestAdminRouter:
             "items": response.json()["items"],
             "fulfillments": response.json()["fulfillments"],
         }
+        assert response.json()["totalAmount"] is not None
+        assert response.json()["createdAt"] is not None
+        assert response.json()["updatedAt"] is not None
+        assert len(response.json()["items"]) == 1
         assert response.json()["items"][0]["sellerId"] == "seller_001"
+        assert len(response.json()["fulfillments"]) == 1
         assert response.json()["fulfillments"][0]["sellerId"] == "seller_001"
 
     def test_admin_get_order_returns_404_when_does_not_exist(self) -> None:
@@ -241,19 +267,37 @@ class TestAdminRouter:
                     "level": "fulfillment",
                     "fromStatus": "CONFIRMED",
                     "toStatus": "PREPARING",
-                    "actorType": response.json()["events"][0]["actorType"],
-                    "actorId": response.json()["events"][0]["actorId"],
+                    "actorType": "seller",
+                    "actorId": "seller_001",
                     "createdAt": response.json()["events"][0]["createdAt"],
                 },
                 {
                     "level": "order",
                     "fromStatus": "PENDING",
                     "toStatus": "CONFIRMED",
-                    "actorType": response.json()["events"][1]["actorType"],
-                    "actorId": response.json()["events"][1]["actorId"],
+                    "actorType": "payment_service",
+                    "actorId": None,
                     "createdAt": response.json()["events"][1]["createdAt"],
                 },
             ]
+        }
+        assert response.json()["events"][0]["createdAt"] is not None
+        assert response.json()["events"][1]["createdAt"] is not None
+
+    def test_admin_get_order_history_returns_404_when_order_does_not_exist(self) -> None:
+        response = self._client.get(
+            "/admin/orders/9999/history", headers=self._admin_headers()
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/orders/9999/history"
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": status.HTTP_404_NOT_FOUND,
+            "detail": "Order 9999 not found",
+            "instance": "/admin/orders/9999/history",
         }
 
     def test_admin_get_order_history_returns_403_when_not_admin(
