@@ -22,6 +22,7 @@ import {
 } from '@/app/components/product-detail/product-detail-section'
 import { bffAdminProductStatusHistoryPath } from '@/app/lib/query/bff-paths'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
+import { softStatusChipColors, type StatusChipTone } from '@/app/lib/ui/status-chip-colors'
 
 const statusHistoryRecordSchema = z.object({
   changedBy: z.string(),
@@ -50,7 +51,7 @@ function formatDate(iso: string, locale: string): string {
   }).format(d)
 }
 
-type StatusTone = 'success' | 'warning' | 'error' | 'neutral'
+type StatusTone = Extract<StatusChipTone, 'success' | 'warning' | 'error' | 'neutral'>
 
 /** Color semántico según el valor del estado (alineado con `ProductCatalogStatusCard`). */
 function toneForStatus(status: string): StatusTone {
@@ -79,35 +80,8 @@ type StatusChipProps = { label: string }
 
 function StatusChip({ label }: StatusChipProps) {
   const theme = useTheme()
-  const nc = theme.stitch.namedColors
   const empty = !label || label === 'null' || label === 'undefined'
   const tone: StatusTone = empty ? 'neutral' : toneForStatus(label)
-
-  let chipColors = {
-    bgcolor: alpha(nc.surface_container_high, 0.85),
-    color: nc.on_surface_variant,
-    border: `1px solid ${alpha(nc.outline_variant, 0.45)}`,
-  }
-
-  if (tone === 'success') {
-    chipColors = {
-      bgcolor: alpha(theme.palette.success.main, 0.1),
-      color: theme.palette.success.dark,
-      border: `1px solid ${alpha(theme.palette.success.main, 0.28)}`,
-    }
-  } else if (tone === 'warning') {
-    chipColors = {
-      bgcolor: alpha(nc.secondary_container, 0.55),
-      color: nc.on_secondary_container,
-      border: `1px solid ${alpha(nc.secondary, 0.22)}`,
-    }
-  } else if (tone === 'error') {
-    chipColors = {
-      bgcolor: alpha(theme.palette.error.main, 0.1),
-      color: theme.palette.error.main,
-      border: `1px solid ${alpha(theme.palette.error.main, 0.3)}`,
-    }
-  }
 
   return (
     <Chip
@@ -119,7 +93,7 @@ function StatusChip({ label }: StatusChipProps) {
         letterSpacing: '0.04em',
         height: 24,
         borderRadius: 999,
-        ...chipColors,
+        ...softStatusChipColors(theme, tone),
       }}
     />
   )

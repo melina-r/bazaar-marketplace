@@ -34,7 +34,8 @@ export function StatusChip({ blocked }: StatusChipProps) {
       }
     : {
         ...base,
-        bgcolor: alpha(nc.tertiary_fixed, 0.55),
+        // En oscuro reforzamos el fondo beige para que el texto oscuro siga legible.
+        bgcolor: alpha(nc.tertiary_fixed, theme.palette.mode === 'dark' ? 0.82 : 0.55),
         color: nc.on_tertiary_container,
         border: `1px solid ${alpha(nc.tertiary, 0.25)}`,
       }

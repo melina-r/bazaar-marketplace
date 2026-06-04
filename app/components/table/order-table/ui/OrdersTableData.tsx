@@ -18,6 +18,8 @@ import { OrdersTableBodySkeleton } from '@/app/components/table/order-table/ui/O
 import { OrdersTableHeadRow } from '@/app/components/table/order-table/ui/OrdersTableHeadRow'
 import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminOrderRow } from '@/app/lib/orders-gateway-response'
+import { orderStatusTone } from '@/app/lib/orders/order-status-format'
+import { softStatusChipColors } from '@/app/lib/ui/status-chip-colors'
 
 type StitchNamedColors = Theme['stitch']['namedColors']
 
@@ -38,20 +40,7 @@ function truncateBuyerId(uid: string): string {
   return `${uid.slice(0, 8)}…${uid.slice(-4)}`
 }
 
-type OrderStatusColor = 'default' | 'warning' | 'info' | 'success' | 'error' | 'primary'
-
-function statusColor(status: string): OrderStatusColor {
-  switch (status.toLowerCase()) {
-    case 'pending': return 'warning'
-    case 'paid': return 'info'
-    case 'shipped': return 'primary'
-    case 'delivered': return 'success'
-    case 'cancelled': return 'error'
-    default: return 'default'
-  }
-}
-
-function StatusLabel({ status, t }: { status: string; t: (key: string) => string }) {
+function StatusLabel({ status, t }: { status: string; t: ReturnType<typeof useTranslations>['t'] }) {
   const knownStatuses: Record<string, string> = {
     pending: t('orders.status.pending'),
     paid: t('orders.status.paid'),
@@ -147,8 +136,13 @@ export function OrdersTableData({
                   <Chip
                     label={<StatusLabel status={order.status} t={t} />}
                     size="small"
-                    color={statusColor(order.status)}
-                    sx={{ fontWeight: 800, fontSize: 12, borderRadius: 999, height: 26 }}
+                    sx={{
+                      fontWeight: 800,
+                      fontSize: 12,
+                      borderRadius: 999,
+                      height: 26,
+                      ...softStatusChipColors(theme, orderStatusTone(order.status)),
+                    }}
                   />
                 </TableCell>
                 <TableCell>

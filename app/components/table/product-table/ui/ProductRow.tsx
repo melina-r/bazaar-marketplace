@@ -55,6 +55,7 @@ function productStatusChip(
   label: string,
 ) {
   const nc = theme.stitch.namedColors
+  const dark = theme.palette.mode === 'dark'
   const r = `${bazaarStitchShapeBorderRadiusPx}px`
   const base = {
     height: 30,
@@ -71,7 +72,8 @@ function productStatusChip(
       label,
       sx: {
         ...base,
-        bgcolor: alpha(nc.tertiary_fixed, 0.55),
+        // En oscuro reforzamos el fondo beige para que el texto oscuro siga legible.
+        bgcolor: alpha(nc.tertiary_fixed, dark ? 0.82 : 0.55),
         color: nc.on_tertiary_container,
         border: `1px solid ${alpha(nc.tertiary, 0.25)}`,
       },
@@ -94,8 +96,9 @@ function productStatusChip(
       sx: {
         ...base,
         bgcolor: alpha(nc.secondary_container, 0.65),
-        color: nc.on_secondary_container,
-        border: `1px solid ${alpha(nc.secondary, 0.25)}`,
+        // En oscuro el contenedor es muy tenue: usamos texto claro para no perder contraste.
+        color: dark ? nc.on_surface : nc.on_secondary_container,
+        border: `1px solid ${alpha(nc.secondary, dark ? 0.4 : 0.25)}`,
       },
     }
   }
