@@ -56,6 +56,18 @@ const DASHBOARD_MICROSERVICE_PROBE_SLOTS = [
     nameKey: 'dashboard.microservices.services.wishlist' as TranslationKey,
     bffUrl: bffGatewayAdminReadyzPath('wishlists'),
   },
+  {
+    probeKey: 'payments' as const,
+    kind: 'payments' as const,
+    nameKey: 'dashboard.microservices.services.payments' as TranslationKey,
+    bffUrl: bffGatewayAdminReadyzPath('payments'),
+  },
+  {
+    probeKey: 'orders' as const,
+    kind: 'orders' as const,
+    nameKey: 'dashboard.microservices.services.orders' as TranslationKey,
+    bffUrl: bffGatewayAdminReadyzPath('orders'),
+  },
 ] as const
 
 /** Una query por probe; cada tarjeta puede pasar de skeleton a datos en cuanto responde, sin esperar al resto. */

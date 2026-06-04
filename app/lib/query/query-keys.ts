@@ -1,6 +1,7 @@
 export const adminQueryKeys = {
   users: (endpoint: string) => ['admin', 'users', endpoint] as const,
   products: (endpoint: string) => ['admin', 'products', endpoint] as const,
+  orders: (endpoint: string) => ['admin', 'orders', endpoint] as const,
   productDetail: (productId: string) => ['admin', 'product-detail', productId] as const,
   userProfiles: (endpoint: string) => ['admin', 'user-profiles', endpoint] as const,
   userProfileDetail: (userProfileId: string) => ['admin', 'user-profile-detail', userProfileId] as const,
@@ -8,6 +9,6 @@ export const adminQueryKeys = {
   sellerProfilesResolved: (lookupKey: string) => ['admin', 'seller-profiles-resolved', lookupKey] as const,
   /** Probe BFF (`/api/gateway/health` o `readyz` por servicio) — una clave por tarjeta del dashboard. */
   dashboardMicroserviceProbe: (
-    probeKey: 'gateway' | 'products' | 'profiles' | 'carts' | 'wishlists',
+    probeKey: 'gateway' | 'products' | 'profiles' | 'carts' | 'wishlists' | 'payments' | 'orders',
   ) => ['admin', 'dashboard', 'microservice-probe', probeKey] as const,
 }

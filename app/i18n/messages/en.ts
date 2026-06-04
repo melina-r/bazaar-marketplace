@@ -377,6 +377,8 @@ export const enMessages = {
         profiles: 'Profiles',
         carts: 'Carts',
         wishlist: 'Wishlist',
+        payments: 'Payments',
+        orders: 'Orders',
       },
     },
     systemStatus: {
@@ -385,6 +387,43 @@ export const enMessages = {
   },
   orders: {
     underConstruction: 'Orders: screen under construction.',
+    directory: {
+      eyebrow: 'Order management',
+      title: 'Orders',
+      subtitle: 'Review the status and details of all marketplace orders.',
+      tableAriaLabel: 'Orders table',
+      loadingTableAriaLabel: 'Loading orders table',
+      empty: 'No orders to show.',
+      emptyFilter: 'No orders match the status filter.',
+      listErrorDescription: 'We could not load the orders list.',
+      unknownError: 'Unknown error loading orders.',
+      paginationItemLabel: 'orders',
+    },
+    table: {
+      columns: {
+        id: 'ID',
+        buyer: 'Buyer (UID)',
+        total: 'Total',
+        status: 'Status',
+        date: 'Date',
+      },
+      filters: {
+        all: 'All',
+        pending: 'Pending',
+        paid: 'Paid',
+        shipped: 'Shipped',
+        delivered: 'Delivered',
+        cancelled: 'Cancelled',
+      },
+      refresh: 'Refresh',
+    },
+    status: {
+      pending: 'Pending',
+      paid: 'Paid',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    },
   },
   auth: {
     errors: {

@@ -1,11 +1,13 @@
 'use client'
 
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
+import CreditCardRounded from '@mui/icons-material/CreditCardRounded'
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded'
 import HubRounded from '@mui/icons-material/HubRounded'
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
 import LanguageRounded from '@mui/icons-material/LanguageRounded'
 import PeopleRounded from '@mui/icons-material/PeopleRounded'
+import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
 import ShoppingCartRounded from '@mui/icons-material/ShoppingCartRounded'
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded'
@@ -24,7 +26,7 @@ import { useTranslations } from '@/app/i18n/use-translations'
 
 export type MicroserviceHealth = 'ok' | 'degraded'
 
-export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts' | 'wishlist'
+export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts' | 'wishlist' | 'payments' | 'orders'
 
 function showRegionChip(region: string | undefined): region is string {
   const t = (region ?? '').trim()
@@ -57,6 +59,10 @@ function IconForKind({ kind }: { kind: MicroserviceKind }) {
       return <ShoppingCartRounded sx={sx} aria-hidden />
     case 'wishlist':
       return <FavoriteRounded sx={sx} aria-hidden />
+    case 'payments':
+      return <CreditCardRounded sx={sx} aria-hidden />
+    case 'orders':
+      return <ReceiptLongRounded sx={sx} aria-hidden />
     default:
       return <HubRounded sx={sx} aria-hidden />
   }

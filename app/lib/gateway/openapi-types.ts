@@ -158,7 +158,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/user-profiles/{seller_id}/block": {
+    "/api/admin/sellers/{seller_id}/block": {
         parameters: {
             query?: never;
             header?: never;
@@ -175,7 +175,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/user-profiles/{seller_id}/activate": {
+    "/api/admin/sellers/{seller_id}/activate": {
         parameters: {
             query?: never;
             header?: never;
@@ -186,6 +186,74 @@ export interface paths {
         put?: never;
         /** Activar vendedor y todos sus productos */
         post: operations["AdminProductsInternalController_activateSeller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista todas las órdenes del sistema (admin, paginado + filtro) */
+        get: operations["AdminOrdersController_adminListOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/metrics/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Métricas de órdenes: total, distribución por estado y evolución (admin) */
+        get: operations["AdminOrdersController_getOrderMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{order_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de transiciones de una orden (admin) */
+        get: operations["AdminOrdersController_adminGetOrderHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de una orden por ID (admin) */
+        get: operations["AdminOrdersController_adminGetOrderById"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -401,6 +469,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Iniciar checkout del carrito del usuario autenticado (comprador) */
+        post: operations["OrdersController_createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar mis órdenes (comprador) */
+        get: operations["OrdersController_listMyOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de una orden (comprador) */
+        get: operations["OrdersController_getOrderById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{order_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de estados de una orden (comprador) */
+        get: operations["OrdersController_getOrderHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fulfillments/{fulfillment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de un fulfillment (vendedor) */
+        get: operations["FulfillmentsController_getFulfillment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fulfillments/{fulfillment_id}/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Avanzar fulfillment a PREPARING (vendedor) */
+        put: operations["FulfillmentsController_prepareFulfillment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fulfillments/{fulfillment_id}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Avanzar fulfillment a SHIPPED (vendedor) */
+        put: operations["FulfillmentsController_shipFulfillment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fulfillments/{fulfillment_id}/confirm-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Confirmar entrega del fulfillment (comprador) */
+        put: operations["FulfillmentsController_confirmFulfillmentDelivery"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/carts/me": {
         parameters: {
             query?: never;
@@ -546,6 +750,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_forwardWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new product review for a delivered order */
+        post: operations["CustomerReviewsController_createProductReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product-reviews/{product_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get rating (average score and total reviews) for a product */
+        get: operations["PublicReviewsController_getProductReviewRating"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product-reviews/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reviews for a product (newest first, paginated) */
+        get: operations["PublicReviewsController_listProductReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/seller-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new seller review for a delivered order */
+        post: operations["CustomerSellerReviewsController_createSellerReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/seller-reviews/{seller_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get rating (average score and total reviews) for a seller */
+        get: operations["PublicSellerReviewsController_getSellerReviewRating"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/seller-reviews/{seller_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reviews for a seller (newest first, paginated) */
+        get: operations["PublicSellerReviewsController_listSellerReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -621,6 +943,76 @@ export interface components {
             status: number;
             detail: string;
             instance: string;
+        };
+        OrderSummaryResponseDto: {
+            id: number;
+            buyerId: string;
+            totalAmount: number;
+            /** @description Estado visible de la orden. */
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrdersListResponseDto: {
+            data: components["schemas"]["OrderSummaryResponseDto"][];
+            pagination: components["schemas"]["PaginationResponseDto"];
+        };
+        OrderMetricsResponseDto: {
+            /** @description Cantidad total de órdenes en el período. */
+            totalOrdersOverall: number;
+            /** @description Distribución de órdenes por estado. */
+            ordersByStatus: {
+                [key: string]: number;
+            };
+            /** @description Evolución de órdenes por clave de intervalo (día / semana / mes / año). */
+            ordersByInterval: {
+                [key: string]: number;
+            };
+        };
+        OrderHistoryEventResponseDto: {
+            /** @description Nivel del evento (order / fulfillment). */
+            level: string;
+            fromStatus?: Record<string, never> | null;
+            toStatus: string;
+            actorType: string;
+            actorId?: Record<string, never> | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrderHistoryResponseDto: {
+            events: components["schemas"]["OrderHistoryEventResponseDto"][];
+        };
+        OrderItemResponseDto: {
+            id: number;
+            sellerId: string;
+            productId: string;
+            title: string;
+            quantity: number;
+            unitPrice: number;
+        };
+        FulfillmentResponseDto: {
+            id: number;
+            sellerId: string;
+            /** @description Estado del fulfillment. */
+            status: string;
+            trackingCode?: Record<string, never> | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        OrderDetailResponseDto: {
+            id: number;
+            buyerId: string;
+            totalAmount: number;
+            status: string;
+            shippingAddress: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            items: components["schemas"]["OrderItemResponseDto"][];
+            fulfillments: components["schemas"]["FulfillmentResponseDto"][];
         };
         ProductDetailResponseDto: {
             id: number;
@@ -768,6 +1160,37 @@ export interface components {
                 [key: string]: number;
             };
         };
+        CheckoutRequestDto: {
+            /** @description Dirección de envío del comprador. */
+            shippingAddress: string;
+            /** @description URL de redirección tras pago exitoso (provista al checkout de Pagos). */
+            successUrl: string;
+            /** @description URL de redirección tras cancelar el pago. */
+            cancelUrl: string;
+        };
+        CheckoutResponseDto: {
+            orderId: number;
+            /** @description Link de pago generado por el servicio de Pagos. */
+            paymentLink: string;
+        };
+        FulfillmentDetailResponseDto: {
+            id: number;
+            orderId: number;
+            sellerId: string;
+            /** @description Estado del fulfillment. */
+            status: string;
+            trackingCode?: Record<string, never> | null;
+            shippingAddress: string;
+            items: components["schemas"]["OrderItemResponseDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ShipFulfillmentRequestDto: {
+            /** @description Código de seguimiento del envío (opcional). */
+            trackingCode?: Record<string, never> | null;
+        };
         CartItemResponseDto: {
             id: string;
             userId: string;
@@ -810,6 +1233,84 @@ export interface components {
         };
         AddWishlistItemRequestDto: {
             productId: string;
+        };
+        CreateProductReviewRequestDto: {
+            orderId: string;
+            productId: string;
+            score: number;
+            comment?: Record<string, never> | null;
+        };
+        ProductReviewResponseDto: {
+            id: number;
+            orderId: string;
+            productId: string;
+            buyerProfileId: string;
+            score: number;
+            comment: Record<string, never> | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SingleProductReviewResponseDto: {
+            data: components["schemas"]["ProductReviewResponseDto"];
+        };
+        ProductReviewRatingDto: {
+            averageScore: number;
+            totalReviews: number;
+        };
+        ProductReviewRatingResponseDto: {
+            data: components["schemas"]["ProductReviewRatingDto"];
+        };
+        ProductReviewsPaginationDto: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+            hasMore: boolean;
+        };
+        ListProductReviewsResponseDto: {
+            data: components["schemas"]["ProductReviewResponseDto"][];
+            pagination: components["schemas"]["ProductReviewsPaginationDto"];
+        };
+        CreateSellerReviewRequestDto: {
+            orderId: string;
+            sellerId: string;
+            score: number;
+            comment?: Record<string, never> | null;
+        };
+        SellerReviewResponseDto: {
+            id: number;
+            orderId: string;
+            sellerId: string;
+            buyerProfileId: string;
+            score: number;
+            comment: Record<string, never> | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SingleSellerReviewResponseDto: {
+            data: components["schemas"]["SellerReviewResponseDto"];
+        };
+        SellerReviewRatingDto: {
+            averageScore: number;
+            totalReviews: number;
+        };
+        SellerReviewRatingResponseDto: {
+            data: components["schemas"]["SellerReviewRatingDto"];
+        };
+        SellerReviewsPaginationDto: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+            hasMore: boolean;
+        };
+        ListSellerReviewsResponseDto: {
+            data: components["schemas"]["SellerReviewResponseDto"][];
+            pagination: components["schemas"]["SellerReviewsPaginationDto"];
         };
     };
     responses: never;
@@ -1176,6 +1677,170 @@ export interface operations {
             };
             /** @description Validation error (upstream) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_adminListOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: string;
+            };
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdersListResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminOrdersController_getOrderMetrics: {
+        parameters: {
+            query: {
+                /** @description Inicio del rango (ISO 8601). */
+                startDate: string;
+                /** @description Fin del rango (ISO 8601). */
+                endDate: string;
+                interval: "daily" | "weekly" | "monthly" | "yearly";
+            };
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderMetricsResponseDto"];
+                };
+            };
+            /** @description Parámetros inválidos (rango de fechas o interval). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminOrdersController_adminGetOrderHistory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderHistoryResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminOrdersController_adminGetOrderById: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1723,6 +2388,357 @@ export interface operations {
                 };
             };
             /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OrdersController_createCheckout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OrdersController_listMyOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: string;
+            };
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdersListResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_getOrderById: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order not found */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    OrdersController_getOrderHistory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderHistoryResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order not found */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    FulfillmentsController_getFulfillment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                fulfillment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfillmentDetailResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfillment not found */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    FulfillmentsController_prepareFulfillment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                fulfillment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfillmentDetailResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid state transition (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    FulfillmentsController_shipFulfillment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                fulfillment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipFulfillmentRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfillmentDetailResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid state transition (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    FulfillmentsController_confirmFulfillmentDelivery: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                fulfillment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfillmentDetailResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid state transition (upstream) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2284,6 +3300,221 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PaymentsController_forwardWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "stripe-signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomerReviewsController_createProductReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductReviewRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleProductReviewResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo usuarios con rol customer pueden crear reviews de productos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PublicReviewsController_getProductReviewRating: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReviewRatingResponseDto"];
+                };
+            };
+        };
+    };
+    PublicReviewsController_listProductReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListProductReviewsResponseDto"];
+                };
+            };
+        };
+    };
+    CustomerSellerReviewsController_createSellerReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSellerReviewRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleSellerReviewResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo usuarios con rol customer pueden crear reviews de vendedores. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PublicSellerReviewsController_getSellerReviewRating: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReviewRatingResponseDto"];
+                };
+            };
+        };
+    };
+    PublicSellerReviewsController_listSellerReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSellerReviewsResponseDto"];
+                };
             };
         };
     };

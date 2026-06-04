@@ -379,6 +379,8 @@ export const esMessages: AppMessages = {
         profiles: 'Perfiles',
         carts: 'Carritos',
         wishlist: 'Wishlist',
+        payments: 'Pagos',
+        orders: 'Órdenes',
       },
     },
     systemStatus: {
@@ -387,6 +389,43 @@ export const esMessages: AppMessages = {
   },
   orders: {
     underConstruction: 'Órdenes: pantalla en construcción.',
+    directory: {
+      eyebrow: 'Gestión de órdenes',
+      title: 'Órdenes',
+      subtitle: 'Revisá el estado y detalle de todas las órdenes del marketplace.',
+      tableAriaLabel: 'Tabla de órdenes',
+      loadingTableAriaLabel: 'Cargando tabla de órdenes',
+      empty: 'No hay órdenes para mostrar.',
+      emptyFilter: 'Ninguna orden coincide con el filtro de estado.',
+      listErrorDescription: 'No pudimos cargar el listado de órdenes.',
+      unknownError: 'Error desconocido al cargar órdenes.',
+      paginationItemLabel: 'órdenes',
+    },
+    table: {
+      columns: {
+        id: 'ID',
+        buyer: 'Comprador (UID)',
+        total: 'Total',
+        status: 'Estado',
+        date: 'Fecha',
+      },
+      filters: {
+        all: 'Todos',
+        pending: 'Pendientes',
+        paid: 'Pagados',
+        shipped: 'Enviados',
+        delivered: 'Entregados',
+        cancelled: 'Cancelados',
+      },
+      refresh: 'Actualizar',
+    },
+    status: {
+      pending: 'Pendiente',
+      paid: 'Pagado',
+      shipped: 'Enviado',
+      delivered: 'Entregado',
+      cancelled: 'Cancelado',
+    },
   },
   auth: {
     errors: {

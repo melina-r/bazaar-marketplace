@@ -40,6 +40,8 @@ export function bffAdminUserProfileActivatePath(userProfileId: number | string, 
   return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/activate/?userId=${encodeURIComponent(userId)}`
 }
 
+export const BFF_ADMIN_ORDERS_LIST = '/api/gateway/admin/orders' as const
+
 /** Health del gateway (mismo origen; el Route Handler proxea a `GET /health` upstream). */
 export const BFF_GATEWAY_HEALTH = '/api/gateway/health' as const
 
