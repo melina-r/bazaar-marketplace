@@ -9,7 +9,7 @@ from app.exceptions.conflict_error import ConflictError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 
 
-class ProductsStockClient:
+class ProductsClient:
     def __init__(
         self,
         base_url: str,

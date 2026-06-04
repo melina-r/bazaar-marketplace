@@ -7,7 +7,7 @@ from app.api.dependencies.database import DBSessionDependency
 from app.clients.cart_client import CartClient
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.payments_client import PaymentsClient
-from app.clients.products_stock_client import ProductsStockClient
+from app.clients.products_client import ProductsClient
 from app.services.checkout_service import CheckoutService
 from app.services.fulfillment_service import FulfillmentService
 from app.services.order_service import OrderService
@@ -24,7 +24,7 @@ def get_checkout_service(db_session: DBSessionDependency) -> CheckoutService:
             timeout_seconds=environment_configuration.cart_service_timeout_seconds,
             id_token_provider=_id_token_provider,
         ),
-        products_client=ProductsStockClient(
+        products_client=ProductsClient(
             base_url=environment_configuration.products_service_url,
             timeout_seconds=environment_configuration.products_service_timeout_seconds,
             id_token_provider=_id_token_provider,

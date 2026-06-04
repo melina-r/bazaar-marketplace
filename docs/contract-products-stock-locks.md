@@ -138,5 +138,5 @@ Si el equipo prefiere no mantener un registro de locks, puede decrementar direct
 ## Notas adicionales
 
 - Este contrato es un borrador; el equipo de Productos puede proponer cambios antes de implementar.
-- Si cambian paths o shapes, avisar al equipo de Órdenes para actualizar `ProductsStockClient`.
+- Si cambian paths o shapes, avisar al equipo de Órdenes para actualizar `ProductsClient`.
 - El campo `seller_id` no aplica a estos endpoints (Productos ya sabe qué seller tiene cada producto).

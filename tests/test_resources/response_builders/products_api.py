@@ -3,7 +3,7 @@ from __future__ import annotations
 import httpx
 
 
-class ProductsStockAPIResponseBuilder:
+class ProductsAPIResponseBuilder:
     def __init__(self, base_url: str) -> None:
         self._base_url = base_url
         self._lock_status_code: int = 204

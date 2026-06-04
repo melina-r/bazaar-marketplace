@@ -144,7 +144,7 @@ Los tests de client usan `httpx_mock` directamente (verifican que el request HTT
 - `test_get_cart_raises_service_unavailable_on_500`
 - `test_get_cart_raises_service_unavailable_on_connection_error`
 
-`tests/clients/test_products_stock_client.py`:
+`tests/clients/test_products_client.py`:
 - `test_lock_stock_sends_post_with_order_id_and_items`
 - `test_lock_stock_raises_conflict_when_409_insufficient_stock`
 - `test_lock_stock_raises_service_unavailable_on_500`
@@ -162,7 +162,7 @@ Los tests de client usan `httpx_mock` directamente (verifican que el request HTT
 
 **Implementación**
 - Crear: `app/clients/cart_client.py` — `CartClient(base_url, timeout)` con `get_cart(buyer_id) -> list[CartItem]` y `clear_cart(buyer_id) -> None`
-- Crear: `app/clients/products_stock_client.py` — `ProductsStockClient(base_url, timeout)` con `lock_stock(order_id, items) -> None` y `release_stock(order_id) -> None`
+- Crear: `app/clients/products_client.py` — `ProductsClient(base_url, timeout)` con `lock_stock(order_id, items) -> None` y `release_stock(order_id) -> None`
 - Crear: `app/clients/payments_client.py` — `PaymentsClient(base_url, timeout)` con `create_session(order_id, amount, currency) -> str`
 - Crear: `app/clients/models/cart_item.py` — `@dataclass CartItem(product_id, seller_id, title, quantity, unit_price)`
 - Crear: `app/clients/models/stock_lock_item.py` — `@dataclass StockLockItem(product_id, quantity)`

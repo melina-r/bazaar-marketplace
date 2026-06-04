@@ -2,23 +2,23 @@ import json
 
 import httpx
 import pytest
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from pytest_httpx import HTTPXMock
 
-from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.stock_lock_item import StockLockItem
-from app.clients.products_stock_client import ProductsStockClient
+from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 
 
-class TestProductsStockClient:
+class TestProductsClient:
     # ====================== SET UP ======================
 
     _BASE_URL = "http://products-service:8080"
     _LOCK_URL = f"{_BASE_URL}/internal/products/stock-locks"
 
-    def _client(self) -> ProductsStockClient:
-        return ProductsStockClient(
+    def _client(self) -> ProductsClient:
+        return ProductsClient(
             base_url=self._BASE_URL,
             timeout_seconds=5.0,
             id_token_provider=GoogleIdTokenProvider(),
