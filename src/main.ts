@@ -4,7 +4,7 @@ import { HttpExceptionFilter } from './http-exception/http-exception.filter';
 import { setupOpenApi } from './openapi-setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const host = process.env.HOST ?? '0.0.0.0';
   const port = Number.parseInt(process.env.PORT ?? '8080', 10);
   app.enableCors({
