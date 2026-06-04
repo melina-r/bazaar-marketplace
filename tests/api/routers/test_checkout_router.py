@@ -86,10 +86,9 @@ class TestCheckoutRouter:
             "type": "about:blank",
             "title": "Conflict",
             "status": status.HTTP_409_CONFLICT,
-            "detail": response.json()["detail"],
+            "detail": "Insufficient stock",
             "instance": "/orders/checkout",
         }
-        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_502_when_cart_unavailable(self) -> None:
         self._cart_api.configure(status_code=500)
@@ -107,10 +106,9 @@ class TestCheckoutRouter:
             "type": "about:blank",
             "title": "Bad Gateway",
             "status": status.HTTP_502_BAD_GATEWAY,
-            "detail": response.json()["detail"],
+            "detail": "Cart service returned status 500",
             "instance": "/orders/checkout",
         }
-        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_502_when_products_returns_500(self) -> None:
         self._products_api.configure_lock(status_code=500)
@@ -128,10 +126,9 @@ class TestCheckoutRouter:
             "type": "about:blank",
             "title": "Bad Gateway",
             "status": status.HTTP_502_BAD_GATEWAY,
-            "detail": response.json()["detail"],
+            "detail": "Products service returned status 500",
             "instance": "/orders/checkout",
         }
-        assert response.json()["detail"] is not None
 
     def test_post_checkout_returns_502_when_payments_unavailable_and_stock_is_not_released(
         self, httpx_mock: HTTPXMock
@@ -196,7 +193,7 @@ class TestCheckoutRouter:
             "detail": response.json()["detail"],
             "instance": "/orders/checkout",
         }
-        assert response.json()["detail"] is not None
+        assert "shippingAddress" in response.json()["detail"]
 
     def test_post_checkout_returns_400_when_user_profile_id_header_missing(self) -> None:
         response = self._client.post(

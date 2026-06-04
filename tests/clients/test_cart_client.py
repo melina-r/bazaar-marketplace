@@ -9,12 +9,15 @@ from app.services.models.user_role import UserRole
 
 
 class TestCartClient:
-    # ====================== SET UP ======================
+    # ====================== SET UP ====================== #
 
     _BASE_URL = "http://cart-service:8080"
 
+    def _profile_id(self) -> str:
+        return "profile-123"
+
     def _buyer(self) -> User:
-        return User("firebase-uid-1", "profile-123", UserRole.CUSTOMER)
+        return User("firebase-uid-1", self._profile_id(), UserRole.CUSTOMER)
 
     def _client(self) -> CartClient:
         return CartClient(base_url=self._BASE_URL, timeout_seconds=5.0)
@@ -25,7 +28,7 @@ class TestCartClient:
     def _item_response(self, product_id: str = "7", quantity: int = 2) -> dict:
         return {
             "id": "cart-item-1",
-            "userProfileId": "profile-123",
+            "userProfileId": self._profile_id(),
             "productId": product_id,
             "sellerId": "seller-1",
             "quantity": quantity,
@@ -39,7 +42,7 @@ class TestCartClient:
             "updatedAt": "2026-01-01T00:00:00",
         }
 
-    # ====================== TESTS - get_cart ======================
+    # ====================== TESTS - get_cart ====================== #
 
     def test_get_cart_sends_get_request_with_correct_url_and_buyer_headers(
         self, httpx_mock: HTTPXMock
@@ -50,7 +53,7 @@ class TestCartClient:
 
         request = httpx_mock.get_requests(url=self._cart_url(), method="GET")[0]
         assert str(request.url) == self._cart_url()
-        assert request.headers["X-User-Profile-ID"] == "profile-123"
+        assert request.headers["X-User-Profile-ID"] == self._profile_id()
         assert request.headers["X-User-Role"] == UserRole.CUSTOMER
         assert request.headers["X-User-ID"] == "firebase-uid-1"
 
@@ -79,7 +82,7 @@ class TestCartClient:
     def test_get_cart_raises_service_unavailable_on_500(self, httpx_mock: HTTPXMock) -> None:
         httpx_mock.add_response(url=self._cart_url(), method="GET", status_code=500)
 
-        with pytest.raises(ServiceUnavailableError):
+        with pytest.raises(ServiceUnavailableError, match="Cart service returned status 500"):
             self._client().get_cart(self._buyer())
 
     def test_get_cart_raises_service_unavailable_on_connection_error(
@@ -89,10 +92,10 @@ class TestCartClient:
             httpx.ConnectError("connection refused"), url=self._cart_url(), method="GET"
         )
 
-        with pytest.raises(ServiceUnavailableError):
+        with pytest.raises(ServiceUnavailableError, match="Could not reach cart service"):
             self._client().get_cart(self._buyer())
 
-    # ====================== TESTS - clear_cart_for_buyer ======================
+    # ====================== TESTS - clear_cart_for_buyer ====================== #
 
     def test_clear_cart_for_buyer_sends_delete_request_with_profile_id_header(
         self, httpx_mock: HTTPXMock
@@ -101,19 +104,19 @@ class TestCartClient:
             url=self._cart_url(), method="DELETE", json={"data": [], "total": 0.0}
         )
 
-        self._client().clear_cart_for_buyer("profile-123")
+        self._client().clear_cart_for_buyer(self._profile_id())
 
         request = httpx_mock.get_requests(url=self._cart_url(), method="DELETE")[0]
         assert str(request.url) == self._cart_url()
-        assert request.headers["X-User-Profile-ID"] == "profile-123"
+        assert request.headers["X-User-Profile-ID"] == self._profile_id()
 
     def test_clear_cart_for_buyer_raises_service_unavailable_on_500(
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_response(url=self._cart_url(), method="DELETE", status_code=500)
 
-        with pytest.raises(ServiceUnavailableError):
-            self._client().clear_cart_for_buyer("profile-123")
+        with pytest.raises(ServiceUnavailableError, match="Cart service returned status 500"):
+            self._client().clear_cart_for_buyer(self._profile_id())
 
     def test_clear_cart_for_buyer_raises_service_unavailable_on_connection_error(
         self, httpx_mock: HTTPXMock
@@ -122,5 +125,5 @@ class TestCartClient:
             httpx.ConnectError("connection refused"), url=self._cart_url(), method="DELETE"
         )
 
-        with pytest.raises(ServiceUnavailableError):
-            self._client().clear_cart_for_buyer("profile-123")
+        with pytest.raises(ServiceUnavailableError, match="Could not reach cart service"):
+            self._client().clear_cart_for_buyer(self._profile_id())

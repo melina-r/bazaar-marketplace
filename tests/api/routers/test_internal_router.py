@@ -50,8 +50,8 @@ class TestInternalRouter:
         assert response.status_code == status.HTTP_200_OK
         return response.json()["orderId"]  # type: ignore[no-any-return]
 
-    def _callback_body(self, result: str, event_id: str = "evt-001") -> dict:
-        return {"eventId": event_id, "result": result}
+    def _callback_body(self, result: str) -> dict:
+        return {"result": result}
 
     # ====================== TESTS - POST /internal/orders/{id}/payment-callback ====================== #  # noqa: E501
 
@@ -112,12 +112,12 @@ class TestInternalRouter:
         mock_cart_clear()
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json=self._callback_body("CONFIRMED", event_id="evt-001"),
+            json=self._callback_body("CONFIRMED"),
         )
 
         response = self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json=self._callback_body("CONFIRMED", event_id="evt-002"),
+            json=self._callback_body("CONFIRMED"),
         )
 
         assert response.url == f"{APPLICATION_URL}/internal/orders/{order_id}/payment-callback"
@@ -138,10 +138,9 @@ class TestInternalRouter:
             "type": "about:blank",
             "title": "Not Found",
             "status": status.HTTP_404_NOT_FOUND,
-            "detail": response.json()["detail"],
+            "detail": "Order 9999 not found",
             "instance": "/internal/orders/9999/payment-callback",
         }
-        assert response.json()["detail"] is not None
 
     def test_post_payment_callback_returns_502_when_cart_unavailable(
         self, mock_cart_clear: Callable
@@ -161,10 +160,9 @@ class TestInternalRouter:
             "type": "about:blank",
             "title": "Bad Gateway",
             "status": status.HTTP_502_BAD_GATEWAY,
-            "detail": response.json()["detail"],
+            "detail": "Cart service returned status 500",
             "instance": f"/internal/orders/{order_id}/payment-callback",
         }
-        assert response.json()["detail"] is not None
 
     def test_post_payment_callback_returns_502_when_products_unavailable(
         self, mock_stock_release: Callable
@@ -184,7 +182,6 @@ class TestInternalRouter:
             "type": "about:blank",
             "title": "Bad Gateway",
             "status": status.HTTP_502_BAD_GATEWAY,
-            "detail": response.json()["detail"],
+            "detail": "Products service returned status 500",
             "instance": f"/internal/orders/{order_id}/payment-callback",
         }
-        assert response.json()["detail"] is not None

@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session, selectinload
 
+from app.exceptions.not_found_error import NotFoundError
 from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
 from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
@@ -24,8 +25,8 @@ class OrderRepository:
         self._db.commit()
         return item
 
-    def get_by_id(self, order_id: int) -> Order | None:
-        return (
+    def get_by_id(self, order_id: int) -> Order:
+        order = (
             self._db.query(Order)
             .options(
                 selectinload(Order._items),
@@ -35,6 +36,9 @@ class OrderRepository:
             .filter(Order._id == order_id)
             .first()
         )
+        if order is None:
+            raise NotFoundError(f"Order {order_id} not found")
+        return order
 
     def save_status_history_record(
         self, record: OrderStatusHistoryRecord

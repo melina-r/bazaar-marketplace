@@ -64,12 +64,14 @@ jobs:
       PG_PORT: 5432
       PG_DB: db
       PG_DB_TEST: db_test
-      PRODUCTS_SERVICE_URL: http://localhost:8081
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
       PRODUCTS_SERVICE_TIMEOUT_SECONDS: 5.0
-      CART_SERVICE_URL: http://localhost:8082
+      CART_SERVICE_URL: http://bazaar-cart-api:8080
       CART_SERVICE_TIMEOUT_SECONDS: 5.0
-      PAYMENTS_SERVICE_URL: http://localhost:8083
+      PAYMENTS_SERVICE_URL: http://bazaar-payments-api:8080
       PAYMENTS_SERVICE_TIMEOUT_SECONDS: 5.0
+      PROFILES_SERVICE_URL: http://bazaar-profiles-api:8080
+      PROFILES_SERVICE_TIMEOUT_SECONDS: 5.0
 
     steps:
     - uses: actions/checkout@v4

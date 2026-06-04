@@ -131,6 +131,7 @@ class TestMetricsRouter:
             "detail": response.json()["detail"],
             "instance": "/metrics/users",
         }
+        assert "invalid_interval" in response.json()["detail"]
 
     def test_admin_get_user_metrics_with_invalid_date_format(self, api_client: TestClient) -> None:
         start_date = "invalid_date"

@@ -11,6 +11,7 @@ from tests.test_resources.response_builders.payments_api import PaymentsAPIRespo
 from tests.test_resources.response_builders.products_stock_api import (
     ProductsStockAPIResponseBuilder,
 )
+from tests.test_resources.response_builders.profiles_api import ProfilesAPIResponseBuilder
 
 
 class TestOrderRouter:
@@ -22,11 +23,13 @@ class TestOrderRouter:
         cart_api: CartAPIResponseBuilder,
         products_api: ProductsStockAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
+        profiles_api: ProfilesAPIResponseBuilder,
         api_client: TestClient,
     ) -> None:
         self._cart_api = cart_api
         self._products_api = products_api
         self._payments_api = payments_api
+        self._profiles_api = profiles_api
         self._client = api_client
 
     # ====================== HELPERS ====================== #
@@ -66,7 +69,7 @@ class TestOrderRouter:
         mock_cart_clear()
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json={"eventId": "setup", "result": "CONFIRMED"},
+            json={"result": "CONFIRMED"},
         )
         return order_id
 
@@ -88,7 +91,7 @@ class TestOrderRouter:
         mock_stock_release(order_id)
         self._client.post(
             f"/internal/orders/{order_id}/payment-callback",
-            json={"eventId": "setup", "result": "REJECTED"},
+            json={"result": "REJECTED"},
         )
         return order_id
 
@@ -193,7 +196,7 @@ class TestOrderRouter:
             "detail": response.json()["detail"],
             "instance": "/orders/me",
         }
-        assert response.json()["detail"] is not None
+        assert "status" in response.json()["detail"]
 
     def test_get_orders_me_returns_400_when_user_profile_id_header_missing(self) -> None:
         response = self._client.get(

@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable, Generator
 
 import pytest
@@ -16,6 +17,7 @@ from tests.test_resources.response_builders.payments_api import PaymentsAPIRespo
 from tests.test_resources.response_builders.products_stock_api import (
     ProductsStockAPIResponseBuilder,
 )
+from tests.test_resources.response_builders.profiles_api import ProfilesAPIResponseBuilder
 
 pg_user = environment_configuration.pg_user
 pg_password = environment_configuration.pg_password
@@ -158,6 +160,19 @@ def mock_cart_clear(cart_api: CartAPIResponseBuilder, httpx_mock: HTTPXMock) -> 
         httpx_mock.add_response(**kwargs)
 
     return _mock
+
+
+@pytest.fixture
+def profiles_api(httpx_mock: HTTPXMock) -> ProfilesAPIResponseBuilder:
+    builder = ProfilesAPIResponseBuilder(base_url=environment_configuration.profiles_service_url)
+    httpx_mock.add_callback(
+        url=re.compile(builder.url_pattern()),
+        method="GET",
+        callback=builder.response,
+        is_reusable=True,
+        is_optional=True,
+    )
+    return builder
 
 
 @pytest.fixture

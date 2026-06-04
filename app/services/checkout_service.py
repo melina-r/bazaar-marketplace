@@ -57,7 +57,7 @@ class CheckoutService:
         )
         return order.id(), payment_link
 
-    def handle_payment_callback(self, order_id: int, result: str, event_id: str) -> None:
+    def handle_payment_callback(self, order_id: int, result: str) -> None:
         order = self._order_service.get_order_by_id(order_id)
 
         if order.status() in (OrderStatus.CONFIRMED, OrderStatus.REJECTED):

@@ -4,7 +4,6 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.exceptions.domain_error import DomainError
-from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
@@ -36,17 +35,12 @@ class OrderService:
 
     def get_my_order(self, order_id: int, buyer_id: str) -> Order:
         order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
         if order.buyer_id() != buyer_id:
             raise PermissionsError(f"Order {order_id} does not belong to buyer {buyer_id}")
         return order
 
     def get_order_by_id(self, order_id: int) -> Order:
-        order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
-        return order
+        return self._order_repo.get_by_id(order_id)
 
     def get_active_pending_order_for_buyer(self, buyer_id: str) -> Order | None:
         return self._order_repo.get_active_by_buyer(buyer_id)
@@ -69,10 +63,7 @@ class OrderService:
     def admin_get_order(self, user: User, order_id: int) -> Order:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
-        order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
-        return order
+        return self._order_repo.get_by_id(order_id)
 
     # ====================== QUERYING - METRICS ====================== #
 
@@ -130,14 +121,10 @@ class OrderService:
 
     def confirm_order(self, order_id: int) -> None:
         order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
         order.advance_to_confirmed()
         self._order_repo.save(order)
 
     def reject_order(self, order_id: int) -> None:
         order = self._order_repo.get_by_id(order_id)
-        if order is None:
-            raise NotFoundError(f"Order {order_id} not found")
         order.advance_to_rejected()
         self._order_repo.save(order)
