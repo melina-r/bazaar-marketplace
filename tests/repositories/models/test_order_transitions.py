@@ -59,3 +59,35 @@ class TestOrderTransitions:
 
         with pytest.raises(ConflictError, match="Cannot advance to REJECTED from CONFIRMED"):
             order.advance_to_rejected()
+
+    # ====================== TESTS - ADVANCE TO CANCELLED ====================== #
+
+    def test_advance_to_cancelled_from_pending_changes_status(self) -> None:
+        order = self._order(OrderStatus.PENDING)
+
+        order.advance_to_cancelled()
+
+        assert order.status() == OrderStatus.CANCELLED
+
+    def test_advance_to_cancelled_from_pending_appends_history_with_ttl_job_actor(self) -> None:
+        order = self._order(OrderStatus.PENDING)
+
+        order.advance_to_cancelled()
+
+        record = order.status_history()[0]
+        assert record.from_status() == OrderStatus.PENDING
+        assert record.to_status() == OrderStatus.CANCELLED
+        assert record.actor_type() == OrderActorType.SYSTEM_TTL_JOB
+        assert record.actor_id() is None
+
+    def test_advance_to_cancelled_from_confirmed_raises_conflict(self) -> None:
+        order = self._order(OrderStatus.CONFIRMED)
+
+        with pytest.raises(ConflictError, match="Cannot advance to CANCELLED from CONFIRMED"):
+            order.advance_to_cancelled()
+
+    def test_advance_to_cancelled_from_rejected_raises_conflict(self) -> None:
+        order = self._order(OrderStatus.REJECTED)
+
+        with pytest.raises(ConflictError, match="Cannot advance to CANCELLED from REJECTED"):
+            order.advance_to_cancelled()
