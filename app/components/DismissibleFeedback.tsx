@@ -62,7 +62,9 @@ function variantVisuals(theme: Theme, variant: DismissibleFeedbackVariant): Vari
       return {
         pillBg: alpha(theme.palette.info.main, 0.14),
         iconCircleBg: theme.palette.info.main,
-        iconCircleColor: theme.palette.info.contrastText,
+        // `info.contrastText` es oscuro en este theme y pierde contraste sobre el
+        // círculo sólido: derivamos el color legible según la luminancia del fondo.
+        iconCircleColor: theme.palette.getContrastText(theme.palette.info.main),
         role: 'status',
       }
   }

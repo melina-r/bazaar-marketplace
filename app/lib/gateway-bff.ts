@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 /** Path en el gateway upstream para validar el token tras el login Firebase. */
 export const GATEWAY_ADMIN_AUTHENTICATE_PATH = '/api/admin/authenticate' as const
 
-type ProxyInit = { method: string; body?: string; contentType?: string }
+type ProxyInit = { method: string; body?: BodyInit; contentType?: string }
 
 /**
  * Proxy hacia el gateway upstream. Si `BAZAAR_GATEWAY_BASE_URL` no está definido, devuelve `null`

@@ -8,8 +8,8 @@ import { RequireAdmin } from '@/app/lib/auth/require-admin'
 export function FirebaseAuthGate({ children }: { children: ReactNode }) {
   const pathname = usePathname()
 
-  // `/login` debe poder renderizarse sin gate (evita doble-login y credenciales mock).
-  if (pathname?.startsWith('/login')) return children
+  // Rutas públicas (sin gate): login y recuperación de contraseña.
+  if (pathname?.startsWith('/login') || pathname?.startsWith('/forgot-password')) return children
 
   return <RequireAdmin>{children}</RequireAdmin>
 }

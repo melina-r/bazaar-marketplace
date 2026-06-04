@@ -76,12 +76,15 @@ function chartLabelForIntervalKey(key: string, locale: string): string {
   return key
 }
 
-/** Convierte el mapa de intervalos en puntos para el gráfico (orden cronológico por clave). */
-export function userMetricsToBarChartPoints(
-  metrics: ParsedUserMetrics,
+/**
+ * Convierte un mapa `{ claveDeIntervalo: cantidad }` en puntos ordenados cronológicamente.
+ * Reutilizable por cualquier métrica con buckets temporales (usuarios, órdenes, …).
+ */
+export function intervalCountsToBarChartPoints(
+  countsByInterval: Record<string, number>,
   locale = 'es-AR',
 ): { label: string; value: number }[] {
-  const entries = Object.entries(metrics.countsByInterval)
+  const entries = Object.entries(countsByInterval)
   if (entries.length === 0) return []
 
   entries.sort((a, b) => intervalKeySortValue(a[0]) - intervalKeySortValue(b[0]))
@@ -90,4 +93,12 @@ export function userMetricsToBarChartPoints(
     label: chartLabelForIntervalKey(key, locale),
     value,
   }))
+}
+
+/** Convierte el mapa de intervalos en puntos para el gráfico (orden cronológico por clave). */
+export function userMetricsToBarChartPoints(
+  metrics: ParsedUserMetrics,
+  locale = 'es-AR',
+): { label: string; value: number }[] {
+  return intervalCountsToBarChartPoints(metrics.countsByInterval, locale)
 }

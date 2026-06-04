@@ -2,7 +2,6 @@
 
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
 import PersonOutline from '@mui/icons-material/PersonOutline'
-import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
@@ -21,8 +20,9 @@ export type UserMenuProps = {
   userName: string
   userRole: string
   avatarSrc?: string
+  /** Muestra los accesos a perfil y ajustes (ocultos para superadmin: no tiene perfil de marketplace). */
+  showAccountLinks?: boolean
   onProfileClick?: () => void
-  onInviteCuratorClick?: () => void
   onSettingsClick?: () => void
   onLogoutClick?: () => void
 }
@@ -31,8 +31,8 @@ export function UserMenu({
   userName,
   userRole,
   avatarSrc,
+  showAccountLinks = true,
   onProfileClick,
-  onInviteCuratorClick,
   onSettingsClick,
   onLogoutClick,
 }: UserMenuProps) {
@@ -150,26 +150,22 @@ export function UserMenu({
           </Typography>
         </Box>
 
-        <MenuList dense disablePadding>
-          <MenuItem onClick={() => run(onProfileClick)} sx={{ py: 1.1, px: 2 }}>
-            <PersonOutline sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-            {t('shell.userMenu.profile')}
-          </MenuItem>
-          <MenuItem
-            disabled={!onInviteCuratorClick}
-            onClick={() => run(onInviteCuratorClick)}
-            sx={{ py: 1.1, px: 2 }}
-          >
-            <PersonAddAltOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-            {t('shell.userMenu.inviteCurator')}
-          </MenuItem>
-          <MenuItem onClick={() => run(onSettingsClick)} sx={{ py: 1.1, px: 2 }}>
-            <SettingsOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-            {t('shell.userMenu.settings')}
-          </MenuItem>
-        </MenuList>
+        {showAccountLinks ? (
+          <>
+            <MenuList dense disablePadding>
+              <MenuItem onClick={() => run(onProfileClick)} sx={{ py: 1.1, px: 2 }}>
+                <PersonOutline sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
+                {t('shell.userMenu.profile')}
+              </MenuItem>
+              <MenuItem onClick={() => run(onSettingsClick)} sx={{ py: 1.1, px: 2 }}>
+                <SettingsOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
+                {t('shell.userMenu.settings')}
+              </MenuItem>
+            </MenuList>
 
-        <Divider sx={{ borderColor: alpha(nc.outline_variant, 0.7) }} />
+            <Divider sx={{ borderColor: alpha(nc.outline_variant, 0.7) }} />
+          </>
+        ) : null}
 
         <MenuList dense disablePadding>
           <MenuItem onClick={() => run(onLogoutClick)} sx={{ py: 1.2, px: 2, color: 'primary.main', fontWeight: 800 }}>

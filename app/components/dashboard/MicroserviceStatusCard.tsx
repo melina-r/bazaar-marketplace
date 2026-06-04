@@ -1,11 +1,13 @@
 'use client'
 
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
+import CreditCardRounded from '@mui/icons-material/CreditCardRounded'
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded'
 import HubRounded from '@mui/icons-material/HubRounded'
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
 import LanguageRounded from '@mui/icons-material/LanguageRounded'
 import PeopleRounded from '@mui/icons-material/PeopleRounded'
+import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
 import ShoppingCartRounded from '@mui/icons-material/ShoppingCartRounded'
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded'
@@ -16,7 +18,7 @@ import Chip from '@mui/material/Chip'
 import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { alpha, useTheme } from '@mui/material/styles'
+import { alpha, lighten, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { TrendPulse } from '@/app/components/dashboard/TrendPulse'
@@ -24,7 +26,7 @@ import { useTranslations } from '@/app/i18n/use-translations'
 
 export type MicroserviceHealth = 'ok' | 'degraded'
 
-export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts' | 'wishlist'
+export type MicroserviceKind = 'gateway' | 'catalog' | 'profiles' | 'carts' | 'wishlist' | 'payments' | 'orders'
 
 function showRegionChip(region: string | undefined): region is string {
   const t = (region ?? '').trim()
@@ -57,6 +59,10 @@ function IconForKind({ kind }: { kind: MicroserviceKind }) {
       return <ShoppingCartRounded sx={sx} aria-hidden />
     case 'wishlist':
       return <FavoriteRounded sx={sx} aria-hidden />
+    case 'payments':
+      return <CreditCardRounded sx={sx} aria-hidden />
+    case 'orders':
+      return <ReceiptLongRounded sx={sx} aria-hidden />
     default:
       return <HubRounded sx={sx} aria-hidden />
   }
@@ -77,6 +83,9 @@ export function MicroserviceStatusCard({
 
   const isDegraded = health === 'degraded'
   const accent = isDegraded ? theme.palette.error.main : nc.primary
+  // En themes oscuros, el rojo base (#ba1a1a) sobre fondo oscuro pierde contraste:
+  // para texto/íconos de estado degradado usamos un rojo aclarado y legible.
+  const errorText = theme.palette.mode === 'dark' ? lighten(theme.palette.error.main, 0.45) : theme.palette.error.main
 
   return (
     <Card
@@ -136,7 +145,7 @@ export function MicroserviceStatusCard({
                 ? `linear-gradient(145deg, ${alpha(theme.palette.error.main, 0.18)}, ${alpha(theme.palette.error.main, 0.06)})`
                 : `linear-gradient(145deg, ${alpha(nc.primary_container, 0.55)}, ${alpha(nc.surface_container, 0.95)})`,
               border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.16 : 0.45)}`,
-              color: isDegraded ? theme.palette.error.main : nc.primary,
+              color: isDegraded ? errorText : nc.primary,
               boxShadow: `0 14px 30px ${alpha(nc.inverse_surface, theme.palette.mode === 'dark' ? 0.22 : 0.06)}`,
             }}
           >
@@ -178,8 +187,8 @@ export function MicroserviceStatusCard({
                   borderRadius: 999,
                   bgcolor: isDegraded ? alpha(theme.palette.error.main, 0.12) : alpha(nc.surface_container, 0.85),
                   border: `1px solid ${alpha(isDegraded ? theme.palette.error.main : nc.outline_variant, isDegraded ? 0.35 : theme.palette.mode === 'dark' ? 0.18 : 0.45)}`,
-                  color: isDegraded ? theme.palette.error.main : nc.on_surface_variant,
-                  '& .MuiChip-icon': { color: isDegraded ? theme.palette.error.main : nc.on_surface_variant },
+                  color: isDegraded ? errorText : nc.on_surface_variant,
+                  '& .MuiChip-icon': { color: isDegraded ? errorText : nc.on_surface_variant },
                 }}
               />
             </Stack>
@@ -190,7 +199,7 @@ export function MicroserviceStatusCard({
               <Typography variant="caption" sx={{ fontWeight: 900, color: nc.on_surface_variant }}>
                 {t('dashboard.microservices.latency')}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 900, color: isDegraded ? theme.palette.error.main : nc.on_surface }}>
+              <Typography variant="body2" sx={{ fontWeight: 900, color: isDegraded ? errorText : nc.on_surface }}>
                 {latencyMs}ms
               </Typography>
             </Stack>
@@ -201,7 +210,7 @@ export function MicroserviceStatusCard({
 
             {isDegraded ? (
               <WarningAmberRounded
-                sx={{ fontSize: 26, color: theme.palette.error.main }}
+                sx={{ fontSize: 26, color: errorText }}
                 aria-label={t('dashboard.microservices.healthDegradedAria')}
               />
             ) : (

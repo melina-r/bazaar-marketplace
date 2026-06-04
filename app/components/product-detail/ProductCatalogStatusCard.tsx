@@ -21,6 +21,7 @@ import {
 import type { ProductDetailDraft } from '@/app/components/product-detail/types'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
+import { softStatusChipColors } from '@/app/lib/ui/status-chip-colors'
 
 export type ProductCatalogStatusCardProps = {
   stock: number
@@ -57,24 +58,8 @@ function StatusRow({ label, value, tone = 'default' }: StatusRowProps) {
     border: `1px solid ${alpha(nc.outline_variant, 0.8)}`,
   }
 
-  if (tone === 'success') {
-    chipColors = {
-      bgcolor: alpha(theme.palette.success.main, 0.1),
-      color: theme.palette.success.dark,
-      border: `1px solid ${alpha(theme.palette.success.main, 0.28)}`,
-    }
-  } else if (tone === 'warning') {
-    chipColors = {
-      bgcolor: alpha(nc.secondary_container, 0.55),
-      color: nc.on_secondary_container,
-      border: `1px solid ${alpha(nc.secondary, 0.22)}`,
-    }
-  } else if (tone === 'error') {
-    chipColors = {
-      bgcolor: alpha(theme.palette.error.main, 0.1),
-      color: theme.palette.error.main,
-      border: `1px solid ${alpha(theme.palette.error.main, 0.3)}`,
-    }
+  if (tone === 'success' || tone === 'warning' || tone === 'error') {
+    chipColors = softStatusChipColors(theme, tone)
   } else if (tone === 'neutral') {
     chipColors = {
       bgcolor: alpha(nc.outline_variant, 0.35),

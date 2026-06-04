@@ -33,6 +33,8 @@ export type LoginProps = {
   errorMessage?: string | null
   onSubmit?: (values: LoginFormValues) => void | Promise<void>
   onGoogleClick?: () => void | Promise<void>
+  /** Ruta de la pantalla pública de recuperación de contraseña. */
+  forgotPasswordHref?: string
 }
 
 const labelSx = {
@@ -59,7 +61,12 @@ const filledInputSx = (surfaceContainer: string) => ({
 /**
  * Pantalla de ingreso al panel (diseño Bazaar / tokens en `app/design-tokens/bazaar-stitch.ts`).
  */
-export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
+export function Login({
+  errorMessage,
+  onSubmit,
+  onGoogleClick,
+  forgotPasswordHref = '/forgot-password',
+}: LoginProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
   const auth = useOptionalAuth()
@@ -89,6 +96,10 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
   }
 
   const surfaceContainer = nc.surface_container
+  const trimmedEmail = email.trim()
+  const forgotHref = trimmedEmail
+    ? `${forgotPasswordHref}?email=${encodeURIComponent(trimmedEmail)}`
+    : forgotPasswordHref
 
   return (
     <Box
@@ -298,7 +309,7 @@ export function Login({ errorMessage, onSubmit, onGoogleClick }: LoginProps) {
                         {t('login.passwordLabel')}
                       </Typography>
                       <Link
-                        href="#"
+                        href={forgotHref}
                         underline="hover"
                         sx={{
                           fontSize: 11,

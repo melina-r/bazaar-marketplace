@@ -15,6 +15,7 @@ function makeAuth(state: AuthState, signInError: string | null = null): AuthCont
     signInError,
     signIn: fn(async () => {}) as AuthContextValue['signIn'],
     signOut: fn(async () => {}) as AuthContextValue['signOut'],
+    resetPassword: fn(async () => {}) as AuthContextValue['resetPassword'],
   }
 }
 
@@ -87,6 +88,7 @@ export const SignedInMuestraChildren: Story = {
     value: makeAuth({
       status: 'signed-in',
       user: { uid: 'u1', email: 'admin@bazaar.test', displayName: 'Admin' },
+      isSuperAdmin: true,
     }),
   },
   play: async ({ canvasElement }) => {

@@ -54,6 +54,21 @@ export const ConError: Story = {
   },
 }
 
+export const RecuperarContraseña: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    // El enlace navega a la página pública de recuperación, arrastrando el email tipeado.
+    await userEvent.type(canvas.getByRole('textbox', { name: /^email$/i }), 'curador@bazaar.com.ar')
+
+    const link = canvas.getByRole('link', { name: /forgot it/i })
+    await expect(link).toHaveAttribute(
+      'href',
+      '/forgot-password?email=curador%40bazaar.com.ar',
+    )
+  },
+}
+
 export const MostrarContraseña: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

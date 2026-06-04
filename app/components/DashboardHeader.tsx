@@ -25,6 +25,8 @@ export type DashboardHeaderProps = {
   userName?: string
   userRole?: string
   avatarSrc?: string
+  /** Muestra los accesos a perfil/ajustes en el menú de usuario (oculto para superadmin). */
+  showAccountLinks?: boolean
   /** Lista de notificaciones; si se omite, el menú usa datos de ejemplo. */
   notifications?: NotificationListItem[]
   onNotificationsClick?: () => void
@@ -32,7 +34,6 @@ export type DashboardHeaderProps = {
   onViewAllNotifications?: () => void
   onNotificationItemClick?: (id: string) => void
   onProfileClick?: () => void
-  onInviteCuratorClick?: () => void
   onSettingsClick?: () => void
   onLogoutClick?: () => void
 }
@@ -49,13 +50,13 @@ export function DashboardHeader({
   userName = 'Curador Jefe',
   userRole = 'Admin',
   avatarSrc,
+  showAccountLinks = true,
   notifications,
   onNotificationsClick,
   onMarkAllNotificationsRead,
   onViewAllNotifications,
   onNotificationItemClick,
   onProfileClick,
-  onInviteCuratorClick,
   onSettingsClick,
   onLogoutClick,
 }: DashboardHeaderProps) {
@@ -158,8 +159,8 @@ export function DashboardHeader({
             userName={userName}
             userRole={userRole}
             avatarSrc={avatarSrc}
+            showAccountLinks={showAccountLinks}
             onProfileClick={onProfileClick}
-            onInviteCuratorClick={onInviteCuratorClick}
             onSettingsClick={onSettingsClick}
             onLogoutClick={onLogoutClick}
           />

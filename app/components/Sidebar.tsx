@@ -1,5 +1,6 @@
 'use client'
 
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import AnalyticsOutlined from '@mui/icons-material/AnalyticsOutlined'
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined'
 import GroupOutlined from '@mui/icons-material/GroupOutlined'
@@ -44,6 +45,7 @@ export const SIDEBAR_NAV_IDS = [
   'products',
   'orders',
   'metrics',
+  'admins',
 ] as const
 
 export type SidebarNavId = (typeof SIDEBAR_NAV_IDS)[number]
@@ -60,6 +62,7 @@ const MAIN_NAV: NavDef[] = [
   { id: 'products', labelKey: 'shell.sidebar.nav.products', Icon: ShoppingBagOutlined },
   { id: 'orders', labelKey: 'shell.sidebar.nav.orders', Icon: ReceiptLongOutlined },
   { id: 'metrics', labelKey: 'shell.sidebar.nav.metrics', Icon: AnalyticsOutlined },
+  { id: 'admins', labelKey: 'shell.sidebar.nav.admins', Icon: AdminPanelSettingsOutlined },
 ]
 
 export type SidebarProps = {
@@ -68,6 +71,8 @@ export type SidebarProps = {
   collapsed?: boolean
   defaultCollapsed?: boolean
   onCollapsedChange?: (collapsed: boolean) => void
+  /** Ítems de navegación a ocultar (p. ej. secciones solo para superadmin). */
+  hiddenItems?: readonly SidebarNavId[]
 }
 
 function railTransition(theme: Theme, props: string | string[]) {
@@ -169,6 +174,7 @@ export function Sidebar({
   collapsed: collapsedProp,
   defaultCollapsed = false,
   onCollapsedChange,
+  hiddenItems,
 }: SidebarProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -200,8 +206,13 @@ export function Sidebar({
   const railWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED_PX : SIDEBAR_WIDTH_EXPANDED_PX
 
   const navItems = useMemo(
-    () => MAIN_NAV.map(({ id, labelKey, Icon }) => ({ id, label: t(labelKey), Icon })),
-    [t],
+    () =>
+      MAIN_NAV.filter(({ id }) => !hiddenItems?.includes(id)).map(({ id, labelKey, Icon }) => ({
+        id,
+        label: t(labelKey),
+        Icon,
+      })),
+    [t, hiddenItems],
   )
 
   return (

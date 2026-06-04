@@ -9,7 +9,20 @@ export const BFF_ADMIN_PRODUCTS_LIST = '/api/gateway/admin/products' as const
 export function bffAdminProductDetailPath(productId: string): string {
   return `/api/gateway/admin/products/${encodeURIComponent(productId)}`
 }
+
+/** Historial de estados de un producto (proxea a `GET /api/admin/products/{id}/status-history`). */
+export function bffAdminProductStatusHistoryPath(productId: string): string {
+  return `/api/gateway/admin/products/${encodeURIComponent(productId)}/status-history`
+}
 export const BFF_ADMIN_USER_PROFILES_LIST = '/api/gateway/admin/user-profiles' as const
+
+/** Perfil del usuario autenticado (proxea a `GET /api/user-profiles/me`). */
+export const BFF_USER_PROFILE_ME = '/api/gateway/user-profiles/me' as const
+
+/** Update del perfil propio (proxea a `PUT /api/user-profiles/{id}`, multipart). */
+export function bffUserProfileUpdatePath(userProfileId: number | string): string {
+  return `/api/gateway/user-profiles/${encodeURIComponent(String(userProfileId))}`
+}
 
 /** Detalle de un perfil (`GET /api/user-profiles/{user_profile_id}` upstream). */
 export function bffAdminUserProfileDetailPath(userProfileId: number | string): string {
@@ -30,6 +43,20 @@ export function bffAdminUserMetricsPath(params: {
   return `/api/gateway/admin/metrics/users?${qs.toString()}`
 }
 
+/** Métricas agregadas de órdenes (proxea a `GET /api/admin/metrics/orders`). */
+export function bffAdminOrderMetricsPath(params: {
+  startDate: string
+  endDate: string
+  interval: 'daily' | 'weekly' | 'monthly' | 'yearly'
+}): string {
+  const qs = new URLSearchParams({
+    startDate: params.startDate,
+    endDate: params.endDate,
+    interval: params.interval,
+  })
+  return `/api/gateway/admin/metrics/orders?${qs.toString()}`
+}
+
 /** Bloqueo administrativo de un perfil (proxea a `POST /api/admin/user-profiles/{id}/block`). */
 export function bffAdminUserProfileBlockPath(userProfileId: number | string, userId: string): string {
   return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/block/?userId=${encodeURIComponent(userId)}`
@@ -39,6 +66,8 @@ export function bffAdminUserProfileBlockPath(userProfileId: number | string, use
 export function bffAdminUserProfileActivatePath(userProfileId: number | string, userId: string): string {
   return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/activate/?userId=${encodeURIComponent(userId)}`
 }
+
+export const BFF_ADMIN_ORDERS_LIST = '/api/gateway/admin/orders' as const
 
 /** Health del gateway (mismo origen; el Route Handler proxea a `GET /health` upstream). */
 export const BFF_GATEWAY_HEALTH = '/api/gateway/health' as const
