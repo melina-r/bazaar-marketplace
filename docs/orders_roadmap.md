@@ -246,9 +246,9 @@ Las siguientes historias optativas tocan Órdenes pero **no están en alcance ac
 
 Si el equipo decide tomar alguna, se agrega como plan(es) adicional(es) en este roadmap.
 
-### 6.2 Cleanup final del código clonado de Profiles
+### 6.2 Cleanup final del código clonado de Profiles ✅ (completado 2026-06-04)
 
-El repo conserva por decisión deliberada el código del dominio Profiles como referencia mientras se construye Órdenes. **Antes del checkpoint final** hay que decidir qué se borra y qué se conserva como referencia estructural (no necesariamente es un borrado total).
+Ejecutado en [plan-cleanup-profiles](plans/plan-cleanup-profiles.md). Se eliminó todo el código de dominio Profiles (router, service, repo, ORM model, schemas, storage, excepciones muertas), se limpiaron los routers mixtos (`admin_router`, `metrics_router`) y se alinearon los archivos de infraestructura compartida.
 
 ### 6.3 TTL job (postergado por decisión)
 

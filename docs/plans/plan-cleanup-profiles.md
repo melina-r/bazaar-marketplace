@@ -1,9 +1,9 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: cleanup
 nombre: Cleanup del código de Profiles
 fecha_inicio: 2026-06-04
-fecha_cierre:
+fecha_cierre: 2026-06-04
 commits: []
 ---
 
@@ -12,7 +12,7 @@ commits: []
 ## Progreso
 
 - [x] CP-1 — Borrar código de Profiles + limpiar routers mixtos + conftest
-- [ ] CP-2 — Migración Alembic DROP TABLE user_profiles
+- [x] CP-2 — Migración Alembic DROP TABLE user_profiles
 - [x] CP-3 — Revisión y alineamiento de archivos compartidos
 - [x] CP-4 — Actualizar CLAUDE.md
 
