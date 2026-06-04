@@ -13,10 +13,13 @@ class StockLockItem(Base):
     __tablename__ = "stock_lock_items"
 
     _order_id: Mapped[Int] = mapped_column(
+        "order_id",
         ForeignKey("stock_locks.order_id", ondelete="CASCADE"),
         primary_key=True,
     )
-    _product_id: Mapped[Int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    _product_id: Mapped[Int] = mapped_column(
+        "product_id", ForeignKey("products.id"), primary_key=True
+    )
     _quantity: Mapped[Int] = mapped_column("quantity", nullable=False)
 
     _stock_lock: Mapped["StockLock"] = relationship("StockLock", back_populates="_items")
