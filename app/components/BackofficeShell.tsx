@@ -8,7 +8,8 @@ import { signOut as firebaseSignOut } from '@firebase/auth'
 import { AdminShell } from '@/app/components/AdminShell'
 import { DashboardHeader } from '@/app/components/DashboardHeader'
 import { Sidebar, type SidebarNavId } from '@/app/components/Sidebar'
-import { useIsSuperAdmin } from '@/app/lib/auth/auth-context'
+import { useTranslations } from '@/app/i18n/use-translations'
+import { useIsSuperAdmin, useOptionalAuth } from '@/app/lib/auth/auth-context'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
 
 const MOCK_AUTH_STORAGE_KEY = 'bazaar-admin:mock-auth'
@@ -35,8 +36,21 @@ const routes: Record<SidebarNavId, string> = {
 export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { t } = useTranslations()
   const activeItem = activeFromPath(pathname)
   const isSuperAdmin = useIsSuperAdmin()
+
+  // Datos del usuario realmente logueado (en modo mock/Storybook `auth` es null → defaults del header).
+  const auth = useOptionalAuth()
+  const signedIn = auth?.state.status === 'signed-in' ? auth.state : null
+  const userName = signedIn
+    ? (signedIn.user.displayName?.trim() || signedIn.user.email || undefined)
+    : undefined
+  const userRole = signedIn
+    ? t(signedIn.isSuperAdmin ? 'shell.userMenu.roleSuperadmin' : 'shell.userMenu.roleAdmin')
+    : undefined
+  // El superadmin no tiene perfil de marketplace → sin accesos a perfil/ajustes.
+  const showAccountLinks = signedIn ? !signedIn.isSuperAdmin : true
 
   return (
     <AdminShell
@@ -51,6 +65,11 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
       }
     >
       <DashboardHeader
+        userName={userName}
+        userRole={userRole}
+        showAccountLinks={showAccountLinks}
+        onProfileClick={() => router.push('/perfil')}
+        onSettingsClick={() => router.push('/ajustes')}
         onLogoutClick={() => {
           if (process.env.NEXT_PUBLIC_BAZAAR_AUTH_MODE === 'firebase') {
             void firebaseSignOut(getFirebaseAuth()).finally(() => {

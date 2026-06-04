@@ -11,6 +11,7 @@ import type { TranslationKey } from '@/app/i18n/messages/types'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { bffFetch, setUnauthorizedHandler } from '@/app/lib/api/fetch'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
+import { authError, authLog, authWarn } from '@/app/lib/auth/auth-debug'
 import { isSuperAdminClaims } from '@/app/lib/auth/superadmin'
 
 import { AuthContext, type AuthContextValue, type AuthState } from './auth-context'
@@ -75,27 +76,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const auth = getFirebaseAuth()
     let cancelled = false
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      authLog('onAuthStateChanged', { hasUser: Boolean(user), uid: user?.uid, email: user?.email })
       if (!user) {
         setState({ status: 'signed-out' })
         return
       }
       setState({ status: 'loading' })
 
+      // Forzamos refresh del ID token para incorporar cambios recientes de rol (custom claims):
+      // p. ej. un usuario recién promovido a admin. Sin esto, el token cacheado (hasta ~1h) no
+      // trae el claim nuevo y el gateway responde 403 aunque el rol ya esté asignado.
+      const tokenResult = await user.getIdTokenResult(true).catch((err) => {
+        authError('getIdTokenResult(true) failed', err, { uid: user.uid })
+        return null
+      })
+      if (cancelled) return
+      authLog('token refreshed', {
+        uid: user.uid,
+        claimKeys: Object.keys(tokenResult?.claims ?? {}),
+        claims: tokenResult?.claims ?? {},
+        tokenPresent: Boolean(tokenResult?.token),
+      })
+
+      authLog('authenticate → request', { url: adminAuthenticateUrl })
       const res = await bffFetch(
         adminAuthenticateUrl,
         { cache: 'no-store' },
         { skipUnauthorizedHandler: true },
-      ).catch(() => null)
+      ).catch((err) => {
+        authError('authenticate fetch threw', err)
+        return null
+      })
       if (cancelled) return
+      authLog('authenticate ← response', { status: res?.status ?? 'no-response', ok: Boolean(res?.ok) })
 
       // `res.ok` cubre 2xx estándar; el BFF normaliza 204 del gateway a 200 + JSON.
       const ok = Boolean(res && res.ok)
       if (ok) {
-        // Leemos los custom claims del token para saber si es superadmin (solo UX;
+        // Custom claims (ya refrescados arriba) para saber si es superadmin (solo UX;
         // el gateway igualmente valida en cada endpoint "superadmin only").
-        const tokenResult = await user.getIdTokenResult().catch(() => null)
-        if (cancelled) return
         const isSuperAdmin = isSuperAdminClaims(tokenResult?.claims)
+        authLog('signed-in', { uid: user.uid, isSuperAdmin })
 
         setSignInError(null)
         setState({
@@ -107,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (res?.status === 401) {
+        authWarn('rejected: 401 (sesión inválida)', { uid: user.uid })
         setSignInError(t('auth.errors.sessionValidationFailed'))
         void firebaseSignOut(auth)
         setState({ status: 'signed-out' })
@@ -114,6 +136,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (res?.status === 403) {
+        authWarn('rejected: 403 (sin rol admin/superadmin)', {
+          uid: user.uid,
+          claimKeys: Object.keys(tokenResult?.claims ?? {}),
+        })
         setSignInError(t('auth.errors.notAdmin'))
         void firebaseSignOut(auth)
         setState({ status: 'signed-out' })
@@ -121,12 +147,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (!res) {
+        authError('verificación inalcanzable (sin respuesta del BFF)', null, { uid: user.uid })
         setSignInError(t('auth.errors.verificationServerUnreachable'))
         void firebaseSignOut(auth)
         setState({ status: 'signed-out' })
         return
       }
 
+      authWarn('rechazo inesperado', { uid: user.uid, status: res.status })
       setSignInError(t('auth.errors.accessVerificationFailed'))
       void firebaseSignOut(auth)
       setState({ status: 'signed-out' })
@@ -139,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler((reason) => {
+      authWarn('unauthorizedHandler (cerrando sesión)', { reason })
       setSignInError(
         reason === 'forbidden' ? t('auth.errors.forbiddenAction') : t('auth.errors.sessionExpired'),
       )
@@ -151,10 +180,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       setSignInError(null)
       setState({ status: 'loading' })
+      const normalizedEmail = email.trim()
+      authLog('signIn → intento', { email: normalizedEmail })
       try {
-        const normalizedEmail = email.trim()
         await signInWithEmailAndPassword(getFirebaseAuth(), normalizedEmail, password)
+        authLog('signIn ✓ (Firebase OK; espera onAuthStateChanged)', { email: normalizedEmail })
       } catch (err) {
+        authError('signIn ✗ (Firebase rechazó)', err, { email: normalizedEmail })
         const mapped = mapFirebaseError(err, t)
         setSignInError(mapped)
         setState({ status: 'signed-out' })
@@ -164,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    authLog('signOut')
     await firebaseSignOut(getFirebaseAuth())
   }, [])
 

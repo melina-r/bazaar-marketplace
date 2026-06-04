@@ -16,6 +16,14 @@ export function bffAdminProductStatusHistoryPath(productId: string): string {
 }
 export const BFF_ADMIN_USER_PROFILES_LIST = '/api/gateway/admin/user-profiles' as const
 
+/** Perfil del usuario autenticado (proxea a `GET /api/user-profiles/me`). */
+export const BFF_USER_PROFILE_ME = '/api/gateway/user-profiles/me' as const
+
+/** Update del perfil propio (proxea a `PUT /api/user-profiles/{id}`, multipart). */
+export function bffUserProfileUpdatePath(userProfileId: number | string): string {
+  return `/api/gateway/user-profiles/${encodeURIComponent(String(userProfileId))}`
+}
+
 /** Detalle de un perfil (`GET /api/user-profiles/{user_profile_id}` upstream). */
 export function bffAdminUserProfileDetailPath(userProfileId: number | string): string {
   return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}`

@@ -6,6 +6,8 @@ export const adminQueryKeys = {
   productStatusHistory: (productId: string) => ['admin', 'product-status-history', productId] as const,
   userProfiles: (endpoint: string) => ['admin', 'user-profiles', endpoint] as const,
   userProfileDetail: (userProfileId: string) => ['admin', 'user-profile-detail', userProfileId] as const,
+  /** Perfil del usuario autenticado (`GET /api/user-profiles/me`). */
+  myProfile: () => ['profile', 'me'] as const,
   sellerProfileResolved: (sellerId: string) => ['admin', 'seller-profile-resolved', sellerId] as const,
   sellerProfilesResolved: (lookupKey: string) => ['admin', 'seller-profiles-resolved', lookupKey] as const,
   /** Probe BFF (`/api/gateway/health` o `readyz` por servicio) — una clave por tarjeta del dashboard. */
