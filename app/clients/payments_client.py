@@ -1,13 +1,21 @@
 import httpx
 
+from app.clients.auth_headers import authorize
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.services.models.user import User
 
 
 class PaymentsClient:
-    def __init__(self, base_url: str, timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout_seconds: float,
+        id_token_provider: GoogleIdTokenProvider,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout_seconds = timeout_seconds
+        self._id_token_provider = id_token_provider
 
     def create_checkout_session(
         self,
@@ -40,8 +48,13 @@ class PaymentsClient:
         return str(response.json()["paymentUrl"])
 
     def _buyer_headers(self, user: User) -> dict[str, str]:
-        return {
-            "X-User-ID": user.user_id(),
-            "X-User-Profile-ID": user.profile_id(),
-            "X-User-Role": str(user.role()),
-        }
+        return authorize(
+            self._id_token_provider,
+            self._base_url,
+            {
+                "X-User-ID": user.user_id(),
+                "X-User-Profile-ID": user.profile_id(),
+                "X-User-Role": str(user.role()),
+            },
+            "payments service",
+        )

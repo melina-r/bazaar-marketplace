@@ -1,14 +1,22 @@
 import httpx
 
+from app.clients.auth_headers import authorize
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.cart_item import CartItem
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.services.models.user import User
 
 
 class CartClient:
-    def __init__(self, base_url: str, timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout_seconds: float,
+        id_token_provider: GoogleIdTokenProvider,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout_seconds = timeout_seconds
+        self._id_token_provider = id_token_provider
 
     def get_cart(self, user: User) -> list[CartItem]:
         url = f"{self._base_url}/carts/me"
@@ -38,7 +46,12 @@ class CartClient:
         try:
             response = httpx.delete(
                 url,
-                headers={"X-User-Profile-ID": buyer_id},
+                headers=authorize(
+                    self._id_token_provider,
+                    self._base_url,
+                    {"X-User-Profile-ID": buyer_id},
+                    "cart service",
+                ),
                 timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
@@ -48,8 +61,13 @@ class CartClient:
             raise ServiceUnavailableError(f"Cart service returned status {response.status_code}")
 
     def _buyer_headers(self, user: User) -> dict[str, str]:
-        return {
-            "X-User-ID": user.user_id(),
-            "X-User-Profile-ID": user.profile_id(),
-            "X-User-Role": str(user.role()),
-        }
+        return authorize(
+            self._id_token_provider,
+            self._base_url,
+            {
+                "X-User-ID": user.user_id(),
+                "X-User-Profile-ID": user.profile_id(),
+                "X-User-Role": str(user.role()),
+            },
+            "cart service",
+        )

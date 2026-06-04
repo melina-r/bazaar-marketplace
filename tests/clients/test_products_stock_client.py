@@ -4,6 +4,7 @@ import httpx
 import pytest
 from pytest_httpx import HTTPXMock
 
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.stock_lock_item import StockLockItem
 from app.clients.products_stock_client import ProductsStockClient
 from app.exceptions.conflict_error import ConflictError
@@ -17,7 +18,11 @@ class TestProductsStockClient:
     _LOCK_URL = f"{_BASE_URL}/internal/products/stock-locks"
 
     def _client(self) -> ProductsStockClient:
-        return ProductsStockClient(base_url=self._BASE_URL, timeout_seconds=5.0)
+        return ProductsStockClient(
+            base_url=self._BASE_URL,
+            timeout_seconds=5.0,
+            id_token_provider=GoogleIdTokenProvider(),
+        )
 
     def _release_url(self, order_id: int) -> str:
         return f"{self._LOCK_URL}/{order_id}"

@@ -3,6 +3,7 @@ import pytest
 from pytest_httpx import HTTPXMock
 
 from app.clients.cart_client import CartClient
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
@@ -20,7 +21,11 @@ class TestCartClient:
         return User("firebase-uid-1", self._profile_id(), UserRole.CUSTOMER)
 
     def _client(self) -> CartClient:
-        return CartClient(base_url=self._BASE_URL, timeout_seconds=5.0)
+        return CartClient(
+            base_url=self._BASE_URL,
+            timeout_seconds=5.0,
+            id_token_provider=GoogleIdTokenProvider(),
+        )
 
     def _cart_url(self) -> str:
         return f"{self._BASE_URL}/carts/me"

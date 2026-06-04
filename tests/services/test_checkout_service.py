@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
 from app.clients.cart_client import CartClient
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.cart_item import CartItem
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_stock_client import ProductsStockClient
@@ -51,14 +52,17 @@ class TestCheckoutService:
             cart_client=CartClient(
                 base_url=environment_configuration.cart_service_url,
                 timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
             ),
             products_client=ProductsStockClient(
                 base_url=environment_configuration.products_service_url,
                 timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
             ),
             payments_client=PaymentsClient(
                 base_url=environment_configuration.payments_service_url,
                 timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
             ),
         )
         yield

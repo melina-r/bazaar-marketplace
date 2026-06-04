@@ -4,6 +4,7 @@ import httpx
 import pytest
 from pytest_httpx import HTTPXMock
 
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.payments_client import PaymentsClient
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.services.models.user import User
@@ -24,7 +25,11 @@ class TestPaymentsClient:
         return User("firebase-uid-1", self._profile_id(), UserRole.CUSTOMER)
 
     def _client(self) -> PaymentsClient:
-        return PaymentsClient(base_url=self._BASE_URL, timeout_seconds=5.0)
+        return PaymentsClient(
+            base_url=self._BASE_URL,
+            timeout_seconds=5.0,
+            id_token_provider=GoogleIdTokenProvider(),
+        )
 
     def _success_response(self, payment_url: str = _PAYMENT_URL) -> dict:
         return {"paymentUrl": payment_url}
