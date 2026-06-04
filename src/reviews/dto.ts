@@ -82,3 +82,86 @@ export class ProductReviewRatingResponseDto {
   @ApiProperty({ type: ProductReviewRatingDto })
   data!: ProductReviewRatingDto;
 }
+
+export class CreateSellerReviewRequestDto {
+  @ApiProperty({ minLength: 1, maxLength: 255 })
+  orderId!: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 255 })
+  sellerId!: string;
+
+  @ApiProperty({ minimum: 1, maximum: 5 })
+  score!: number;
+
+  @ApiPropertyOptional({ maxLength: 1000, nullable: true })
+  comment?: string | null;
+}
+
+export class SellerReviewResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  orderId!: string;
+
+  @ApiProperty()
+  sellerId!: string;
+
+  @ApiProperty()
+  buyerProfileId!: string;
+
+  @ApiProperty()
+  score!: number;
+
+  @ApiProperty({ nullable: true })
+  comment!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class SingleSellerReviewResponseDto {
+  @ApiProperty({ type: SellerReviewResponseDto })
+  data!: SellerReviewResponseDto;
+}
+
+export class SellerReviewsPaginationDto {
+  @ApiProperty()
+  page!: number;
+
+  @ApiProperty()
+  pageSize!: number;
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty()
+  totalPages!: number;
+
+  @ApiProperty()
+  hasMore!: boolean;
+}
+
+export class ListSellerReviewsResponseDto {
+  @ApiProperty({ type: [SellerReviewResponseDto] })
+  data!: SellerReviewResponseDto[];
+
+  @ApiProperty({ type: SellerReviewsPaginationDto })
+  pagination!: SellerReviewsPaginationDto;
+}
+
+export class SellerReviewRatingDto {
+  @ApiProperty()
+  averageScore!: number;
+
+  @ApiProperty()
+  totalReviews!: number;
+}
+
+export class SellerReviewRatingResponseDto {
+  @ApiProperty({ type: SellerReviewRatingDto })
+  data!: SellerReviewRatingDto;
+}

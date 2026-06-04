@@ -4,12 +4,21 @@ import type { Role } from '../auth/roles';
 import { BAZAAR_REVIEWS_UPSTREAM } from './reviews.openapi';
 import type {
   CreateProductReviewRequestDto,
+  CreateSellerReviewRequestDto,
   ListProductReviewsResponseDto,
+  ListSellerReviewsResponseDto,
   ProductReviewRatingResponseDto,
+  SellerReviewRatingResponseDto,
   SingleProductReviewResponseDto,
+  SingleSellerReviewResponseDto,
 } from './dto';
 
 export type ListProductReviewsQuery = {
+  page?: number;
+  pageSize?: number;
+};
+
+export type ListSellerReviewsQuery = {
   page?: number;
   pageSize?: number;
 };
@@ -70,5 +79,40 @@ export class ReviewsClient {
       product_id: productId,
     });
     return this.upstream.get<ProductReviewRatingResponseDto>(path);
+  }
+
+  createSellerReview(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    body: CreateSellerReviewRequestDto,
+  ): Promise<SingleSellerReviewResponseDto> {
+    return this.upstream.post<SingleSellerReviewResponseDto>(
+      BAZAAR_REVIEWS_UPSTREAM.createSellerReview.path,
+      body,
+      this.identity(userId, profileId, role),
+    );
+  }
+
+  listSellerReviews(
+    sellerId: string,
+    query: ListSellerReviewsQuery,
+  ): Promise<ListSellerReviewsResponseDto> {
+    const search = new URLSearchParams();
+    if (query.page !== undefined) search.set('page', String(query.page));
+    if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
+    const qs = search.toString();
+    const basePath = this.upstream.buildPath(BAZAAR_REVIEWS_UPSTREAM.listSellerReviews.path, {
+      seller_id: sellerId,
+    });
+    const path = qs ? `${basePath}?${qs}` : basePath;
+    return this.upstream.get<ListSellerReviewsResponseDto>(path);
+  }
+
+  getSellerReviewRating(sellerId: string): Promise<SellerReviewRatingResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_REVIEWS_UPSTREAM.getSellerReviewRating.path, {
+      seller_id: sellerId,
+    });
+    return this.upstream.get<SellerReviewRatingResponseDto>(path);
   }
 }

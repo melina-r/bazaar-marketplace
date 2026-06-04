@@ -1,0 +1,47 @@
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
+import { ApiCartIdentityHeaders } from '../auth/cart-identity-headers.swagger';
+import { ROLE } from '../auth/roles';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
+import type { RequestWithProfile } from '../profiles/request-with-profile';
+import { ErrorResponseDto } from '../common/dto/error-response.dto';
+import { CreateSellerReviewRequestDto, SingleSellerReviewResponseDto } from './dto';
+import { ReviewsClient } from './reviews.client';
+
+@ApiTags('Seller Reviews')
+@ApiBearerAuth('firebase')
+@Controller('api/seller-reviews')
+@UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
+@Roles(ROLE.CUSTOMER)
+@ApiForbiddenResponse({
+  description: 'Solo usuarios con rol customer pueden crear reviews de vendedores.',
+})
+@ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
+export class CustomerSellerReviewsController {
+  constructor(private readonly reviews: ReviewsClient) {}
+
+  @Post()
+  @ApiCartIdentityHeaders()
+  @ApiOperation({ summary: 'Create a new seller review for a delivered order' })
+  @ApiBody({ type: CreateSellerReviewRequestDto })
+  @ApiCreatedResponse({ type: SingleSellerReviewResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  createSellerReview(@Req() req: RequestWithProfile, @Body() body: CreateSellerReviewRequestDto) {
+    return this.reviews.createSellerReview(req.user.uid, req.profileId, req.user.role, body);
+  }
+}
