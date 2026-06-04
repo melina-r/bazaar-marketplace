@@ -364,6 +364,15 @@ export const esMessages: AppMessages = {
       title: 'Órdenes por Estado',
       subtitle: 'Distribución logística actual',
       totalLabel: 'TOTAL',
+      loadingAria: 'Cargando órdenes por estado',
+      loadError: 'No pudimos cargar la distribución de órdenes por estado.',
+    },
+    ordersEvolution: {
+      title: 'Evolución de Órdenes',
+      subtitleInterval: 'Órdenes por intervalo ({interval}) en el período seleccionado.',
+      loadingAria: 'Cargando métricas de órdenes',
+      loadError: 'No pudimos cargar la evolución de órdenes. Intentá de nuevo más tarde o revisá el estado del servicio de órdenes.',
+      ordersCount: '{count} órdenes',
     },
   },
   dashboard: {

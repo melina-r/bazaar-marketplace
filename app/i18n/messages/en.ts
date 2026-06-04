@@ -362,6 +362,15 @@ export const enMessages = {
       title: 'Orders by status',
       subtitle: 'Current logistics distribution',
       totalLabel: 'TOTAL',
+      loadingAria: 'Loading orders by status',
+      loadError: 'We could not load the orders-by-status distribution.',
+    },
+    ordersEvolution: {
+      title: 'Orders evolution',
+      subtitleInterval: 'Orders per interval ({interval}) in the selected period.',
+      loadingAria: 'Loading orders metrics',
+      loadError: 'We could not load the orders evolution. Try again later or check the orders service status.',
+      ordersCount: '{count} orders',
     },
   },
   dashboard: {

@@ -35,6 +35,20 @@ export function bffAdminUserMetricsPath(params: {
   return `/api/gateway/admin/metrics/users?${qs.toString()}`
 }
 
+/** Métricas agregadas de órdenes (proxea a `GET /api/admin/metrics/orders`). */
+export function bffAdminOrderMetricsPath(params: {
+  startDate: string
+  endDate: string
+  interval: 'daily' | 'weekly' | 'monthly' | 'yearly'
+}): string {
+  const qs = new URLSearchParams({
+    startDate: params.startDate,
+    endDate: params.endDate,
+    interval: params.interval,
+  })
+  return `/api/gateway/admin/metrics/orders?${qs.toString()}`
+}
+
 /** Bloqueo administrativo de un perfil (proxea a `POST /api/admin/user-profiles/{id}/block`). */
 export function bffAdminUserProfileBlockPath(userProfileId: number | string, userId: string): string {
   return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/block/?userId=${encodeURIComponent(userId)}`
