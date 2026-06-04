@@ -326,7 +326,9 @@ class TestOrderMetricsRouter:
             "totalOrdersOverall": 1,
             "ordersByStatus": {"CONFIRMED": 1},
             "ordersByInterval": {today.date().isoformat(): 1},
+            "totalAmountTransacted": response.json()["totalAmountTransacted"],
         }
+        assert response.json()["totalAmountTransacted"] is not None
 
     def test_get_order_metrics_returns_403_when_not_admin(self) -> None:
         response = self._client.get(

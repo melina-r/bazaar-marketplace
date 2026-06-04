@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy.orm import Session, selectinload
 
@@ -103,23 +104,26 @@ class OrderRepository:
         interval: MetricsInterval,
     ) -> OrderMetricsResult:
         rows = (
-            self._db.query(Order._status, Order._created_at)
+            self._db.query(Order._status, Order._created_at, Order._total_amount)
             .filter(Order._created_at >= start_date, Order._created_at <= end_date)
             .all()
         )
 
         orders_by_status: dict[str, int] = {}
         orders_by_interval: dict[str, int] = {}
-        for status, created_at in rows:
+        total_amount_transacted = Decimal("0")
+        for status, created_at, total_amount in rows:
             status_key = str(status)
             orders_by_status[status_key] = orders_by_status.get(status_key, 0) + 1
             interval_key = self._interval_key_for(created_at, interval)
             orders_by_interval[interval_key] = orders_by_interval.get(interval_key, 0) + 1
+            total_amount_transacted += Decimal(str(total_amount))
 
         return OrderMetricsResult(
             total_orders_overall=len(rows),
             orders_by_status=orders_by_status,
             orders_by_interval=orders_by_interval,
+            total_amount_transacted=total_amount_transacted,
         )
 
     def _interval_key_for(self, moment: datetime, interval: MetricsInterval) -> str:

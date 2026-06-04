@@ -40,11 +40,12 @@ class TestOrderService:
         self,
         buyer_id: str | None = None,
         status: OrderStatus = OrderStatus.CONFIRMED,
+        total_amount: Decimal = Decimal("100.00"),
     ) -> Order:
         buyer_id = buyer_id or self._buyer_id()
         order = self._service.create_pending_order(
             buyer_id=buyer_id,
-            total_amount=Decimal("100.00"),
+            total_amount=total_amount,
             shipping_address="Av. Corrientes 1234, CABA",
         )
         if status == OrderStatus.CONFIRMED:
@@ -250,3 +251,24 @@ class TestOrderService:
                 datetime(2000, 1, 1),
                 MetricsInterval.DAILY,
             )
+
+    def test_get_order_metrics_includes_total_amount_transacted(self) -> None:
+        self._order(buyer_id=self._buyer_id(), total_amount=Decimal("75.50"))
+        self._order(buyer_id=self._other_buyer_id(), total_amount=Decimal("124.50"))
+        start_date, end_date = self._wide_range()
+
+        metrics = self._service.get_order_metrics(
+            self._admin(), start_date, end_date, MetricsInterval.DAILY
+        )
+
+        assert metrics.total_amount_transacted() == Decimal("200.00")
+
+    def test_get_order_metrics_amount_excludes_orders_outside_date_range(self) -> None:
+        self._order(buyer_id=self._buyer_id(), total_amount=Decimal("500.00"))
+        start_date, end_date = datetime(2000, 1, 1), datetime(2000, 1, 2)
+
+        metrics = self._service.get_order_metrics(
+            self._admin(), start_date, end_date, MetricsInterval.DAILY
+        )
+
+        assert metrics.total_amount_transacted() == Decimal("0")
