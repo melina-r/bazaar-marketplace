@@ -86,7 +86,7 @@ class PaymentService:
         if event_type in _SUCCEEDED_EVENTS:
             if (
                 event_type == "checkout.session.completed"
-                and session_data.get("payment_status") != "paid"
+                and session_data["payment_status"] != "paid"
             ):
                 return
             new_status = PaymentStatus.SUCCEEDED
