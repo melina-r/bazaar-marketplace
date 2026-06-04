@@ -101,7 +101,7 @@ class TestFulfillmentService:
             cancel_url="https://example.com/cancel",
         )
         mock_cart_clear()
-        self._checkout_service.handle_payment_callback(order_id, "CONFIRMED", f"evt-{order_id}")
+        self._checkout_service.handle_payment_callback(order_id, "CONFIRMED")
         order = self._order_repo.get_by_id(order_id)
         if order is None:
             raise Exception(f"Order {order_id} not found in test helper")
@@ -151,8 +151,8 @@ class TestFulfillmentService:
             cancel_url="https://example.com/cancel",
         )
         mock_cart_clear()
-        self._checkout_service.handle_payment_callback(order_id, "CONFIRMED", "evt-setup")
-        return self._order_repo.get_by_id(order_id)  # type: ignore[return-value]
+        self._checkout_service.handle_payment_callback(order_id, "CONFIRMED")
+        return self._order_repo.get_by_id(order_id)
 
     def _fulfillment_in(
         self,
@@ -170,7 +170,7 @@ class TestFulfillmentService:
         elif status == FulfillmentStatus.DELIVERED:
             self._service.ship(fulfillment.id(), seller, tracking_code=None)
             self._service.confirm_delivery(fulfillment.id(), self._buyer())
-        return self._fulfillment_repo.get_by_id(fulfillment.id())  # type: ignore[return-value]
+        return self._fulfillment_repo.get_by_id(fulfillment.id())
 
     # ====================== TESTS - get_fulfillment ====================== #
 

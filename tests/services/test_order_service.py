@@ -51,7 +51,7 @@ class TestOrderService:
             self._service.confirm_order(order.id())
         elif status == OrderStatus.REJECTED:
             self._service.reject_order(order.id())
-        return self._repo.get_by_id(order.id())  # type: ignore[return-value]
+        return self._repo.get_by_id(order.id())
 
     def _admin(self) -> User:
         return User(user_id="uid_admin", user_profile_id="admin_001", user_role=UserRole.ADMIN)
