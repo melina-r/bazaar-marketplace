@@ -256,6 +256,16 @@ export const esMessages: AppMessages = {
     errors: {
       missingPutBaseline: 'No hay metadatos de producto (putBaseline) para guardar. Recargá la página.',
     },
+    statusHistory: {
+      title: 'Historial de estados',
+      subtitle: 'Cambios de estado registrados para este producto.',
+      empty: 'No hay registros de cambio de estado todavía.',
+      loadError: 'No pudimos cargar el historial de estados.',
+      fieldLabel: 'Campo',
+      changedBy: 'Modificado por',
+      noActor: 'Sistema',
+      arrowSeparator: '→',
+    },
   },
   users: {
     directory: {

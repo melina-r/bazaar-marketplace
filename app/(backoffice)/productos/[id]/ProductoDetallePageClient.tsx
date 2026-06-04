@@ -20,6 +20,7 @@ import {
   UnsavedChangesBar,
 } from '@/app/components/product-detail'
 import { applyProductAdminStateChange } from '@/app/components/product-detail/product-admin-state'
+import { ProductStatusHistorySection } from '@/app/components/product-detail/ProductStatusHistorySection'
 import { bffFetch } from '@/app/lib/api/fetch'
 import {
   draftToAdminUpdateProductRequest,
@@ -178,6 +179,8 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
             />
           </Box>
         </Box>
+
+        <ProductStatusHistorySection productId={productId} />
       </Stack>
 
       <UnsavedChangesBar

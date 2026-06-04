@@ -3,6 +3,7 @@ export const adminQueryKeys = {
   products: (endpoint: string) => ['admin', 'products', endpoint] as const,
   orders: (endpoint: string) => ['admin', 'orders', endpoint] as const,
   productDetail: (productId: string) => ['admin', 'product-detail', productId] as const,
+  productStatusHistory: (productId: string) => ['admin', 'product-status-history', productId] as const,
   userProfiles: (endpoint: string) => ['admin', 'user-profiles', endpoint] as const,
   userProfileDetail: (userProfileId: string) => ['admin', 'user-profile-detail', userProfileId] as const,
   sellerProfileResolved: (sellerId: string) => ['admin', 'seller-profile-resolved', sellerId] as const,

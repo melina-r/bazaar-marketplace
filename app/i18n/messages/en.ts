@@ -254,6 +254,16 @@ export const enMessages = {
     errors: {
       missingPutBaseline: 'Missing product metadata (putBaseline) to save. Reload the page.',
     },
+    statusHistory: {
+      title: 'Status history',
+      subtitle: 'Recorded status changes for this product.',
+      empty: 'No status change records yet.',
+      loadError: 'Could not load the status history.',
+      fieldLabel: 'Field',
+      changedBy: 'Changed by',
+      noActor: 'System',
+      arrowSeparator: '→',
+    },
   },
   users: {
     directory: {

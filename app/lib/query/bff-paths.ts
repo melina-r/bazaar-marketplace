@@ -9,6 +9,11 @@ export const BFF_ADMIN_PRODUCTS_LIST = '/api/gateway/admin/products' as const
 export function bffAdminProductDetailPath(productId: string): string {
   return `/api/gateway/admin/products/${encodeURIComponent(productId)}`
 }
+
+/** Historial de estados de un producto (proxea a `GET /api/admin/products/{id}/status-history`). */
+export function bffAdminProductStatusHistoryPath(productId: string): string {
+  return `/api/gateway/admin/products/${encodeURIComponent(productId)}/status-history`
+}
 export const BFF_ADMIN_USER_PROFILES_LIST = '/api/gateway/admin/user-profiles' as const
 
 /** Detalle de un perfil (`GET /api/user-profiles/{user_profile_id}` upstream). */
