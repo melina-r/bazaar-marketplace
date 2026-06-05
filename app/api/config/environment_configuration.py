@@ -42,6 +42,9 @@ class EnvironmentConfiguration(BaseSettings):
         default=5.0,
     )
 
+    ttl_pending_seconds: int = Field(alias="TTL_PENDING_SECONDS", default=900)
+    purge_interval_seconds: int = Field(alias="PURGE_INTERVAL_SECONDS", default=60)
+
     # ====================== CONFIGURATION ====================== #
 
     model_config = SettingsConfigDict(
