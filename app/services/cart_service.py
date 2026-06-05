@@ -57,6 +57,9 @@ class CartService:
     def clear_cart(self, user: User) -> list[CartItemView]:
         return self._enrich(user, self._cart_items_repository.clear_cart(user))
 
+    def clear_cart_by_profile_id(self, user_profile_id: str) -> None:
+        self._cart_items_repository.clear_cart_by_profile_id(user_profile_id)
+
     # ====================== PRIVATE - QUERYING ====================== #
 
     def _existing_quantity(self, user: User, product_id: str) -> int:
