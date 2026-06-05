@@ -42,14 +42,14 @@ class CartClient:
         ]
 
     def clear_cart_for_buyer(self, buyer_id: str) -> None:
-        url = f"{self._base_url}/carts/me"
+        url = f"{self._base_url}/internal/carts/{buyer_id}"
         try:
             response = httpx.delete(
                 url,
                 headers=authorize(
                     self._id_token_provider,
                     self._base_url,
-                    {"X-User-Profile-ID": buyer_id},
+                    {},
                     "cart service",
                 ),
                 timeout=self._timeout_seconds,
