@@ -11,7 +11,7 @@ def notify_payment_callback(order_id: str, result: str) -> None:
     payload = {"result": result}
 
     try:
-        response = httpx.post(url, json=payload, timeout=10)
+        response = httpx.post(url, headers=_request_headers(), json=payload, timeout=10)
         response.raise_for_status()
     except httpx.HTTPStatusError as err:
         application_logger.emit_error(
