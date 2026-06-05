@@ -19,12 +19,13 @@ class OrderExpiryService:
         expired = self._order_service.list_expired_pending_orders(threshold)
         count = 0
         for order in expired:
-            self._order_service.cancel_expired_order(order.id())
             try:
                 self._products_client.release_stock_for_order(order.id())
             except ServiceUnavailableError:
                 application_logger.emit_error(
-                    f"TTL: failed to release stock for cancelled order {order.id()}"
+                    f"TTL: failed to release stock for order {order.id()}, will retry next tick"
                 )
+                continue
+            self._order_service.cancel_expired_order(order.id())
             count += 1
         return count

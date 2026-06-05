@@ -91,15 +91,12 @@ class TestOrderExpiryService:
         self._expiry_service.expire_pending_orders_before(self._future_threshold())
         # pytest_httpx falla si los mocks registrados con add_response no son consumidos
 
-    def test_release_failure_does_not_prevent_other_cancellations(
+    def test_release_failure_leaves_order_pending_for_retry(
         self, mock_stock_release: Callable[..., None]
     ) -> None:
-        order_a = self._pending_order(self._buyer_id(1))
-        order_b = self._pending_order(self._buyer_id(2))
-        mock_stock_release(order_a.id(), status_code=503)
-        mock_stock_release(order_b.id(), status_code=204)
+        order = self._pending_order()
+        mock_stock_release(order.id(), status_code=503)
 
         self._expiry_service.expire_pending_orders_before(self._future_threshold())
 
-        assert self._order_service.get_order_by_id(order_a.id()).status() == OrderStatus.CANCELLED
-        assert self._order_service.get_order_by_id(order_b.id()).status() == OrderStatus.CANCELLED
+        assert self._order_service.get_order_by_id(order.id()).status() == OrderStatus.PENDING

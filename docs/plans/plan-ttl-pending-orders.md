@@ -65,7 +65,7 @@ distribuido.
 | Arquitectura de la lógica de purga | `OrderExpiryService` coordina `OrderService` (que accede al repo) + `ProductsClient` — mismo patrón que `CheckoutService`. El repo no se accede directamente desde el servicio de expiración |
 | Advisory lock | Sí, implementar con `pg_try_advisory_lock` — correcto para multi-replica |
 | Configuración de umbrales | Env vars en `EnvironmentConfiguration`: `TTL_PENDING_SECONDS` (default 900 = 15 min) y `PURGE_INTERVAL_SECONDS` (default 60) |
-| Error handling cuando release falla | Cancelar primero (DB commit), luego release HTTP. Si release falla: loggear + continuar con las demás órdenes. El stock puede quedar bloqueado — aceptable en este alcance |
+| Error handling cuando release falla | Release primero, cancelar después. Si release falla: loggear + dejar la orden en PENDING para que el próximo tick del loop la reintente automáticamente. Retry gratis sin cambios en la máquina de estados. |
 | Threshold como parámetro | `expire_pending_orders_before(threshold: datetime)` recibe el umbral como argumento para facilitar tests (sin mockear `datetime.now()`) |
 
 ## Checkpoints
@@ -211,9 +211,9 @@ Setup: `setup` autouse con `self._db_session`, `self._order_service = OrderServi
 - `test_expire_pending_orders_calls_release_for_each_order` — 2 órdenes PENDING; registrar mocks
   explícitos de `DELETE /internal/products/stock-locks/{id}` para cada una; verificar que ambas
   son consumidas (pytest_httpx falla si el mock no se consume).
-- `test_release_failure_does_not_prevent_other_cancellations` — 2 órdenes; primer release devuelve
-  503 (ServiceUnavailableError); segundo release devuelve 204. Ambas órdenes terminan en
-  `CANCELLED` — el fallo en una no bloquea la otra.
+- `test_release_failure_leaves_order_pending_for_retry` — 1 orden; release devuelve 503
+  (ServiceUnavailableError); la orden permanece en `PENDING` — el próximo tick del loop la
+  reintentará automáticamente.
 
 _Nota de mock_: usar `httpx_mock.add_response(method="DELETE", url=..., status_code=204)` por
 orden. La URL del release es `DELETE {PRODUCTS_URL}/internal/products/stock-locks/{order_id}`. Ver
@@ -246,13 +246,14 @@ class OrderExpiryService:
         expired = self._order_service.list_expired_pending_orders(threshold)
         count = 0
         for order in expired:
-            self._order_service.cancel_expired_order(order.id())
             try:
                 self._products_client.release_stock_for_order(order.id())
             except ServiceUnavailableError:
                 application_logger.emit_error(
-                    f"TTL: failed to release stock for cancelled order {order.id()}"
+                    f"TTL: failed to release stock for order {order.id()}, will retry next tick"
                 )
+                continue
+            self._order_service.cancel_expired_order(order.id())
             count += 1
         return count
 ```
