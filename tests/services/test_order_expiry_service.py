@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.products_client import ProductsClient
 from app.repositories.models.order import Order
 from app.services.models.order_status import OrderStatus
@@ -24,6 +25,7 @@ class TestOrderExpiryService:
             products_client=ProductsClient(
                 base_url=environment_configuration.products_service_url,
                 timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
             ),
         )
         yield

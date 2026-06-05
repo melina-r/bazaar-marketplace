@@ -2,9 +2,9 @@ import json
 
 import httpx
 import pytest
-from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from pytest_httpx import HTTPXMock
 
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.stock_lock_item import StockLockItem
 from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError

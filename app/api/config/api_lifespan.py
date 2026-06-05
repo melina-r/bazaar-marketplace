@@ -10,11 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
 from app.api.dependencies.database import engine
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.products_client import ProductsClient
 from app.logger.application_logger import application_logger
 from app.services.order_expiry_service import OrderExpiryService
 from app.services.order_service import OrderService
 
+_id_token_provider = GoogleIdTokenProvider()
 _ORDER_TTL_ADVISORY_LOCK_ID = 1_001_001
 
 
@@ -65,6 +67,7 @@ async def api_lifespan(app: FastAPI) -> AsyncGenerator:
         products_client = ProductsClient(
             base_url=environment_configuration.products_service_url,
             timeout_seconds=environment_configuration.products_service_timeout_seconds,
+            id_token_provider=_id_token_provider,
         )
         ttl_task = asyncio.create_task(_purge_loop(products_client))
 
