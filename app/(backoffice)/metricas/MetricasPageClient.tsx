@@ -4,11 +4,11 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
-import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
+import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 
+import { MetricsCardSkeleton } from '@/app/components/metricas/MetricsCardSkeleton'
+import { MetricsErrorCard } from '@/app/components/metricas/MetricsErrorCard'
 import { MetricsToolbar, type MetricsPeriodId } from '@/app/components/metricas/MetricsToolbar'
 import { OrdersByStatusCard } from '@/app/components/metricas/OrdersByStatusCard'
 import { UsersEvolutionCard } from '@/app/components/metricas/UsersEvolutionCard'
@@ -89,54 +89,66 @@ export function MetricasPageClient() {
         })
       : undefined
 
+  const usersCell = userMetricsQuery.isPending ? (
+    <MetricsCardSkeleton ariaLabel={t('metrics.usersEvolution.loadingAria')} />
+  ) : userMetricsQuery.isError || userMetricsQuery.data === null ? (
+    <MetricsErrorCard
+      message={t('metrics.usersEvolution.loadError')}
+      onRetry={() => void userMetricsQuery.refetch()}
+      retrying={userMetricsQuery.isFetching}
+    />
+  ) : (
+    <UsersEvolutionCard
+      points={userChartPoints.length > 0 ? userChartPoints : [{ label: '—', value: 0 }]}
+      badgeText={usersBadgeText}
+      title={t('metrics.usersEvolution.title')}
+      subtitle={t('metrics.usersEvolution.subtitleInterval', { interval: params.interval })}
+      footnote=""
+    />
+  )
+
+  const ordersEvolutionCell = orderMetricsQuery.isPending ? (
+    <MetricsCardSkeleton ariaLabel={t('metrics.ordersEvolution.loadingAria')} />
+  ) : orderMetricsQuery.isError || orderMetricsQuery.data === null ? (
+    <MetricsErrorCard
+      message={t('metrics.ordersEvolution.loadError')}
+      onRetry={() => void orderMetricsQuery.refetch()}
+      retrying={orderMetricsQuery.isFetching}
+    />
+  ) : (
+    <UsersEvolutionCard
+      points={orderChartPoints.length > 0 ? orderChartPoints : [{ label: '—', value: 0 }]}
+      badgeText={ordersBadgeText}
+      title={t('metrics.ordersEvolution.title')}
+      subtitle={t('metrics.ordersEvolution.subtitleInterval', { interval: params.interval })}
+      footnote=""
+    />
+  )
+
+  const showOrdersByStatus =
+    !orderMetricsQuery.isPending &&
+    !orderMetricsQuery.isError &&
+    orderMetricsQuery.data !== null &&
+    orderMetricsQuery.data !== undefined &&
+    orderStatusSlices.length > 0
+
   return (
     <Stack spacing={2.5} sx={{ pt: 1 }}>
       <MetricsToolbar period={period} onPeriodChange={setPeriod} />
 
-      {userMetricsQuery.isPending ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress aria-label={t('metrics.usersEvolution.loadingAria')} />
-        </Box>
-      ) : userMetricsQuery.isError || userMetricsQuery.data === null ? (
-        <Alert severity="warning" variant="outlined">
-          {t('metrics.usersEvolution.loadError')}
-        </Alert>
-      ) : (
-        <UsersEvolutionCard
-          points={userChartPoints.length > 0 ? userChartPoints : [{ label: '—', value: 0 }]}
-          badgeText={usersBadgeText}
-          title={t('metrics.usersEvolution.title')}
-          subtitle={t('metrics.usersEvolution.subtitleInterval', { interval: params.interval })}
-          footnote=""
-        />
-      )}
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12, md: 6 }}>{usersCell}</Grid>
+        <Grid size={{ xs: 12, md: 6 }}>{ordersEvolutionCell}</Grid>
 
-      {orderMetricsQuery.isPending ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress aria-label={t('metrics.ordersEvolution.loadingAria')} />
-        </Box>
-      ) : orderMetricsQuery.isError || orderMetricsQuery.data === null ? (
-        <Alert severity="warning" variant="outlined">
-          {t('metrics.ordersEvolution.loadError')}
-        </Alert>
-      ) : (
-        <Stack spacing={2.5}>
-          <UsersEvolutionCard
-            points={orderChartPoints.length > 0 ? orderChartPoints : [{ label: '—', value: 0 }]}
-            badgeText={ordersBadgeText}
-            title={t('metrics.ordersEvolution.title')}
-            subtitle={t('metrics.ordersEvolution.subtitleInterval', { interval: params.interval })}
-            footnote=""
-          />
-
-          {orderStatusSlices.length > 0 ? (
+        {showOrdersByStatus ? (
+          <Grid size={{ xs: 12 }}>
             <OrdersByStatusCard
-              totalValue={orderMetricsQuery.data.totalOrdersOverall}
+              totalValue={orderMetricsQuery.data!.totalOrdersOverall}
               slices={orderStatusSlices}
             />
-          ) : null}
-        </Stack>
-      )}
+          </Grid>
+        ) : null}
+      </Grid>
     </Stack>
   )
 }

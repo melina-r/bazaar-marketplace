@@ -9,6 +9,10 @@ export const esMessages: AppMessages = {
       expandMenu: 'Expandir menú lateral',
       collapse: 'Contraer',
       tagline: 'Curador digital',
+      groups: {
+        manage: 'Gestión',
+        system: 'Sistema',
+      },
       nav: {
         dashboard: 'Dashboard',
         users: 'Usuarios',
@@ -21,6 +25,8 @@ export const esMessages: AppMessages = {
     header: {
       searchPlaceholder: 'Buscar productos, órdenes…',
       searchAria: 'Buscar en el panel',
+      openMenu: 'Abrir menú de navegación',
+      closeMenu: 'Cerrar menú de navegación',
     },
     theme: {
       tooltip: 'Tema',
@@ -115,6 +121,12 @@ export const esMessages: AppMessages = {
         'No pudimos cargar los datos en este momento. Por favor, verificá tu conexión a internet o intentá nuevamente.',
       retry: 'Reintentar',
       systemStatus: 'Estado del sistema',
+    },
+    emptyState: {
+      defaultDescription: 'Cuando haya datos para mostrar, aparecerán acá.',
+      filteredDescription: 'Probá ajustar o limpiar los filtros para ver más resultados.',
+      clearFilters: 'Limpiar filtros',
+      clearSearch: 'Limpiar búsqueda',
     },
   },
   products: {
@@ -483,10 +495,22 @@ export const esMessages: AppMessages = {
   },
   dashboard: {
     title: 'Panel',
+    overviewTitle: 'Resumen',
+    overviewSubtitle: 'Las cifras clave del marketplace de un vistazo.',
     userTotal: {
       title: 'Usuarios totales',
       loadError: 'No pudimos cargar el total',
       supportingText: 'Perfiles en el directorio',
+    },
+    productTotal: {
+      title: 'Productos totales',
+      loadError: 'No pudimos cargar el total',
+      supportingText: 'Ítems en el catálogo',
+    },
+    orderTotal: {
+      title: 'Órdenes totales',
+      loadError: 'No pudimos cargar el total',
+      supportingText: 'Órdenes realizadas',
     },
     microservices: {
       title: 'Microservicios',

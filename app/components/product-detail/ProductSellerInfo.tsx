@@ -19,6 +19,7 @@ import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitc
 import { useTranslations } from '@/app/i18n/use-translations'
 import { dateFromGatewayAdminIso } from '@/app/lib/gateway/date-from-gateway-admin-iso'
 import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
+import { tintedAvatarColors } from '@/app/lib/ui/status-chip-colors'
 
 const AVATAR_SIZE = 64
 
@@ -90,7 +91,6 @@ export function ProductSellerInfo({
   embedded = false,
 }: ProductSellerInfoProps) {
   const theme = useTheme()
-  const nc = theme.stitch.namedColors
   const { t, intlLocale } = useTranslations()
   const id = sellerId?.trim()
 
@@ -127,8 +127,7 @@ export function ProductSellerInfo({
               flexShrink: 0,
               fontWeight: 800,
               fontSize: 22,
-              bgcolor: alpha(nc.secondary_container, 0.95),
-              color: nc.on_secondary_fixed_variant,
+              ...tintedAvatarColors(theme),
             }}
           >
             {initials(displayName)}

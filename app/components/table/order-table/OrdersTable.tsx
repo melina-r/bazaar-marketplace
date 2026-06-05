@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack'
 import { useTheme } from '@mui/material/styles'
 
 import { OrdersTableData } from '@/app/components/table/order-table/ui/OrdersTableData'
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { tableHeadCellSx, tablePaperSx } from '@/app/components/table/table-styles'
 import type { AdminOrderRow } from '@/app/lib/orders-gateway-response'
 import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
 
@@ -38,26 +38,6 @@ export function OrdersTable({
   const theme = useTheme()
   const nc = theme.stitch.namedColors
 
-  const headCellSx = {
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase' as const,
-    color: 'primary.main',
-    bgcolor: nc.surface_container,
-    borderBottom: `1px solid ${nc.outline_variant}`,
-    py: 1.75,
-    fontFamily: theme.typography.button.fontFamily,
-  }
-
-  const tablePaperSx = {
-    borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-    boxShadow: theme.stitch.editorialShadow,
-    bgcolor: nc.surface_container_lowest,
-    border: `1px solid ${nc.outline_variant}`,
-    overflow: 'hidden' as const,
-  }
-
   return (
     <Stack spacing={2}>
       <OrdersTableData
@@ -72,8 +52,8 @@ export function OrdersTable({
         bodyLoading={bodyLoading}
         theme={theme}
         nc={nc}
-        tablePaperSx={tablePaperSx}
-        headCellSx={headCellSx}
+        tablePaperSx={tablePaperSx(theme)}
+        headCellSx={tableHeadCellSx(theme)}
       />
     </Stack>
   )

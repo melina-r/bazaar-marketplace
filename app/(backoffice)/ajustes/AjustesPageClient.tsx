@@ -10,24 +10,15 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 
 import { BackofficeRouteLoading } from '@/app/(backoffice)/BackofficeRouteLoading'
+import { PageHeader } from '@/app/components/PageHeader'
 import { ProfileSettingsForm } from '@/app/components/profile/ProfileSettingsForm'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { RequireNonSuperAdmin } from '@/app/lib/auth/require-non-superadmin'
 import { updateMyProfile, type UpdateMyProfilePayload } from '@/app/lib/profile/update-my-profile'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
 import { useMyProfile } from '@/app/lib/query/use-my-profile'
-
-const eyebrowSx = {
-  display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.2em',
-  color: 'primary.main',
-}
 
 export function AjustesPageClient() {
   const router = useRouter()
@@ -73,21 +64,11 @@ export function AjustesPageClient() {
     <RequireNonSuperAdmin>
       <Box sx={{ bgcolor: 'background.default', color: 'text.primary', width: '100%', py: { xs: 2, sm: 3 } }}>
         <Stack spacing={3}>
-        <Stack spacing={1}>
-          <Typography component="span" sx={eyebrowSx}>
-            {t('settings.eyebrow')}
-          </Typography>
-          <Typography
-            component="h2"
-            variant="h4"
-            sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}
-          >
-            {t('settings.title')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-            {t('settings.subtitle')}
-          </Typography>
-        </Stack>
+        <PageHeader
+          eyebrow={t('settings.eyebrow')}
+          title={t('settings.title')}
+          subtitle={t('settings.subtitle')}
+        />
 
         {isPending ? (
           <BackofficeRouteLoading />

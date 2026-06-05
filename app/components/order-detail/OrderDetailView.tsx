@@ -161,7 +161,7 @@ function OrderItemsSection({ items }: { items: OrderItem[] }) {
           </Typography>
         ) : (
           <TableContainer>
-            <Table size="small" aria-label={t('orders.detail.items.title')}>
+            <Table size="small" aria-label={t('orders.detail.items.title')} sx={{ minWidth: 560 }}>
               <TableHead>
                 <TableRow>
                   <TableCell sx={headCellSx}>{t('orders.detail.items.columns.product')}</TableCell>

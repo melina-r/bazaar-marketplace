@@ -66,3 +66,19 @@ export function softStatusChipColors(theme: Theme, tone: StatusChipTone): Status
       }
   }
 }
+
+/**
+ * Colores para avatares tintados con iniciales (vendedores, etc.).
+ *
+ * Usa el `secondary_container` como fondo, pero en los themes oscuros el token
+ * `on_secondary_fixed_variant` es oscuro (heredado del theme claro) y quedaría
+ * texto oscuro sobre fondo oscuro. Por eso en oscuro forzamos texto claro.
+ */
+export function tintedAvatarColors(theme: Theme): { bgcolor: string; color: string } {
+  const nc = theme.stitch.namedColors
+  const dark = theme.palette.mode === 'dark'
+  return {
+    bgcolor: alpha(nc.secondary_container, 0.95),
+    color: dark ? nc.on_surface : nc.on_secondary_fixed_variant,
+  }
+}

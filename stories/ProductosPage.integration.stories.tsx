@@ -25,10 +25,6 @@ function ProductosPageComposition() {
       <DashboardHeader
         userName="Curador Senior"
         userRole="Admin · Panel"
-        onNotificationsClick={fn()}
-        onMarkAllNotificationsRead={fn()}
-        onViewAllNotifications={fn()}
-        onNotificationItemClick={fn()}
         onProfileClick={fn()}
         onSettingsClick={fn()}
         onLogoutClick={fn()}
@@ -73,10 +69,6 @@ export const Default: Story = {
     const doc = within(canvasElement.ownerDocument.body)
 
     await expect(canvas.getByRole('button', { name: /^products$/i })).toHaveAttribute('aria-current', 'page')
-
-    await userEvent.click(canvas.getByRole('button', { name: /notifications/i }))
-    await expect(await doc.findByRole('heading', { name: /^notifications$/i })).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
 
     await userEvent.click(canvas.getByRole('button', { name: /change theme/i }))
     await expect(await doc.findByRole('menu', { name: /theme selector/i })).toBeInTheDocument()

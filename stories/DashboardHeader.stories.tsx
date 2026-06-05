@@ -13,10 +13,6 @@ const meta = {
   },
   args: {
     onSearchChange: fn(),
-    onNotificationsClick: fn(),
-    onMarkAllNotificationsRead: fn(),
-    onViewAllNotifications: fn(),
-    onNotificationItemClick: fn(),
     onProfileClick: fn(),
     onSettingsClick: fn(),
     onLogoutClick: fn(),
@@ -40,12 +36,7 @@ export const Default: Story = {
 
     expect(canvas.queryByRole('textbox', { name: /search the panel/i })).not.toBeInTheDocument()
     await expect(canvas.getByText('Curador Jefe')).toBeInTheDocument()
-
-    await userEvent.click(canvas.getByRole('button', { name: /notifications/i }))
-    await expect(args.onNotificationsClick).toHaveBeenCalled()
-    await expect(await doc.findByRole('heading', { name: /^notifications$/i })).toBeInTheDocument()
-
-    await userEvent.keyboard('{Escape}')
+    expect(canvas.queryByRole('button', { name: /notifications/i })).not.toBeInTheDocument()
 
     await userEvent.click(canvas.getByRole('button', { name: /change theme/i }))
     await expect(await doc.findByRole('menu', { name: /theme selector/i })).toBeInTheDocument()
@@ -73,5 +64,23 @@ export const ConBusquedaGlobal: Story = {
     await expect(canvas.getByPlaceholderText(/search products/i)).toBeInTheDocument()
     await userEvent.type(canvas.getByRole('textbox', { name: /search the panel/i }), 'orden')
     await expect(args.onSearchChange).toHaveBeenCalled()
+  },
+}
+
+/** Botón hamburguesa para abrir el menú lateral en mobile (sólo visible en viewport chico). */
+export const ConMenuMobile: Story = {
+  args: {
+    onMenuClick: fn(),
+  },
+  // El botón hamburguesa sólo se muestra en viewport chico (display xs/none en md+).
+  parameters: {
+    viewport: { defaultViewport: 'mobile1' },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const menuButton = canvas.getByRole('button', { name: /open navigation menu/i })
+    await expect(menuButton).toBeInTheDocument()
+    await userEvent.click(menuButton)
+    await expect(args.onMenuClick).toHaveBeenCalled()
   },
 }

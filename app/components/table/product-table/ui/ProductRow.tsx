@@ -16,6 +16,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
 import type { ProductCategoryKey } from '@/app/lib/products/product-category'
+import { tintedAvatarColors } from '@/app/lib/ui/status-chip-colors'
 
 export type ProductRowStatus = 'active' | 'disabled_by_admin' | 'paused_by_seller' | 'out_of_stock'
 
@@ -42,14 +43,14 @@ export type ProductRowProps = {
   onSecondaryActionClick?: (product: AdminProductRow) => void
 }
 
-function formatMoney(cents?: number, currency = 'ARS', locale = 'en-US'): string {
+export function formatMoney(cents?: number, currency = 'ARS', locale = 'en-US'): string {
   if (cents === undefined || cents === null) return '—'
   const n = Number(cents)
   if (!Number.isFinite(n)) return '—'
   return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(n / 100)
 }
 
-function productStatusChip(
+export function productStatusChip(
   theme: Theme,
   status: ProductRowStatus,
   label: string,
@@ -113,7 +114,7 @@ function productStatusChip(
   }
 }
 
-function initials(name?: string) {
+export function initials(name?: string) {
   const n = (name ?? '').trim()
   if (!n) return '?'
   const parts = n.split(/\s+/).filter(Boolean)
@@ -204,8 +205,7 @@ export function ProductRow({ product, onViewProduct, onSecondaryActionClick }: P
               height: 28,
               fontSize: 12,
               fontWeight: 800,
-              bgcolor: alpha(nc.secondary_container, 0.95),
-              color: nc.on_secondary_fixed_variant,
+              ...tintedAvatarColors(theme),
             }}
           >
             {initials(product.sellerName ?? product.sellerId)}

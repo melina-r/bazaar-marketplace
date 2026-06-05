@@ -15,7 +15,7 @@ const OrdersByStatusPieChart = dynamic(
   () => import('./OrdersByStatusPieChart').then((mod) => mod.OrdersByStatusPieChart),
   {
     ssr: false,
-    loading: () => <Skeleton variant="circular" width={220} height={220} animation="wave" sx={{ flexShrink: 0 }} />,
+    loading: () => <Skeleton variant="circular" width={180} height={180} animation="wave" sx={{ flexShrink: 0 }} />,
   },
 )
 
@@ -40,7 +40,7 @@ export function OrdersByStatusCard({
   subtitle,
 }: OrdersByStatusCardProps) {
   const theme = useTheme()
-  const { t } = useTranslations()
+  const { t, intlLocale } = useTranslations()
   const nc = theme.stitch.namedColors
 
   const resolvedTotalLabel = totalLabel ?? t('metrics.ordersByStatus.totalLabel')
@@ -81,7 +81,7 @@ export function OrdersByStatusCard({
   return (
     <MetricsCardShell title={resolvedTitle} subtitle={resolvedSubtitle}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems="center">
-        <Box sx={{ position: 'relative', width: 220, height: 220, flexShrink: 0 }}>
+        <Box sx={{ position: 'relative', width: 180, height: 180, flexShrink: 0 }}>
           <OrdersByStatusPieChart
             data={normalized.map((s, idx) => ({
               id: idx,
@@ -102,16 +102,27 @@ export function OrdersByStatusCard({
               pointerEvents: 'none',
             }}
           >
-            <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: '-0.03em', color: nc.primary }}>
+            <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: '-0.03em', color: nc.primary }}>
               {totalValue}
             </Typography>
-            <Typography variant="overline" sx={{ letterSpacing: '0.18em', fontWeight: 900, color: nc.on_surface_variant }}>
+            <Typography
+              variant="overline"
+              sx={{ fontSize: 9, letterSpacing: '0.16em', fontWeight: 900, color: nc.on_surface_variant }}
+            >
               {resolvedTotalLabel}
             </Typography>
           </Box>
         </Box>
 
-        <Stack spacing={1.25} sx={{ flex: 1, width: '100%' }}>
+        <Box
+          sx={{
+            flex: 1,
+            width: '100%',
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            gap: 1.25,
+          }}
+        >
           {normalized.map((s, idx) => (
             <Stack
               key={s.label}
@@ -119,23 +130,32 @@ export function OrdersByStatusCard({
               spacing={1.5}
               alignItems="center"
               sx={{
-                px: 1.25,
+                px: 1.5,
                 py: 1,
-                borderRadius: 999,
+                borderRadius: 2.5,
                 bgcolor: alpha(nc.surface_container_low, theme.palette.mode === 'dark' ? 0.3 : 0.55),
                 border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.16 : 0.4)}`,
               }}
             >
-              <Box sx={{ width: 10, height: 10, borderRadius: 999, bgcolor: colors[idx % colors.length] }} />
-              <Typography variant="body2" sx={{ fontWeight: 700, color: nc.on_surface_variant, flex: 1 }}>
+              <Box sx={{ width: 10, height: 10, borderRadius: 999, bgcolor: colors[idx % colors.length], flexShrink: 0 }} />
+              <Typography variant="body2" sx={{ fontWeight: 700, color: nc.on_surface_variant, flex: 1, minWidth: 0 }} noWrap>
                 {s.label}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 900, color: nc.on_surface, width: 56, textAlign: 'right' }}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: nc.on_surface_variant, fontVariantNumeric: 'tabular-nums' }}
+              >
+                {s.count.toLocaleString(intlLocale)}
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 900, color: nc.on_surface, width: 48, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}
+              >
                 {Math.round(s.percent)}%
               </Typography>
             </Stack>
           ))}
-        </Stack>
+        </Box>
       </Stack>
     </MetricsCardShell>
   )

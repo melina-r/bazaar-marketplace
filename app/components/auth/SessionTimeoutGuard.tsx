@@ -3,8 +3,8 @@
 import { SessionTimeoutDialog } from '@/app/components/auth/SessionTimeoutDialog'
 import { useIdleTimeout } from '@/app/lib/auth/use-idle-timeout'
 
-/** Inactividad por defecto antes del aviso: 3 minutos. */
-export const DEFAULT_IDLE_MS = 3 * 60 * 1000
+/** Inactividad por defecto antes del aviso: 10 minutos. */
+export const DEFAULT_IDLE_MS = 10 * 60 * 1000
 /** Duración por defecto de la cuenta regresiva del aviso: 60 segundos. */
 export const DEFAULT_WARNING_MS = 60 * 1000
 

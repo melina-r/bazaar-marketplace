@@ -17,8 +17,8 @@ const UsersEvolutionBarChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <Box sx={{ height: 230, display: 'flex', alignItems: 'center', justifyContent: 'center', px: 1 }}>
-        <Skeleton variant="rounded" width="100%" height={168} animation="wave" sx={{ borderRadius: 2 }} />
+      <Box sx={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', px: 1 }}>
+        <Skeleton variant="rounded" width="100%" height={140} animation="wave" sx={{ borderRadius: 2 }} />
       </Box>
     ),
   },
@@ -71,7 +71,7 @@ export function UsersEvolutionCard({
       <Stack spacing={1.5}>
         <Box
           sx={{
-            height: 260,
+            height: 200,
             borderRadius: 4,
             bgcolor: alpha(nc.surface_container_low, theme.palette.mode === 'dark' ? 0.55 : 0.65),
             border: `1px solid ${alpha(nc.outline_variant, theme.palette.mode === 'dark' ? 0.18 : 0.5)}`,

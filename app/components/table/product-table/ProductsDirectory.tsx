@@ -2,19 +2,22 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import Alert from '@mui/material/Alert'
+import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded'
+import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
+
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
+import { EmptyState } from '@/app/components/EmptyState'
+import { PageHeader } from '@/app/components/PageHeader'
 import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { ProductsTable } from '@/app/components/table/product-table/ProductsTable'
 import { ProductsTableSkeleton } from '@/app/components/table/product-table/ui/ProductsTableSkeleton'
 import { ProductsTableToolbar, type ProductListFilter } from '@/app/components/table/product-table/ui/ProductsTableToolbar'
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { applySellerProfilesToProductRows } from '@/app/lib/products/product-seller-profiles'
 import { BFF_ADMIN_PRODUCTS_LIST } from '@/app/lib/query/bff-paths'
 import { useProducts } from '@/app/lib/query/use-admin-products-directory'
@@ -46,15 +49,6 @@ export type ProductsDirectoryProps = ProductsDirectoryRemoteProps | ProductsDire
 
 function isRemoteProps(p: ProductsDirectoryProps): p is ProductsDirectoryRemoteProps {
   return 'listEndpoint' in p && typeof p.listEndpoint === 'string' && p.listEndpoint.length > 0
-}
-
-const eyebrowSx = {
-  display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.2em',
-  color: 'primary.main',
 }
 
 export function ProductsDirectory(props: ProductsDirectoryProps) {
@@ -145,24 +139,12 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
     py: 0.75,
   }
 
-  const alertSx = {
-    borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-    alignItems: 'center',
-    '& .MuiAlert-message': { width: '100%' },
-  }
-
   const pageHeader = (
-    <Stack spacing={1}>
-      <Typography component="span" sx={eyebrowSx}>
-        {t('products.directory.eyebrow')}
-      </Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}>
-        {t('products.directory.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-        {t('products.directory.subtitle')}
-      </Typography>
-    </Stack>
+    <PageHeader
+      eyebrow={t('products.directory.eyebrow')}
+      title={t('products.directory.title')}
+      subtitle={t('products.directory.subtitle')}
+    />
   )
 
   const toolbar = !dataError ? (
@@ -205,16 +187,32 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
       break
     case 'empty':
       body = (
-        <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          {t('products.directory.empty')}
-        </Alert>
+        <EmptyState
+          icon={<Inventory2Rounded />}
+          title={t('products.directory.empty')}
+          description={t('common.emptyState.defaultDescription')}
+        />
       )
       break
     case 'emptyFilter':
       body = (
-        <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          {t('products.directory.emptyFilter')}
-        </Alert>
+        <EmptyState
+          icon={<FilterAltOffRounded />}
+          title={t('products.directory.emptyFilter')}
+          description={t('common.emptyState.filteredDescription')}
+          action={
+            <Button
+              variant="outlined"
+              color="primary"
+              onClick={() => {
+                setFilter('all')
+                setPage(1)
+              }}
+            >
+              {t('common.emptyState.clearFilters')}
+            </Button>
+          }
+        />
       )
       break
     default:

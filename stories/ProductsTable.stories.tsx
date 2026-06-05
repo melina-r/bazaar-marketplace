@@ -39,6 +39,16 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** En mobile los productos se muestran como tarjetas (sin scroll horizontal). */
+export const Mobile: Story = {
+  args: { simulateInitialLoadingMs: 0 },
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Reloj Cerámico Minimal', {}, { timeout: 4000 })).toBeInTheDocument()
+    await expect((await canvas.findAllByRole('button', { name: /view reloj/i })).length).toBeGreaterThan(0)
+  },
+}
+
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('table', { name: /loading products table/i })).toBeInTheDocument()

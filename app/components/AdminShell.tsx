@@ -8,13 +8,15 @@ export type AdminShellProps = {
   sidebar: ReactNode
   /** Contenido del área principal a la derecha del rail. */
   children: ReactNode
+  /** Slot extra fuera del flujo (p. ej. `<Drawer>` para el sidebar en mobile). */
+  overlay?: ReactNode
 }
 
 /**
  * Layout base del panel: fila [sidebar | main] a altura completa, fondo crema y borde entre columnas.
- * Encaja el patrón que se repite al componer pantallas con `Sidebar` + contenido.
+ * En mobile el rail se oculta (se muestra vía `overlay`/Drawer) y el área principal ocupa todo el ancho.
  */
-export function AdminShell({ sidebar, children }: AdminShellProps) {
+export function AdminShell({ sidebar, children, overlay }: AdminShellProps) {
   return (
     <Box
       sx={{
@@ -27,7 +29,7 @@ export function AdminShell({ sidebar, children }: AdminShellProps) {
         overflow: 'hidden',
       }}
     >
-      {sidebar}
+      <Box sx={{ display: { xs: 'none', md: 'flex' }, flexShrink: 0 }}>{sidebar}</Box>
       <Box
         component="main"
         sx={{
@@ -35,7 +37,7 @@ export function AdminShell({ sidebar, children }: AdminShellProps) {
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
-          borderLeft: '1px solid',
+          borderLeft: { xs: 'none', md: '1px solid' },
           borderColor: 'divider',
           height: '100vh',
           overflow: 'hidden',
@@ -43,6 +45,7 @@ export function AdminShell({ sidebar, children }: AdminShellProps) {
       >
         {children}
       </Box>
+      {overlay}
     </Box>
   )
 }

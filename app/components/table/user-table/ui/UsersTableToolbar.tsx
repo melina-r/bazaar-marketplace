@@ -8,8 +8,9 @@ import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import { alpha, type Theme } from '@mui/material/styles'
+import { useTheme, type Theme } from '@mui/material/styles'
 
+import { refreshButtonSx } from '@/app/components/table/toolbar-styles'
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
 
@@ -33,6 +34,7 @@ export function UsersTableToolbar({
   onSearchChange,
 }: UsersTableToolbarProps) {
   const { t } = useTranslations()
+  const theme = useTheme()
 
   return (
     <Stack
@@ -84,27 +86,7 @@ export function UsersTableToolbar({
         variant="contained"
         onClick={onRefresh}
         disabled={!loaded || fetching}
-        sx={{
-          alignSelf: { xs: 'stretch', sm: 'center' },
-          py: 1.25,
-          px: 2.5,
-          fontWeight: 800,
-          textTransform: 'none',
-          borderRadius: `${bazaarStitchShapeBorderRadiusPx}px`,
-          color: nc.on_primary,
-          bgcolor: 'primary.main',
-          backgroundImage: 'none',
-          boxShadow: `0 8px 20px -6px ${alpha(nc.primary, 0.35)}`,
-          '&:hover': {
-            bgcolor: 'primary.dark',
-            backgroundImage: 'none',
-            boxShadow: `0 8px 24px -6px ${alpha(nc.primary, 0.45)}`,
-          },
-          '&:focus-visible': {
-            outline: `2px solid ${nc.on_surface}`,
-            outlineOffset: 2,
-          },
-        }}
+        sx={refreshButtonSx(theme)}
       >
         {t('users.table.refresh')}
       </Button>

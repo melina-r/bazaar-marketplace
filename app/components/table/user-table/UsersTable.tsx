@@ -6,7 +6,7 @@ import { useTheme } from '@mui/material/styles'
 import {
   UsersTableData,
 } from '@/app/components/table/user-table/ui'
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { tableHeadCellSx, tablePaperSx } from '@/app/components/table/table-styles'
 import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 export type UsersTableProps = {
@@ -39,26 +39,6 @@ export function UsersTable({
   const theme = useTheme()
   const nc = theme.stitch.namedColors
 
-  const headCellSx = {
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase' as const,
-    color: 'primary.main',
-    bgcolor: nc.surface_container,
-    borderBottom: `1px solid ${nc.outline_variant}`,
-    py: 1.75,
-    fontFamily: theme.typography.button.fontFamily,
-  }
-
-  const tablePaperSx = {
-    borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-    boxShadow: theme.stitch.editorialShadow,
-    bgcolor: nc.surface_container_lowest,
-    border: `1px solid ${nc.outline_variant}`,
-    overflow: 'hidden' as const,
-  }
-
   return (
     <Stack spacing={2}>
       <UsersTableData
@@ -72,8 +52,8 @@ export function UsersTable({
         bodyLoading={bodyLoading}
         theme={theme}
         nc={nc}
-        tablePaperSx={tablePaperSx}
-        headCellSx={headCellSx}
+        tablePaperSx={tablePaperSx(theme)}
+        headCellSx={tableHeadCellSx(theme)}
       />
     </Stack>
   )

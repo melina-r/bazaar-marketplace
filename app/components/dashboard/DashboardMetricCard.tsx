@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import TrendingDown from '@mui/icons-material/TrendingDown'
 import TrendingUp from '@mui/icons-material/TrendingUp'
 import Box from '@mui/material/Box'
@@ -8,14 +10,20 @@ import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { alpha, useTheme } from '@mui/material/styles'
+import { alpha, useTheme, type Theme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+
+export type DashboardMetricAccent = 'primary' | 'secondary' | 'tertiary' | 'info' | 'error'
 
 export type DashboardMetricCardProps = {
   title: string
   value: string
   supportingText?: string
+  /** Ícono opcional mostrado en un badge con el color de acento. */
+  icon?: ReactNode
+  /** Color de acento (badge + glow + barra superior). */
+  accent?: DashboardMetricAccent
   delta?: {
     value: string
     direction: 'up' | 'down'
@@ -24,21 +32,41 @@ export type DashboardMetricCardProps = {
   tone?: 'default' | 'attention'
 }
 
+function accentColor(theme: Theme, accent: DashboardMetricAccent): string {
+  const nc = theme.stitch.namedColors
+  switch (accent) {
+    case 'secondary':
+      return nc.secondary
+    case 'tertiary':
+      return nc.tertiary
+    case 'info':
+      return theme.palette.info.main
+    case 'error':
+      return theme.palette.error.main
+    default:
+      return nc.primary
+  }
+}
+
 export function DashboardMetricCard({
   title,
   value,
   supportingText,
+  icon,
+  accent = 'primary',
   delta,
   tone = 'default',
 }: DashboardMetricCardProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
   const showAttention = tone === 'attention'
+  const isDark = theme.palette.mode === 'dark'
+  const accentHex = accentColor(theme, showAttention ? 'error' : accent)
   const DeltaIcon = delta?.direction === 'down' ? TrendingDown : TrendingUp
   const deltaColor =
     delta?.direction === 'down'
       ? theme.palette.error.main
-      : alpha(nc.primary, theme.palette.mode === 'dark' ? 0.85 : 0.9)
+      : alpha(accentHex, isDark ? 0.9 : 0.95)
 
   return (
     <Card
@@ -54,16 +82,29 @@ export function DashboardMetricCard({
         boxShadow: theme.stitch.editorialShadow,
         height: '100%',
         transform: 'translateY(0)',
-        transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
+        transition: 'transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out',
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          insetInline: 0,
+          top: 0,
+          height: 3,
+          background: `linear-gradient(90deg, ${alpha(accentHex, 0.9)}, ${alpha(accentHex, 0.15)})`,
+        },
         '&:hover': {
           transform: 'translateY(-2px)',
-          boxShadow:
-            theme.palette.mode === 'dark'
-              ? `0px 18px 44px ${alpha(nc.inverse_surface, 0.22)}`
-              : `0px 18px 44px ${alpha(nc.primary, 0.12)}`,
-          borderColor: alpha(nc.outline_variant, showAttention ? 0.85 : 0.7),
+          boxShadow: isDark
+            ? `0px 18px 44px ${alpha(nc.inverse_surface, 0.22)}`
+            : `0px 18px 44px ${alpha(accentHex, 0.14)}`,
+          borderColor: alpha(accentHex, showAttention ? 0.5 : 0.4),
         },
         '&:active': { transform: 'translateY(-1px)' },
+        // Accesibilidad: respetar la preferencia de movimiento reducido (ui-ux-pro-max, severidad alta).
+        '@media (prefers-reduced-motion: reduce)': {
+          transition: 'none',
+          '&:hover': { transform: 'none' },
+          '&:active': { transform: 'none' },
+        },
       }}
     >
       <Box
@@ -71,29 +112,52 @@ export function DashboardMetricCard({
         sx={{
           position: 'absolute',
           inset: -40,
-          background: `radial-gradient(520px 220px at 110% -10%, ${alpha(nc.primary, theme.palette.mode === 'dark' ? 0.18 : 0.12)}, transparent 60%)`,
+          background: `radial-gradient(520px 220px at 110% -10%, ${alpha(accentHex, isDark ? 0.2 : 0.13)}, transparent 60%)`,
           pointerEvents: 'none',
         }}
       />
       <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 }, position: 'relative' }}>
         <Stack spacing={1.25}>
-          <Typography
-            variant="overline"
-            sx={{
-              letterSpacing: '0.14em',
-              fontWeight: 900,
-              color: showAttention ? nc.on_error_container : nc.on_surface_variant,
-            }}
-          >
-            {title}
-          </Typography>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            {icon ? (
+              <Stack
+                aria-hidden
+                alignItems="center"
+                justifyContent="center"
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: `${Math.round(bazaarStitchCardBorderRadiusPx * 0.8)}px`,
+                  flexShrink: 0,
+                  color: accentHex,
+                  bgcolor: alpha(accentHex, isDark ? 0.2 : 0.12),
+                  border: `1px solid ${alpha(accentHex, isDark ? 0.4 : 0.22)}`,
+                  '& svg': { fontSize: 22 },
+                }}
+              >
+                {icon}
+              </Stack>
+            ) : null}
+            <Typography
+              variant="overline"
+              sx={{
+                letterSpacing: '0.14em',
+                fontWeight: 900,
+                lineHeight: 1.2,
+                color: showAttention ? nc.on_error_container : nc.on_surface_variant,
+              }}
+            >
+              {title}
+            </Typography>
+          </Stack>
 
           <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={2}>
             <Typography
-              variant="h4"
+              variant="h3"
               sx={{
                 fontWeight: 900,
                 letterSpacing: '-0.03em',
+                fontVariantNumeric: 'tabular-nums',
                 color: showAttention ? nc.on_error_container : nc.on_surface,
               }}
             >

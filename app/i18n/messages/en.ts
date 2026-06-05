@@ -7,6 +7,10 @@ export const enMessages = {
       expandMenu: 'Expand sidebar',
       collapse: 'Collapse',
       tagline: 'Digital Curator',
+      groups: {
+        manage: 'Management',
+        system: 'System',
+      },
       nav: {
         dashboard: 'Dashboard',
         users: 'Users',
@@ -19,6 +23,8 @@ export const enMessages = {
     header: {
       searchPlaceholder: 'Search products, orders…',
       searchAria: 'Search the panel',
+      openMenu: 'Open navigation menu',
+      closeMenu: 'Close navigation menu',
     },
     theme: {
       tooltip: 'Theme',
@@ -113,6 +119,12 @@ export const enMessages = {
         'We could not load the data right now. Please check your internet connection or try again.',
       retry: 'Try again',
       systemStatus: 'System status',
+    },
+    emptyState: {
+      defaultDescription: 'When there is data to show, it will appear here.',
+      filteredDescription: 'Try adjusting or clearing the filters to see more results.',
+      clearFilters: 'Clear filters',
+      clearSearch: 'Clear search',
     },
   },
   products: {
@@ -481,10 +493,22 @@ export const enMessages = {
   },
   dashboard: {
     title: 'Dashboard',
+    overviewTitle: 'Overview',
+    overviewSubtitle: 'Key marketplace figures at a glance.',
     userTotal: {
       title: 'Total users',
       loadError: 'We could not load the total',
       supportingText: 'Profiles in the directory',
+    },
+    productTotal: {
+      title: 'Total products',
+      loadError: 'We could not load the total',
+      supportingText: 'Items in the catalog',
+    },
+    orderTotal: {
+      title: 'Total orders',
+      loadError: 'We could not load the total',
+      supportingText: 'Orders placed',
     },
     microservices: {
       title: 'Microservices',

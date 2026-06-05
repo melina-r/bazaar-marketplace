@@ -2,16 +2,19 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import Alert from '@mui/material/Alert'
+import GroupRounded from '@mui/icons-material/GroupRounded'
+import SearchOffRounded from '@mui/icons-material/SearchOffRounded'
+
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
+import { EmptyState } from '@/app/components/EmptyState'
+import { PageHeader } from '@/app/components/PageHeader'
 import { UsersTable } from '@/app/components/table/user-table/UsersTable'
 import { UsersTableToolbar } from '@/app/components/table/user-table/ui'
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/directory-list-effective-total'
 import { directoryPaginationPageCount } from '@/app/lib/query/directory-pagination-page-count'
@@ -22,15 +25,6 @@ import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-respon
 export type UsersDirectoryProps = {
   /** Pedido del admin para alternar el estado del usuario (abrirá el modal de confirmación). */
   onAdminStatusActionClick?: (user: AdminUserProfileRow) => void
-}
-
-const eyebrowSx = {
-  display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.2em',
-  color: 'primary.main',
 }
 
 type DirectoryBodyKind = 'error' | 'empty' | 'table'
@@ -130,24 +124,12 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
     return 'table'
   }, [directory.error, directory.loaded, directory.allRows.length])
 
-  const alertSx = {
-    borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-    alignItems: 'center',
-    '& .MuiAlert-message': { width: '100%' },
-  }
-
   const pageHeader = (
-    <Stack spacing={1}>
-      <Typography component="span" sx={eyebrowSx}>
-        {t('users.directory.eyebrow')}
-      </Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}>
-        {t('users.directory.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-        {t('users.directory.subtitle')}
-      </Typography>
-    </Stack>
+    <PageHeader
+      eyebrow={t('users.directory.eyebrow')}
+      title={t('users.directory.title')}
+      subtitle={t('users.directory.subtitle')}
+    />
   )
 
   const toolbar = !directory.error ? (
@@ -175,10 +157,23 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
       break
     }
     case 'empty':
-      body = (
-        <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-          {hasActiveSearch ? t('users.directory.emptySearch') : t('users.directory.empty')}
-        </Alert>
+      body = hasActiveSearch ? (
+        <EmptyState
+          icon={<SearchOffRounded />}
+          title={t('users.directory.emptySearch')}
+          description={t('common.emptyState.filteredDescription')}
+          action={
+            <Button variant="outlined" color="primary" onClick={() => setSearchInput('')}>
+              {t('common.emptyState.clearSearch')}
+            </Button>
+          }
+        />
+      ) : (
+        <EmptyState
+          icon={<GroupRounded />}
+          title={t('users.directory.empty')}
+          description={t('common.emptyState.defaultDescription')}
+        />
       )
       break
     default:

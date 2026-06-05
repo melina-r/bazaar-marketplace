@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
+import GroupRounded from '@mui/icons-material/GroupRounded'
+import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
+import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
+
 import Box from '@mui/material/Box'
 import CssBaseline from '@mui/material/CssBaseline'
 import Grid from '@mui/material/Grid'
@@ -93,6 +97,49 @@ export const ModoOscuro: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('900')).toBeInTheDocument()
     await expect(canvas.getByText('-3%')).toBeInTheDocument()
+  },
+}
+
+export const ConIconoYAcentos: Story = {
+  args: { title: 'Total users', value: '1,240' },
+  render: () => (
+    <Grid container spacing={2}>
+      <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <DashboardMetricCard
+          title="Total users"
+          value="1,240"
+          supportingText="Profiles"
+          icon={<GroupRounded />}
+          accent="primary"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <DashboardMetricCard
+          title="Total products"
+          value="5,430"
+          supportingText="Catalog"
+          icon={<Inventory2Rounded />}
+          accent="tertiary"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <DashboardMetricCard
+          title="Total orders"
+          value="87"
+          supportingText="Orders"
+          icon={<ReceiptLongRounded />}
+          accent="info"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <DashboardMetricCard title="Revenue" value="$ 1.2M" icon={<ReceiptLongRounded />} accent="secondary" />
+      </Grid>
+    </Grid>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('5,430')).toBeInTheDocument()
+    await expect(canvas.getByText('$ 1.2M')).toBeInTheDocument()
   },
 }
 

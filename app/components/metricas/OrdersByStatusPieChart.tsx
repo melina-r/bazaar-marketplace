@@ -21,8 +21,8 @@ export function OrdersByStatusPieChart({ data }: OrdersByStatusPieChartProps) {
 
   return (
     <PieChart
-      width={220}
-      height={220}
+      width={180}
+      height={180}
       hideLegend
       sx={{
         '& .MuiPieArc-root': {
@@ -34,10 +34,10 @@ export function OrdersByStatusPieChart({ data }: OrdersByStatusPieChartProps) {
       }}
       series={[
         {
-          innerRadius: 62,
-          outerRadius: 86,
+          innerRadius: 50,
+          outerRadius: 70,
           paddingAngle: 4,
-          cornerRadius: 10,
+          cornerRadius: 8,
           startAngle: -90,
           endAngle: 270,
           highlightScope: { highlight: 'item', fade: 'global' },

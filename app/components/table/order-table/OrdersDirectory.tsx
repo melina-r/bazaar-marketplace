@@ -2,16 +2,19 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 
-import Alert from '@mui/material/Alert'
+import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded'
+import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
+
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
+import { EmptyState } from '@/app/components/EmptyState'
+import { PageHeader } from '@/app/components/PageHeader'
 import { OrdersTable } from '@/app/components/table/order-table/OrdersTable'
 import { type OrderListFilter, OrdersTableToolbar } from '@/app/components/table/order-table/ui/OrdersTableToolbar'
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/directory-list-effective-total'
 import { directoryPaginationPageCount } from '@/app/lib/query/directory-pagination-page-count'
@@ -22,15 +25,6 @@ import { useSellerProfilesLookup } from '@/app/lib/query/use-seller-profiles-loo
 export const ORDERS_DIRECTORY_DEFAULT_ENDPOINT = BFF_ADMIN_ORDERS_LIST
 
 const PAGE_SIZE = 10
-
-const eyebrowSx = {
-  display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.2em',
-  color: 'primary.main',
-}
 
 // El gateway todavía no soporta filtrar órdenes por estado: no enviamos `status` en el
 // request y aplicamos el filtro del lado del cliente sobre la página cargada.
@@ -94,24 +88,12 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
 
   const bodyLoading = !directory.loaded || directory.fetching
 
-  const alertSx = {
-    borderRadius: `${bazaarStitchCardBorderRadiusPx}px`,
-    alignItems: 'center',
-    '& .MuiAlert-message': { width: '100%' },
-  }
-
   const pageHeader = (
-    <Stack spacing={1}>
-      <Typography component="span" sx={eyebrowSx}>
-        {t('orders.directory.eyebrow')}
-      </Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}>
-        {t('orders.directory.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-        {t('orders.directory.subtitle')}
-      </Typography>
-    </Stack>
+    <PageHeader
+      eyebrow={t('orders.directory.eyebrow')}
+      title={t('orders.directory.title')}
+      subtitle={t('orders.directory.subtitle')}
+    />
   )
 
   const toolbar = !directory.error ? (
@@ -139,11 +121,32 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
       />
     )
   } else if (directory.loaded && !directory.fetching && rowCount === 0) {
-    body = (
-      <Alert severity="info" role="status" sx={alertSx} variant="outlined">
-        {filter !== 'all' ? t('orders.directory.emptyFilter') : t('orders.directory.empty')}
-      </Alert>
-    )
+    body =
+      filter !== 'all' ? (
+        <EmptyState
+          icon={<FilterAltOffRounded />}
+          title={t('orders.directory.emptyFilter')}
+          description={t('common.emptyState.filteredDescription')}
+          action={
+            <Button
+              variant="outlined"
+              color="primary"
+              onClick={() => {
+                setFilter('all')
+                setPage(1)
+              }}
+            >
+              {t('common.emptyState.clearFilters')}
+            </Button>
+          }
+        />
+      ) : (
+        <EmptyState
+          icon={<ReceiptLongRounded />}
+          title={t('orders.directory.empty')}
+          description={t('common.emptyState.defaultDescription')}
+        />
+      )
   } else {
     body = (
       <OrdersTable

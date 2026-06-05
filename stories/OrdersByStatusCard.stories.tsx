@@ -50,7 +50,8 @@ export const TotalCero: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('0')).toBeInTheDocument()
+    // El total central es un heading (h5); la leyenda usa `<p>` y también puede mostrar 0.
+    await expect(canvas.getByRole('heading', { name: '0' })).toBeInTheDocument()
   },
 }
 
@@ -75,7 +76,8 @@ export const PorcentajesEnCero: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('50')).toBeInTheDocument()
+    // `50` aparece como total (heading) y como conteo en la leyenda: apuntamos al total.
+    await expect(canvas.getByRole('heading', { name: '50' })).toBeInTheDocument()
   },
 }
 

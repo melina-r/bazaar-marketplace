@@ -32,8 +32,24 @@ function PageWrap({ children }: { children: ReactNode }) {
   )
 }
 
+const dashboardTotalsHandlers = [
+  stitchListaUsersHandler,
+  http.get('/api/gateway/admin/products', () =>
+    HttpResponse.json({
+      data: [],
+      pagination: { page: 1, pageSize: 1, total: 540, totalPages: 540, hasMore: true },
+    }),
+  ),
+  http.get('/api/gateway/admin/orders', () =>
+    HttpResponse.json({
+      data: [],
+      pagination: { page: 1, pageSize: 1, total: 87, totalPages: 87, hasMore: true },
+    }),
+  ),
+]
+
 export const Dashboard: Story = {
-  parameters: { msw: { handlers: [stitchListaUsersHandler] } },
+  parameters: { msw: { handlers: dashboardTotalsHandlers } },
   render: () => (
     <PageWrap>
       <DashboardPage />
@@ -42,8 +58,12 @@ export const Dashboard: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('heading', { name: /^dashboard$/i }, { timeout: 12_000 })).toBeInTheDocument()
+    // KPIs: usuarios (fixture total 128), productos (540) y órdenes (87).
     await expect(await canvas.findByText('128', {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(await canvas.findByText('540', {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(await canvas.findByText('87', {}, { timeout: 8000 })).toBeInTheDocument()
     await expect(canvas.getByText(/profiles in the directory/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/items in the catalog/i)).toBeInTheDocument()
     await expect(canvas.getByText(/microservices/i)).toBeInTheDocument()
     // Mientras los probes están `pending`, las tarjetas son skeleton (el nombre va solo al `aria-label`).
     await expect(await canvas.findByText('API Gateway', {}, { timeout: 12_000 })).toBeInTheDocument()
@@ -124,6 +144,30 @@ export const Ordenes: Story = {
     // Filtrar por estado ejercita el toolbar + refetch (vuelve a la página 1).
     await userEvent.click(await canvas.findByRole('button', { name: /^paid$/i }))
     await expect(await canvas.findByText('#1024', {}, { timeout: 8000 })).toBeInTheDocument()
+  },
+}
+
+/** En mobile las órdenes se muestran como tarjetas (sin scroll horizontal). */
+export const OrdenesMobile: Story = {
+  parameters: {
+    viewport: { defaultViewport: 'mobile1' },
+    msw: {
+      handlers: [
+        http.get('/api/gateway/admin/orders', () => HttpResponse.json(ordersListResponse)),
+        stitchListaUsersHandler,
+      ],
+    },
+  },
+  render: () => (
+    <PageWrap>
+      <OrdersDirectory />
+    </PageWrap>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('#1024', {}, { timeout: 12_000 })).toBeInTheDocument()
+    await expect(await canvas.findByText(/laura mitre/i, {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect((await canvas.findAllByRole('button', { name: /view detail/i })).length).toBeGreaterThan(0)
   },
 }
 

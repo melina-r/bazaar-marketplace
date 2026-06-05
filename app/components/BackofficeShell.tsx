@@ -1,16 +1,17 @@
 'use client'
 
 import Box from '@mui/material/Box'
+import Drawer from '@mui/material/Drawer'
 import { usePathname, useRouter } from 'next/navigation'
 
 import { signOut as firebaseSignOut } from '@firebase/auth'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import { AdminShell } from '@/app/components/AdminShell'
 import { SessionTimeoutGuard } from '@/app/components/auth/SessionTimeoutGuard'
 import { DashboardHeader } from '@/app/components/DashboardHeader'
-import { Sidebar, type SidebarNavId } from '@/app/components/Sidebar'
+import { Sidebar, SIDEBAR_WIDTH_EXPANDED_PX, type SidebarNavId } from '@/app/components/Sidebar'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { useIsSuperAdmin, useOptionalAuth } from '@/app/lib/auth/auth-context'
 import { getFirebaseAuth } from '@/app/lib/firebase/client'
@@ -42,6 +43,15 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslations()
   const activeItem = activeFromPath(pathname)
   const isSuperAdmin = useIsSuperAdmin()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const hiddenItems = isSuperAdmin ? undefined : (['admins'] as const)
+
+  const navigateTo = useCallback(
+    (id: SidebarNavId) => {
+      router.push(routes[id])
+    },
+    [router],
+  )
 
   // Datos del usuario realmente logueado (en modo mock/Storybook `auth` es null → defaults del header).
   const auth = useOptionalAuth()
@@ -70,19 +80,36 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   return (
     <AdminShell
       sidebar={
-        <Sidebar
-          activeItem={activeItem}
-          hiddenItems={isSuperAdmin ? undefined : ['admins']}
-          onNavigate={(id) => {
-            router.push(routes[id])
+        <Sidebar activeItem={activeItem} hiddenItems={hiddenItems} onNavigate={navigateTo} />
+      }
+      overlay={
+        <Drawer
+          open={mobileNavOpen}
+          onClose={() => setMobileNavOpen(false)}
+          ModalProps={{ keepMounted: true }}
+          sx={{
+            display: { xs: 'block', md: 'none' },
+            '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH_EXPANDED_PX, border: 0 },
           }}
-        />
+        >
+          <Sidebar
+            activeItem={activeItem}
+            hiddenItems={hiddenItems}
+            collapsed={false}
+            hideCollapseToggle
+            onNavigate={(id) => {
+              navigateTo(id)
+              setMobileNavOpen(false)
+            }}
+          />
+        </Drawer>
       }
     >
       <DashboardHeader
         userName={userName}
         userRole={userRole}
         showAccountLinks={showAccountLinks}
+        onMenuClick={() => setMobileNavOpen(true)}
         onProfileClick={() => router.push('/perfil')}
         onSettingsClick={() => router.push('/ajustes')}
         onLogoutClick={handleSignOut}

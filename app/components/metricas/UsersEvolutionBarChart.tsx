@@ -14,7 +14,7 @@ export function UsersEvolutionBarChart({ points }: UsersEvolutionBarChartProps) 
 
   return (
     <BarChart
-      height={230}
+      height={180}
       hideLegend
       sx={{
         '& .MuiChartsGrid-line': {
@@ -49,8 +49,8 @@ export function UsersEvolutionBarChart({ points }: UsersEvolutionBarChartProps) 
           highlightScope: { highlight: 'item', fade: 'global' },
         },
       ]}
-      margin={{ left: 36, right: 18, top: 12, bottom: 28 }}
-      borderRadius={14}
+      margin={{ left: 28, right: 12, top: 8, bottom: 24 }}
+      borderRadius={10}
       grid={{ horizontal: true }}
     />
   )

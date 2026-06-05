@@ -5,9 +5,9 @@ import Refresh from '@mui/icons-material/Refresh'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
-import { alpha, type Theme } from '@mui/material/styles'
+import { useTheme, type Theme } from '@mui/material/styles'
 
-import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { filterPillSx, refreshButtonSx } from '@/app/components/table/toolbar-styles'
 import { useTranslations } from '@/app/i18n/use-translations'
 
 export type OrderListFilter = 'all' | 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled'
@@ -32,32 +32,9 @@ const FILTER_KEYS = {
   cancelled: 'orders.table.filters.cancelled',
 } as const satisfies Record<OrderListFilter, `orders.table.filters.${string}`>
 
-export function OrdersTableToolbar({ loaded, fetching, filter, onFilter, onRefresh, nc }: OrdersTableToolbarProps) {
+export function OrdersTableToolbar({ loaded, fetching, filter, onFilter, onRefresh }: OrdersTableToolbarProps) {
   const { t } = useTranslations()
-
-  const filterButtonSx = (active: boolean) => ({
-    px: 2.75,
-    py: 1,
-    minWidth: 0,
-    borderRadius: 999,
-    fontWeight: 800,
-    fontSize: 13,
-    textTransform: 'none' as const,
-    letterSpacing: '-0.01em',
-    boxShadow: 'none',
-    ...(active
-      ? {
-          bgcolor: 'primary.main',
-          color: nc.on_primary,
-          '&:hover': { bgcolor: 'primary.dark' },
-        }
-      : {
-          bgcolor: nc.surface_container,
-          color: nc.on_surface,
-          border: `1px solid ${nc.outline_variant}`,
-          '&:hover': { bgcolor: alpha(nc.surface_container_high, 0.9) },
-        }),
-  })
+  const theme = useTheme()
 
   return (
     <Stack
@@ -75,7 +52,7 @@ export function OrdersTableToolbar({ loaded, fetching, filter, onFilter, onRefre
             disabled={!loaded}
             onClick={() => onFilter(key)}
             aria-pressed={filter === key}
-            sx={filterButtonSx(filter === key)}
+            sx={filterPillSx(theme, filter === key)}
           >
             {t(FILTER_KEYS[key])}
           </Button>
@@ -90,23 +67,7 @@ export function OrdersTableToolbar({ loaded, fetching, filter, onFilter, onRefre
         }
         onClick={onRefresh}
         disabled={!loaded || fetching}
-        sx={{
-          alignSelf: { xs: 'stretch', sm: 'center' },
-          py: 1.25,
-          px: 2.5,
-          fontWeight: 800,
-          textTransform: 'none',
-          borderRadius: `${bazaarStitchShapeBorderRadiusPx}px`,
-          color: nc.on_primary,
-          bgcolor: 'primary.main',
-          backgroundImage: 'none',
-          boxShadow: `0 8px 20px -6px ${alpha(nc.primary, 0.35)}`,
-          '&:hover': {
-            bgcolor: 'primary.dark',
-            backgroundImage: 'none',
-            boxShadow: `0 8px 24px -6px ${alpha(nc.primary, 0.45)}`,
-          },
-        }}
+        sx={refreshButtonSx(theme)}
       >
         {t('orders.table.refresh')}
       </Button>

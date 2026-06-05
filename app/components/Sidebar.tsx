@@ -9,6 +9,7 @@ import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined'
 import ShoppingBagOutlined from '@mui/icons-material/ShoppingBagOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import Box from '@mui/material/Box'
+import Divider from '@mui/material/Divider'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -18,7 +19,7 @@ import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import type { Theme } from '@mui/material/styles'
-import { useTheme } from '@mui/material/styles'
+import { alpha, useTheme } from '@mui/material/styles'
 import type { SvgIconProps } from '@mui/material/SvgIcon'
 import { useCallback, useMemo, useState, type ComponentType, type ReactElement } from 'react'
 
@@ -50,19 +51,27 @@ export const SIDEBAR_NAV_IDS = [
 
 export type SidebarNavId = (typeof SIDEBAR_NAV_IDS)[number]
 
+type NavGroupId = 'manage' | 'system'
+
 type NavDef = {
   id: SidebarNavId
   labelKey: TranslationKey
   Icon: ComponentType<SvgIconProps>
+  group: NavGroupId
 }
 
 const MAIN_NAV: NavDef[] = [
-  { id: 'dashboard', labelKey: 'shell.sidebar.nav.dashboard', Icon: DashboardOutlined },
-  { id: 'users', labelKey: 'shell.sidebar.nav.users', Icon: GroupOutlined },
-  { id: 'products', labelKey: 'shell.sidebar.nav.products', Icon: ShoppingBagOutlined },
-  { id: 'orders', labelKey: 'shell.sidebar.nav.orders', Icon: ReceiptLongOutlined },
-  { id: 'metrics', labelKey: 'shell.sidebar.nav.metrics', Icon: AnalyticsOutlined },
-  { id: 'admins', labelKey: 'shell.sidebar.nav.admins', Icon: AdminPanelSettingsOutlined },
+  { id: 'dashboard', labelKey: 'shell.sidebar.nav.dashboard', Icon: DashboardOutlined, group: 'manage' },
+  { id: 'users', labelKey: 'shell.sidebar.nav.users', Icon: GroupOutlined, group: 'manage' },
+  { id: 'products', labelKey: 'shell.sidebar.nav.products', Icon: ShoppingBagOutlined, group: 'manage' },
+  { id: 'orders', labelKey: 'shell.sidebar.nav.orders', Icon: ReceiptLongOutlined, group: 'manage' },
+  { id: 'metrics', labelKey: 'shell.sidebar.nav.metrics', Icon: AnalyticsOutlined, group: 'manage' },
+  { id: 'admins', labelKey: 'shell.sidebar.nav.admins', Icon: AdminPanelSettingsOutlined, group: 'system' },
+]
+
+const NAV_GROUP_ORDER: { id: NavGroupId; labelKey: TranslationKey }[] = [
+  { id: 'manage', labelKey: 'shell.sidebar.groups.manage' },
+  { id: 'system', labelKey: 'shell.sidebar.groups.system' },
 ]
 
 export type SidebarProps = {
@@ -73,6 +82,8 @@ export type SidebarProps = {
   onCollapsedChange?: (collapsed: boolean) => void
   /** Ítems de navegación a ocultar (p. ej. secciones solo para superadmin). */
   hiddenItems?: readonly SidebarNavId[]
+  /** Oculta el botón de colapsar (p. ej. dentro de un Drawer temporal en mobile). */
+  hideCollapseToggle?: boolean
 }
 
 function railTransition(theme: Theme, props: string | string[]) {
@@ -80,6 +91,8 @@ function railTransition(theme: Theme, props: string | string[]) {
 }
 
 function navItemSx(theme: Theme, nc: Record<string, string>, selected: boolean) {
+  const isDark = theme.palette.mode === 'dark'
+  const selectedBg = alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
   return {
     minHeight: ROW_MIN_HEIGHT_PX,
     py: 0,
@@ -89,23 +102,23 @@ function navItemSx(theme: Theme, nc: Record<string, string>, selected: boolean) 
     borderRadius: 0,
     borderLeft: '4px solid',
     borderLeftColor: selected ? 'primary.main' : 'transparent',
-    bgcolor: selected ? nc.surface_container : 'transparent',
+    bgcolor: selected ? selectedBg : 'transparent',
     color: selected ? 'primary.main' : 'text.secondary',
     fontFamily: theme.typography.subtitle1.fontFamily,
-    fontWeight: 700,
+    fontWeight: selected ? 800 : 700,
     letterSpacing: '-0.01em',
     transition: railTransition(theme, ['background-color', 'color', 'border-left-color']),
     '&:hover': {
-      bgcolor: nc.surface_container,
+      bgcolor: selected ? selectedBg : nc.surface_container,
       color: 'primary.main',
     },
     '&.Mui-selected': {
-      bgcolor: nc.surface_container,
+      bgcolor: selectedBg,
       color: 'primary.main',
       borderLeftColor: 'primary.main',
     },
     '&.Mui-selected:hover': {
-      bgcolor: nc.surface_container,
+      bgcolor: alpha(theme.palette.primary.main, isDark ? 0.24 : 0.14),
     },
   }
 }
@@ -175,6 +188,7 @@ export function Sidebar({
   defaultCollapsed = false,
   onCollapsedChange,
   hiddenItems,
+  hideCollapseToggle = false,
 }: SidebarProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -205,13 +219,15 @@ export function Sidebar({
 
   const railWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED_PX : SIDEBAR_WIDTH_EXPANDED_PX
 
-  const navItems = useMemo(
+  const navGroups = useMemo(
     () =>
-      MAIN_NAV.filter(({ id }) => !hiddenItems?.includes(id)).map(({ id, labelKey, Icon }) => ({
-        id,
-        label: t(labelKey),
-        Icon,
-      })),
+      NAV_GROUP_ORDER.map((group) => ({
+        id: group.id,
+        label: t(group.labelKey),
+        items: MAIN_NAV.filter((n) => n.group === group.id && !hiddenItems?.includes(n.id)).map(
+          ({ id, labelKey, Icon }) => ({ id, label: t(labelKey), Icon }),
+        ),
+      })).filter((group) => group.items.length > 0),
     [t, hiddenItems],
   )
 
@@ -247,12 +263,13 @@ export function Sidebar({
             width: 40,
             height: 40,
             borderRadius: 1.5,
-            bgcolor: (t) => t.palette.action.hover,
+            backgroundImage: theme.stitch.mainCtaGradient,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'primary.main',
+            color: nc.on_primary,
             flexShrink: 0,
+            boxShadow: `0 6px 16px -6px ${alpha(theme.palette.primary.main, 0.6)}`,
           }}
           aria-hidden
         >
@@ -260,8 +277,8 @@ export function Sidebar({
         </Box>
         <Box
           sx={{
-            ml: 1.5,
             ...labelSlotSx(theme, collapsed),
+            ml: 2.25,
           }}
         >
           <Typography
@@ -296,37 +313,73 @@ export function Sidebar({
         </Box>
       </Stack>
 
-      <List disablePadding sx={{ flex: 1 }} component="nav" aria-label={t('shell.sidebar.ariaSections')}>
-        {navItems.map(({ id, label, Icon }) => {
-          const selected = effectiveMain === id
-          const btn = (
-            <ListItemButton
-              selected={selected}
-              onClick={() => fire(id)}
-              aria-current={selected ? 'page' : undefined}
-              aria-label={collapsed ? label : undefined}
-              sx={navItemSx(theme, nc, selected)}
-            >
-              <ListItemIcon sx={listItemIconSx}>
-                <Icon fontSize="small" aria-hidden />
-              </ListItemIcon>
-              <ListItemText
-                primary={label}
-                slotProps={{
-                  primary: { fontWeight: 700, noWrap: true },
+      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }} aria-label={t('shell.sidebar.ariaSections')}>
+        {navGroups.map((group, groupIndex) => (
+          <List
+            key={group.id}
+            disablePadding
+            component="nav"
+            aria-label={group.label}
+            sx={{ mb: 1 }}
+          >
+            {collapsed ? (
+              groupIndex > 0 ? (
+                <Divider sx={{ mx: `${RAIL_INSET_PX}px`, my: 1, borderColor: 'divider' }} />
+              ) : null
+            ) : (
+              <Typography
+                component="span"
+                sx={{
+                  display: 'block',
+                  px: `${RAIL_INSET_PX}px`,
+                  pt: groupIndex > 0 ? 2 : 0,
+                  pb: 0.75,
+                  fontSize: 10,
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.18em',
+                  color: 'text.secondary',
+                  opacity: 0.8,
+                  whiteSpace: 'nowrap',
                 }}
-                sx={labelSlotSx(theme, collapsed)}
-              />
-            </ListItemButton>
-          )
-          return (
-            <ListItem key={id} disablePadding sx={{ display: 'block' }}>
-              {wrapCollapsedTooltip(collapsed, label, btn)}
-            </ListItem>
-          )
-        })}
-      </List>
+              >
+                {group.label}
+              </Typography>
+            )}
 
+            {group.items.map(({ id, label, Icon }) => {
+              const selected = effectiveMain === id
+              const btn = (
+                <ListItemButton
+                  selected={selected}
+                  onClick={() => fire(id)}
+                  aria-current={selected ? 'page' : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  sx={navItemSx(theme, nc, selected)}
+                >
+                  <ListItemIcon sx={listItemIconSx}>
+                    <Icon fontSize="small" aria-hidden />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={label}
+                    slotProps={{
+                      primary: { fontWeight: 700, noWrap: true },
+                    }}
+                    sx={labelSlotSx(theme, collapsed)}
+                  />
+                </ListItemButton>
+              )
+              return (
+                <ListItem key={id} disablePadding sx={{ display: 'block' }}>
+                  {wrapCollapsedTooltip(collapsed, label, btn)}
+                </ListItem>
+              )
+            })}
+          </List>
+        ))}
+      </Box>
+
+      {hideCollapseToggle ? null : (
       <List
         disablePadding
         component="nav"
@@ -365,6 +418,7 @@ export function Sidebar({
           )}
         </ListItem>
       </List>
+      )}
     </Box>
   )
 }

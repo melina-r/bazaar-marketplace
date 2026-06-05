@@ -1,5 +1,7 @@
 'use client'
 
+import BlockRounded from '@mui/icons-material/BlockRounded'
+import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
 import Close from '@mui/icons-material/Close'
 
 import Button from '@mui/material/Button'
@@ -11,6 +13,7 @@ import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { alpha, useTheme } from '@mui/material/styles'
 
 import { useTranslations } from '@/app/i18n/use-translations'
 
@@ -34,12 +37,14 @@ export function ProductAdminModerationDialog({
   onConfirm,
 }: ProductAdminModerationDialogProps) {
   const { t } = useTranslations()
+  const theme = useTheme()
+  const isBlock = mode === 'block'
+  const accent = isBlock ? theme.palette.error.main : theme.palette.success.main
 
-  const title = mode === 'block' ? t('products.moderation.block.title') : t('products.moderation.approve.title')
-  const body =
-    mode === 'block'
-      ? t('products.moderation.block.body', { productName })
-      : t('products.moderation.approve.body', { productName })
+  const title = isBlock ? t('products.moderation.block.title') : t('products.moderation.approve.title')
+  const body = isBlock
+    ? t('products.moderation.block.body', { productName })
+    : t('products.moderation.approve.body', { productName })
 
   const handleDialogClose = () => {
     if (loading) return
@@ -53,19 +58,24 @@ export function ProductAdminModerationDialog({
       maxWidth="sm"
       fullWidth
       aria-labelledby="product-admin-moderation-title"
-      slotProps={{
-        backdrop: {
-          sx: { backdropFilter: 'blur(2px)' },
-        },
-      }}
     >
       <DialogTitle
         id="product-admin-moderation-title"
-        sx={{ pr: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}
+        sx={{ pr: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
       >
-        <Typography component="span" variant="h6" sx={{ fontWeight: 800, pt: 0.25 }}>
-          {title}
-        </Typography>
+        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+          <Stack
+            aria-hidden
+            alignItems="center"
+            justifyContent="center"
+            sx={{ width: 36, height: 36, borderRadius: '50%', bgcolor: alpha(accent, 0.14), color: accent, flexShrink: 0 }}
+          >
+            {isBlock ? <BlockRounded fontSize="small" /> : <CheckCircleRounded fontSize="small" />}
+          </Stack>
+          <Typography component="span" variant="h6" sx={{ fontWeight: 800 }}>
+            {title}
+          </Typography>
+        </Stack>
         <IconButton
           type="button"
           aria-label={t('common.close')}
@@ -92,6 +102,7 @@ export function ProductAdminModerationDialog({
           <Button
             type="button"
             variant="contained"
+            color={isBlock ? 'error' : 'primary'}
             onClick={() => onConfirm()}
             disabled={loading}
             aria-busy={loading}

@@ -6,23 +6,14 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 
 import { BackofficeRouteLoading } from '@/app/(backoffice)/BackofficeRouteLoading'
+import { PageHeader } from '@/app/components/PageHeader'
 import { ProfileView } from '@/app/components/profile/ProfileView'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { useOptionalAuth } from '@/app/lib/auth/auth-context'
 import { RequireNonSuperAdmin } from '@/app/lib/auth/require-non-superadmin'
 import { useMyProfile } from '@/app/lib/query/use-my-profile'
-
-const eyebrowSx = {
-  display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.2em',
-  color: 'primary.main',
-}
 
 export function PerfilPageClient() {
   const router = useRouter()
@@ -37,21 +28,11 @@ export function PerfilPageClient() {
     <RequireNonSuperAdmin>
       <Box sx={{ bgcolor: 'background.default', color: 'text.primary', width: '100%', py: { xs: 2, sm: 3 } }}>
         <Stack spacing={3}>
-        <Stack spacing={1}>
-          <Typography component="span" sx={eyebrowSx}>
-            {t('profile.eyebrow')}
-          </Typography>
-          <Typography
-            component="h2"
-            variant="h4"
-            sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}
-          >
-            {t('profile.title')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-            {t('profile.subtitle')}
-          </Typography>
-        </Stack>
+        <PageHeader
+          eyebrow={t('profile.eyebrow')}
+          title={t('profile.title')}
+          subtitle={t('profile.subtitle')}
+        />
 
         {isPending ? (
           <BackofficeRouteLoading />

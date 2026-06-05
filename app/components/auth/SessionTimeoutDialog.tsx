@@ -13,7 +13,6 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha, useTheme } from '@mui/material/styles'
 
-import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { formatIdleCountdown, idleCountdownProgress } from '@/app/lib/auth/idle-countdown'
 
@@ -52,10 +51,6 @@ export function SessionTimeoutDialog({
       maxWidth="xs"
       fullWidth
       aria-labelledby="session-timeout-title"
-      slotProps={{
-        paper: { sx: { borderRadius: `${bazaarStitchCardBorderRadiusPx}px` } },
-        backdrop: { sx: { backdropFilter: 'blur(2px)' } },
-      }}
     >
       <DialogTitle id="session-timeout-title" sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
         <Stack

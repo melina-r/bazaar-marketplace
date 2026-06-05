@@ -8,9 +8,9 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 
 import { CreateAdminUserCard } from '@/app/components/admin-users/CreateAdminUserCard'
+import { PageHeader } from '@/app/components/PageHeader'
 import { createAdminUser, CreateAdminUserError } from '@/app/lib/admin-create-user'
 import { RequireSuperAdmin } from '@/app/lib/auth/require-superadmin'
 import { useTranslations } from '@/app/i18n/use-translations'
@@ -18,15 +18,6 @@ import { useTranslations } from '@/app/i18n/use-translations'
 type SnackbarState = { open: boolean; severity: 'success' | 'error'; message: string }
 
 const INITIAL_SNACKBAR: SnackbarState = { open: false, severity: 'success', message: '' }
-
-const eyebrowSx = {
-  display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.2em',
-  color: 'primary.main',
-}
 
 export function AdministradoresPageClient() {
   const queryClient = useQueryClient()
@@ -73,21 +64,11 @@ export function AdministradoresPageClient() {
     <RequireSuperAdmin>
       <Box sx={{ bgcolor: 'background.default', color: 'text.primary', width: '100%', py: { xs: 2, sm: 3 } }}>
       <Stack spacing={3}>
-        <Stack spacing={1}>
-          <Typography component="span" sx={eyebrowSx}>
-            {t('admins.directory.eyebrow')}
-          </Typography>
-          <Typography
-            component="h2"
-            variant="h4"
-            sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.03em' }}
-          >
-            {t('admins.directory.title')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
-            {t('admins.directory.subtitle')}
-          </Typography>
-        </Stack>
+        <PageHeader
+          eyebrow={t('admins.directory.eyebrow')}
+          title={t('admins.directory.title')}
+          subtitle={t('admins.directory.subtitle')}
+        />
 
         <CreateAdminUserCard
           loading={createAdminMutation.isPending}

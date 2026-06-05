@@ -415,8 +415,13 @@ export function Login({
                         fontWeight: 700,
                         letterSpacing: '0.04em',
                         bgcolor: nc.secondary_container,
-                        color: nc.on_secondary_container,
-                        '&:hover': { bgcolor: nc.secondary_fixed_dim },
+                        color: theme.palette.mode === 'dark' ? nc.on_surface : nc.on_secondary_container,
+                        '&:hover': {
+                          bgcolor:
+                            theme.palette.mode === 'dark'
+                              ? alpha(nc.secondary_container, 0.8)
+                              : nc.secondary_fixed_dim,
+                        },
                       }}
                     >
                       <Box

@@ -305,6 +305,19 @@ export const Cargando: Story = {
   },
 }
 
+/** En mobile la tabla se reemplaza por tarjetas apiladas (sin scroll horizontal). */
+export const Mobile: Story = {
+  parameters: {
+    viewport: { defaultViewport: 'mobile1' },
+    msw: { handlers: [stitchListaUsersHandler] },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(canvas.getByText('laura.mitre@bazaar.test')).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /block laura mitre/i })).toBeInTheDocument()
+  },
+}
+
 export const AccionBloquearDesbloquear: Story = {
   parameters: {
     msw: {

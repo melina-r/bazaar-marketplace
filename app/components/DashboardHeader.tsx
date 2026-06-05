@@ -1,16 +1,17 @@
 'use client'
 
+import MenuRounded from '@mui/icons-material/MenuRounded'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
+import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import OutlinedInput from '@mui/material/OutlinedInput'
 import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import { alpha, useTheme } from '@mui/material/styles'
 
-import type { NotificationListItem } from '@/app/components/notifications-types'
 import { LocaleMenu } from '@/app/components/LocaleMenu'
-import { NotificationsMenu } from '@/app/components/NotificationsMenu'
 import { ThemeMenu } from '@/app/components/ThemeMenu'
 import { UserMenu } from '@/app/components/UserMenu'
 import { useTranslations } from '@/app/i18n/use-translations'
@@ -27,15 +28,11 @@ export type DashboardHeaderProps = {
   avatarSrc?: string
   /** Muestra los accesos a perfil/ajustes en el menú de usuario (oculto para superadmin). */
   showAccountLinks?: boolean
-  /** Lista de notificaciones; si se omite, el menú usa datos de ejemplo. */
-  notifications?: NotificationListItem[]
-  onNotificationsClick?: () => void
-  onMarkAllNotificationsRead?: () => void
-  onViewAllNotifications?: () => void
-  onNotificationItemClick?: (id: string) => void
   onProfileClick?: () => void
   onSettingsClick?: () => void
   onLogoutClick?: () => void
+  /** Abre el menú lateral en mobile. Si se omite, no se muestra el botón hamburguesa. */
+  onMenuClick?: () => void
 }
 
 /**
@@ -51,14 +48,10 @@ export function DashboardHeader({
   userRole = 'Admin',
   avatarSrc,
   showAccountLinks = true,
-  notifications,
-  onNotificationsClick,
-  onMarkAllNotificationsRead,
-  onViewAllNotifications,
-  onNotificationItemClick,
   onProfileClick,
   onSettingsClick,
   onLogoutClick,
+  onMenuClick,
 }: DashboardHeaderProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -136,18 +129,20 @@ export function DashboardHeader({
           direction="row"
           spacing={{ xs: 1.25, sm: 1.75 }}
           alignItems="center"
-          justifyContent={{ xs: 'space-between', md: 'flex-end' }}
+          justifyContent="flex-end"
           flexShrink={0}
         >
-          <NotificationsMenu
-            badgeBorderColor={headerBg}
-            namedColors={nc}
-            items={notifications}
-            onNotificationsOpen={onNotificationsClick}
-            onMarkAllRead={onMarkAllNotificationsRead}
-            onViewAll={onViewAllNotifications}
-            onItemClick={onNotificationItemClick}
-          />
+          {onMenuClick ? (
+            <Tooltip title={t('shell.header.openMenu')}>
+              <IconButton
+                onClick={onMenuClick}
+                aria-label={t('shell.header.openMenu')}
+                sx={{ display: { xs: 'inline-flex', md: 'none' }, mr: 'auto', color: 'text.secondary' }}
+              >
+                <MenuRounded />
+              </IconButton>
+            </Tooltip>
+          ) : null}
 
           <ThemeMenu />
 

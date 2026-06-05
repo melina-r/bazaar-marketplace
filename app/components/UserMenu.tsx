@@ -82,9 +82,10 @@ export function UserMenu({
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: 1.25,
-          px: 1.25,
-          py: 0.75,
+          gap: { xs: 0, md: 1.25 },
+          pl: { xs: 0.5, md: 1.25 },
+          pr: 0.5,
+          py: 0.5,
           borderRadius: 999,
           border: `1px solid ${alpha(nc.outline_variant, 0.7)}`,
           bgcolor: alpha(nc.surface_container_low, 0.85),
@@ -93,7 +94,7 @@ export function UserMenu({
           '&:hover': { bgcolor: alpha(nc.surface_container, 0.9) },
         }}
       >
-        <Stack spacing={0.1} sx={{ minWidth: 0 }}>
+        <Stack spacing={0.1} sx={{ minWidth: 0, display: { xs: 'none', md: 'flex' } }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.1 }} noWrap>
             {userName}
           </Typography>
