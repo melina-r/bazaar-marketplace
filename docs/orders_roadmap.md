@@ -246,10 +246,10 @@ Las siguientes historias optativas tocan Órdenes pero **no están en alcance ac
 
 Si el equipo decide tomar alguna, se agrega como plan(es) adicional(es) en este roadmap.
 
-### 6.2 Cleanup final del código clonado de Profiles
+### 6.2 Cleanup final del código clonado de Profiles ✅ (completado 2026-06-04)
 
-El repo conserva por decisión deliberada el código del dominio Profiles como referencia mientras se construye Órdenes. **Antes del checkpoint final** hay que decidir qué se borra y qué se conserva como referencia estructural (no necesariamente es un borrado total).
+Ejecutado en [plan-cleanup-profiles](plans/plan-cleanup-profiles.md). Se eliminó todo el código de dominio Profiles (router, service, repo, ORM model, schemas, storage, excepciones muertas), se limpiaron los routers mixtos (`admin_router`, `metrics_router`) y se alinearon los archivos de infraestructura compartida.
 
-### 6.3 TTL job (postergado por decisión)
+### 6.3 TTL job ✅ (completado 2026-06-05)
 
-El TTL de órdenes `PENDING` ([ADR-004](adr/ADR-004-ttl-pending-asyncio-lifespan.md)) está definido pero su implementación se posterga. **No olvidar implementarlo antes del checkpoint donde se evalúe robustez del flujo distribuido** — el riesgo es que el demo muestre stock colgado.
+Implementado en [plan-ttl-pending-orders](plans/plan-ttl-pending-orders.md). Loop asyncio en el lifespan de FastAPI que cancela órdenes `PENDING` expiradas (`TTL_PENDING_SECONDS`, default 15 min), libera stock en Productos y usa `pg_try_advisory_lock` para operación correcta con múltiples réplicas. Si el release de stock falla, la orden queda en `PENDING` para reintento automático en el próximo tick.

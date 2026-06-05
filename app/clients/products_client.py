@@ -2,15 +2,14 @@ from http import HTTPStatus
 
 import httpx
 
+from app.clients.auth_headers import authorize
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
-from app.exceptions.not_found_error import NotFoundError
-from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
-from app.services.models.user import User
+from app.clients.models.stock_lock_item import StockLockItem
+from app.exceptions.conflict_error import ConflictError
+from app.exceptions.service_unavailable_error import ServiceUnavailableError
 
 
-class HttpProductsClient:
-    # ====================== PRIVATE - INITIALIZE ====================== #
-
+class ProductsClient:
     def __init__(
         self,
         base_url: str,
@@ -21,55 +20,51 @@ class HttpProductsClient:
         self._timeout_seconds = timeout_seconds
         self._id_token_provider = id_token_provider
 
-    # ====================== MANAGING ====================== #
-
-    def block_user_products(self, user: User, target_user_profile_id: int) -> None:
-        url = f"{self._base_url}/internal/user-profiles/{target_user_profile_id}/block"
-        self._post(user, url)
-
-    def activate_user_products(self, user: User, target_user_profile_id: int) -> None:
-        url = f"{self._base_url}/internal/user-profiles/{target_user_profile_id}/activate"
-        self._post(user, url)
-
-    # ====================== PRIVATE - REQUESTS ====================== #
-
-    def _post(self, user: User, url: str) -> None:
+    def lock_stock_for_order(self, order_id: int, items: list[StockLockItem]) -> None:
+        url = f"{self._base_url}/internal/products/stock-locks"
+        body = {
+            "orderId": order_id,
+            "items": [
+                {"productId": item.product_id(), "quantity": item.quantity()} for item in items
+            ],
+        }
         try:
             response = httpx.post(
                 url,
-                headers=self._request_headers(user),
+                json=body,
+                headers=authorize(self._id_token_provider, self._base_url, {}, "products service"),
                 timeout=self._timeout_seconds,
             )
         except httpx.RequestError as exc:
-            raise ProductsServiceUnavailableError(
-                f"Could not reach products service at '{url}': {exc}"
-            ) from exc
+            raise ServiceUnavailableError(f"Could not reach products service: {exc}") from exc
 
-        if response.status_code == HTTPStatus.NOT_FOUND:
-            raise NotFoundError(f"Products service resource not found at '{url}'")
+        if response.status_code == HTTPStatus.CONFLICT:
+            try:
+                detail = response.json().get("detail", "Insufficient stock")
+            except Exception:
+                detail = "Insufficient stock"
+            raise ConflictError(detail)
 
         if response.is_error:
-            raise ProductsServiceUnavailableError(
-                f"Products service returned status {response.status_code} for '{url}'"
+            raise ServiceUnavailableError(
+                f"Products service returned status {response.status_code}"
             )
 
-    # ====================== PRIVATE - HEADERS ====================== #
-
-    def _request_headers(self, user: User) -> dict[str, str]:
-        headers = {
-            "X-User-ID": user.user_id(),
-            # The admin endpoints on the products service don't use profile_id
-            # for permission checks, but the header is required by the gateway
-            # contract. Reuse the user_id as a stable placeholder.
-            "X-User-Profile-ID": user.user_id(),
-            "X-User-Role": str(user.role()),
-        }
+    def release_stock_for_order(self, order_id: int) -> None:
+        url = f"{self._base_url}/internal/products/stock-locks/{order_id}"
         try:
-            token = self._id_token_provider.fetch_token(self._base_url)
-        except Exception as exc:
-            raise ProductsServiceUnavailableError(
-                f"Could not obtain auth token for products service: {exc}"
-            ) from exc
-        if token is not None:
-            headers["Authorization"] = f"Bearer {token}"
-        return headers
+            response = httpx.delete(
+                url,
+                headers=authorize(self._id_token_provider, self._base_url, {}, "products service"),
+                timeout=self._timeout_seconds,
+            )
+        except httpx.RequestError as exc:
+            raise ServiceUnavailableError(f"Could not reach products service: {exc}") from exc
+
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            return
+
+        if response.is_error:
+            raise ServiceUnavailableError(
+                f"Products service returned status {response.status_code}"
+            )

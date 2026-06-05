@@ -3,7 +3,7 @@ from decimal import Decimal
 from app.clients.cart_client import CartClient
 from app.clients.models.stock_lock_item import StockLockItem
 from app.clients.payments_client import PaymentsClient
-from app.clients.products_stock_client import ProductsStockClient
+from app.clients.products_client import ProductsClient
 from app.repositories.models.order import Order
 from app.services.fulfillment_service import FulfillmentService
 from app.services.models.order_status import OrderStatus
@@ -19,7 +19,7 @@ class CheckoutService:
         order_service: OrderService,
         fulfillment_service: FulfillmentService,
         cart_client: CartClient,
-        products_client: ProductsStockClient,
+        products_client: ProductsClient,
         payments_client: PaymentsClient,
     ) -> None:
         self._order_service = order_service

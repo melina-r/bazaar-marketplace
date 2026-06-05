@@ -1,183 +1,126 @@
+import json
+
 import httpx
 import pytest
 from pytest_httpx import HTTPXMock
 
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
-from app.clients.products_client import HttpProductsClient
-from app.exceptions.not_found_error import NotFoundError
-from app.exceptions.products_service_unavailable_error import ProductsServiceUnavailableError
-from app.services.models.user import User
-from app.services.models.user_role import UserRole
+from app.clients.models.stock_lock_item import StockLockItem
+from app.clients.products_client import ProductsClient
+from app.exceptions.conflict_error import ConflictError
+from app.exceptions.service_unavailable_error import ServiceUnavailableError
 
 
-@pytest.mark.skip(reason="Profile domain - kept as structural reference (Bazaar Orders service)")
-class TestHttpProductsClient:
-    # ====================== ACCESSING ====================== #
+class TestProductsClient:
+    # ====================== SET UP ======================
 
-    _BASE_URL = "http://bazaar-products-api:8080"
+    _BASE_URL = "http://products-service:8080"
+    _LOCK_URL = f"{_BASE_URL}/internal/products/stock-locks"
 
-    def _admin_user(self) -> User:
-        return User("admin_user_id", UserRole.ADMIN)  # type: ignore[call-arg]
-
-    def _client(self) -> HttpProductsClient:
-        return HttpProductsClient(
+    def _client(self) -> ProductsClient:
+        return ProductsClient(
             base_url=self._BASE_URL,
             timeout_seconds=5.0,
             id_token_provider=GoogleIdTokenProvider(),
         )
 
-    def _block_url(self, target_user_profile_id: int) -> str:
-        return f"{self._BASE_URL}/internal/user-profiles/{target_user_profile_id}/block"
+    def _release_url(self, order_id: int) -> str:
+        return f"{self._LOCK_URL}/{order_id}"
 
-    def _activate_url(self, target_user_profile_id: int) -> str:
-        return f"{self._BASE_URL}/internal/user-profiles/{target_user_profile_id}/activate"
+    def _items(self) -> list[StockLockItem]:
+        return [StockLockItem(product_id=7, quantity=2), StockLockItem(product_id=13, quantity=1)]
 
-    # ====================== TESTS - BLOCK ====================== #
+    # ====================== TESTS - lock_stock_for_order ======================
 
-    def test_block_user_products_posts_to_internal_block_endpoint(
+    def test_lock_stock_for_order_sends_post_with_exact_body(self, httpx_mock: HTTPXMock) -> None:
+        httpx_mock.add_response(url=self._LOCK_URL, method="POST", status_code=204)
+
+        self._client().lock_stock_for_order(order_id=42, items=self._items())
+
+        request = httpx_mock.get_requests(url=self._LOCK_URL, method="POST")[0]
+        assert str(request.url) == self._LOCK_URL
+        body = json.loads(request.content)
+        assert body == {
+            "orderId": 42,
+            "items": [
+                {"productId": 7, "quantity": 2},
+                {"productId": 13, "quantity": 1},
+            ],
+        }
+
+    def test_lock_stock_for_order_raises_conflict_with_detail_when_409(
         self, httpx_mock: HTTPXMock
     ) -> None:
-        target_user_profile_id = 42
         httpx_mock.add_response(
-            url=self._block_url(target_user_profile_id),
+            url=self._LOCK_URL,
             method="POST",
-            status_code=204,
+            status_code=409,
+            json={
+                "type": "about:blank",
+                "title": "Conflict",
+                "status": 409,
+                "detail": "Insufficient stock for product 7",
+                "instance": "/internal/products/stock-locks",
+            },
         )
 
-        self._client().block_user_products(self._admin_user(), target_user_profile_id)
+        with pytest.raises(ConflictError, match="Insufficient stock for product 7"):
+            self._client().lock_stock_for_order(order_id=42, items=self._items())
 
-        requests = httpx_mock.get_requests(
-            url=self._block_url(target_user_profile_id),
-            method="POST",
-        )
-        assert len(requests) == 1
-
-    def test_block_user_products_sends_gateway_headers(self, httpx_mock: HTTPXMock) -> None:
-        target_user_profile_id = 7
-        httpx_mock.add_response(
-            url=self._block_url(target_user_profile_id),
-            method="POST",
-            status_code=204,
-        )
-
-        self._client().block_user_products(self._admin_user(), target_user_profile_id)
-
-        request = httpx_mock.get_requests(
-            url=self._block_url(target_user_profile_id),
-            method="POST",
-        )[0]
-        assert request.headers["X-User-ID"] == "admin_user_id"
-        assert request.headers["X-User-Profile-ID"] == "admin_user_id"
-        assert request.headers["X-User-Role"] == UserRole.ADMIN
-
-    def test_block_user_products_raises_not_found_on_404(self, httpx_mock: HTTPXMock) -> None:
-        target_user_profile_id = 99
-        httpx_mock.add_response(
-            url=self._block_url(target_user_profile_id),
-            method="POST",
-            status_code=404,
-        )
-
-        with pytest.raises(NotFoundError):
-            self._client().block_user_products(self._admin_user(), target_user_profile_id)
-
-    def test_block_user_products_raises_unavailable_on_5xx(self, httpx_mock: HTTPXMock) -> None:
-        target_user_profile_id = 1
-        httpx_mock.add_response(
-            url=self._block_url(target_user_profile_id),
-            method="POST",
-            status_code=500,
-        )
-
-        with pytest.raises(ProductsServiceUnavailableError) as exc_info:
-            self._client().block_user_products(self._admin_user(), target_user_profile_id)
-
-        assert "500" in exc_info.value.detail
-
-    def test_block_user_products_raises_unavailable_on_network_error(
+    def test_lock_stock_for_order_raises_service_unavailable_on_500(
         self, httpx_mock: HTTPXMock
     ) -> None:
-        target_user_profile_id = 1
+        httpx_mock.add_response(url=self._LOCK_URL, method="POST", status_code=500)
+
+        with pytest.raises(ServiceUnavailableError):
+            self._client().lock_stock_for_order(order_id=42, items=self._items())
+
+    def test_lock_stock_for_order_raises_service_unavailable_on_connection_error(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
         httpx_mock.add_exception(
-            exception=httpx.ConnectError("connection refused"),
-            url=self._block_url(target_user_profile_id),
-            method="POST",
+            httpx.ConnectError("connection refused"), url=self._LOCK_URL, method="POST"
         )
 
-        with pytest.raises(ProductsServiceUnavailableError):
-            self._client().block_user_products(self._admin_user(), target_user_profile_id)
+        with pytest.raises(ServiceUnavailableError):
+            self._client().lock_stock_for_order(order_id=42, items=self._items())
 
-    # ====================== TESTS - ACTIVATE ====================== #
+    # ====================== TESTS - release_stock_for_order ======================
 
-    def test_activate_user_products_posts_to_internal_activate_endpoint(
+    def test_release_stock_for_order_sends_delete_to_correct_url(
         self, httpx_mock: HTTPXMock
     ) -> None:
-        target_user_profile_id = 42
-        httpx_mock.add_response(
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
-            status_code=204,
-        )
+        httpx_mock.add_response(url=self._release_url(42), method="DELETE", status_code=204)
 
-        self._client().activate_user_products(self._admin_user(), target_user_profile_id)
+        self._client().release_stock_for_order(order_id=42)
 
-        requests = httpx_mock.get_requests(
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
-        )
+        requests = httpx_mock.get_requests(url=self._release_url(42), method="DELETE")
         assert len(requests) == 1
+        assert str(requests[0].url) == self._release_url(42)
 
-    def test_activate_user_products_sends_gateway_headers(self, httpx_mock: HTTPXMock) -> None:
-        target_user_profile_id = 7
-        httpx_mock.add_response(
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
-            status_code=204,
-        )
-
-        self._client().activate_user_products(self._admin_user(), target_user_profile_id)
-
-        request = httpx_mock.get_requests(
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
-        )[0]
-        assert request.headers["X-User-ID"] == "admin_user_id"
-        assert request.headers["X-User-Profile-ID"] == "admin_user_id"
-        assert request.headers["X-User-Role"] == UserRole.ADMIN
-
-    def test_activate_user_products_raises_not_found_on_404(self, httpx_mock: HTTPXMock) -> None:
-        target_user_profile_id = 99
-        httpx_mock.add_response(
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
-            status_code=404,
-        )
-
-        with pytest.raises(NotFoundError):
-            self._client().activate_user_products(self._admin_user(), target_user_profile_id)
-
-    def test_activate_user_products_raises_unavailable_on_5xx(self, httpx_mock: HTTPXMock) -> None:
-        target_user_profile_id = 1
-        httpx_mock.add_response(
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
-            status_code=503,
-        )
-
-        with pytest.raises(ProductsServiceUnavailableError) as exc_info:
-            self._client().activate_user_products(self._admin_user(), target_user_profile_id)
-
-        assert "503" in exc_info.value.detail
-
-    def test_activate_user_products_raises_unavailable_on_network_error(
+    def test_release_stock_for_order_is_noop_when_lock_not_found(
         self, httpx_mock: HTTPXMock
     ) -> None:
-        target_user_profile_id = 1
+        httpx_mock.add_response(url=self._release_url(99), method="DELETE", status_code=404)
+
+        self._client().release_stock_for_order(order_id=99)  # must not raise
+
+    def test_release_stock_for_order_raises_service_unavailable_on_500(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
+        httpx_mock.add_response(url=self._release_url(42), method="DELETE", status_code=500)
+
+        with pytest.raises(ServiceUnavailableError):
+            self._client().release_stock_for_order(order_id=42)
+
+    def test_release_stock_for_order_raises_service_unavailable_on_connection_error(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
         httpx_mock.add_exception(
-            exception=httpx.ConnectError("connection refused"),
-            url=self._activate_url(target_user_profile_id),
-            method="POST",
+            httpx.ConnectError("connection refused"),
+            url=self._release_url(42),
+            method="DELETE",
         )
 
-        with pytest.raises(ProductsServiceUnavailableError):
-            self._client().activate_user_products(self._admin_user(), target_user_profile_id)
+        with pytest.raises(ServiceUnavailableError):
+            self._client().release_stock_for_order(order_id=42)

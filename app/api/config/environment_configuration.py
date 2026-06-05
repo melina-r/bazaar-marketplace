@@ -18,11 +18,6 @@ class EnvironmentConfiguration(BaseSettings):
     pg_db: str = Field(alias="PG_DB")
     pg_db_test: str = Field(alias="PG_DB_TEST", default="db_test")
 
-    aws_region: str = Field(alias="AWS_REGION", default="")
-    aws_s3_bucket: str = Field(alias="AWS_S3_BUCKET", default="")
-    aws_access_key_id: str = Field(alias="AWS_ACCESS_KEY_ID", default="")
-    aws_secret_access_key: str = Field(alias="AWS_SECRET_ACCESS_KEY", default="")
-
     products_service_url: str = Field(alias="PRODUCTS_SERVICE_URL", default="")
     products_service_timeout_seconds: float = Field(
         alias="PRODUCTS_SERVICE_TIMEOUT_SECONDS",
@@ -46,6 +41,9 @@ class EnvironmentConfiguration(BaseSettings):
         alias="PROFILES_SERVICE_TIMEOUT_SECONDS",
         default=5.0,
     )
+
+    ttl_pending_seconds: int = Field(alias="TTL_PENDING_SECONDS", default=900)
+    purge_interval_seconds: int = Field(alias="PURGE_INTERVAL_SECONDS", default=60)
 
     # ====================== CONFIGURATION ====================== #
 

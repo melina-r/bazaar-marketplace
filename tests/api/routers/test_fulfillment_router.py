@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 from tests.conftest import APPLICATION_URL
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
-from tests.test_resources.response_builders.products_stock_api import (
-    ProductsStockAPIResponseBuilder,
+from tests.test_resources.response_builders.products_api import (
+    ProductsAPIResponseBuilder,
 )
 from tests.test_resources.response_builders.profiles_api import ProfilesAPIResponseBuilder
 
@@ -20,7 +20,7 @@ class TestFulfillmentRouter:
     def setup(
         self,
         cart_api: CartAPIResponseBuilder,
-        products_api: ProductsStockAPIResponseBuilder,
+        products_api: ProductsAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
         profiles_api: ProfilesAPIResponseBuilder,
         api_client: TestClient,

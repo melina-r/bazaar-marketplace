@@ -146,6 +146,13 @@ class Order(Base):
         self._status = OrderStatus.REJECTED
         self._updated_at = datetime.now()
 
+    def advance_to_cancelled(self) -> None:
+        if self.status() != OrderStatus.PENDING:
+            raise ConflictError(f"Cannot advance to CANCELLED from {self.status().value}")
+        self._append_history(OrderStatus.CANCELLED, OrderActorType.SYSTEM_TTL_JOB)
+        self._status = OrderStatus.CANCELLED
+        self._updated_at = datetime.now()
+
     def _append_history(self, to_status: OrderStatus, actor_type: OrderActorType) -> None:
         from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
 

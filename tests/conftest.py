@@ -14,8 +14,8 @@ from app.main import create_app
 from app.repositories.models import Base
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
-from tests.test_resources.response_builders.products_stock_api import (
-    ProductsStockAPIResponseBuilder,
+from tests.test_resources.response_builders.products_api import (
+    ProductsAPIResponseBuilder,
 )
 from tests.test_resources.response_builders.profiles_api import ProfilesAPIResponseBuilder
 
@@ -79,33 +79,6 @@ def api_client(app: FastAPI) -> Generator[TestClient, None, None]:
         yield api_client
 
 
-def _products_action_url(action: str, user_profile_id: int) -> str:
-    return (
-        f"{environment_configuration.products_service_url}"
-        f"/internal/user-profiles/{user_profile_id}/{action}"
-    )
-
-
-@pytest.fixture
-def mock_products_block(httpx_mock: HTTPXMock) -> Callable[..., str]:
-    def _mock(user_profile_id: int, status_code: int = 204) -> str:
-        url = _products_action_url("block", user_profile_id)
-        httpx_mock.add_response(url=url, method="POST", status_code=status_code)
-        return url
-
-    return _mock
-
-
-@pytest.fixture
-def mock_products_activate(httpx_mock: HTTPXMock) -> Callable[..., str]:
-    def _mock(user_profile_id: int, status_code: int = 204) -> str:
-        url = _products_action_url("activate", user_profile_id)
-        httpx_mock.add_response(url=url, method="POST", status_code=status_code)
-        return url
-
-    return _mock
-
-
 @pytest.fixture
 def cart_api(httpx_mock: HTTPXMock) -> CartAPIResponseBuilder:
     builder = CartAPIResponseBuilder(base_url=environment_configuration.cart_service_url)
@@ -120,10 +93,8 @@ def cart_api(httpx_mock: HTTPXMock) -> CartAPIResponseBuilder:
 
 
 @pytest.fixture
-def products_api(httpx_mock: HTTPXMock) -> ProductsStockAPIResponseBuilder:
-    builder = ProductsStockAPIResponseBuilder(
-        base_url=environment_configuration.products_service_url
-    )
+def products_api(httpx_mock: HTTPXMock) -> ProductsAPIResponseBuilder:
+    builder = ProductsAPIResponseBuilder(base_url=environment_configuration.products_service_url)
     httpx_mock.add_callback(
         url=builder.lock_url(),
         method="POST",
@@ -177,7 +148,7 @@ def profiles_api(httpx_mock: HTTPXMock) -> ProfilesAPIResponseBuilder:
 
 @pytest.fixture
 def mock_stock_release(
-    products_api: ProductsStockAPIResponseBuilder, httpx_mock: HTTPXMock
+    products_api: ProductsAPIResponseBuilder, httpx_mock: HTTPXMock
 ) -> Callable[..., None]:
     def _mock(order_id: int, status_code: int = 204) -> None:
         httpx_mock.add_response(

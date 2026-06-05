@@ -8,7 +8,7 @@ from app.clients.cart_client import CartClient
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.cart_item import CartItem
 from app.clients.payments_client import PaymentsClient
-from app.clients.products_stock_client import ProductsStockClient
+from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
@@ -24,8 +24,8 @@ from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
-from tests.test_resources.response_builders.products_stock_api import (
-    ProductsStockAPIResponseBuilder,
+from tests.test_resources.response_builders.products_api import (
+    ProductsAPIResponseBuilder,
 )
 
 
@@ -36,7 +36,7 @@ class TestFulfillmentService:
     def setup(
         self,
         cart_api: CartAPIResponseBuilder,
-        products_api: ProductsStockAPIResponseBuilder,
+        products_api: ProductsAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
         db_session: Session,
     ) -> Generator[None, None, None]:
@@ -55,7 +55,7 @@ class TestFulfillmentService:
                 timeout_seconds=5.0,
                 id_token_provider=GoogleIdTokenProvider(),
             ),
-            products_client=ProductsStockClient(
+            products_client=ProductsClient(
                 base_url=environment_configuration.products_service_url,
                 timeout_seconds=5.0,
                 id_token_provider=GoogleIdTokenProvider(),
