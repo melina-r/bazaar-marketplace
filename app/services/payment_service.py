@@ -8,7 +8,7 @@ from app.clients.orders_client import notify_payment_callback
 from app.exceptions.conflict_error import ConflictError
 from app.repositories.models.payment import Payment
 from app.repositories.payment_repository import PaymentRepository
-from app.services.models.payment_status import PaymentStatus
+from app.services.models.payment_status import OrderPaymentStatus, PaymentStatus
 
 _CURRENCY = "usd"
 _SESSION_TTL_SECONDS = 1800  # 30 minutes (Stripe minimum)
@@ -102,7 +102,12 @@ class PaymentService:
         payment = self._payment_repository.find_by_stripe_data(session_id, order_id)
         if payment:
             self._payment_repository.update_status(payment, new_status)
+            order_status = (
+                OrderPaymentStatus.CONFIRMED
+                if new_status == PaymentStatus.SUCCEEDED
+                else OrderPaymentStatus.REJECTED
+            )
             notify_payment_callback(
                 order_id=order_id,
-                result=new_status,
+                result=order_status,
             )
