@@ -1,9 +1,9 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: TTL
 nombre: TTL job — cancelación automática de órdenes PENDING
 fecha_inicio: 2026-06-04
-fecha_cierre:
+fecha_cierre: 2026-06-05
 commits: []
 ---
 
@@ -11,10 +11,10 @@ commits: []
 
 ## Progreso
 
-- [ ] CP-TTL.1 — `Order.advance_to_cancelled()` (dominio)
-- [ ] CP-TTL.2 — `OrderRepository.list_expired_pending_for_ttl()` + delegates en OrderService
-- [ ] CP-TTL.3 — `OrderExpiryService`
-- [ ] CP-TTL.4 — Config env vars + loop asyncio + advisory lock en lifespan
+- [x] CP-TTL.1 — `Order.advance_to_cancelled()` (dominio)
+- [x] CP-TTL.2 — `OrderRepository.list_expired_pending_for_ttl()` + delegates en OrderService
+- [x] CP-TTL.3 — `OrderExpiryService`
+- [x] CP-TTL.4 — Config env vars + loop asyncio + advisory lock en lifespan
 
 ## Contexto
 
@@ -74,7 +74,7 @@ distribuido.
 
 ### CP-TTL.1 — Modelo: `Order.advance_to_cancelled()`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -121,7 +121,7 @@ feat(orders): add advance_to_cancelled transition to Order model
 
 ### CP-TTL.2 — Repositorio + delegates: `list_expired_pending_for_ttl()`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -184,7 +184,7 @@ feat(orders): add list_expired_pending_for_ttl query and order service delegates
 
 ### CP-TTL.3 — Servicio: `OrderExpiryService`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -268,7 +268,7 @@ feat(orders): add OrderExpiryService to cancel expired pending orders
 
 ### CP-TTL.4 — Config + Lifespan: asyncio loop con advisory lock
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 

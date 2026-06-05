@@ -142,6 +142,7 @@ Todo plan del roadmap (y cualquier trabajo de tamaño no trivial) arranca con un
 - **Variables de resultado con nombres semánticos**: el valor de retorno de la llamada bajo prueba nunca se nombra `result`. Usar nombres que expresen contenido: `sales, total = ...`, `returned_order = ...`, `found_fulfillment = ...`. Si es una lista, el plural ya documenta qué hay adentro.
 - **Assertions ricas sobre el objeto devuelto**: no assertar solo identidad (`id()`). Verificar también los campos que el test protege: `seller_id()`, `status()`, u otro campo relevante al escenario. Si sabemos exactamente qué hay en el resultado, los asserts deben decirlo.
 - **Blank line entre setup, llamada y assertions en tests de service/client**: igual que en router tests — separar visualmente los tres bloques con una línea en blanco antes y después de la llamada bajo prueba.
+- **Tests de código dependiente del tiempo — threshold como parámetro**: si una función compara contra `datetime.now()` internamente, extraer el umbral como parámetro (`before: datetime`) en lugar de mockear `datetime`. En tests: pasar `datetime.now() + timedelta(seconds=1)` para simular "todo está vencido"; pasar `datetime.now() - timedelta(minutes=N)` para simular "nada está vencido". Evita parchear `datetime.now` y mantiene las funciones puras y testeables. Referencia: `OrderExpiryService.expire_pending_orders_before(threshold)`.
 
 ## Convenciones no derivables del código
 
@@ -183,10 +184,10 @@ Estas son las que más fácil se olvidan al codear y que vienen de decisiones de
   - En services: `INITIALIZE`, `QUERYING` (métodos que leen y retornan — antes llamado `ACCESSING`), `MANAGING` (escritura), `PRIVATE`.
   - Aplica a toda clase con más de 3 métodos.
 - **Saga mínima — estados intermedios solo cuando los servicios externos no son idempotentes**: si Productos y Pagos manejan idempotencia por `order_id`, el retry puede re-llamarlos sin efecto duplicado y los estados `STOCK_LOCK_PENDING`, `PAYMENT_LINK_PENDING`, etc. son redundantes. Diseñar la saga con el mínimo de estados que garantice corrección; agregar estados intermedios solo si hay un side-effect no idempotente que requiera "marcar que ya ocurrió".
+- **Orden de operaciones en jobs de compensación (release-before-cancel)**: cuando un job necesita liberar un recurso externo Y cambiar estado en DB, el orden correcto es: llamada externa primero, cambio de estado después. Si la llamada externa falla, el estado no cambia y el próximo tick del job puede reintentar automáticamente. La intuición inversa (cambiar estado primero para "registrar el intento") deja el recurso bloqueado sin forma de retry. Aplica al TTL job, a cancelaciones manuales y a cualquier futuro flujo de reembolso.
 
 ## Pendientes a no olvidar
 
-- **TTL job de órdenes `PENDING`** ([ADR-004](docs/adr/ADR-004-ttl-pending-asyncio-lifespan.md)): diseño cerrado, implementación postergada. Imprescindible antes del checkpoint que evalúe robustez del flujo distribuido (riesgo: stock colgado en demo).
 - **Contratos con Productos / Pagos / Carrito**: implementados con stubs en Plan 2. Validar los contratos reales con los otros equipos antes de integración end-to-end (O2/O3/O4 del architecture design).
 - **Plan 5 — Métricas avanzadas**: métricas de evolución temporal (últimos 7/30/90 días, CA 5 de Historia 21). Requiere coordinación con el equipo de Métricas para el contrato (pull vs. push).
 
