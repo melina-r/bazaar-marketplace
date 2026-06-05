@@ -1,10 +1,21 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Put, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -14,7 +25,12 @@ import { ApiOrdersIdentityHeaders } from '../auth/orders-identity-headers.swagge
 import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
 import type { RequestWithProfile } from '../profiles/request-with-profile';
 import { OrdersClient } from './orders.client';
-import { ErrorResponseDto, FulfillmentDetailResponseDto, ShipFulfillmentRequestDto } from './dto';
+import {
+  ErrorResponseDto,
+  FulfillmentDetailResponseDto,
+  SalesListResponseDto,
+  ShipFulfillmentRequestDto,
+} from './dto';
 
 @ApiTags('Fulfillments')
 @ApiBearerAuth('firebase')
@@ -23,6 +39,28 @@ import { ErrorResponseDto, FulfillmentDetailResponseDto, ShipFulfillmentRequestD
 @ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class FulfillmentsController {
   constructor(private readonly orders: OrdersClient) {}
+
+  @Get('/me')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({ summary: 'Listar fulfillments del usuario (vendedor)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiOkResponse({ type: SalesListResponseDto })
+  getMyFulfillments(
+    @Req() req: RequestWithProfile,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('status') status?: string,
+  ) {
+    const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
+    const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
+    return this.orders.getMyFulfillments(req.user.uid, req.profileId, req.user.role, {
+      page: Number.isFinite(pageNum) ? pageNum : undefined,
+      pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
+      status,
+    });
+  }
 
   @Get(':fulfillment_id')
   @ApiOrdersIdentityHeaders()
