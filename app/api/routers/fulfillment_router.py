@@ -28,7 +28,7 @@ def get_fulfillment(
         fulfillment_id=fulfillment_id,
         seller_id=user.profile_id(),
     )
-    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    user_profile = profiles_client.get_user_profile(user, fulfillment.order().buyer_id())
     return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
 
 
@@ -47,7 +47,7 @@ def prepare_fulfillment(
         fulfillment_id=fulfillment_id,
         seller=user,
     )
-    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    user_profile = profiles_client.get_user_profile(user, fulfillment.order().buyer_id())
     return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
 
 
@@ -68,7 +68,7 @@ def ship_fulfillment(
         seller=user,
         tracking_code=body.tracking_code,
     )
-    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    user_profile = profiles_client.get_user_profile(user, fulfillment.order().buyer_id())
     return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
 
 
@@ -87,5 +87,5 @@ def confirm_delivery(
         fulfillment_id=fulfillment_id,
         buyer=user,
     )
-    user_profile = profiles_client.get_user_profile(fulfillment.order().buyer_id())
+    user_profile = profiles_client.get_user_profile(user, fulfillment.order().buyer_id())
     return FulfillmentDetailResponseSchema.from_model(fulfillment, user_profile)
