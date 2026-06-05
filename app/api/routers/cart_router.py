@@ -101,3 +101,16 @@ def clear_my_cart(
 ) -> CartItemsResponseSchema:
     items = CartService(database, products_service).clear_cart(user)
     return _to_response(items)
+
+
+@router.delete(
+    "internal/carts/{user_profile_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Empty the cart of a user by their profile ID (internal use)",
+)
+def clear_cart_by_profile_id(
+    database: MongoDatabaseDependency,
+    products_service: ProductsServiceDependency,
+    user_profile_id: str,
+) -> None:
+    CartService(database, products_service).clear_cart_by_profile_id(user_profile_id)

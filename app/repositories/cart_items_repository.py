@@ -81,6 +81,9 @@ class CartItemsRepository:
         self._collection.delete_many({"user_profile_id": user.user_profile_id()})
         return []
 
+    def clear_cart_by_profile_id(self, user_profile_id: str) -> None:
+        self._collection.delete_many({"user_profile_id": user_profile_id})
+
     # ====================== PRIVATE - WRITES ====================== #
 
     def _upsert_with_timestamps(
