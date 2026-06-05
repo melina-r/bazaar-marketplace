@@ -178,6 +178,24 @@ describe('bazaar-gateway → bazaar-orders (e2e contrato mínimo)', () => {
   });
 
   describe('rutas de fulfillment (api/fulfillments)', () => {
+    it('GET /api/fulfillments/me → GET /sales/me con paginacion y filtros forwardeados', async () => {
+      asUser('u1', ROLE.CUSTOMER);
+
+      await request(app.getHttpServer())
+        .get('/api/fulfillments/me?page=3&pageSize=25&status=PREPARING')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/sales/me?page=3&pageSize=25&status=PREPARING',
+        userId: 'u1',
+        profileId: String(PROFILE_ID),
+        role: 'customer',
+      });
+    });
+
     it('PUT /api/fulfillments/:id/prepare → PUT /fulfillments/:id/prepare sin body', async () => {
       asUser('u1', ROLE.CUSTOMER);
 

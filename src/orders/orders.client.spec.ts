@@ -95,6 +95,19 @@ describe('OrdersClient', () => {
       );
     });
 
+    it('arma page/pageSize/status en getMyFulfillments', async () => {
+      await newClient().getMyFulfillments('u1', 42, 'customer', {
+        page: 3,
+        pageSize: 25,
+        status: 'PREPARING',
+      });
+
+      expect(upstream.get).toHaveBeenCalledWith(
+        '/sales/me?page=3&pageSize=25&status=PREPARING',
+        customer,
+      );
+    });
+
     it('arma startDate/endDate/interval en getOrderMetrics', async () => {
       await newClient().getOrderMetrics('admin-uid', 0, 'admin', {
         startDate: '2026-01-01T00:00:00.000Z',

@@ -174,6 +174,47 @@ export class FulfillmentDetailResponseDto {
   updatedAt!: string;
 }
 
+
+// TODO: si llega a cambiar el sales a fullfillments probablemente esto cambie:
+
+export class SaleSummaryResponseDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  orderId!: number;
+
+  @ApiProperty()
+  buyerId!: string;
+
+  @ApiProperty({ description: 'Estado visible de la venta/fulfillment.' })
+  status!: string;
+
+  @ApiProperty({ required: false, nullable: true })
+  trackingCode!: string | null;
+
+  @ApiProperty()
+  shippingAddress!: string;
+
+  @ApiProperty({ type: Number })
+  totalAmount!: number;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class SalesListResponseDto {
+  @ApiProperty({ type: [SaleSummaryResponseDto] })
+  data!: SaleSummaryResponseDto[];
+
+  @ApiProperty({ type: PaginationResponseDto })
+  pagination!: PaginationResponseDto;
+}
+
+
 export class OrderHistoryEventResponseDto {
   @ApiProperty({ description: 'Nivel del evento (order / fulfillment).' })
   level!: string;

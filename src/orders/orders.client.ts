@@ -11,6 +11,7 @@ import type {
   OrderHistoryResponseDto,
   OrderMetricsResponseDto,
   OrdersListResponseDto,
+  SalesListResponseDto,
   ShipFulfillmentRequestDto,
 } from './dto';
 
@@ -30,6 +31,12 @@ export type OrderMetricsQuery = {
   startDate: string;
   endDate: string;
   interval: MetricsInterval;
+};
+
+export type ListMyFulfillmentsQuery = {
+  page?: number;
+  pageSize?: number;
+  status?: string;
 };
 
 @Injectable()
@@ -105,6 +112,26 @@ export class OrdersClient {
       order_id: orderId,
     });
     return this.upstream.get<OrderHistoryResponseDto>(path, this.identity(userId, profileId, role));
+  }
+
+  getMyFulfillments(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    query: ListMyFulfillmentsQuery,
+  ): Promise<SalesListResponseDto> {
+    const search = new URLSearchParams();
+    if (query.page !== undefined) search.set('page', String(query.page));
+    if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
+    if (query.status !== undefined) search.set('status', query.status);
+    const qs = search.toString();
+    const path = qs
+      ? `${BAZAAR_ORDERS_UPSTREAM.getMyFulfillments.path}?${qs}`
+      : BAZAAR_ORDERS_UPSTREAM.getMyFulfillments.path;
+    return this.upstream.get<SalesListResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
   }
 
   getFulfillment(
