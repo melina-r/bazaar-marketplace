@@ -9,7 +9,7 @@ from httpx import Response
 from sqlalchemy.orm import Session
 
 from app.repositories.models.payment import Payment
-from app.services.models.payment_status import PaymentStatus
+from app.services.models.payment_status import OrderPaymentStatus, PaymentStatus
 
 _CHECKOUT_REQUEST: dict[str, Any] = {
     "orderId": "order-001",
@@ -218,7 +218,7 @@ class TestWebhookIdempotency:
         assert payment.status == PaymentStatus.SUCCEEDED
         mock_notify.assert_called_once_with(
             order_id="order-002",
-            result=PaymentStatus.SUCCEEDED,
+            result=OrderPaymentStatus.CONFIRMED,
         )
 
     def test_checkout_completed_with_unpaid_status_is_ignored(
@@ -313,7 +313,7 @@ class TestWebhookIdempotency:
         assert payment.status == PaymentStatus.FAILED
         mock_notify.assert_called_once_with(
             order_id="order-003",
-            result=PaymentStatus.FAILED,
+            result=OrderPaymentStatus.REJECTED,
         )
 
     def test_duplicate_completed_webhook_is_idempotent(
@@ -346,7 +346,7 @@ class TestWebhookIdempotency:
         assert payment.status == PaymentStatus.SUCCEEDED
         mock_notify.assert_called_once_with(
             order_id="order-004",
-            result=PaymentStatus.SUCCEEDED,
+            result=OrderPaymentStatus.CONFIRMED,
         )
 
     def test_unrecognized_event_type_is_ignored(
