@@ -137,6 +137,10 @@ export default defineConfig({
         'app/lib/auth/require-superadmin.tsx',
         'app/lib/auth/require-non-superadmin.tsx',
         'app/lib/auth/auth-debug.ts',
+        // Inactividad de sesión: hook con timers/listeners del DOM + guard que lo conecta;
+        // se validan en `npm run dev` y vía la story del diálogo (presentacional).
+        'app/lib/auth/use-idle-timeout.ts',
+        'app/components/auth/SessionTimeoutGuard.tsx',
         // Bootstrap Firebase Admin (server): lee credenciales, sin lógica testeable en Storybook.
         'app/lib/firebase/admin.ts',
         // Data layer (bffFetch / FormData multipart): se validan indirectamente; el umbral global aplica al resto.

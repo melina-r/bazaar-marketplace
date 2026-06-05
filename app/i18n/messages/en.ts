@@ -48,6 +48,14 @@ export const enMessages = {
       roleAdmin: 'Admin',
       roleSuperadmin: 'Superadmin',
     },
+    sessionTimeout: {
+      title: 'Are you still there?',
+      description: "Due to inactivity, you'll be signed out automatically to keep your account safe.",
+      countdown: 'Signing out in',
+      countdownAria: 'Time remaining before automatic sign out',
+      stay: 'Stay signed in',
+      signOut: 'Sign out now',
+    },
   },
   login: {
     heroQuote: 'Digital curation with an Argentine touch.',

@@ -5,7 +5,10 @@ import { usePathname, useRouter } from 'next/navigation'
 
 import { signOut as firebaseSignOut } from '@firebase/auth'
 
+import { useCallback } from 'react'
+
 import { AdminShell } from '@/app/components/AdminShell'
+import { SessionTimeoutGuard } from '@/app/components/auth/SessionTimeoutGuard'
 import { DashboardHeader } from '@/app/components/DashboardHeader'
 import { Sidebar, type SidebarNavId } from '@/app/components/Sidebar'
 import { useTranslations } from '@/app/i18n/use-translations'
@@ -52,6 +55,18 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   // El superadmin no tiene perfil de marketplace → sin accesos a perfil/ajustes.
   const showAccountLinks = signedIn ? !signedIn.isSuperAdmin : true
 
+  const handleSignOut = useCallback(() => {
+    if (process.env.NEXT_PUBLIC_BAZAAR_AUTH_MODE === 'firebase') {
+      void firebaseSignOut(getFirebaseAuth()).finally(() => {
+        window.location.assign('/')
+      })
+      return
+    }
+
+    window.sessionStorage.removeItem(MOCK_AUTH_STORAGE_KEY)
+    window.location.assign('/login')
+  }, [])
+
   return (
     <AdminShell
       sidebar={
@@ -70,17 +85,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
         showAccountLinks={showAccountLinks}
         onProfileClick={() => router.push('/perfil')}
         onSettingsClick={() => router.push('/ajustes')}
-        onLogoutClick={() => {
-          if (process.env.NEXT_PUBLIC_BAZAAR_AUTH_MODE === 'firebase') {
-            void firebaseSignOut(getFirebaseAuth()).finally(() => {
-              window.location.assign('/')
-            })
-            return
-          }
-
-          window.sessionStorage.removeItem(MOCK_AUTH_STORAGE_KEY)
-          window.location.assign('/login')
-        }}
+        onLogoutClick={handleSignOut}
       />
       <Box
         sx={{
@@ -93,6 +98,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
       >
         {children}
       </Box>
+      <SessionTimeoutGuard onTimeout={handleSignOut} />
     </AdminShell>
   )
 }

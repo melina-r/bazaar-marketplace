@@ -32,9 +32,10 @@ const eyebrowSx = {
   color: 'primary.main',
 }
 
-function buildOrdersUrl(page: number, pageSize: number, filter: OrderListFilter): string {
+// El gateway todavía no soporta filtrar órdenes por estado: no enviamos `status` en el
+// request y aplicamos el filtro del lado del cliente sobre la página cargada.
+function buildOrdersUrl(page: number, pageSize: number): string {
   const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
-  if (filter !== 'all') qs.set('status', filter)
   return `${BFF_ADMIN_ORDERS_LIST}?${qs.toString()}`
 }
 
@@ -54,17 +55,21 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState<OrderListFilter>('all')
 
-  const endpoint = useMemo(
-    () => buildOrdersUrl(page, PAGE_SIZE, filter),
-    [page, filter],
-  )
+  const endpoint = useMemo(() => buildOrdersUrl(page, PAGE_SIZE), [page])
 
   const directory = useOrders(endpoint)
 
   const pageSize = directory.serverPageSize
-  const rowCount = directory.allRows.length
 
-  const buyerIds = useMemo(() => directory.allRows.map((o) => o.buyerId), [directory.allRows])
+  // Filtro por estado resuelto en el cliente (el backend aún no lo soporta).
+  const visibleRows = useMemo(() => {
+    if (filter === 'all') return directory.allRows
+    return directory.allRows.filter((o) => o.status.trim().toLowerCase() === filter)
+  }, [directory.allRows, filter])
+
+  const rowCount = visibleRows.length
+
+  const buyerIds = useMemo(() => visibleRows.map((o) => o.buyerId), [visibleRows])
   const buyerProfiles = useSellerProfilesLookup(buyerIds)
 
   const effectiveTotal = useMemo(
@@ -142,7 +147,7 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
   } else {
     body = (
       <OrdersTable
-        rows={directory.allRows}
+        rows={visibleRows}
         pageSize={pageSize}
         pageCount={pageCount}
         viewPage={viewPage}

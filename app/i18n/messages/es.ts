@@ -50,6 +50,14 @@ export const esMessages: AppMessages = {
       roleAdmin: 'Admin',
       roleSuperadmin: 'Superadmin',
     },
+    sessionTimeout: {
+      title: '¿Seguís ahí?',
+      description: 'Por inactividad, vamos a cerrar tu sesión automáticamente para proteger tu cuenta.',
+      countdown: 'Se cierra la sesión en',
+      countdownAria: 'Tiempo restante antes del cierre de sesión automático',
+      stay: 'Seguir en sesión',
+      signOut: 'Cerrar sesión ahora',
+    },
   },
   login: {
     heroQuote: 'Curaduría digital con sello argentino.',
