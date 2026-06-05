@@ -17,6 +17,16 @@ class PaymentRepository:
             .first()
         )
 
+    def find_by_stripe_data(self, stripe_session_id: str, order_id: str) -> Payment | None:
+        return (
+            self._db_session.query(Payment)
+            .filter(
+                Payment.stripe_session_id == stripe_session_id,
+                Payment.order_id == order_id,
+            )
+            .first()
+        )
+
     def update_status(self, payment: Payment, new_status: PaymentStatus) -> Payment:
         payment.status = new_status
         payment.updated_at = datetime.now()

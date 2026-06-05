@@ -173,16 +173,20 @@ class TestCheckoutSessionIdempotency:
 
 
 class TestWebhookIdempotency:
-    def _post_webhook(self, api_client: TestClient, event: dict) -> Response:
-        with patch(
-            "app.api.routers.payment_router.stripe.Webhook.construct_event",
-            return_value=event,
+    def _post_webhook(self, api_client: TestClient, event: dict) -> tuple[Response, MagicMock]:
+        with (
+            patch(
+                "app.api.routers.payment_router.stripe.Webhook.construct_event",
+                return_value=event,
+            ),
+            patch("app.services.payment_service.notify_payment_callback") as mock_notify,
         ):
-            return api_client.post(
+            response = api_client.post(
                 "/payments/events",
                 content=b"raw-payload",
                 headers={"stripe-signature": "t=1,v1=abc"},
             )
+        return response, mock_notify
 
     def test_checkout_completed_with_paid_status_marks_payment_as_succeeded(
         self, api_client: TestClient, db_session: Session
@@ -194,17 +198,28 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_001",
         )
 
-        response = self._post_webhook(
+        response, mock_notify = self._post_webhook(
             api_client,
             {
+                "id": "evt_001",
                 "type": "checkout.session.completed",
-                "data": {"object": {"id": "cs_wh_001", "payment_status": "paid"}},
+                "data": {
+                    "object": {
+                        "id": "cs_wh_001",
+                        "payment_status": "paid",
+                        "client_reference_id": "order-002",
+                    }
+                },
             },
         )
 
         assert response.status_code == status.HTTP_200_OK
         db_session.refresh(payment)
         assert payment.status == PaymentStatus.SUCCEEDED
+        mock_notify.assert_called_once_with(
+            order_id="order-002",
+            result=PaymentStatus.SUCCEEDED,
+        )
 
     def test_checkout_completed_with_unpaid_status_is_ignored(
         self, api_client: TestClient, db_session: Session
@@ -216,7 +231,7 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_001b",
         )
 
-        response = self._post_webhook(
+        response, _ = self._post_webhook(
             api_client,
             {
                 "type": "checkout.session.completed",
@@ -238,11 +253,12 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_001c",
         )
 
-        response = self._post_webhook(
+        response, _ = self._post_webhook(
             api_client,
             {
+                "id": "evt_async_001",
                 "type": "checkout.session.async_payment_succeeded",
-                "data": {"object": {"id": "cs_wh_001c"}},
+                "data": {"object": {"id": "cs_wh_001c", "client_reference_id": "order-002c"}},
             },
         )
 
@@ -260,11 +276,12 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_001d",
         )
 
-        response = self._post_webhook(
+        response, _ = self._post_webhook(
             api_client,
             {
+                "id": "evt_async_002",
                 "type": "checkout.session.async_payment_failed",
-                "data": {"object": {"id": "cs_wh_001d"}},
+                "data": {"object": {"id": "cs_wh_001d", "client_reference_id": "order-002d"}},
             },
         )
 
@@ -282,14 +299,22 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_002",
         )
 
-        response = self._post_webhook(
+        response, mock_notify = self._post_webhook(
             api_client,
-            {"type": "checkout.session.expired", "data": {"object": {"id": "cs_wh_002"}}},
+            {
+                "id": "evt_002",
+                "type": "checkout.session.expired",
+                "data": {"object": {"id": "cs_wh_002", "client_reference_id": "order-003"}},
+            },
         )
 
         assert response.status_code == status.HTTP_200_OK
         db_session.refresh(payment)
         assert payment.status == PaymentStatus.FAILED
+        mock_notify.assert_called_once_with(
+            order_id="order-003",
+            result=PaymentStatus.FAILED,
+        )
 
     def test_duplicate_completed_webhook_is_idempotent(
         self, api_client: TestClient, db_session: Session
@@ -301,17 +326,28 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_003",
         )
 
-        response = self._post_webhook(
+        response, mock_notify = self._post_webhook(
             api_client,
             {
+                "id": "evt_003",
                 "type": "checkout.session.completed",
-                "data": {"object": {"id": "cs_wh_003", "payment_status": "paid"}},
+                "data": {
+                    "object": {
+                        "id": "cs_wh_003",
+                        "payment_status": "paid",
+                        "client_reference_id": "order-004",
+                    }
+                },
             },
         )
 
         assert response.status_code == status.HTTP_200_OK
         db_session.refresh(payment)
         assert payment.status == PaymentStatus.SUCCEEDED
+        mock_notify.assert_called_once_with(
+            order_id="order-004",
+            result=PaymentStatus.SUCCEEDED,
+        )
 
     def test_unrecognized_event_type_is_ignored(
         self, api_client: TestClient, db_session: Session
@@ -323,7 +359,7 @@ class TestWebhookIdempotency:
             stripe_session_id="cs_wh_004",
         )
 
-        response = self._post_webhook(
+        response, mock_notify = self._post_webhook(
             api_client,
             {"type": "payment_intent.created", "data": {"object": {"id": "cs_wh_004"}}},
         )
@@ -331,6 +367,7 @@ class TestWebhookIdempotency:
         assert response.status_code == status.HTTP_200_OK
         db_session.refresh(payment)
         assert payment.status == PaymentStatus.PENDING
+        mock_notify.assert_not_called()
 
     def test_missing_signature_header_returns_401(self, api_client: TestClient) -> None:
         response = api_client.post("/payments/events", content=b"raw-payload")
