@@ -1,3 +1,5 @@
+import re
+
 import httpx
 import pytest
 from pytest_httpx import HTTPXMock
@@ -29,6 +31,9 @@ class TestCartClient:
 
     def _cart_url(self) -> str:
         return f"{self._BASE_URL}/carts/me"
+
+    def _clear_cart_url_pattern(self) -> re.Pattern:
+        return re.compile(rf"{self._BASE_URL}/internal/carts/[^/]+")
 
     def _item_response(self, product_id: str = "7", quantity: int = 2) -> dict:
         return {
@@ -106,19 +111,21 @@ class TestCartClient:
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_response(
-            url=self._cart_url(), method="DELETE", json={"data": [], "total": 0.0}
+            url=self._clear_cart_url_pattern(), method="DELETE", json={"data": [], "total": 0.0}
         )
 
         self._client().clear_cart_for_buyer(self._profile_id())
 
-        request = httpx_mock.get_requests(url=self._cart_url(), method="DELETE")[0]
-        assert str(request.url) == self._cart_url()
-        assert request.headers["X-User-Profile-ID"] == self._profile_id()
+        request = httpx_mock.get_requests(url=self._clear_cart_url_pattern(), method="DELETE")[0]
+        url_esperada = f"http://cart-service:8080/internal/carts/{self._profile_id()}"
+        assert str(request.url) == url_esperada
 
     def test_clear_cart_for_buyer_raises_service_unavailable_on_500(
         self, httpx_mock: HTTPXMock
     ) -> None:
-        httpx_mock.add_response(url=self._cart_url(), method="DELETE", status_code=500)
+        httpx_mock.add_response(
+            url=self._clear_cart_url_pattern(), method="DELETE", status_code=500
+        )
 
         with pytest.raises(ServiceUnavailableError, match="Cart service returned status 500"):
             self._client().clear_cart_for_buyer(self._profile_id())
@@ -127,7 +134,9 @@ class TestCartClient:
         self, httpx_mock: HTTPXMock
     ) -> None:
         httpx_mock.add_exception(
-            httpx.ConnectError("connection refused"), url=self._cart_url(), method="DELETE"
+            httpx.ConnectError("connection refused"),
+            url=self._clear_cart_url_pattern(),
+            method="DELETE",
         )
 
         with pytest.raises(ServiceUnavailableError, match="Could not reach cart service"):
