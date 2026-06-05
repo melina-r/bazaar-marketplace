@@ -2,6 +2,7 @@ import httpx
 import pytest
 from pytest_httpx import HTTPXMock
 
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.profiles_client import ProfilesClient
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
@@ -15,7 +16,11 @@ class TestProfilesClient:
     _PROFILE_URL = f"{_BASE_URL}/user-profiles/{_BUYER_ID}"
 
     def _client(self) -> ProfilesClient:
-        return ProfilesClient(base_url=self._BASE_URL, timeout_seconds=5.0)
+        return ProfilesClient(
+            base_url=self._BASE_URL,
+            timeout_seconds=5.0,
+            id_token_provider=GoogleIdTokenProvider(),
+        )
 
     def _profile_response(self, first_name: str = "Juan", last_name: str = "Pérez") -> dict:
         return {"data": {"username": "juanperez", "firstName": first_name, "lastName": last_name}}
