@@ -1,0 +1,45 @@
+# CLAUDE.md — bazaar-compose
+
+> Contexto operativo del repo. Lo que no es derivable leyendo los archivos directamente.
+
+## Qué es este repo
+
+Infraestructura local para levantar el marketplace Bazaar completo con un solo comando.
+No contiene código de aplicación — solo Docker Compose, scripts de operación y documentación.
+
+- Stack: Docker Compose, Postgres 16, imágenes del Google Artifact Registry.
+- El plan de origen es [docs/plans/plan-local-compose.md](docs/plans/plan-local-compose.md).
+
+## Idioma
+
+- Conversación y documentación (`docs/`, `CLAUDE.md`): **español**.
+- Commits: **inglés**, imperativo, ≤ 72 caracteres, sin punto final.
+
+## Commits
+
+Los commits **los aplica el usuario**, no el agente. El agente prepara el mensaje completo
+y se lo pasa al usuario en el chat para que lo aplique.
+
+- Conventional commits: `chore:`, `docs:`, `feat:`, `fix:`.
+- Sin punto final en el subject. Body opcional, máximo 3 bullets cortos.
+
+## Variables de entorno
+
+`docker/.env.local.example` contiene las variables conocidas al momento de crear el plan.
+**No están verificadas contra los repos reales de cada servicio** — los repos no estaban
+disponibles al armar la infraestructura. Antes de intentar levantar el stack hay que
+coordinar con cada equipo y completar los `# TODO` del compose.
+
+Los pendientes están listados en la sección
+["Pendientes a coordinar"](docs/plans/plan-local-compose.md#pendientes-a-coordinar-con-los-otros-equipos)
+del plan.
+
+## TODOs en el compose
+
+Los comentarios `# TODO: completar con...` en `docker/docker-compose.local.yml` **no se
+borran ni se inventan**. Se completan cuando el equipo correspondiente confirma sus
+variables de entorno. Hasta entonces son la señal de que el stack no está listo para correr.
+
+## Cómo operar el stack
+
+Ver [docs/local-setup.md](docs/local-setup.md).
