@@ -1,0 +1,15 @@
+# Secretos — nunca commitear
+docker/.env.local
+
+# Datos de Postgres — pueden pesar GB
+docker/data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
