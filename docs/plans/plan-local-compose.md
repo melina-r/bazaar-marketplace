@@ -24,6 +24,7 @@ commits: []
 - [x] CP-DC.3 — `docker/docker-compose.local.yml`
 - [ ] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
 - [ ] CP-DC.5 — `docs/local-setup.md`
+- [ ] CP-DC.6 — `.devcontainer/devcontainer.json`
 
 ---
 
@@ -1074,6 +1075,62 @@ docs: add local setup guide
 
 ---
 
+### CP-DC.6 — `.devcontainer/devcontainer.json`
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+Permite trabajar sin instalar `gcloud` ni ninguna otra herramienta en la máquina local.
+El devcontainer provee `gcloud` y el Docker CLI dentro de un container; el Docker CLI habla
+con el daemon del host (patrón "Docker outside of Docker"), así que `bash docker/start.sh`
+levanta los servicios en el host como si se corriera desde afuera.
+
+Las credenciales de `gcloud` se persisten en `~/.config/gcloud` del host vía bind mount,
+por lo que sobreviven reconstrucciones del devcontainer.
+
+**Requisitos para el developer (sin cambios en el repo una vez creado el devcontainer)**
+
+El developer solo necesita que su cuenta de Google esté agregada al proyecto GCP con el
+rol `Artifact Registry Reader` (lo hace el admin una vez). No se requiere service account
+ni credenciales adicionales.
+
+**Flujo de primer setup**
+
+1. Abrir el repo en VS Code → "Reopen in Container" (requiere la extensión Dev Containers)
+2. Una sola vez: `gcloud auth login` (abre browser en el host)
+3. De ahí en adelante: `bash docker/start.sh` funciona sin cambios
+
+**Implementación**
+
+Crear `.devcontainer/devcontainer.json`:
+
+```json
+{
+  "name": "Bazaar Local Dev",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/devcontainers/features/google-cloud-cli:1": {}
+  },
+  "mounts": [
+    {
+      "source": "${localEnv:HOME}/.config/gcloud",
+      "target": "/home/vscode/.config/gcloud",
+      "type": "bind"
+    }
+  ]
+}
+```
+
+**Mensaje del commit (propuesta)**
+
+```
+chore: add devcontainer with gcloud and docker-outside-of-docker
+```
+
+---
+
 ## Definition of Done del plan
 
 - `bash docker/start.sh` levanta todos los servicios sin errores.
@@ -1113,6 +1170,7 @@ Antes de poder completar y verificar el compose, hay que obtener esta informaci�
 | DC.3 | chore | `chore: add docker-compose.local.yml for full local stack`           | —    |
 | DC.4 | chore | `chore: add start.sh and stop.sh scripts for local stack management` | —    |
 | DC.5 | docs  | `docs: add local setup guide`                                        | —    |
+| DC.6 | chore | `chore: add devcontainer with gcloud and docker-outside-of-docker`   | —    |
 
 ## Notas de ejecución
 
