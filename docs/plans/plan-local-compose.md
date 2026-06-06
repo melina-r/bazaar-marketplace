@@ -22,7 +22,7 @@ commits: []
 - [x] CP-DC.1 — Scaffold: estructura base del repo y `.gitignore`
 - [x] CP-DC.2 — `docker/init-databases.sh` + `docker/.env.local.example`
 - [x] CP-DC.3 — `docker/docker-compose.local.yml`
-- [ ] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
+- [x] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
 - [ ] CP-DC.5 — `docs/local-setup.md`
 - [ ] CP-DC.6 — `.devcontainer/devcontainer.json`
 
@@ -608,7 +608,7 @@ chore: add docker-compose.local.yml for full local stack
 
 ### CP-DC.4 — `docker/start.sh` y `docker/stop.sh`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
