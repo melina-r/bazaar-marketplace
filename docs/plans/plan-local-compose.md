@@ -19,9 +19,9 @@ commits: []
 
 ## Progreso
 
-- [ ] CP-DC.1 — Scaffold: estructura base del repo y `.gitignore`
-- [ ] CP-DC.2 — `docker/init-databases.sh` + `docker/.env.local.example`
-- [ ] CP-DC.3 — `docker/docker-compose.local.yml`
+- [x] CP-DC.1 — Scaffold: estructura base del repo y `.gitignore`
+- [x] CP-DC.2 — `docker/init-databases.sh` + `docker/.env.local.example`
+- [x] CP-DC.3 — `docker/docker-compose.local.yml`
 - [ ] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
 - [ ] CP-DC.5 — `docs/local-setup.md`
 
@@ -179,7 +179,7 @@ Registry. El resultado debe:
 
 ### CP-DC.1 — Scaffold: estructura base del repo y `.gitignore`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -249,7 +249,7 @@ chore: scaffold folder structure and gitignore
 
 ### CP-DC.2 — Init script y variables de entorno
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -345,7 +345,7 @@ chore: add Postgres init script and env template
 
 ### CP-DC.3 — `docker/docker-compose.local.yml`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
