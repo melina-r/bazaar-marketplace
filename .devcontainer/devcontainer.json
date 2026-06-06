@@ -1,0 +1,17 @@
+{
+  "name": "Bazaar Local Dev",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  "workspaceFolder": "${localWorkspaceFolder}",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/devcontainers/features/google-cloud-cli:1": {}
+  },
+  "mounts": [
+    {
+      "source": "${localEnv:HOME}/.config/gcloud",
+      "target": "${localEnv:HOME}/.config/gcloud",
+      "type": "bind"
+    }
+  ]
+}

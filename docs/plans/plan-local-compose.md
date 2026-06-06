@@ -23,8 +23,8 @@ commits: []
 - [x] CP-DC.2 — `docker/init-databases.sh` + `docker/.env.local.example`
 - [x] CP-DC.3 — `docker/docker-compose.local.yml`
 - [x] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
-- [ ] CP-DC.5 — `docs/local-setup.md`
-- [ ] CP-DC.6 — `.devcontainer/devcontainer.json`
+- [x] CP-DC.5 — `docs/local-setup.md`
+- [x] CP-DC.6 — `.devcontainer/devcontainer.json`
 
 ---
 
@@ -801,7 +801,7 @@ chore: add start.sh and stop.sh scripts for local stack management
 
 ### CP-DC.5 — `docs/local-setup.md`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -1077,7 +1077,7 @@ docs: add local setup guide
 
 ### CP-DC.6 — `.devcontainer/devcontainer.json`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
