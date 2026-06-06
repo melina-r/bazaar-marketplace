@@ -2,45 +2,39 @@
 # Docker Compose — Marketplace Bazaar (entorno local)
 #
 # Uso:
-#   bash docker/start.sh          → arranca todo
-#   bash docker/stop.sh           → para y elimina contenedores
-#   bash docker/stop.sh --reset-data → para + borra datos de la DB
+#   bash docker/start.sh                  → arranca todo
+#   bash docker/stop.sh                   → para y elimina contenedores
+#   bash docker/stop.sh --reset-data      → para + borra datos de la DB
 #
-# Las variables ${VAR} se leen del archivo docker/.env.local.
+# Las variables ${VAR} se leen de docker/.env.local.
 # Copiá docker/.env.local.example a docker/.env.local antes de usar.
 # =============================================================================
 name: bazaar-local
 
 services:
-  # ── Base de datos ────────────────────────────────────────────────────────────
-  # Un solo Postgres con una base de datos por microservicio.
-  # Las DBs se crean en el primer arranque mediante init-databases.sh.
-  # Si docker/data/postgres/ ya existe, el init script se saltea (Postgres lo ignora).
+
   db:
     image: postgres:16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${PG_USER}
       POSTGRES_PASSWORD: ${PG_PASSWORD}
-      POSTGRES_DB: postgres # DB por defecto requerida por la imagen oficial
+      POSTGRES_DB: postgres
     volumes:
       - type: bind
         source: ./init-databases.sh
         target: /docker-entrypoint-initdb.d/init-databases.sh
       - type: bind
         source: ./data/postgres
-        target: /var/lib/postgresql/data # los datos quedan en docker/data/postgres/
+        # ⚠ init-databases.sh solo corre cuando este directorio está vacío.
+        # Para forzar una recreación limpia: bash docker/stop.sh --reset-data
+        target: /var/lib/postgresql/data
     ports:
-      - "5432:5432" # accesible desde el host: psql -h localhost -U is2 -d orders_db
-    # El healthcheck lo define la imagen oficial de postgres:16 internamente.
-    # Los servicios que dependen de db usan condition: service_healthy.
+      - "5432:5432"
 
-  # ── Perfiles ─────────────────────────────────────────────────────────────────
-  # Gestiona identidad de usuarios: mapea Firebase UID ↔ profile_id.
-  # profile_id es el identificador que todos los demás servicios usan para referirse a un usuario.
   bazaar-profiles-api:
     image: ${REGISTRY_BASE}/bazaar-profiles-api:${TAG_PROFILES}
-    # Para usar un build local en vez del registry (útil si estás trabajando en este servicio):
+    # Para usar build local:
     #   build:
     #     context: /ruta/al/repo/bazaar-profiles
     #     dockerfile: Dockerfile
@@ -60,9 +54,6 @@ services:
       db:
         condition: service_healthy
 
-  # ── Productos ─────────────────────────────────────────────────────────────────
-  # Catálogo de productos y gestión de stock.
-  # Órdenes lo llama directamente (sin gateway) para lock/release de stock.
   bazaar-products-api:
     image: ${REGISTRY_BASE}/bazaar-products-api:${TAG_PRODUCTS}
     restart: unless-stopped
@@ -80,9 +71,6 @@ services:
       db:
         condition: service_healthy
 
-  # ── Carrito ───────────────────────────────────────────────────────────────────
-  # Carrito de compras del buyer.
-  # Órdenes lo llama directamente (sin gateway) para leer el carrito y vaciarlo post-pago.
   bazaar-cart-api:
     image: ${REGISTRY_BASE}/bazaar-cart-api:${TAG_CART}
     restart: unless-stopped
@@ -96,19 +84,14 @@ services:
       db:
         condition: service_healthy
 
-  # ── Pagos ─────────────────────────────────────────────────────────────────────
-  # Crea sesiones de pago con Stripe. Recibe webhooks de Stripe y los reenvía a Órdenes.
-  #
-  # ⚠ IMPORTANTE: Pagos llama de vuelta a Órdenes con el resultado del pago:
-  #   POST http://bazaar-orders-api:8080/internal/orders/{id}/payment-callback
-  # → Por eso necesita ORDERS_SERVICE_URL. Confirmar con el equipo de Pagos el nombre exacto
-  #   de esa variable en su configuración.
   bazaar-payments-api:
     image: ${REGISTRY_BASE}/bazaar-payments-api:${TAG_PAYMENTS}
     restart: unless-stopped
     environment:
       PORT: 8080
-      ORDERS_SERVICE_URL: http://bazaar-orders-api:8080 # ← confirmar nombre con equipo Pagos
+      # ⚠ Pagos llama de vuelta a Órdenes con el resultado del pago.
+      # Confirmar con el equipo de Pagos el nombre exacto de esta variable.
+      ORDERS_SERVICE_URL: http://bazaar-orders-api:8080
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
       # TODO: completar con otras variables que requiera el servicio de Pagos.
@@ -118,17 +101,9 @@ services:
       db:
         condition: service_healthy
 
-  # ── Órdenes ───────────────────────────────────────────────────────────────────
-  # Orquestador del checkout y ciclo de vida post-venta.
-  # Llama a Productos (stock), Carrito (lectura/vaciado) y Pagos (sesión de cobro).
-  # Tiene un job interno (TTL) que cancela órdenes PENDING abandonadas cada 60 segundos.
-  #
-  # ⚠ NO definir K_SERVICE: ese env var indica que el servicio está corriendo en Cloud Run
-  #   y activa la autenticación con Google ID tokens. Sin él, los llamados entre servicios
-  #   salen sin Authorization header — correcto para desarrollo local.
   bazaar-orders-api:
     image: ${REGISTRY_BASE}/bazaar-orders-api:${TAG_ORDERS}
-    # Para usar un build local (útil si estás modificando el servicio de Órdenes):
+    # Para usar build local:
     #   build:
     #     context: /ruta/al/repo/bazaar-orders
     #     dockerfile: Dockerfile
@@ -142,7 +117,6 @@ services:
       PG_HOST: ${PG_HOST}
       PG_PORT: ${PG_PORT}
       PG_DB: orders_db
-      # URLs de servicios internos — usan los nombres de los servicios de este compose
       PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
       PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
       CART_SERVICE_URL: http://bazaar-cart-api:8080
@@ -151,9 +125,11 @@ services:
       PAYMENTS_SERVICE_TIMEOUT_SECONDS: "5.0"
       PROFILES_SERVICE_URL: http://bazaar-profiles-api:8080
       PROFILES_SERVICE_TIMEOUT_SECONDS: "5.0"
-      # TTL job: cancela órdenes PENDING abandonadas
-      TTL_PENDING_SECONDS: "900" # 900 = 15 minutos
-      PURGE_INTERVAL_SECONDS: "60" # chequear cada 60 segundos
+      TTL_PENDING_SECONDS: "900"
+      PURGE_INTERVAL_SECONDS: "60"
+      # ⚠ NO definir K_SERVICE: activa autenticación con Google ID tokens (Cloud Run).
+      # Sin esta variable los llamados entre servicios salen sin Authorization header,
+      # que es el comportamiento correcto en local.
     ports:
       - "8001:8080"
     depends_on:
@@ -168,34 +144,21 @@ services:
       bazaar-profiles-api:
         condition: service_healthy
 
-  # ── API Gateway ───────────────────────────────────────────────────────────────
-  # Punto de entrada único para el FRONT (mobile, backoffice).
-  # Valida el JWT de Firebase del header Authorization, extrae el Firebase UID,
-  # consulta Perfiles para obtener el profile_id, y propaga los tres headers internos:
-  #   X-User-ID: <firebase_uid>
-  #   X-User-Profile-ID: <profile_id>
-  #   X-User-Role: customer | admin
-  # Sin estos headers, los microservicios no saben quién es el usuario.
-  #
-  # Si hacés requests directos al puerto 8001 (Órdenes) sin pasar por el gateway,
-  # tenés que poner esos tres headers a mano.
   bazaar-gateway:
     image: ${REGISTRY_BASE}/bazaar-gateway:${TAG_GATEWAY}
     restart: unless-stopped
     environment:
       PORT: 8080
-      # URLs de microservicios — el gateway los enruta por path
       ORDERS_SERVICE_URL: http://bazaar-orders-api:8080
       PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
       CART_SERVICE_URL: http://bazaar-cart-api:8080
       PAYMENTS_SERVICE_URL: http://bazaar-payments-api:8080
       PROFILES_SERVICE_URL: http://bazaar-profiles-api:8080
-      # Firebase: necesario para validar JWTs
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
       # TODO: completar con otras variables que requiera el Gateway.
       # Pedirle al equipo de Gateway su .env.example.
     ports:
-      - "8000:8080" # ← entrada pública del sistema local
+      - "8000:8080"
     depends_on:
       bazaar-orders-api:
         condition: service_healthy
