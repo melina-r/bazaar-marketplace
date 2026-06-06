@@ -1109,6 +1109,8 @@ Crear `.devcontainer/devcontainer.json`:
 {
   "name": "Bazaar Local Dev",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  "workspaceFolder": "${localWorkspaceFolder}",
   "features": {
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
     "ghcr.io/devcontainers/features/google-cloud-cli:1": {}
@@ -1116,12 +1118,21 @@ Crear `.devcontainer/devcontainer.json`:
   "mounts": [
     {
       "source": "${localEnv:HOME}/.config/gcloud",
-      "target": "/home/vscode/.config/gcloud",
+      "target": "${localEnv:HOME}/.config/gcloud",
       "type": "bind"
     }
   ]
 }
 ```
+
+> **Por qué `workspaceMount` con el mismo path en ambos lados**: el Docker CLI dentro del
+> devcontainer habla con el daemon del host. Cuando el compose resuelve los bind mounts
+> (`./data/postgres`), el path lo interpreta el daemon del host. Si el workspace estuviera
+> montado en `/workspaces/bazaar-compose` (default de VS Code), el daemon recibiría ese path
+> y fallaría porque no existe en el host. Con `target=${localWorkspaceFolder}` el path es
+> idéntico en ambos lados y los bind mounts del compose funcionan igual dentro o fuera del
+> devcontainer. Lo mismo aplica al mount de gcloud: se guarda en el path real del host para
+> que persista entre reconstrucciones del container.
 
 **Mensaje del commit (propuesta)**
 
