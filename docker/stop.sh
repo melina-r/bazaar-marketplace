@@ -25,8 +25,15 @@ echo "  ✓ Contenedores eliminados."
 if [ "$RESET_DATA" = true ]; then
   echo ""
   echo "→ Eliminando datos de las bases de datos..."
-  rm --recursive --force "$SCRIPT_DIR/data/postgres"
-  rm --recursive --force "$SCRIPT_DIR/data/mongo"
+  # postgres y mongo escriben los datos como su usuario interno (UID 999),
+  # por lo que el usuario del host no tiene permisos para borrarlos directamente.
+  # Se borran desde un contenedor descartable corriendo como root, que sí puede.
+  # BusyBox (la imagen alpine) solo entiende las opciones cortas de rm.
+  docker run \
+    --rm \
+    --volume "$SCRIPT_DIR/data:/data" \
+    alpine \
+    rm -rf /data/postgres /data/mongo
   echo "  ✓ Datos eliminados."
   echo ""
   echo "  La próxima vez que corras start.sh la DB se recreará desde cero."
