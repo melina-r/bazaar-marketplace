@@ -22,9 +22,13 @@ usando Docker.
 
 ### Opcionales
 
-- `psql` — para conectarse directamente a la base de datos
+- `psql` — para conectarse directamente a Postgres
   - Mac: `brew install libpq && brew link --force libpq`
   - Ubuntu/Debian: `sudo apt install postgresql-client`
+
+- `mongosh` — para conectarse directamente a MongoDB
+  - Mac: `brew install mongosh`
+  - Ubuntu/Debian/Instalador: https://www.mongodb.com/docs/mongodb-shell/install/
 
 ---
 
@@ -69,12 +73,14 @@ cp docker/.env.local.example docker/.env.local
 
 Abrir `docker/.env.local` y completar los valores marcados con `*` en el ejemplo:
 
-| Variable                | Dónde encontrarla                                                              |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `REGISTRY_BASE`         | Pedirle a alguien del equipo que ya lo tenga, o ver `gcloud run services list --format="table(name, image)"` |
-| `FIREBASE_PROJECT_ID`   | Consola de Firebase > Configuración del proyecto                               |
-| `STRIPE_SECRET_KEY`     | dashboard.stripe.com > Developers > API keys (modo Test → `sk_test_...`)       |
-| `STRIPE_WEBHOOK_SECRET` | dashboard.stripe.com > Developers > Webhooks (modo Test → `whsec_...`)         |
+| Variable                                                                          | Dónde encontrarla                                                                                                              |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `REGISTRY_BASE`                                                                   | Pedirle a alguien del equipo que ya lo tenga, o ver `gcloud run services list --format="table(name, image)"`                   |
+| `FIREBASE_CREDENTIALS_PATH`                                                       | Ruta absoluta al JSON del Firebase Admin SDK. Generarlo en Firebase Console > Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                                     | dashboard.stripe.com > Developers > API keys / Webhooks (modo Test → `sk_test_...` / `whsec_...`)                              |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`                                     | Credenciales de AWS con permisos sobre los buckets de S3 — pedirlas a alguien del equipo con acceso                            |
+| `PROFILES_AWS_REGION` / `PROFILES_AWS_S3_BUCKET`                                  | Región y nombre del bucket S3 de Perfiles (fotos de perfil de usuarios) — pedirlos al equipo                                   |
+| `PRODUCTS_AWS_REGION` / `PRODUCTS_AWS_S3_BUCKET`                                  | Región y nombre del bucket S3 de Productos (imágenes de productos) — pedirlos al equipo                                        |
 
 > Usar siempre las keys de **TEST** de Stripe, nunca las de producción.
 
@@ -122,13 +128,21 @@ docker compose --file docker/docker-compose.local.yml logs --follow
 docker compose --file docker/docker-compose.local.yml logs --follow bazaar-orders-api
 ```
 
-### Conectarse a la base de datos
+### Conectarse a las bases de datos
+
+Postgres (todos los servicios excepto Carrito):
 
 ```bash
 psql --host=localhost --username=is2 --command="\l"
 
 psql --host=localhost --username=is2 --dbname=orders_db
 # password: password
+```
+
+MongoDB (servicio de Carrito):
+
+```bash
+mongosh "mongodb://is2:password@localhost:27017/carts_db?authSource=admin"
 ```
 
 ---
@@ -145,7 +159,8 @@ psql --host=localhost --username=is2 --dbname=orders_db
 | 8005     | Perfiles    | Acceso directo.                                                           |
 | 8006     | Reviews     | Acceso directo.                                                           |
 | 8007     | Wishlists   | Acceso directo.                                                           |
-| 5432     | Postgres    | Base de datos.                                                            |
+| 5432     | Postgres    | Base de datos (todos los servicios excepto Carrito).                     |
+| 27017    | MongoDB     | Base de datos del servicio de Carrito.                                   |
 
 ### Hacer requests sin el Gateway
 
