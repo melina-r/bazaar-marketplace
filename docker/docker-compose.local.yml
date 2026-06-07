@@ -9,13 +9,31 @@
 # Las variables ${VAR} se leen de docker/.env.local.
 # Copiá docker/.env.local.example a docker/.env.local antes de usar.
 #
-# ⚠ Estado actual: bazaar-cart-api requiere MongoDB (CP-DC.7, pendiente).
-#   Hasta que DC.7 esté completo, bazaar-cart-api no arrancará y los servicios
-#   que dependen de él (bazaar-orders-api, bazaar-gateway) tampoco.
 # =============================================================================
 name: bazaar-local
 
 services:
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes:
+      - type: bind
+        source: ./data/mongo
+        target: /data/db
+    ports:
+      - "27017:27017"
+    # ⚠ La imagen oficial mongo:7 no define HEALTHCHECK. Se define acá para que
+    # condition: service_healthy funcione en los servicios que dependen de Mongo.
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')", "--quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   db:
     image: postgres:16
@@ -94,15 +112,17 @@ services:
       PORT: 8080
       ENVIRONMENT: development
       LOG_INCOMING_HTTP_REQUESTS: "true"
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
+      MONGO_DB: carts_db
       PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
       PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
-      # TODO (CP-DC.7): agregar MONGO_URI y MONGO_DB cuando se agregue el contenedor mongo
     ports:
       - "8003:8080"
     depends_on:
+      mongo:
+        condition: service_healthy
       bazaar-products-api:
         condition: service_healthy
-      # TODO (CP-DC.7): agregar mongo: condition: service_healthy
 
   bazaar-payments-api:
     image: ${REGISTRY_BASE}/bazaar-payments:${TAG_PAYMENTS}

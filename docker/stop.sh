@@ -24,8 +24,9 @@ echo "  ✓ Contenedores eliminados."
 
 if [ "$RESET_DATA" = true ]; then
   echo ""
-  echo "→ Eliminando datos de la base de datos (docker/data/postgres/)..."
+  echo "→ Eliminando datos de las bases de datos..."
   rm --recursive --force "$SCRIPT_DIR/data/postgres"
+  rm --recursive --force "$SCRIPT_DIR/data/mongo"
   echo "  ✓ Datos eliminados."
   echo ""
   echo "  La próxima vez que corras start.sh la DB se recreará desde cero."

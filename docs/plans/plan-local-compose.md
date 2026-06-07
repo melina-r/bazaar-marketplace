@@ -32,7 +32,7 @@ commits:
 - [x] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
 - [x] CP-DC.5 — `docs/local-setup.md`
 - [x] CP-DC.6 — `.devcontainer/devcontainer.json`
-- [ ] CP-DC.7 — Agregar MongoDB al compose y actualizar servicios que lo usan
+- [x] CP-DC.7 — Agregar MongoDB al compose y actualizar servicios que lo usan
 
 ---
 
@@ -1152,7 +1152,7 @@ chore: add devcontainer with gcloud and docker-outside-of-docker
 
 ### CP-DC.7 — Agregar MongoDB al compose y actualizar servicios que lo usan
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
