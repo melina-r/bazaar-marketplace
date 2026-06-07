@@ -35,7 +35,7 @@ services:
       retries: 5
       start_period: 30s
 
-  db:
+  postgres:
     image: postgres:16
     restart: unless-stopped
     environment:
@@ -74,7 +74,7 @@ services:
     ports:
       - "8002:8080"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
 
   bazaar-profiles-api:
@@ -99,7 +99,7 @@ services:
     ports:
       - "8005:8080"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
       bazaar-products-api:
         condition: service_healthy
@@ -143,7 +143,7 @@ services:
     ports:
       - "8004:8080"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
 
   bazaar-orders-api:
@@ -179,7 +179,7 @@ services:
     ports:
       - "8001:8080"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
       bazaar-products-api:
         condition: service_healthy
@@ -208,7 +208,7 @@ services:
     ports:
       - "8006:8080"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
       bazaar-orders-api:
         condition: service_healthy
@@ -231,7 +231,7 @@ services:
     ports:
       - "8007:8080"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
       bazaar-products-api:
         condition: service_healthy
