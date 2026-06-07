@@ -4,7 +4,14 @@ plan: local-compose
 nombre: Docker Compose local — Marketplace Bazaar completo
 fecha_inicio: 2026-06-05
 fecha_cierre:
-commits: []
+commits:
+  - af28728  # DC.1 scaffold
+  - 30129f7  # DC.2 init script + env template
+  - d499dcd  # DC.3 docker-compose.local.yml (primera versión)
+  - b32a564  # DC.4 start.sh + stop.sh
+  - 8772d88  # DC.5 local-setup.md
+  - 61756d8  # DC.6 devcontainer
+  - f94c7e5  # compose completo con todos los servicios y env vars reales
 ---
 
 # Plan local-compose — Docker Compose local para el Marketplace Bazaar
@@ -1196,7 +1203,7 @@ chore: add MongoDB service and update dependent services
 - `bash docker/start.sh` levanta todos los servicios sin errores.
 - `docker ps` muestra todos los contenedores en estado `healthy`.
 - `curl http://localhost:8001/livez` devuelve `{"status":"alive"}`.
-- `psql -h localhost -U is2 -c "\l"` lista `orders_db`, `products_db`, `cart_db`, `payments_db`, `profiles_db`.
+- `psql -h localhost -U is2 -c "\l"` lista `orders_db`, `products_db`, `payments_db`, `profiles_db`, `reviews_db`, `wishlists_db`.
 - `bash docker/stop.sh` para todo limpiamente.
 - `bash docker/stop.sh --reset-data` borra los datos y el próximo `start.sh` recrea las DBs desde cero.
 - `docker/.env.local` no está commiteado (`.gitignore` lo excluye).
@@ -1228,13 +1235,14 @@ Antes de poder completar y verificar el compose, hay que obtener esta informaci�
 
 | CP   | Tipo  | Mensaje                                                              | Hash |
 | ---- | ----- | -------------------------------------------------------------------- | ---- |
-| DC.1 | chore | `chore: scaffold folder structure and gitignore`                     | —    |
-| DC.2 | chore | `chore: add Postgres init script and env template`                   | —    |
-| DC.3 | chore | `chore: add docker-compose.local.yml for full local stack`           | —    |
-| DC.4 | chore | `chore: add start.sh and stop.sh scripts for local stack management` | —    |
-| DC.5 | docs  | `docs: add local setup guide`                                        | —    |
-| DC.6 | chore | `chore: add devcontainer with gcloud and docker-outside-of-docker`   | —    |
-| DC.7 | chore | `chore: add MongoDB service and update dependent services`            | —    |
+| DC.1 | chore | `chore: scaffold folder structure and gitignore`                     | af28728 |
+| DC.2 | chore | `chore: add Postgres init script and env template`                   | 30129f7 |
+| DC.3 | chore | `chore: add docker-compose.local.yml for full local stack`           | d499dcd |
+| DC.4 | chore | `chore: add start.sh and stop.sh scripts for local stack management` | b32a564 |
+| DC.5 | docs  | `docs: add local setup guide`                                        | 8772d88 |
+| DC.6 | chore | `chore: add devcontainer with gcloud and docker-outside-of-docker`   | 61756d8 |
+| —    | chore | `chore: complete compose with all services and env vars`             | f94c7e5 |
+| DC.7 | chore | `chore: add MongoDB service and update dependent services`           | —       |
 
 ## Notas de ejecución
 
