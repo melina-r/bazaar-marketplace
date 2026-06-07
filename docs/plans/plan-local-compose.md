@@ -1,9 +1,9 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: local-compose
 nombre: Docker Compose local — Marketplace Bazaar completo
 fecha_inicio: 2026-06-05
-fecha_cierre:
+fecha_cierre: 2026-06-06
 commits:
   - af28728  # DC.1 scaffold
   - 30129f7  # DC.2 init script + env template
@@ -12,6 +12,7 @@ commits:
   - 8772d88  # DC.5 local-setup.md
   - 61756d8  # DC.6 devcontainer
   - f94c7e5  # compose completo con todos los servicios y env vars reales
+  - 66d4843  # DC.7 MongoDB + rename db→postgres
 ---
 
 # Plan local-compose — Docker Compose local para el Marketplace Bazaar
@@ -1242,7 +1243,7 @@ Antes de poder completar y verificar el compose, hay que obtener esta informaci�
 | DC.5 | docs  | `docs: add local setup guide`                                        | 8772d88 |
 | DC.6 | chore | `chore: add devcontainer with gcloud and docker-outside-of-docker`   | 61756d8 |
 | —    | chore | `chore: complete compose with all services and env vars`             | f94c7e5 |
-| DC.7 | chore | `chore: add MongoDB service and update dependent services`           | —       |
+| DC.7 | chore | `chore: add MongoDB service and update dependent services`           | 66d4843 |
 
 ## Notas de ejecución
 
