@@ -143,6 +143,8 @@ psql --host=localhost --username=is2 --dbname=orders_db
 | 8003     | Carrito     | Acceso directo.                                                           |
 | 8004     | Pagos       | Acceso directo.                                                           |
 | 8005     | Perfiles    | Acceso directo.                                                           |
+| 8006     | Reviews     | Acceso directo.                                                           |
+| 8007     | Wishlists   | Acceso directo.                                                           |
 | 5432     | Postgres    | Base de datos.                                                            |
 
 ### Hacer requests sin el Gateway

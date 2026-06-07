@@ -25,6 +25,7 @@ commits: []
 - [x] CP-DC.4 — `docker/start.sh` + `docker/stop.sh`
 - [x] CP-DC.5 — `docs/local-setup.md`
 - [x] CP-DC.6 — `.devcontainer/devcontainer.json`
+- [ ] CP-DC.7 — Agregar MongoDB al compose y actualizar servicios que lo usan
 
 ---
 
@@ -1142,6 +1143,54 @@ chore: add devcontainer with gcloud and docker-outside-of-docker
 
 ---
 
+### CP-DC.7 — Agregar MongoDB al compose y actualizar servicios que lo usan
+
+**Estado:** pending
+
+**Idea / Por qué**
+
+`bazaar-carts` (y posiblemente otros servicios) usan MongoDB en lugar de Postgres.
+El compose actual no tiene contenedor de Mongo. Los servicios que usen Mongo configuran
+su `MONGO_URI` apuntando al hostname `db` (igual que Postgres en dev aislado) — en el
+compose hay que overridear ese hostname para que apunte al contenedor de Mongo, sin
+tocar el de Postgres.
+
+**Decisiones a cerrar antes de implementar**
+
+- Confirmar qué otros servicios además de `bazaar-carts` usan MongoDB
+- Confirmar si algún servicio usa ambas DBs (Postgres + Mongo)
+- Definir si las credenciales de Mongo van a `.env.local` o hardcodeadas (como Postgres local)
+
+**Implementación (borrador)**
+
+1. Agregar servicio `mongo` al compose:
+   ```yaml
+   mongo:
+     image: mongo:7
+     restart: unless-stopped
+     environment:
+       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+     volumes:
+       - type: bind
+         source: ./data/mongo
+         target: /data/db
+     ports:
+       - "27017:27017"
+   ```
+2. Agregar `./data/mongo` al `.gitignore` y un `.gitkeep`
+3. Agregar `MONGO_USER` y `MONGO_PASSWORD` al `.env.local.example`
+4. En cada servicio que use Mongo, overridear `MONGO_URI` con el hostname `mongo`
+5. Actualizar `depends_on` de los servicios que usen Mongo para esperar a `mongo`
+
+**Mensaje del commit (propuesta)**
+
+```
+chore: add MongoDB service and update dependent services
+```
+
+---
+
 ## Definition of Done del plan
 
 - `bash docker/start.sh` levanta todos los servicios sin errores.
@@ -1162,13 +1211,16 @@ Antes de poder completar y verificar el compose, hay que obtener esta informaci�
 
 | Información                                                                       | Equipo                             | Estado       |
 | --------------------------------------------------------------------------------- | ---------------------------------- | ------------ |
-| `REGISTRY_BASE` (REGION, PROJECT_ID, ARTIFACT_REPO)                               | Cualquier miembro con acceso a GCP | ⬜ pendiente |
-| Nombre exacto de la imagen del Gateway (¿`bazaar-gateway`?)                       | Gateway                            | ⬜ pendiente |
-| Variables de entorno completas de Carrito                                         | Carrito                            | ⬜ pendiente |
-| Variables de entorno completas de Pagos                                           | Pagos                              | ⬜ pendiente |
-| Variables de entorno completas de Gateway                                         | Gateway                            | ⬜ pendiente |
-| Nombre de la variable en Pagos que apunta a la URL de Órdenes (para el callback)  | Pagos                              | ⬜ pendiente |
-| Variables de entorno de Perfiles y Productos (verificar si las listadas alcanzan) | Perfiles / Productos               | ⬜ pendiente |
+| `REGISTRY_BASE` (REGION, PROJECT_ID, ARTIFACT_REPO)                               | Cualquier miembro con acceso a GCP | ✅ conocido (no commiteado, va en `.env.local`) |
+| Nombre exacto de las imágenes (ej. `bazaar-gateway`, sin `-api`)                  | —                                  | ✅ confirmado via URLs de registry              |
+| Variables de entorno completas de Carrito                                         | Carrito                            | ✅ completo (MongoDB — pendiente CP-DC.7)       |
+| Variables de entorno completas de Pagos                                           | Pagos                              | ✅ completo                                     |
+| Variables de entorno completas de Gateway                                         | Gateway                            | ✅ completo                                     |
+| Nombre de la variable en Pagos que apunta a la URL de Órdenes                    | Pagos                              | ✅ es `ORDERS_SERVICE_BASE_URL`                 |
+| Variables de entorno de Perfiles y Productos                                      | Perfiles / Productos               | ✅ completo (ambos usan AWS S3)                 |
+| Variables de entorno de Reviews y Wishlists (servicios no estaban en el plan)    | Reviews / Wishlists                | ✅ completo                                     |
+| Credenciales AWS S3 (Profiles y Products)                                         | Infra / equipo AWS                 | ⬜ pendiente — van en `.env.local`              |
+| Archivo JSON Firebase Admin SDK (Gateway)                                         | Firebase / equipo infra            | ⬜ pendiente — va en path local (`FIREBASE_CREDENTIALS_PATH`) |
 
 ---
 
@@ -1182,6 +1234,7 @@ Antes de poder completar y verificar el compose, hay que obtener esta informaci�
 | DC.4 | chore | `chore: add start.sh and stop.sh scripts for local stack management` | —    |
 | DC.5 | docs  | `docs: add local setup guide`                                        | —    |
 | DC.6 | chore | `chore: add devcontainer with gcloud and docker-outside-of-docker`   | —    |
+| DC.7 | chore | `chore: add MongoDB service and update dependent services`            | —    |
 
 ## Notas de ejecución
 

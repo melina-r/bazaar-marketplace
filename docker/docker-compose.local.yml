@@ -8,6 +8,10 @@
 #
 # Las variables ${VAR} se leen de docker/.env.local.
 # Copiá docker/.env.local.example a docker/.env.local antes de usar.
+#
+# ⚠ Estado actual: bazaar-cart-api requiere MongoDB (CP-DC.7, pendiente).
+#   Hasta que DC.7 esté completo, bazaar-cart-api no arrancará y los servicios
+#   que dependen de él (bazaar-orders-api, bazaar-gateway) tampoco.
 # =============================================================================
 name: bazaar-local
 
@@ -32,69 +36,90 @@ services:
     ports:
       - "5432:5432"
 
-  bazaar-profiles-api:
-    image: ${REGISTRY_BASE}/bazaar-profiles-api:${TAG_PROFILES}
-    # Para usar build local:
-    #   build:
-    #     context: /ruta/al/repo/bazaar-profiles
-    #     dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
-      PORT: 8080
-      PG_HOST: ${PG_HOST}
-      PG_PORT: ${PG_PORT}
-      PG_USER: ${PG_USER}
-      PG_PASSWORD: ${PG_PASSWORD}
-      PG_DB: profiles_db
-      # TODO: completar con otras variables que requiera el servicio de Perfiles.
-      # Pedirle al equipo de Perfiles su .env.example.
-    ports:
-      - "8005:8080"
-    depends_on:
-      db:
-        condition: service_healthy
-
   bazaar-products-api:
-    image: ${REGISTRY_BASE}/bazaar-products-api:${TAG_PRODUCTS}
+    image: ${REGISTRY_BASE}/bazaar-products:${TAG_PRODUCTS}
     restart: unless-stopped
     environment:
+      HOST: 0.0.0.0
       PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
       PG_HOST: ${PG_HOST}
       PG_PORT: ${PG_PORT}
       PG_USER: ${PG_USER}
       PG_PASSWORD: ${PG_PASSWORD}
       PG_DB: products_db
-      # TODO: completar con otras variables que requiera el servicio de Productos.
+      AWS_REGION: ${PRODUCTS_AWS_REGION}
+      AWS_S3_BUCKET: ${PRODUCTS_AWS_S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
     ports:
       - "8002:8080"
     depends_on:
       db:
         condition: service_healthy
 
-  bazaar-cart-api:
-    image: ${REGISTRY_BASE}/bazaar-cart-api:${TAG_CART}
+  bazaar-profiles-api:
+    image: ${REGISTRY_BASE}/bazaar-profiles:${TAG_PROFILES}
     restart: unless-stopped
     environment:
+      HOST: 0.0.0.0
       PORT: 8080
-      # TODO: completar con las variables que requiera el servicio de Carrito.
-      # Pedirle al equipo de Carrito su .env.example.
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: profiles_db
+      AWS_REGION: ${PROFILES_AWS_REGION}
+      AWS_S3_BUCKET: ${PROFILES_AWS_S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
     ports:
-      - "8003:8080"
+      - "8005:8080"
     depends_on:
       db:
         condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
 
-  bazaar-payments-api:
-    image: ${REGISTRY_BASE}/bazaar-payments-api:${TAG_PAYMENTS}
+  bazaar-cart-api:
+    image: ${REGISTRY_BASE}/bazaar-carts:${TAG_CART}
     restart: unless-stopped
     environment:
+      HOST: 0.0.0.0
       PORT: 8080
-      # ⚠ Pagos llama de vuelta a Órdenes con el resultado del pago.
-      # Confirmar con el equipo de Pagos el nombre exacto de esta variable.
-      ORDERS_SERVICE_URL: http://bazaar-orders-api:8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
+      # TODO (CP-DC.7): agregar MONGO_URI y MONGO_DB cuando se agregue el contenedor mongo
+    ports:
+      - "8003:8080"
+    depends_on:
+      bazaar-products-api:
+        condition: service_healthy
+      # TODO (CP-DC.7): agregar mongo: condition: service_healthy
+
+  bazaar-payments-api:
+    image: ${REGISTRY_BASE}/bazaar-payments:${TAG_PAYMENTS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: payments_db
+      ORDERS_SERVICE_BASE_URL: http://bazaar-orders-api:8080
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
-      # TODO: completar con otras variables que requiera el servicio de Pagos.
     ports:
       - "8004:8080"
     depends_on:
@@ -102,7 +127,7 @@ services:
         condition: service_healthy
 
   bazaar-orders-api:
-    image: ${REGISTRY_BASE}/bazaar-orders-api:${TAG_ORDERS}
+    image: ${REGISTRY_BASE}/bazaar-orders:${TAG_ORDERS}
     # Para usar build local:
     #   build:
     #     context: /ruta/al/repo/bazaar-orders
@@ -112,10 +137,11 @@ services:
       HOST: 0.0.0.0
       PORT: 8080
       ENVIRONMENT: development
-      PG_USER: ${PG_USER}
-      PG_PASSWORD: ${PG_PASSWORD}
+      LOG_INCOMING_HTTP_REQUESTS: "true"
       PG_HOST: ${PG_HOST}
       PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
       PG_DB: orders_db
       PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
       PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
@@ -144,19 +170,81 @@ services:
       bazaar-profiles-api:
         condition: service_healthy
 
+  bazaar-reviews-api:
+    image: ${REGISTRY_BASE}/bazaar-reviews:${TAG_REVIEWS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: reviews_db
+      ORDERS_SERVICE_URL: http://bazaar-orders-api:8080
+      ORDERS_SERVICE_TIMEOUT_SECONDS: "5.0"
+    ports:
+      - "8006:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      bazaar-orders-api:
+        condition: service_healthy
+
+  bazaar-wishlists-api:
+    image: ${REGISTRY_BASE}/bazaar-wishlists:${TAG_WISHLISTS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: wishlists_db
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "30.0"
+    ports:
+      - "8007:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
+
   bazaar-gateway:
     image: ${REGISTRY_BASE}/bazaar-gateway:${TAG_GATEWAY}
     restart: unless-stopped
     environment:
+      HOST: 0.0.0.0
       PORT: 8080
-      ORDERS_SERVICE_URL: http://bazaar-orders-api:8080
-      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
-      CART_SERVICE_URL: http://bazaar-cart-api:8080
-      PAYMENTS_SERVICE_URL: http://bazaar-payments-api:8080
-      PROFILES_SERVICE_URL: http://bazaar-profiles-api:8080
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
-      # TODO: completar con otras variables que requiera el Gateway.
-      # Pedirle al equipo de Gateway su .env.example.
+      ENVIRONMENT: development
+      LOG_BODY: "false"
+      CORS_ORIGINS: http://localhost:3000
+      PROFILES_UPSTREAM_URL: http://bazaar-profiles-api:8080
+      CARTS_UPSTREAM_URL: http://bazaar-cart-api:8080
+      PRODUCTS_UPSTREAM_URL: http://bazaar-products-api:8080
+      WISHLISTS_UPSTREAM_URL: http://bazaar-wishlists-api:8080
+      REVIEWS_UPSTREAM_URL: http://bazaar-reviews-api:8080
+      PAYMENTS_UPSTREAM_URL: http://bazaar-payments-api:8080
+      ORDERS_UPSTREAM_URL: http://bazaar-orders-api:8080
+      PROFILE_CACHE_MAX: "50"
+      PROFILE_CACHE_TTL_MS: "3600000"
+      THROTTLE_TTL_MS: "60000"
+      THROTTLE_LIMIT: "100"
+      # ⚠ Firebase Admin SDK — necesario para validar JWTs.
+      # El archivo se monta desde FIREBASE_CREDENTIALS_PATH definido en .env.local.
+      # Descargar desde: Firebase Console > Configuración > Cuentas de servicio > Generar nueva clave privada
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_CREDENTIALS_PATH}
+        target: /run/secrets/firebase-admin.json
+        read_only: true
     ports:
       - "8000:8080"
     depends_on:
@@ -169,4 +257,8 @@ services:
       bazaar-payments-api:
         condition: service_healthy
       bazaar-profiles-api:
+        condition: service_healthy
+      bazaar-reviews-api:
+        condition: service_healthy
+      bazaar-wishlists-api:
         condition: service_healthy
