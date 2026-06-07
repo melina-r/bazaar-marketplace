@@ -53,6 +53,12 @@ services:
         target: /var/lib/postgresql/data
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${PG_USER}", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   bazaar-products-api:
     image: ${REGISTRY_BASE}/bazaar-products:${TAG_PRODUCTS}
