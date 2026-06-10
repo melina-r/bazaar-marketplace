@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import httpx
 
 from app.clients.models.cart_item import CartItem
@@ -18,6 +20,7 @@ class CartAPIResponseBuilder:
 
     def __init__(self, base_url: str) -> None:
         self._url = f"{base_url}/carts/me"
+        self._clear_url = re.compile(rf"{base_url}/internal/carts/[^/]+")
         self._items: list[CartItem] = list(self._DEFAULT_ITEMS)
         self._status_code: int = 200
 
@@ -61,8 +64,8 @@ class CartAPIResponseBuilder:
             json={"data": data, "total": total},
         )
 
-    def clear_url(self) -> str:
-        return self._url
+    def clear_url(self) -> re.Pattern:
+        return self._clear_url
 
     def clear_response(self, status_code: int = 200) -> httpx.Response:
         if status_code != 200:
