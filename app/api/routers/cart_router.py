@@ -104,7 +104,7 @@ def clear_my_cart(
 
 
 @router.delete(
-    "internal/carts/{user_profile_id}",
+    "/internal/carts/{user_profile_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Empty the cart of a user by their profile ID (internal use)",
 )
