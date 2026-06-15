@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 
 @dataclass(frozen=True)
@@ -8,7 +8,7 @@ class OrderNotificationTemplate:
     body_template: str
 
 
-class OrderTag(str, Enum):
+class OrderTag(StrEnum):
     # Order status transitions
     CONFIRMED = "CONFIRMED"
     REJECTED = "REJECTED"
