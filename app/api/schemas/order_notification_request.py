@@ -1,7 +1,9 @@
 from pydantic import BaseModel
 
+from app.services.models.order_notification_tag import OrderTag
+
 
 class OrderNotificationRequest(BaseModel):
-    tag: str
+    tag: OrderTag
     orderId: str
-    profileId: str
+    profileId: int

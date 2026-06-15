@@ -10,3 +10,4 @@ psycopg2-binary
 
 # ========== HTTP Client ========== #
 # httpx==0.28.1
+exponent-server-sdk==2.0.0
