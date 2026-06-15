@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
 
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.header import UserProfileIdDependency
@@ -13,8 +13,9 @@ def register_device_token(
     user_profile_id: UserProfileIdDependency,
     body: RegisterDeviceTokenRequest,
     db: DBSessionDependency,
-) -> None:
+) -> Response:
     DeviceTokenService(db).register(int(user_profile_id), body.pushToken)
+    return Response(status_code=status.HTTP_201_CREATED)
 
 
 @router.delete("/{push_token}", status_code=status.HTTP_204_NO_CONTENT)

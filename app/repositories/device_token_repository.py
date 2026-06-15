@@ -27,6 +27,12 @@ class DeviceTokenRepository:
         ).delete()
         self._db_session.commit()
 
+    def delete_by_token(self, push_token: str) -> None:
+        self._db_session.query(DeviceToken).filter(
+            DeviceToken.push_token == push_token,
+        ).delete()
+        self._db_session.commit()
+
     def get_push_tokens_by_profile_id(self, profile_id: int) -> list[str]:
         rows = (
             self._db_session.query(DeviceToken.push_token)

@@ -14,4 +14,4 @@ def send_order_notification(
     db: DBSessionDependency,
 ) -> None:
     messages = OrderNotificationService(db).build_messages(body.tag, body.orderId, body.profileId)
-    send_expo_notifications(messages)
+    send_expo_notifications(messages, db)
