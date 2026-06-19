@@ -46,7 +46,7 @@ export class CartsController {
     type: ErrorResponseDto,
   })
   getMyCart(@Req() req: RequestWithProfile) {
-    return this.carts.getMyCart(req.user!.uid, req.profileId, req.user!.role);
+    return this.carts.getMyCart(req.user.uid, req.profileId, req.user.role);
   }
 
   @Delete('me')
@@ -58,7 +58,7 @@ export class CartsController {
     type: ErrorResponseDto,
   })
   clearMyCart(@Req() req: RequestWithProfile) {
-    return this.carts.clearMyCart(req.user!.uid, req.profileId, req.user!.role);
+    return this.carts.clearMyCart(req.user.uid, req.profileId, req.user.role);
   }
 
   @Post('me/items')
@@ -71,7 +71,7 @@ export class CartsController {
     type: ErrorResponseDto,
   })
   addItemToMyCart(@Req() req: RequestWithProfile, @Body() body: AddCartItemRequestDto) {
-    return this.carts.addItemToMyCart(req.user!.uid, req.profileId, req.user!.role, body);
+    return this.carts.addItemToMyCart(req.user.uid, req.profileId, req.user.role, body);
   }
 
   @Put('me/items/:product_id')
@@ -93,9 +93,9 @@ export class CartsController {
     @Body() body: UpdateCartItemRequestDto,
   ) {
     return this.carts.updateItemInMyCart(
-      req.user!.uid,
+      req.user.uid,
       req.profileId,
-      req.user!.role,
+      req.user.role,
       product_id,
       body,
     );
@@ -112,11 +112,6 @@ export class CartsController {
     type: ErrorResponseDto,
   })
   removeItemFromMyCart(@Req() req: RequestWithProfile, @Param('product_id') product_id: string) {
-    return this.carts.removeItemFromMyCart(
-      req.user!.uid,
-      req.profileId,
-      req.user!.role,
-      product_id,
-    );
+    return this.carts.removeItemFromMyCart(req.user.uid, req.profileId, req.user.role, product_id);
   }
 }

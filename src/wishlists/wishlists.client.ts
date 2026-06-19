@@ -9,10 +9,7 @@ export class WishlistsClient {
   private readonly upstream: UpstreamHttp;
 
   constructor(factory: UpstreamHttpFactory) {
-    this.upstream = factory.forUpstream(
-      'WISHLISTS_UPSTREAM_URL',
-      'WISHLISTS_AUDIENCE',
-    );
+    this.upstream = factory.forUpstream('WISHLISTS_UPSTREAM_URL', 'WISHLISTS_AUDIENCE');
   }
 
   async getMyWishlist(
@@ -65,11 +62,7 @@ export class WishlistsClient {
     return this.upstream.delete<WishlistItemsResponseDto>(path, headers);
   }
 
-  private identity(
-    userId: string,
-    profileId: number,
-    role: Role,
-  ): Record<string, string> {
+  private identity(userId: string, profileId: number, role: Role): Record<string, string> {
     const missing: string[] = [];
     if (!userId) missing.push('userId');
     if (profileId === undefined || profileId === null) missing.push('profileId');

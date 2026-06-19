@@ -69,7 +69,8 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
         const isGetMe = req.method === 'GET' && req.url === '/wishlists/me';
         const isGetItems = req.method === 'GET' && req.url === '/wishlists/me/items';
         const isAdd = req.method === 'POST' && req.url === '/wishlists/me/items';
-        const isRemove = req.method === 'DELETE' && /^\/wishlists\/me\/items\/.+/.test(req.url ?? '');
+        const isRemove =
+          req.method === 'DELETE' && /^\/wishlists\/me\/items\/.+/.test(req.url ?? '');
 
         if (isGetMe) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -111,10 +112,12 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ 
-            WISHLISTS_UPSTREAM_URL: upstreamBase, 
-            PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9' 
-          })],
+          load: [
+            () => ({
+              WISHLISTS_UPSTREAM_URL: upstreamBase,
+              PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
+            }),
+          ],
         }),
         AuthModule,
         WishlistsModule,
@@ -122,7 +125,9 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
     })
       .overrideProvider(TOKEN_VERIFIER)
       .useValue({
-        verifyIdToken: jest.fn().mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
+        verifyIdToken: jest
+          .fn()
+          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
       })
       .overrideProvider(GcpIdTokenService)
       .useValue({
@@ -243,9 +248,7 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
   it('GET /api/wishlists/me retorna 401 sin Firebase token', async () => {
     received.length = 0;
 
-    await request(app.getHttpServer())
-      .get('/api/wishlists/me')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/wishlists/me').expect(401);
 
     expect(received).toHaveLength(0);
   });
