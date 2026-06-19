@@ -1,10 +1,10 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: fix-checkout-stock-conflict-rejection
 nombre: Rechazar orden cuando falla el lock de stock en checkout
 fecha_inicio: 2026-06-19
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-19
+commits: [532275b, 98c9316, 9fda458]
 ---
 
 # Plan — Rechazar orden cuando falla el lock de stock en checkout
