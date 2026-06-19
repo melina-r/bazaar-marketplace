@@ -1335,12 +1335,12 @@
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "{{x-user-id}}",
+								"value": "{{x-another-user-id}}",
 								"type": "text"
 							},
 							{
 								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}",
+								"value": "{{x-another-profile-id}}",
 								"type": "text"
 							},
 							{
@@ -1448,12 +1448,12 @@
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "{{x-user-id}}",
+								"value": "{{x-another-user-id}}",
 								"type": "text"
 							},
 							{
 								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}",
+								"value": "{{x-another-profile-id}}",
 								"type": "text"
 							},
 							{
@@ -1849,11 +1849,11 @@
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "{{x-user-id}}"
+								"value": "{{x-another-user-id}}"
 							},
 							{
 								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}"
+								"value": "{{x-another-profile-id}}"
 							},
 							{
 								"key": "X-User-Role",
@@ -1909,11 +1909,11 @@
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "{{x-user-id}}"
+								"value": "{{x-another-user-id}}"
 							},
 							{
 								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}"
+								"value": "{{x-another-profile-id}}"
 							},
 							{
 								"key": "X-User-Role",
@@ -2101,11 +2101,11 @@
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "{{x-user-id}}"
+								"value": "{{x-another-user-id}}"
 							},
 							{
 								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}"
+								"value": "{{x-another-profile-id}}"
 							},
 							{
 								"key": "X-User-Role",
@@ -2353,11 +2353,11 @@
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "{{x-user-id}}"
+								"value": "{{x-another-user-id}}"
 							},
 							{
 								"key": "X-User-Profile-ID",
-								"value": "{{x-user-profile-id}}"
+								"value": "{{x-another-profile-id}}"
 							},
 							{
 								"key": "X-User-Role",
@@ -2385,6 +2385,61 @@
 						}
 					},
 					"response": []
+				},
+				{
+				"name": "3.18 GET /catalog excludes seller's own products",
+				"event": [
+					{
+					"listen": "test",
+					"script": {
+						"exec": [
+						"pm.test(\"Status code is 200 OK\", function () {",
+						"    pm.response.to.have.status(200);",
+						"});",
+						"",
+						"var jsonData = pm.response.json();",
+						"var ids = jsonData.data.map(function (p) { return p.id; });",
+						"var productId1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
+						"",
+						"pm.test(\"Seller does not see their own product in catalog\", function () {",
+						"    pm.expect(ids).to.not.include(productId1);",
+						"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+					}
+				],
+				"request": {
+					"method": "GET",
+					"header": [
+					{
+						"key": "X-User-ID",
+						"value": "{{x-user-id}}",
+						"type": "text"
+					},
+					{
+						"key": "X-User-Profile-ID",
+						"value": "{{x-user-profile-id}}",
+						"type": "text"
+					},
+					{
+						"key": "X-User-Role",
+						"value": "{{x-user-customer-role}}",
+						"type": "text"
+					}
+					],
+					"url": {
+					"raw": "{{base_url}}/catalog",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"catalog"
+					]
+					}
+				},
+				"response": []
 				}
 			]
 		}
