@@ -3,7 +3,9 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
+from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.services.models.order_metrics_result import OrderMetricsResult
+from app.services.models.product_sales_entry import ProductSalesEntry
 
 
 class OrderMetricsResponseSchema(BaseModel):
@@ -22,3 +24,26 @@ class OrderMetricsResponseSchema(BaseModel):
             orders_by_interval=metrics.orders_by_interval(),
             total_amount_transacted=metrics.total_amount_transacted(),
         )
+
+
+class ProductSalesEntrySchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    product_id: str
+    title: str
+    units_sold: int
+
+    @classmethod
+    def from_model(cls, entry: ProductSalesEntry) -> "ProductSalesEntrySchema":
+        return cls(
+            product_id=entry.product_id(),
+            title=entry.title(),
+            units_sold=entry.units_sold(),
+        )
+
+
+class TopSellingProductsResponseSchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    data: list[ProductSalesEntrySchema]
+    pagination: PaginationResponseSchema
