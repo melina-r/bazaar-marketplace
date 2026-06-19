@@ -65,7 +65,7 @@ export class SellerProductsController {
   @ApiOperation({ summary: 'Get products of the authenticated user' })
   @ApiOkResponse({ type: MultipleProductsResponseDto })
   getMyProducts(@Req() req: RequestWithProfile) {
-    return this.products.getMyProducts(req.user!.uid, req.profileId, req.user!.role);
+    return this.products.getMyProducts(req.user.uid, req.profileId, req.user.role);
   }
 
   @Get('products/by-ids')
@@ -84,7 +84,7 @@ export class SellerProductsController {
     if (productIds.length === 0) {
       throw new BadRequestException('Se requiere al menos un ids numérico en query');
     }
-    return this.products.getProductsByIds(req.user!.uid, req.profileId, req.user!.role, productIds);
+    return this.products.getProductsByIds(req.user.uid, req.profileId, req.user.role, productIds);
   }
 
   @Post('products')
@@ -104,9 +104,9 @@ export class SellerProductsController {
     @UploadedFiles() images: ProductMultipartImageFile[],
   ) {
     return this.products.createProduct(
-      req.user!.uid,
+      req.user.uid,
       req.profileId,
-      req.user!.role,
+      req.user.role,
       body,
       images ?? [],
     );
@@ -132,9 +132,9 @@ export class SellerProductsController {
     @UploadedFiles() images: ProductMultipartImageFile[],
   ) {
     return this.products.updateProduct(
-      req.user!.uid,
+      req.user.uid,
       req.profileId,
-      req.user!.role,
+      req.user.role,
       product_id,
       body,
       images ?? [],

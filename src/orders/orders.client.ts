@@ -128,10 +128,7 @@ export class OrdersClient {
     const path = qs
       ? `${BAZAAR_ORDERS_UPSTREAM.getMyFulfillments.path}?${qs}`
       : BAZAAR_ORDERS_UPSTREAM.getMyFulfillments.path;
-    return this.upstream.get<SalesListResponseDto>(
-      path,
-      this.identity(userId, profileId, role),
-    );
+    return this.upstream.get<SalesListResponseDto>(path, this.identity(userId, profileId, role));
   }
 
   getFulfillment(

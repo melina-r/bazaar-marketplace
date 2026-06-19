@@ -48,7 +48,9 @@ describe('StripeIpMiddleware', () => {
     it('blocks any IP when list failed to load', async () => {
       jest.spyOn(global, 'fetch').mockRejectedValueOnce(new Error('network error'));
       await middleware.onModuleInit();
-      expect(() => middleware.use(makeReq('1.2.3.4'), {} as never, next)).toThrow(ForbiddenException);
+      expect(() => middleware.use(makeReq('1.2.3.4'), {} as never, next)).toThrow(
+        ForbiddenException,
+      );
       expect(next).not.toHaveBeenCalled();
     });
   });

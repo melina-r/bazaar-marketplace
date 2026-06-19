@@ -25,4 +25,4 @@ export class WishlistItemResponseDto {
 export class WishlistItemsResponseDto {
   @ApiProperty({ type: [WishlistItemResponseDto] })
   data!: WishlistItemResponseDto[];
-}       
+}

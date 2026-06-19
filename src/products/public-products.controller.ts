@@ -1,5 +1,15 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import {
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
   ApiOkResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -7,17 +17,42 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { ProfilesClient } from '../profiles/profiles.client';
 import { ErrorResponseDto } from '../profiles/dto';
+import { TOKEN_VERIFIER, type TokenVerifier } from '../auth/token-verifier.interface';
 import { CatalogResponseDto, ProductCategory, ProductDetailResponseDto, CatalogSort } from './dto';
-import { ProductsClient } from './products.client';
-import type { CatalogQuery } from './products.client';
+import { ProductsClient, type CatalogQuery, type UserIdentity } from './products.client';
 
 @ApiTags('Products')
 @Controller('api')
 export class PublicProductsController {
-  constructor(private readonly products: ProductsClient) {}
+  constructor(
+    private readonly products: ProductsClient,
+    private readonly profiles: ProfilesClient,
+    @Inject(TOKEN_VERIFIER) private readonly tokens: TokenVerifier,
+  ) {}
+
+  private async resolveIdentity(req: Request): Promise<UserIdentity | undefined> {
+    const header = req.headers.authorization;
+    if (!header?.startsWith('Bearer ')) return undefined;
+
+    const idToken = header.slice('Bearer '.length).trim();
+    if (!idToken) {
+      throw new UnauthorizedException('Missing or invalid Authorization header');
+    }
+
+    const user = await this.tokens.verifyIdToken(idToken);
+    const profile = await this.profiles.requireMyUserProfile(user.uid, user.role);
+    return {
+      userId: user.uid,
+      profileId: profile.data.id,
+      role: user.role,
+    };
+  }
 
   @Get('catalog')
+  @ApiBearerAuth('firebase')
   @ApiOperation({ summary: 'Browse the catalog with filters, search and pagination' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number })
@@ -28,8 +63,8 @@ export class PublicProductsController {
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
   @ApiQuery({ name: 'sort', required: false, enum: CatalogSort })
   @ApiOkResponse({ type: CatalogResponseDto })
-  getCatalog(@Query() query: CatalogQuery) {
-    return this.products.getCatalog(query);
+  async getCatalog(@Req() req: Request, @Query() query: CatalogQuery) {
+    return this.products.getCatalog(query, await this.resolveIdentity(req));
   }
 
   @Get('products/:product_id')
