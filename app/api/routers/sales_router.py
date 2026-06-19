@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 from fastapi import status as http_status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.notifications_client import NotificationsClientDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.fulfillment_schemas import SalesListResponseSchema, SaleSummaryResponseSchema
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
@@ -22,11 +23,12 @@ router = APIRouter(prefix="/sales", tags=["sales"])
 def list_my_sales(
     db_session: DBSessionDependency,
     user: UserDependency,
+    notifications_client: NotificationsClientDependency,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
     status: FulfillmentStatus | None = None,
 ) -> SalesListResponseSchema:
-    fulfillments, total = FulfillmentService(db_session).list_my_sales(
+    fulfillments, total = FulfillmentService(db_session, notifications_client).list_my_sales(
         seller_id=user.profile_id(),
         status=status,
         page=page,

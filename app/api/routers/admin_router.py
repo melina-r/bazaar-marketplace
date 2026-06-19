@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.notifications_client import NotificationsClientDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.fulfillment_schemas import (
     OrderHistoryEventResponseSchema,
@@ -75,9 +76,10 @@ def admin_get_order_by_id(
 def admin_get_order_history(
     db_session: DBSessionDependency,
     user: UserDependency,
+    notifications_client: NotificationsClientDependency,
     order_id: int,
 ) -> OrderHistoryResponseSchema:
-    events = FulfillmentService(db_session).admin_get_order_history(
+    events = FulfillmentService(db_session, notifications_client).admin_get_order_history(
         user=user,
         order_id=order_id,
     )

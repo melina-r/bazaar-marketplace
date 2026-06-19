@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.clients.notifications_client import NotificationsClient
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.fulfillment_repository import FulfillmentRepository
 from app.repositories.models.fulfillment import Fulfillment
@@ -13,9 +14,14 @@ from app.services.models.user import User
 class FulfillmentService:
     # ====================== INITIALIZE ====================== #
 
-    def __init__(self, db_session: Session) -> None:
+    def __init__(
+        self,
+        db_session: Session,
+        notifications_client: NotificationsClient,
+    ) -> None:
         self._fulfillment_repo = FulfillmentRepository(db_session)
         self._order_repo = OrderRepository(db_session)
+        self._notifications_client = notifications_client
 
     # ====================== QUERYING ====================== #
 
@@ -72,6 +78,7 @@ class FulfillmentService:
             )
         fulfillment.advance_to_preparing(seller)
         self._fulfillment_repo.save(fulfillment)
+        self._notify_buyer(fulfillment, tag="PREPARING")
         return fulfillment
 
     def ship(self, fulfillment_id: int, seller: User, tracking_code: str | None) -> Fulfillment:
@@ -82,6 +89,7 @@ class FulfillmentService:
             )
         fulfillment.advance_to_shipped(seller, tracking_code)
         self._fulfillment_repo.save(fulfillment)
+        self._notify_buyer(fulfillment, tag="SHIPPED")
         return fulfillment
 
     def confirm_delivery(self, fulfillment_id: int, buyer: User) -> Fulfillment:
@@ -91,6 +99,14 @@ class FulfillmentService:
         return fulfillment
 
     # ====================== PRIVATE ====================== #
+
+    def _notify_buyer(self, fulfillment: Fulfillment, tag: str) -> None:
+        order = self._order_repo.get_by_id(fulfillment.order_id())
+        self._notifications_client.send_order_notification(
+            order_id=fulfillment.order_id(),
+            profile_id=order.buyer_id(),
+            tag=tag,
+        )
 
     def _build_order_history_events(self, order: Order) -> list[HistoryEvent]:
         order_events = [

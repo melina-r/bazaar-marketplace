@@ -24,6 +24,7 @@ class TestOrderRouter:
         products_api: ProductsAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
         profiles_api: ProfilesAPIResponseBuilder,
+        notifications_api,
         api_client: TestClient,
     ) -> None:
         self._cart_api = cart_api

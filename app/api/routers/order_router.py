@@ -6,6 +6,7 @@ from fastapi import status as http_status
 
 from app.api.dependencies.checkout_service import CheckoutServiceDependency
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.notifications_client import NotificationsClientDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.checkout_schemas import CheckoutRequestSchema, CheckoutResponseSchema
 from app.api.schemas.fulfillment_schemas import (
@@ -100,9 +101,10 @@ def get_order_by_id(
 def get_order_history(
     db_session: DBSessionDependency,
     user: UserDependency,
+    notifications_client: NotificationsClientDependency,
     order_id: int,
 ) -> OrderHistoryResponseSchema:
-    events = FulfillmentService(db_session).get_order_history(
+    events = FulfillmentService(db_session, notifications_client).get_order_history(
         order_id=order_id,
         buyer=user,
     )

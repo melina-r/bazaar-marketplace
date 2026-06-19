@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from fastapi import status as http_status
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.notifications_client import NotificationsClientDependency
 from app.api.dependencies.profiles_client import ProfilesClientDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.fulfillment_schemas import (
@@ -22,9 +23,10 @@ def get_fulfillment(
     db_session: DBSessionDependency,
     user: UserDependency,
     profiles_client: ProfilesClientDependency,
+    notifications_client: NotificationsClientDependency,
     fulfillment_id: int,
 ) -> FulfillmentDetailResponseSchema:
-    fulfillment = FulfillmentService(db_session).get_fulfillment(
+    fulfillment = FulfillmentService(db_session, notifications_client).get_fulfillment(
         fulfillment_id=fulfillment_id,
         seller_id=user.profile_id(),
     )
@@ -41,9 +43,10 @@ def prepare_fulfillment(
     db_session: DBSessionDependency,
     user: UserDependency,
     profiles_client: ProfilesClientDependency,
+    notifications_client: NotificationsClientDependency,
     fulfillment_id: int,
 ) -> FulfillmentDetailResponseSchema:
-    fulfillment = FulfillmentService(db_session).prepare(
+    fulfillment = FulfillmentService(db_session, notifications_client).prepare(
         fulfillment_id=fulfillment_id,
         seller=user,
     )
@@ -60,10 +63,11 @@ def ship_fulfillment(
     db_session: DBSessionDependency,
     user: UserDependency,
     profiles_client: ProfilesClientDependency,
+    notifications_client: NotificationsClientDependency,
     fulfillment_id: int,
     body: ShipFulfillmentRequestSchema,
 ) -> FulfillmentDetailResponseSchema:
-    fulfillment = FulfillmentService(db_session).ship(
+    fulfillment = FulfillmentService(db_session, notifications_client).ship(
         fulfillment_id=fulfillment_id,
         seller=user,
         tracking_code=body.tracking_code,
@@ -81,9 +85,10 @@ def confirm_delivery(
     db_session: DBSessionDependency,
     user: UserDependency,
     profiles_client: ProfilesClientDependency,
+    notifications_client: NotificationsClientDependency,
     fulfillment_id: int,
 ) -> FulfillmentDetailResponseSchema:
-    fulfillment = FulfillmentService(db_session).confirm_delivery(
+    fulfillment = FulfillmentService(db_session, notifications_client).confirm_delivery(
         fulfillment_id=fulfillment_id,
         buyer=user,
     )
