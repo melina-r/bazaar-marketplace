@@ -2,12 +2,15 @@ from math import ceil
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from fastapi.params import Depends
 
 from app.api.dependencies.database import DBSessionDependency
+from app.api.dependencies.user import get_optional_user
 from app.api.schemas.catalog_schemas import CatalogItemResponseSchema, CatalogResponseSchema
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.services.models.catalog_sort import CatalogSort
 from app.services.models.product_category import ProductCategory
+from app.services.models.user import User
 from app.services.product_service import ProductService
 
 router = APIRouter(tags=["Catalog"])
@@ -20,6 +23,7 @@ router = APIRouter(tags=["Catalog"])
 )
 def get_catalog(
     db_session: DBSessionDependency,
+    user: Annotated[User | None, Depends(get_optional_user)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
     search_term: Annotated[
@@ -32,6 +36,7 @@ def get_catalog(
     sort: Annotated[CatalogSort | None, Query()] = None,
 ) -> CatalogResponseSchema:
     products, total = ProductService(db_session).get_catalog(
+        user=user,
         page=page,
         page_size=page_size,
         search_term=search_term,

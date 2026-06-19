@@ -127,6 +127,7 @@ class ProductRepository:
 
     def get_catalog(
         self,
+        user: User | None,
         page: int,
         page_size: int,
         search_term: str | None = None,
@@ -143,6 +144,9 @@ class ProductRepository:
             max_price=max_price,
         )
 
+        if user is not None:
+            query = query.filter(Product._seller_id != user.profile_id())
+
         relevance_score: ColumnElement | None = None
         if search_term:
             query = query.filter(self._search_term_filter(search_term))
@@ -155,6 +159,7 @@ class ProductRepository:
             .limit(page_size)
             .all()
         )
+
         return items, total
 
     # ====================== PRIVATE - CATALOG QUERY HELPERS ====================== #

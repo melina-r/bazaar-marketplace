@@ -67,6 +67,7 @@ class ProductService:
         self,
         page: int,
         page_size: int,
+        user: User | None = None,
         search_term: str | None = None,
         categories: list[ProductCategory] | None = None,
         min_price: float | None = None,
@@ -74,6 +75,7 @@ class ProductService:
         sort: CatalogSort | None = None,
     ) -> tuple[list[Product], int]:
         return self._product_repository.get_catalog(
+            user=user,
             page=page,
             page_size=page_size,
             search_term=search_term,

@@ -19,6 +19,13 @@ class TestCatalogRouter:
             "X-User-Role": UserRole.CUSTOMER,
         }
 
+    def _another_customer_headers(self) -> dict:
+        return {
+            "X-User-ID": "another-user-id",
+            "X-User-Profile-ID": "2",
+            "X-User-Role": UserRole.CUSTOMER,
+        }
+
     def _create_product(
         self,
         api_client: TestClient,
@@ -144,6 +151,36 @@ class TestCatalogRouter:
         assert response.status_code == status.HTTP_200_OK
         ids = [item["id"] for item in response.json()["data"]]
         assert ids == [active["id"]]
+
+    def test_get_catalog_excludes_products_from_current_user(
+        self,
+        api_client: TestClient,
+    ) -> None:
+        own_product = self._create_product(api_client, title="Own product")
+
+        other_product_data: dict[str, Any] = {
+            "category": ProductCategory.ELECTRONICS,
+            "title": "Other product",
+            "description": "A product from another seller.",
+            "unitPrice": 199.99,
+            "initialStock": 20,
+        }
+        response = api_client.post(
+            "/products",
+            data=other_product_data,
+            files=[("images", ("image2.jpg", b"fake-image-bytes", "image/jpeg"))],
+            headers=self._another_customer_headers(),
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        other_product = cast(dict, response.json()["data"])
+
+        response = api_client.get("/catalog", headers=self._customer_headers())
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = [item["id"] for item in response.json()["data"]]
+        assert ids == [other_product["id"]]
+        assert own_product["id"] not in ids
+        assert response.json()["pagination"]["total"] == 1
 
     # ====================== TESTS - CATEGORY FILTER ====================== #
 
