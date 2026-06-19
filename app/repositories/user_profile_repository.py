@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import NamedTuple
 
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.exceptions.conflict_error import ConflictError
@@ -125,24 +125,19 @@ class UserProfileRepository:
         user: User,
         page: int,
         page_size: int,
-        optional_name: str | None,
-        optional_email: str | None,
+        optional_name_or_email: str | None,
     ) -> AdminUserProfilesPage:
         query = self._db_session.query(UserProfile)
 
-        name_or_email_conditions: list[ColumnElement[bool]] = []
-        if optional_name is not None:
+        if optional_name_or_email is not None:
             full_name = UserProfile.first_name + " " + UserProfile.last_name
-            name_or_email_conditions.append(
-                UserProfile.first_name.ilike(f"%{optional_name}%")
-                | UserProfile.last_name.ilike(f"%{optional_name}%")
-                | full_name.ilike(f"%{optional_name}%")
+            unaccented_term = func.unaccent(f"%{optional_name_or_email}%")
+            query = query.filter(
+                func.unaccent(UserProfile.first_name).ilike(unaccented_term)
+                | func.unaccent(UserProfile.last_name).ilike(unaccented_term)
+                | func.unaccent(full_name).ilike(unaccented_term)
+                | func.unaccent(UserProfile.email).ilike(unaccented_term)
             )
-        if optional_email is not None:
-            name_or_email_conditions.append(UserProfile.email.ilike(f"%{optional_email}%"))
-
-        if name_or_email_conditions:
-            query = query.filter(or_(*name_or_email_conditions))
 
         offset = (page - 1) * page_size
 

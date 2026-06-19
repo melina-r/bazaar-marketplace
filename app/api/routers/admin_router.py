@@ -37,21 +37,15 @@ def admin_get_user_profiles(
             description="Page size. Total pages ≈ ceil(count / pageSize).",
         ),
     ] = 20,
-    # add user name and email filters
     name: Annotated[
         str | None,
         Query(
             description=(
-                "Filter by first name, last name, or full name "
-                "(e.g. 'Juan', 'Perez' or 'Juan Perez')."
+                "Filter by first name, last name, full name, or email "
+                "(e.g. 'Juan', 'Perez', 'Juan Perez', or 'juan@mail.com')."
             ),
         ),
     ] = None,
-    email: Annotated[
-        str | None,
-        Query(description="Filter by email."),
-    ] = None,
-    # name and email, when both provided, are combined with OR (name matches OR email matches)
 ) -> MultipleUserProfilesResponseSchema:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
@@ -61,7 +55,6 @@ def admin_get_user_profiles(
         page,
         page_size,
         name,
-        email,
     )
     return MultipleUserProfilesResponseSchema(
         data=[

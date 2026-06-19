@@ -111,8 +111,7 @@ class UserProfileService:
         user: User,
         page: int,
         page_size: int,
-        optional_name: str | None,
-        optional_email: str | None,
+        optional_name_or_email: str | None,
     ) -> AdminUserProfilesPage:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
@@ -121,8 +120,7 @@ class UserProfileService:
             user,
             page,
             page_size,
-            optional_name,
-            optional_email,
+            optional_name_or_email,
         )
 
     # ====================== QUERYING - METRICS ====================== #
