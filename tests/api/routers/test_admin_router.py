@@ -186,6 +186,59 @@ class TestAdminRouter:
             "instance": "/admin/orders",
         }
 
+    def test_admin_list_orders_filters_by_order_id(
+        self, mock_cart_clear: Callable, mock_stock_release: Callable
+    ) -> None:
+        confirmed_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
+        self._rejected_order_id(mock_stock_release, buyer_id="buyer_002")
+
+        response = self._client.get(
+            f"/admin/orders?orderId={confirmed_id}", headers=self._admin_headers()
+        )
+
+        assert response.url == f"{APPLICATION_URL}/admin/orders?orderId={confirmed_id}"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [
+                {
+                    "id": confirmed_id,
+                    "buyerId": "buyer_001",
+                    "totalAmount": response.json()["data"][0]["totalAmount"],
+                    "status": "CONFIRMED",
+                    "createdAt": response.json()["data"][0]["createdAt"],
+                }
+            ],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 1,
+                "totalPages": 1,
+                "hasMore": False,
+            },
+        }
+
+    def test_admin_list_orders_filters_by_order_id_returns_empty_when_not_found(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
+
+        response = self._client.get("/admin/orders?orderId=999999", headers=self._admin_headers())
+
+        assert response.url == f"{APPLICATION_URL}/admin/orders?orderId=999999"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 0,
+                "totalPages": 0,
+                "hasMore": False,
+            },
+        }
+
     # ====================== TESTS - GET /admin/orders/{id} ====================== #
 
     def test_admin_get_order_returns_200_with_full_detail(self, mock_cart_clear: Callable) -> None:

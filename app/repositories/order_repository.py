@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
+from sqlalchemy import String, cast
 from sqlalchemy.orm import Session, selectinload
 
 from app.exceptions.not_found_error import NotFoundError
@@ -10,6 +11,7 @@ from app.repositories.models.order_status_history_record import OrderStatusHisto
 from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.order_metrics_result import OrderMetricsResult
 from app.services.models.order_status import OrderStatus
+from app.services.models.product_sales_entry import ProductSalesEntry
 
 
 class OrderRepository:
@@ -78,10 +80,13 @@ class OrderRepository:
         status: OrderStatus | None,
         limit: int,
         offset: int,
+        order_id: str | None = None,
     ) -> tuple[list[Order], int]:
         query = self._db.query(Order)
         if status is not None:
             query = query.filter(Order._status == status)
+        if order_id is not None:
+            query = query.filter(cast(Order._id, String).contains(order_id))
         total = query.count()
         orders = (
             query.options(
@@ -135,6 +140,45 @@ class OrderRepository:
             orders_by_interval=orders_by_interval,
             total_amount_transacted=total_amount_transacted,
         )
+
+    def get_top_selling_products(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[ProductSalesEntry], int]:
+        rows = (
+            self._db.query(OrderItem._product_id, OrderItem._title, OrderItem._quantity)
+            .join(Order, Order._id == OrderItem._order_id)
+            .filter(
+                Order._status == OrderStatus.CONFIRMED,
+                Order._created_at >= start_date,
+                Order._created_at <= end_date,
+            )
+            .all()
+        )
+
+        title_by_product: dict[str, str] = {}
+        units_sold_by_product: dict[str, int] = {}
+        for product_id, title, quantity in rows:
+            title_by_product[product_id] = title
+            units_sold_by_product[product_id] = units_sold_by_product.get(product_id, 0) + quantity
+
+        ranking = sorted(
+            (
+                ProductSalesEntry(
+                    product_id=product_id,
+                    title=title_by_product[product_id],
+                    units_sold=units_sold,
+                )
+                for product_id, units_sold in units_sold_by_product.items()
+            ),
+            key=lambda entry: entry.units_sold(),
+            reverse=True,
+        )
+
+        return ranking[offset : offset + limit], len(ranking)
 
     def _interval_key_for(self, moment: datetime, interval: MetricsInterval) -> str:
         if interval == MetricsInterval.DAILY:

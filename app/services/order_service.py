@@ -11,6 +11,7 @@ from app.repositories.order_repository import OrderRepository
 from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.order_metrics_result import OrderMetricsResult
 from app.services.models.order_status import OrderStatus
+from app.services.models.product_sales_entry import ProductSalesEntry
 from app.services.models.user import User
 
 
@@ -53,12 +54,13 @@ class OrderService:
         status: OrderStatus | None,
         page: int,
         page_size: int,
+        order_id: str | None = None,
     ) -> tuple[list[Order], int]:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
         limit = page_size
         offset = (page - 1) * page_size
-        return self._order_repo.list_all(status, limit, offset)
+        return self._order_repo.list_all(status, limit, offset, order_id=order_id)
 
     def admin_get_order(self, user: User, order_id: int) -> Order:
         if not user.is_admin():
@@ -79,6 +81,22 @@ class OrderService:
         if end_date < start_date:
             raise DomainError("End date must be greater than or equal to start date")
         return self._order_repo.get_order_metrics(start_date, end_date, interval)
+
+    def get_top_selling_products(
+        self,
+        user: User,
+        start_date: datetime,
+        end_date: datetime,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[ProductSalesEntry], int]:
+        if not user.is_admin():
+            raise PermissionsError("Admin role required")
+        if end_date < start_date:
+            raise DomainError("End date must be greater than or equal to start date")
+        limit = page_size
+        offset = (page - 1) * page_size
+        return self._order_repo.get_top_selling_products(start_date, end_date, limit, offset)
 
     # ====================== MANAGING ====================== #
 

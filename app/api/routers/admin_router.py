@@ -34,12 +34,14 @@ def admin_list_orders(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
     order_status: Annotated[OrderStatus | None, Query(alias="status")] = None,
+    order_id: Annotated[str | None, Query(alias="orderId")] = None,
 ) -> OrdersListResponseSchema:
     orders, total = OrderService(db_session).admin_list_orders(
         user=user,
         status=order_status,
         page=page,
         page_size=page_size,
+        order_id=order_id,
     )
     total_pages = ceil(total / page_size) if total > 0 else 0
     return OrdersListResponseSchema(

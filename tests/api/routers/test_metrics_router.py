@@ -5,6 +5,7 @@ import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
+from app.clients.models.cart_item import CartItem
 from tests.conftest import APPLICATION_URL
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
 from tests.test_resources.response_builders.notifications_api import NotificationsAPIResponseBuilder
@@ -66,6 +67,27 @@ class TestOrderMetricsRouter:
             json={"eventId": "setup", "result": "CONFIRMED"},
         )
         return order_id
+
+    def _confirmed_order_with_item(
+        self,
+        mock_cart_clear: Callable,
+        product_id: str,
+        title: str,
+        quantity: int,
+        buyer_id: str = "buyer_001",
+    ) -> int:
+        self._cart_api.configure(
+            items=[
+                CartItem(
+                    product_id=product_id,
+                    seller_id="seller_001",
+                    title=title,
+                    quantity=quantity,
+                    unit_price=10.0,
+                )
+            ]
+        )
+        return self._confirmed_order_id(mock_cart_clear, buyer_id=buyer_id)
 
     # ====================== TESTS - GET /metrics/orders ====================== #
 
@@ -138,3 +160,88 @@ class TestOrderMetricsRouter:
             "instance": "/metrics/orders",
         }
         assert "interval" in response.json()["detail"]
+
+    # ====================== TESTS - GET /metrics/top-products ====================== #
+
+    def test_get_top_selling_products_returns_200_with_ranking(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._confirmed_order_with_item(mock_cart_clear, product_id="100", title="A", quantity=5)
+        self._confirmed_order_with_item(mock_cart_clear, product_id="200", title="B", quantity=2)
+
+        response = self._client.get(
+            f"/metrics/top-products?{WIDE_RANGE}", headers=self._admin_headers()
+        )
+
+        assert response.url == f"{APPLICATION_URL}/metrics/top-products?{WIDE_RANGE}"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [
+                {"productId": "100", "title": "A", "unitsSold": 5},
+                {"productId": "200", "title": "B", "unitsSold": 2},
+            ],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 2,
+                "totalPages": 1,
+                "hasMore": False,
+            },
+        }
+
+    def test_get_top_selling_products_returns_403_when_not_admin(self) -> None:
+        response = self._client.get(
+            f"/metrics/top-products?{WIDE_RANGE}", headers=self._buyer_headers()
+        )
+
+        assert response.url == f"{APPLICATION_URL}/metrics/top-products?{WIDE_RANGE}"
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Forbidden",
+            "status": status.HTTP_403_FORBIDDEN,
+            "detail": "Admin role required",
+            "instance": "/metrics/top-products",
+        }
+
+    def test_get_top_selling_products_returns_400_when_start_date_missing(self) -> None:
+        response = self._client.get(
+            "/metrics/top-products?endDate=2999-12-31T00:00:00",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.headers["Content-Type"] == "application/problem+json"
+        assert response.json() == {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": status.HTTP_400_BAD_REQUEST,
+            "detail": response.json()["detail"],
+            "instance": "/metrics/top-products",
+        }
+        assert response.json()["detail"] is not None
+
+    def test_get_top_selling_products_paginates_with_page_size_query_param(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._confirmed_order_with_item(mock_cart_clear, product_id="100", title="A", quantity=5)
+        self._confirmed_order_with_item(mock_cart_clear, product_id="200", title="B", quantity=2)
+
+        response = self._client.get(
+            f"/metrics/top-products?{WIDE_RANGE}&page=2&pageSize=1",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {
+            "data": [{"productId": "200", "title": "B", "unitsSold": 2}],
+            "pagination": {
+                "page": 2,
+                "pageSize": 1,
+                "total": 2,
+                "totalPages": 2,
+                "hasMore": False,
+            },
+        }
