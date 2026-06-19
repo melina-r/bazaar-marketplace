@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import NamedTuple
 
+from sqlalchemy import ColumnElement, or_
 from sqlalchemy.orm import Session
 
 from app.exceptions.conflict_error import ConflictError
@@ -129,20 +130,26 @@ class UserProfileRepository:
     ) -> AdminUserProfilesPage:
         query = self._db_session.query(UserProfile)
 
+        name_or_email_conditions: list[ColumnElement[bool]] = []
         if optional_name is not None:
-            query = query.filter(
+            full_name = UserProfile.first_name + " " + UserProfile.last_name
+            name_or_email_conditions.append(
                 UserProfile.first_name.ilike(f"%{optional_name}%")
                 | UserProfile.last_name.ilike(f"%{optional_name}%")
+                | full_name.ilike(f"%{optional_name}%")
             )
         if optional_email is not None:
-            query = query.filter(UserProfile.email.ilike(f"%{optional_email}%"))
+            name_or_email_conditions.append(UserProfile.email.ilike(f"%{optional_email}%"))
+
+        if name_or_email_conditions:
+            query = query.filter(or_(*name_or_email_conditions))
 
         offset = (page - 1) * page_size
 
         profiles = (
             query.order_by(UserProfile.created_at.desc()).offset(offset).limit(page_size).all()
         )
-        total_count = self._db_session.query(UserProfile).count()
+        total_count = query.count()
         return AdminUserProfilesPage(profiles=profiles, total_count=total_count)
 
     # ====================== QUERYING - METRICS ====================== #

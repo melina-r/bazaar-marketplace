@@ -40,6 +40,7 @@ Garantiza un entorno de desarrollo 100% reproducible utilizando `docker-compose.
       - Descarga e instala todas las dependencias mediante `make install-requirements-dev`.
       - Ejecuta los tests la primera vez que se inicia para comprobar que tu entorno esté sano (`make test`).
       - Configura VS Code: Instala las extensiones de Ruff, Mypy, Docker, y pre-configura el auto-formateo al guardar.
+      - Monta tus credenciales (`~/.claude`) y el binario (`~/.local/bin/claude`) de **Claude Code** desde tu máquina, e instala la extensión `Anthropic.claude-code`, para que puedas usarlo directamente dentro del contenedor sin reconfigurar nada. Las convenciones del repo para trabajar con Claude están en [CLAUDE.md](CLAUDE.md).
 
 *(Tip extra: En el archivo `.devcontainer/docker-compose.yml`, encontrarás un servicio comentado de **Adminer**. Puedes descomentarlo y recargar tu contenedor si prefieres tener una interfaz gráfica amigable en tu navegador para ver los datos de Postgres).*
 

@@ -17,3 +17,9 @@ __pycache__/
 # ========== Logs ========== #
 /logs/*
 !/logs/.gitkeep
+
+# ========== IDEs ========== #
+.claude/
+.reports/
+.devcontainer/devcontainer-lock.json
+reports/

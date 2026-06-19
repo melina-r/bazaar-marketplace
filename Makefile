@@ -82,6 +82,14 @@ test: ## Run the test suite with coverage
 		--cov-report=term-missing
 
 
+.PHONY: test-only
+test-only: ## Run a specific subset of tests without coverage gating. Usage: make test-only ARGS="tests/path -k testName"
+	pytest \
+		--verbose \
+		--exitfirst \
+		$(ARGS)
+
+
 .PHONY: clean
 clean: ## Clean up logs, cache directories, and compiled files
 	@echo "Cleaning up directories..."

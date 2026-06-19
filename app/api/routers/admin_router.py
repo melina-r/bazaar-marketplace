@@ -38,8 +38,20 @@ def admin_get_user_profiles(
         ),
     ] = 20,
     # add user name and email filters
-    name: Annotated[str | None, Query(description="Filter by name.")] = None,
-    email: Annotated[str | None, Query(description="Filter by email.")] = None,
+    name: Annotated[
+        str | None,
+        Query(
+            description=(
+                "Filter by first name, last name, or full name "
+                "(e.g. 'Juan', 'Perez' or 'Juan Perez')."
+            ),
+        ),
+    ] = None,
+    email: Annotated[
+        str | None,
+        Query(description="Filter by email."),
+    ] = None,
+    # name and email, when both provided, are combined with OR (name matches OR email matches)
 ) -> MultipleUserProfilesResponseSchema:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
