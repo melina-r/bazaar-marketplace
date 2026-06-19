@@ -244,8 +244,7 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name=None,
-            optional_email=None,
+            optional_name_or_email=None,
         )
 
         assert admin_page.profiles == []
@@ -268,8 +267,7 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name=None,
-            optional_email=None,
+            optional_name_or_email=None,
         )
 
         assert len(admin_page.profiles) == 2
@@ -312,8 +310,7 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=1,
-            optional_name=None,
-            optional_email=None,
+            optional_name_or_email=None,
         )
 
         assert len(admin_page_1.profiles) == 1
@@ -333,8 +330,7 @@ class TestUserProfileService:
             self._admin_user(),
             page=2,
             page_size=1,
-            optional_name=None,
-            optional_email=None,
+            optional_name_or_email=None,
         )
 
         assert len(admin_page_2.profiles) == 1
@@ -356,8 +352,7 @@ class TestUserProfileService:
                 self._user(),
                 page=1,
                 page_size=10,
-                optional_name=None,
-                optional_email=None,
+                optional_name_or_email=None,
             )
 
     def test_admin_get_user_profiles_with_name_filter(self) -> None:
@@ -377,8 +372,7 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name="perez",
-            optional_email=None,
+            optional_name_or_email="perez",
         )
 
         assert len(admin_page.profiles) == 1
@@ -411,8 +405,7 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name=None,
-            optional_email="jperez",
+            optional_name_or_email="jperez",
         )
 
         assert len(admin_page.profiles) == 1
@@ -445,51 +438,27 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name="juan perez",
-            optional_email=None,
+            optional_name_or_email="juan perez",
         )
 
         assert len(admin_page.profiles) == 1
         assert admin_page.total_count == 1
         assert admin_page.profiles[0].id == created_user_profile_1.id
 
-    def test_admin_get_user_profiles_with_name_and_email_filter(self) -> None:
+    def test_admin_get_user_profiles_with_name_or_email_filter_across_different_profiles(
+        self,
+    ) -> None:
         user_profile_data_1 = self._create_user_profile_data()
         user_profile_data_2 = self._another_create_user_profile_data()
-
-        created_user_profile_1 = self._user_profile_service.create_user_profile(
-            self._user(),
-            user_profile_data_1,
+        user_profile_data_matching_only_by_email = CreateUserProfileData(
+            username="mdiaz",
+            email="perez.contact@mail.com",
+            first_name="Maria",
+            last_name="Diaz",
+            image_uri="http://example.com/mdiaz.jpg",
+            dni="41234569",
+            location="Cordoba",
         )
-        self._user_profile_service.create_user_profile(
-            self._another_user(),
-            user_profile_data_2,
-        )
-
-        admin_page = self._user_profile_service.admin_get_user_profiles(
-            self._admin_user(),
-            page=1,
-            page_size=10,
-            optional_name="perez",
-            optional_email="jperez",
-        )
-
-        assert len(admin_page.profiles) == 1
-        assert admin_page.total_count == 1
-
-        assert admin_page.profiles[0].id == created_user_profile_1.id
-        assert admin_page.profiles[0].username == user_profile_data_1.username()
-        assert admin_page.profiles[0].first_name == user_profile_data_1.first_name()
-        assert admin_page.profiles[0].last_name == user_profile_data_1.last_name()
-        assert admin_page.profiles[0].image_uri == user_profile_data_1.image_uri()
-        assert admin_page.profiles[0].dni == user_profile_data_1.dni()
-        assert admin_page.profiles[0].location == user_profile_data_1.location()
-        assert admin_page.profiles[0].created_at == created_user_profile_1.created_at
-        assert admin_page.profiles[0].updated_at == created_user_profile_1.updated_at
-
-    def test_admin_get_user_profiles_with_name_and_email_filter_union(self) -> None:
-        user_profile_data_1 = self._create_user_profile_data()
-        user_profile_data_2 = self._another_create_user_profile_data()
 
         self._user_profile_service.create_user_profile(
             self._user(),
@@ -499,19 +468,22 @@ class TestUserProfileService:
             self._another_user(),
             user_profile_data_2,
         )
+        self._user_profile_service.create_user_profile(
+            User("yet_another_user_id", self._role()),
+            user_profile_data_matching_only_by_email,
+        )
 
         admin_page = self._user_profile_service.admin_get_user_profiles(
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name="perez",
-            optional_email="jlopez",
+            optional_name_or_email="perez",
         )
 
         assert len(admin_page.profiles) == 2
         assert admin_page.total_count == 2
 
-    def test_admin_get_user_profiles_with_name_and_email_filter_no_match(self) -> None:
+    def test_admin_get_user_profiles_with_name_or_email_filter_no_match(self) -> None:
         user_profile_data_1 = self._create_user_profile_data()
         user_profile_data_2 = self._another_create_user_profile_data()
 
@@ -528,12 +500,38 @@ class TestUserProfileService:
             self._admin_user(),
             page=1,
             page_size=10,
-            optional_name="nonexistent",
-            optional_email="nonexistent",
+            optional_name_or_email="nonexistent",
         )
 
         assert len(admin_page.profiles) == 0
         assert admin_page.total_count == 0
+
+    def test_admin_get_user_profiles_with_name_filter_ignoring_accents(self) -> None:
+        user_profile_data = CreateUserProfileData(
+            username="mmorales",
+            email="mmorales@mail.com",
+            first_name="María",
+            last_name="Morales",
+            image_uri="http://example.com/mmorales.jpg",
+            dni="41234570",
+            location="Rosario",
+        )
+
+        created_user_profile = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data,
+        )
+
+        admin_page = self._user_profile_service.admin_get_user_profiles(
+            self._admin_user(),
+            page=1,
+            page_size=10,
+            optional_name_or_email="Maria Morales",
+        )
+
+        assert len(admin_page.profiles) == 1
+        assert admin_page.total_count == 1
+        assert admin_page.profiles[0].id == created_user_profile.id
 
     # ====================== TESTS - ADMIN - BLOCK USER PROFILES ====================== #
 

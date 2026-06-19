@@ -31,6 +31,9 @@ with engine_main.connect() as conn:
 engine_main.dispose()
 
 engine_test = create_engine(DATABASE_URL_TEST)
+with engine_test.connect() as conn:
+    conn.execute(text("CREATE EXTENSION IF NOT EXISTS unaccent"))
+    conn.commit()
 TestSessionLocal = sessionmaker(bind=engine_test)
 
 APPLICATION_URL = "http://application:8080"

@@ -355,28 +355,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by first name, last name, or full name (e.g. 'Juan', 'Perez' or 'Juan Perez').",
+              "description": "Filter by first name, last name, full name, or email (e.g. 'Juan', 'Perez', 'Juan Perez', or 'juan@mail.com').",
               "title": "Name"
             },
-            "description": "Filter by first name, last name, or full name (e.g. 'Juan', 'Perez' or 'Juan Perez')."
-          },
-          {
-            "name": "email",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by email.",
-              "title": "Email"
-            },
-            "description": "Filter by email."
+            "description": "Filter by first name, last name, full name, or email (e.g. 'Juan', 'Perez', 'Juan Perez', or 'juan@mail.com')."
           },
           {
             "name": "X-User-ID",
