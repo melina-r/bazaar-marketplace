@@ -182,6 +182,39 @@ class TestOrderService:
         with pytest.raises(PermissionsError, match="Admin role required"):
             self._service.admin_list_orders(self._customer(), status=None, page=1, page_size=20)
 
+    def test_admin_list_orders_filters_by_order_id(self) -> None:
+        self._order(buyer_id="buyer_001")
+        target = self._order(buyer_id="buyer_002")
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=None, page=1, page_size=20, order_id=str(target.id())
+        )
+
+        assert total == 1
+        assert result[0].id() == target.id()
+
+    def test_admin_list_orders_filters_by_order_id_matches_substring(self) -> None:
+        for _ in range(9):
+            self._order()
+        target = self._order(buyer_id="buyer_with_id_containing_zero")
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=None, page=1, page_size=20, order_id="0"
+        )
+
+        assert total == 1
+        assert result[0].id() == target.id()
+
+    def test_admin_list_orders_filters_by_order_id_returns_empty_when_not_found(self) -> None:
+        self._order(buyer_id="buyer_001")
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=None, page=1, page_size=20, order_id="999999"
+        )
+
+        assert total == 0
+        assert result == []
+
     # ====================== TESTS - admin_get_order ====================== #
 
     def test_admin_get_order_returns_order_with_details(self) -> None:
