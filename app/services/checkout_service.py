@@ -4,8 +4,11 @@ from app.clients.cart_client import CartClient
 from app.clients.models.stock_lock_item import StockLockItem
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_client import ProductsClient
+from app.exceptions.conflict_error import ConflictError
+from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.repositories.models.order import Order
 from app.services.fulfillment_service import FulfillmentService
+from app.services.models.order_actor_type import OrderActorType
 from app.services.models.order_status import OrderStatus
 from app.services.models.user import User
 from app.services.order_service import OrderService
@@ -46,7 +49,11 @@ class CheckoutService:
             StockLockItem(product_id=int(item.product_id()), quantity=item.quantity())
             for item in order.items()
         ]
-        self._products_client.lock_stock_for_order(order.id(), lock_items)
+        try:
+            self._products_client.lock_stock_for_order(order.id(), lock_items)
+        except (ConflictError, ServiceUnavailableError):
+            self._order_service.reject_order(order.id(), actor_type=OrderActorType.PRODUCTS_SERVICE)
+            raise
 
         payment_link = self._payments_client.create_checkout_session(
             order_id=order.id(),
@@ -71,7 +78,7 @@ class CheckoutService:
             self._cart_client.clear_cart_for_buyer(order.buyer_id())
 
         elif result == "REJECTED":
-            self._order_service.reject_order(order_id)
+            self._order_service.reject_order(order_id, actor_type=OrderActorType.PAYMENT_SERVICE)
             self._products_client.release_stock_for_order(order_id)
 
     # ====================== PRIVATE ====================== #

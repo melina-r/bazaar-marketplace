@@ -11,6 +11,7 @@ from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
 from app.services.models.metrics_interval import MetricsInterval
+from app.services.models.order_actor_type import OrderActorType
 from app.services.models.order_status import OrderStatus
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
@@ -51,7 +52,7 @@ class TestOrderService:
         if status == OrderStatus.CONFIRMED:
             self._service.confirm_order(order.id())
         elif status == OrderStatus.REJECTED:
-            self._service.reject_order(order.id())
+            self._service.reject_order(order.id(), actor_type=OrderActorType.PAYMENT_SERVICE)
         return self._repo.get_by_id(order.id())
 
     def _admin(self) -> User:

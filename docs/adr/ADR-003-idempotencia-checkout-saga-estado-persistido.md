@@ -1,6 +1,6 @@
 # ADR-003: Idempotencia del checkout vía saga con estado persistido
 
-- **Status**: Accepted (revisado 2026-05-31 — ver sección Revisión al final)
+- **Status**: Accepted (revisado 2026-05-31, 2026-06-19 — ver sección Revisión al final)
 - **Date**: 2026-05-26
 - **Related**: [[ADR-002]] (contrato idempotente con Productos)
 
@@ -152,3 +152,13 @@ CONFIRMED  /  REJECTED
 - Orden ya en `PENDING` (checkout exitoso previo) → retry llama lock + payments (ambos idempotentes) y devuelve el mismo link.
 
 El partial unique index se redujo a `status = 'PENDING'`.
+
+## Revisión — 2026-06-19: rechazo inmediato ante fallo de lock de stock
+
+Se encontró un bug derivado de la simplificación anterior: "Primer intento falla en lock → orden queda en `PENDING` → segundo intento retoma" asumía que el buyer reintentaría, pero si nunca lo hace, la orden queda en `PENDING` indefinidamente — sin pasar a `REJECTED`, sin historial de por qué falló, y bloqueando una nueva compra del mismo buyer (el índice único de orden activa por `status = 'PENDING'` impide crear otra).
+
+**Nuevo comportamiento**: cualquier falla de `lock_stock_for_order` — tanto `ConflictError` (409, stock insuficiente real) como `ServiceUnavailableError` (red/timeout/5xx de Productos) — rechaza la orden de inmediato (`Order.advance_to_rejected(OrderActorType.PRODUCTS_SERVICE)`) antes de re-lanzar la excepción al caller. Esto **reemplaza** el primer punto de la lista de "tests de resume válidos" de la revisión anterior: ya no hay resume ante falla de lock, sea por conflicto o por red.
+
+Esta decisión prioriza no dejar órdenes huérfanas en `PENDING` por sobre permitir un retry transparente ante una falla transitoria de red en este paso puntual — una desviación explícita de la premisa general de la saga ("ante falla de red, retener estado para que el retry no duplique efectos"), acotada únicamente al paso de lock de stock.
+
+**Sin cambios**: el resume ante falla en el paso de Pagos (`create_checkout_session`) sigue intacto — la orden permanece en `PENDING` y el retry la retoma, porque ahí sí Pagos es idempotente por `order_id` y no hay ambigüedad sobre si el lock se concretó.
