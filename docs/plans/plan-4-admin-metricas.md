@@ -197,6 +197,7 @@ test(orders): add 404 test for admin order history endpoint
 
 - Historia #21 CA 1 (usuarios registrados) — es responsabilidad del servicio Profiles.
 - Historia #21 CA 4 (productos más vendidos) — es responsabilidad del servicio Productos.
+  > **Revisado 2026-06-19**: esta asignación se revirtió. Productos no tiene visibilidad de qué se vendió realmente (eso vive en `order_items` de Órdenes), así que el ranking se implementó en Órdenes. Ver [plan-top-selling-products](plan-top-selling-products.md).
 - Refactorizar la duplicación en `_build_order_history_events` — deuda técnica menor, va en sweep final.
 
 ## Resumen de commits

@@ -416,6 +416,114 @@
         }
       }
     },
+    "/metrics/top-products": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "summary": "Get top selling products by quantity (Admin only)",
+        "operationId": "get_top_selling_products_metrics_top_products_get",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Startdate"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Enddate"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated ranking of products by units sold in a date range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopSellingProductsResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/orders/checkout": {
       "post": {
         "tags": [
@@ -1718,6 +1826,29 @@
         ],
         "title": "PaymentCallbackRequestSchema"
       },
+      "ProductSalesEntrySchema": {
+        "properties": {
+          "productId": {
+            "type": "string",
+            "title": "Productid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "unitsSold": {
+            "type": "integer",
+            "title": "Unitssold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "productId",
+          "title",
+          "unitsSold"
+        ],
+        "title": "ProductSalesEntrySchema"
+      },
       "SaleSummaryResponseSchema": {
         "properties": {
           "id": {
@@ -1815,6 +1946,26 @@
         },
         "type": "object",
         "title": "ShipFulfillmentRequestSchema"
+      },
+      "TopSellingProductsResponseSchema": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSalesEntrySchema"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationResponseSchema"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "TopSellingProductsResponseSchema"
       },
       "UserRole": {
         "type": "string",
