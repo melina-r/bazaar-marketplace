@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
 		"name": "Bazaar Notifications Service API",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "33218273"
@@ -10,7 +10,7 @@
 			"name": "Carpeta 1: Health Checks",
 			"item": [
 				{
-					"name": "1.1 GET Liveness",
+					"name": "1.1 GET /livez",
 					"event": [
 						{
 							"listen": "test",
@@ -35,18 +35,14 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/livez",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"livez"
-							]
+							"host": ["{{base_url}}"],
+							"path": ["livez"]
 						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.2 GET Readiness",
+					"name": "1.2 GET /readyz",
 					"event": [
 						{
 							"listen": "test",
@@ -71,12 +67,8 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/readyz",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"readyz"
-							]
+							"host": ["{{base_url}}"],
+							"path": ["readyz"]
 						}
 					},
 					"response": []
@@ -84,32 +76,21 @@
 			]
 		},
 		{
-			"name": "Carpeta 2: Ciclo de Vida (Happy Path)",
+			"name": "Carpeta 2: Ciclo de Vida de Dispositivos",
 			"item": [
 				{
-					"name": "2.1 POST Create Profile",
+					"name": "2.1 POST /devices (register token 1 for profile 1)",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
 								"exec": [
-									"pm.test(\"Status code is 200 or 201\", function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
 									"});",
 									"",
-									"var jsonData = pm.response.json();",
-									"",
-									"pm.test(\"Default empty strings are applied\", function () {",
-									"    // Validamos tu regla de negocio de completar con strings vacíos",
-									"    pm.expect(jsonData.data.location).to.eql(\"\");",
-									"    pm.expect(jsonData.data.imageUri).to.eql(\"\");",
-									"});",
-									"",
-									"pm.test(\"Save profile ID for next requests\", function () {",
-									"    // Verificamos que traiga un ID y lo guardamos en el entorno",
-									"    pm.expect(jsonData.data.id).to.not.be.undefined;",
-									"    pm.environment.set(\"saved_profile_id\", jsonData.data.id);",
-									"    console.log(\"Profile ID saved:\", jsonData.data.id);",
+									"pm.test(\"Response body is empty\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								],
 								"type": "text/javascript",
@@ -121,19 +102,14 @@
 						"method": "POST",
 						"header": [
 							{
-								"key": "X-User-ID",
-								"value": "{{x-user-id}}",
-								"type": "text"
-							},
-							{
-								"key": "X-User-Role",
-								"value": "{{x-user-customer-role}}",
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_1}}",
 								"type": "text"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"username\": \"postman_tester\",\n    \"firstName\": \"Post\",\n    \"lastName\": \"Man\"\n    // Omitimos intencionalmente imageUri, location y dni\n}",
+							"raw": "{\n    \"pushToken\": \"{{push_token_1}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -141,13 +117,663 @@
 							}
 						},
 						"url": {
-							"raw": "{{base_url}}/user-profiles",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"user-profiles"
-							]
+							"raw": "{{base_url}}/devices",
+							"host": ["{{base_url}}"],
+							"path": ["devices"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 POST /devices (register token 2 for profile 1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response body is empty\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_1}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"pushToken\": \"{{push_token_2}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/devices",
+							"host": ["{{base_url}}"],
+							"path": ["devices"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 POST /devices (re-register token 1 - idempotent upsert)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Duplicate registration does not error\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_1}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"pushToken\": \"{{push_token_1}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/devices",
+							"host": ["{{base_url}}"],
+							"path": ["devices"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 POST /devices (reassign token 1 to profile 2)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Token can be reassigned to another profile\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_2}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"pushToken\": \"{{push_token_1}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/devices",
+							"host": ["{{base_url}}"],
+							"path": ["devices"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 DELETE /devices/:push_token (unregister token 2 from profile 1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});",
+									"",
+									"pm.test(\"Response body is empty\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_1}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/devices/{{push_token_2}}",
+							"host": ["{{base_url}}"],
+							"path": ["devices", "{{push_token_2}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 DELETE /devices/:push_token (unregister non-existent token - no error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});",
+									"",
+									"pm.test(\"Deleting non-existent token does not error\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_1}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/devices/non-existent-token",
+							"host": ["{{base_url}}"],
+							"path": ["devices", "non-existent-token"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 3: Envío de Notificaciones de Órdenes",
+			"item": [
+				{
+					"name": "3.1 POST /notifications/orders (CONFIRMED - no tokens registered for profile)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});",
+									"",
+									"pm.test(\"Response body is empty\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"CONFIRMED\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": 9999\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 POST /notifications/orders (CONFIRMED - with registered token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});",
+									"",
+									"pm.test(\"Response body is empty\", function () {",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"CONFIRMED\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": {{x_profile_id_2}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 POST /notifications/orders (REJECTED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"REJECTED\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": 9999\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 POST /notifications/orders (CANCELLED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"CANCELLED\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": 9999\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.5 POST /notifications/orders (PREPARING)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"PREPARING\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": 9999\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.6 POST /notifications/orders (SHIPPED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"SHIPPED\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": 9999\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 4: Validaciones",
+			"item": [
+				{
+					"name": "4.1 POST /devices sin X-Profile-ID → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response contains error details\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(400);",
+									"    pm.expect(jsonData.title).to.be.a(\"string\");",
+									"    pm.expect(jsonData.detail).to.be.a(\"string\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"pushToken\": \"{{push_token_1}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/devices",
+							"host": ["{{base_url}}"],
+							"path": ["devices"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 POST /devices sin pushToken → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response contains error details\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(400);",
+									"    pm.expect(jsonData.detail).to.be.a(\"string\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Profile-ID",
+								"value": "{{x_profile_id_1}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/devices",
+							"host": ["{{base_url}}"],
+							"path": ["devices"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 DELETE /devices/:token sin X-Profile-ID → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response contains error details\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(400);",
+									"    pm.expect(jsonData.detail).to.be.a(\"string\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/devices/{{push_token_1}}",
+							"host": ["{{base_url}}"],
+							"path": ["devices", "{{push_token_1}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.4 POST /notifications/orders con tag inválido → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response contains error details\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(400);",
+									"    pm.expect(jsonData.detail).to.be.a(\"string\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"tag\": \"INVALID_TAG\",\n    \"orderId\": \"{{order_id}}\",\n    \"profileId\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.5 POST /notifications/orders con campos faltantes → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response contains error details\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(400);",
+									"    pm.expect(jsonData.detail).to.be.a(\"string\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/notifications/orders",
+							"host": ["{{base_url}}"],
+							"path": ["notifications", "orders"]
 						}
 					},
 					"response": []
