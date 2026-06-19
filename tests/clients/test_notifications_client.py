@@ -1,7 +1,6 @@
 import json
 
 import httpx
-import pytest
 from pytest_httpx import HTTPXMock
 
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
@@ -34,13 +33,11 @@ class TestNotificationsClient:
         assert str(request.url) == self._NOTIFICATION_URL
         assert json.loads(request.content) == {
             "orderId": "42",
-            "profileId": 1,
+            "profileId": "1",
             "tag": "CONFIRMED",
         }
 
-    def test_send_order_notification_does_not_raise_on_500(
-        self, httpx_mock: HTTPXMock
-    ) -> None:
+    def test_send_order_notification_does_not_raise_on_500(self, httpx_mock: HTTPXMock) -> None:
         httpx_mock.add_response(url=self._NOTIFICATION_URL, method="POST", status_code=500)
 
         self._client().send_order_notification(order_id=42, profile_id="1", tag="CONFIRMED")

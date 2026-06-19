@@ -24,13 +24,15 @@ class NotificationsClient:
         try:
             body = {
                 "orderId": str(order_id),
-                "profileId": int(profile_id),
+                "profileId": profile_id,
                 "tag": tag,
             }
             response = httpx.post(
                 url,
                 json=body,
-                headers=authorize(self._id_token_provider, self._base_url, {}, "notifications service"),
+                headers=authorize(
+                    self._id_token_provider, self._base_url, {}, "notifications service"
+                ),
                 timeout=self._timeout_seconds,
             )
             if response.is_error:

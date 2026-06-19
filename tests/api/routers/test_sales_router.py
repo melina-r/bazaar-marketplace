@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import APPLICATION_URL
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.notifications_api import NotificationsAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
 from tests.test_resources.response_builders.products_api import (
     ProductsAPIResponseBuilder,
@@ -23,7 +24,7 @@ class TestSalesRouter:
         products_api: ProductsAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
         profiles_api: ProfilesAPIResponseBuilder,
-        notifications_api,
+        notifications_api: NotificationsAPIResponseBuilder,
         api_client: TestClient,
     ) -> None:
         self._cart_api = cart_api

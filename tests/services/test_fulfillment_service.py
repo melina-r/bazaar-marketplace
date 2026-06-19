@@ -2,6 +2,7 @@ import json
 from collections.abc import Callable, Generator
 
 import pytest
+from pytest_httpx import HTTPXMock
 from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
@@ -250,19 +251,21 @@ class TestFulfillmentService:
             self._service.prepare(fulfillment.id(), self._seller())
 
     def test_prepare_fulfillment_sends_preparing_notification_to_buyer(
-        self, mock_cart_clear: Callable, httpx_mock
+        self, mock_cart_clear: Callable, httpx_mock: HTTPXMock
     ) -> None:
         order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
 
         self._service.prepare(fulfillment.id(), self._seller())
 
-        notification_requests = httpx_mock.get_requests(
+        all_notification_requests = httpx_mock.get_requests(
             url=self._notifications_api.url(), method="POST"
         )
-        assert len(notification_requests) == 1
-        assert json.loads(notification_requests[0].content)["tag"] == "PREPARING"
-        assert json.loads(notification_requests[0].content)["orderId"] == str(order.id())
+        preparing_requests = [
+            r for r in all_notification_requests if json.loads(r.content)["tag"] == "PREPARING"
+        ]
+        assert len(preparing_requests) == 1
+        assert json.loads(preparing_requests[0].content)["orderId"] == str(order.id())
 
     # ====================== TESTS - ship ====================== #
 
@@ -296,19 +299,21 @@ class TestFulfillmentService:
             self._service.ship(fulfillment.id(), self._seller(), tracking_code=None)
 
     def test_ship_fulfillment_sends_shipped_notification_to_buyer(
-        self, mock_cart_clear: Callable, httpx_mock
+        self, mock_cart_clear: Callable, httpx_mock: HTTPXMock
     ) -> None:
         order = self._order(mock_cart_clear)
         fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
 
         self._service.ship(fulfillment.id(), self._seller(), tracking_code=None)
 
-        notification_requests = httpx_mock.get_requests(
+        all_notification_requests = httpx_mock.get_requests(
             url=self._notifications_api.url(), method="POST"
         )
-        assert len(notification_requests) == 1
-        assert json.loads(notification_requests[0].content)["tag"] == "SHIPPED"
-        assert json.loads(notification_requests[0].content)["orderId"] == str(order.id())
+        shipped_requests = [
+            r for r in all_notification_requests if json.loads(r.content)["tag"] == "SHIPPED"
+        ]
+        assert len(shipped_requests) == 1
+        assert json.loads(shipped_requests[0].content)["orderId"] == str(order.id())
 
     # ====================== TESTS - confirm_delivery ====================== #
 

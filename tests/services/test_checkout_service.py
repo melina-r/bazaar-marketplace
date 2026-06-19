@@ -54,7 +54,14 @@ class TestCheckoutService:
         self._order_repo = OrderRepository(db=db_session)
         self._service = CheckoutService(
             order_service=OrderService(db_session=db_session),
-            fulfillment_service=FulfillmentService(db_session=db_session),
+            fulfillment_service=FulfillmentService(
+                db_session=db_session,
+                notifications_client=NotificationsClient(
+                    base_url=environment_configuration.notifications_service_url,
+                    timeout_seconds=5.0,
+                    id_token_provider=GoogleIdTokenProvider(),
+                ),
+            ),
             cart_client=CartClient(
                 base_url=environment_configuration.cart_service_url,
                 timeout_seconds=5.0,
@@ -356,7 +363,7 @@ class TestCheckoutService:
         assert json.loads(notification_requests[0].content) == {
             "tag": "CONFIRMED",
             "orderId": str(order_id),
-            "profileId": int(self._buyer_id()),
+            "profileId": self._buyer_id(),
         }
 
     def test_handle_payment_callback_rejected_sends_notification_to_buyer(
@@ -374,5 +381,5 @@ class TestCheckoutService:
         assert json.loads(notification_requests[0].content) == {
             "tag": "REJECTED",
             "orderId": str(order_id),
-            "profileId": int(self._buyer_id()),
+            "profileId": self._buyer_id(),
         }
