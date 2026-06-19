@@ -50,15 +50,25 @@ class TestOrderTransitions:
     def test_advance_to_rejected_from_pending(self) -> None:
         order = self._order(OrderStatus.PENDING)
 
-        order.advance_to_rejected()
+        order.advance_to_rejected(OrderActorType.PAYMENT_SERVICE)
 
         assert order.status() == OrderStatus.REJECTED
+
+    def test_advance_to_rejected_uses_given_actor_type(self) -> None:
+        order = self._order(OrderStatus.PENDING)
+
+        order.advance_to_rejected(OrderActorType.PRODUCTS_SERVICE)
+
+        record = order.status_history()[0]
+        assert record.from_status() == OrderStatus.PENDING
+        assert record.to_status() == OrderStatus.REJECTED
+        assert record.actor_type() == OrderActorType.PRODUCTS_SERVICE
 
     def test_advance_to_rejected_raises_conflict_when_not_pending(self) -> None:
         order = self._order(OrderStatus.CONFIRMED)
 
         with pytest.raises(ConflictError, match="Cannot advance to REJECTED from CONFIRMED"):
-            order.advance_to_rejected()
+            order.advance_to_rejected(OrderActorType.PAYMENT_SERVICE)
 
     # ====================== TESTS - ADVANCE TO CANCELLED ====================== #
 

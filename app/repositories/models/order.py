@@ -139,10 +139,10 @@ class Order(Base):
         self._status = OrderStatus.CONFIRMED
         self._updated_at = datetime.now()
 
-    def advance_to_rejected(self) -> None:
+    def advance_to_rejected(self, actor_type: OrderActorType) -> None:
         if self.status() != OrderStatus.PENDING:
             raise ConflictError(f"Cannot advance to REJECTED from {self.status().value}")
-        self._append_history(OrderStatus.REJECTED, OrderActorType.PAYMENT_SERVICE)
+        self._append_history(OrderStatus.REJECTED, actor_type)
         self._status = OrderStatus.REJECTED
         self._updated_at = datetime.now()
 
