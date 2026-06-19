@@ -53,12 +53,13 @@ class OrderService:
         status: OrderStatus | None,
         page: int,
         page_size: int,
+        order_id: str | None = None,
     ) -> tuple[list[Order], int]:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
         limit = page_size
         offset = (page - 1) * page_size
-        return self._order_repo.list_all(status, limit, offset)
+        return self._order_repo.list_all(status, limit, offset, order_id=order_id)
 
     def admin_get_order(self, user: User, order_id: int) -> Order:
         if not user.is_admin():

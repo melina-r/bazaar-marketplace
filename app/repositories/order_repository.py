@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
+from sqlalchemy import String, cast
 from sqlalchemy.orm import Session, selectinload
 
 from app.exceptions.not_found_error import NotFoundError
@@ -78,10 +79,13 @@ class OrderRepository:
         status: OrderStatus | None,
         limit: int,
         offset: int,
+        order_id: str | None = None,
     ) -> tuple[list[Order], int]:
         query = self._db.query(Order)
         if status is not None:
             query = query.filter(Order._status == status)
+        if order_id is not None:
+            query = query.filter(cast(Order._id, String).contains(order_id))
         total = query.count()
         orders = (
             query.options(
