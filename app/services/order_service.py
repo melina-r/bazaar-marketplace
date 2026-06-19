@@ -9,6 +9,7 @@ from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
 from app.repositories.order_repository import OrderRepository
 from app.services.models.metrics_interval import MetricsInterval
+from app.services.models.order_actor_type import OrderActorType
 from app.services.models.order_metrics_result import OrderMetricsResult
 from app.services.models.order_status import OrderStatus
 from app.services.models.product_sales_entry import ProductSalesEntry
@@ -150,7 +151,7 @@ class OrderService:
         order.advance_to_confirmed()
         self._order_repo.save(order)
 
-    def reject_order(self, order_id: int) -> None:
+    def reject_order(self, order_id: int, actor_type: OrderActorType) -> None:
         order = self._order_repo.get_by_id(order_id)
-        order.advance_to_rejected()
+        order.advance_to_rejected(actor_type)
         self._order_repo.save(order)

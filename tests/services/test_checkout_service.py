@@ -13,9 +13,11 @@ from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
+from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
 from app.services.checkout_service import CheckoutService
 from app.services.fulfillment_service import FulfillmentService
+from app.services.models.order_actor_type import OrderActorType
 from app.services.models.order_status import OrderStatus
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
@@ -115,6 +117,10 @@ class TestCheckoutService:
         order_id, _ = self._checkout()
         return order_id
 
+    def _rejected_order_for_buyer(self) -> Order:
+        orders, _ = self._order_repo.list_by_buyer(self._buyer_id(), OrderStatus.REJECTED, 10, 0)
+        return orders[0]
+
     # ====================== TESTS - checkout (new order) ====================== #
 
     def test_checkout_creates_new_order_for_buyer(self) -> None:
@@ -179,6 +185,26 @@ class TestCheckoutService:
         with pytest.raises(ConflictError, match="Insufficient stock"):
             self._checkout()
 
+        rejected_order = self._rejected_order_for_buyer()
+        assert rejected_order.status() == OrderStatus.REJECTED
+        assert rejected_order.status_history()[0].actor_type() == OrderActorType.PRODUCTS_SERVICE
+
+    def test_checkout_creates_new_order_when_retried_after_stock_conflict(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._products_api.configure_lock(status_code=409)
+        with pytest.raises(ConflictError):
+            self._checkout()
+        rejected_order_id = self._rejected_order_for_buyer().id()
+
+        self._products_api.configure_lock(status_code=204)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        order_id, payment_link = self._checkout()
+
+        assert order_id != rejected_order_id
+        assert payment_link == self._PAYMENT_LINK
+        assert self._order_repo.get_by_id(rejected_order_id).status() == OrderStatus.REJECTED
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
+
     def test_checkout_raises_service_unavailable_when_cart_fails(self) -> None:
         self._cart_api.configure(status_code=500)
 
@@ -194,20 +220,24 @@ class TestCheckoutService:
 
     # ====================== TESTS - checkout (resume desde PENDING) ====================== #
 
-    def test_checkout_resumes_when_lock_failed_on_first_attempt(self) -> None:
+    def test_checkout_rejects_order_and_creates_new_one_when_lock_fails_with_service_unavailable(
+        self,
+    ) -> None:
         self._cart_api.configure(items=[self._cart_item()])
         self._products_api.configure_lock(status_code=500)
         with pytest.raises(ServiceUnavailableError):
             self._checkout()
+        rejected_order_id = self._rejected_order_for_buyer().id()
 
-        # Segundo intento: lock idempotente + payments exitoso
+        # Segundo intento: nueva orden, lock exitoso + payments exitoso
         self._products_api.configure_lock(status_code=204)
         self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
         order_id, payment_link = self._checkout()
 
-        assert isinstance(order_id, int)
+        assert order_id != rejected_order_id
         assert payment_link == self._PAYMENT_LINK
+        assert self._order_repo.get_by_id(rejected_order_id).status() == OrderStatus.REJECTED
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
 
     def test_checkout_resumes_when_payments_failed_after_lock_on_first_attempt(self) -> None:
