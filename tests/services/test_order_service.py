@@ -363,9 +363,7 @@ class TestOrderService:
     def test_get_top_selling_products_only_counts_confirmed_orders(self) -> None:
         confirmed_order = self._order(buyer_id=self._buyer_id(), status=OrderStatus.CONFIRMED)
         self._add_item(confirmed_order, product_id=self._product_a_id(), quantity=2)
-        rejected_order = self._order(
-            buyer_id=self._other_buyer_id(), status=OrderStatus.REJECTED
-        )
+        rejected_order = self._order(buyer_id=self._other_buyer_id(), status=OrderStatus.REJECTED)
         self._add_item(rejected_order, product_id=self._product_b_id(), quantity=10)
         start_date, end_date = self._wide_range()
 
