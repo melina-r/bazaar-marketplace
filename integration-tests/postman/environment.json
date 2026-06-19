@@ -15,6 +15,12 @@
 			"enabled": true
 		},
 		{
+			"key": "x-another-user-id",
+			"value": "user-e2e-456",
+			"type": "default",
+			"enabled": true
+		},
+		{
 			"key": "x-user-customer-role",
 			"value": "customer",
 			"type": "default",
@@ -23,6 +29,12 @@
 		{
 			"key": "x-user-profile-id",
 			"value": "1",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "x-another-profile-id",
+			"value": "2",
 			"type": "default",
 			"enabled": true
 		}
