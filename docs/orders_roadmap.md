@@ -253,3 +253,7 @@ Ejecutado en [plan-cleanup-profiles](plans/plan-cleanup-profiles.md). Se elimin�
 ### 6.3 TTL job ✅ (completado 2026-06-05)
 
 Implementado en [plan-ttl-pending-orders](plans/plan-ttl-pending-orders.md). Loop asyncio en el lifespan de FastAPI que cancela órdenes `PENDING` expiradas (`TTL_PENDING_SECONDS`, default 15 min), libera stock en Productos y usa `pg_try_advisory_lock` para operación correcta con múltiples réplicas. Si el release de stock falla, la orden queda en `PENDING` para reintento automático en el próximo tick.
+
+### 6.4 Búsqueda por ID en listado admin ✅ (completado 2026-06-19)
+
+Implementado en [plan-admin-order-search](plans/plan-admin-order-search.md). Cierra un gap del CA 1 de la historia 20 (Plan 4): `GET /admin/orders` ahora acepta `orderId` como filtro opcional por substring (no requiere el ID exacto), simétrico al filtro `status` ya existente.
