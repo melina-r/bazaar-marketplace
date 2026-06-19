@@ -57,6 +57,30 @@ class TestOrderService:
     def _admin(self) -> User:
         return User(user_id="uid_admin", user_profile_id="admin_001", user_role=UserRole.ADMIN)
 
+    def _product_a_id(self) -> str:
+        return "product_a"
+
+    def _product_b_id(self) -> str:
+        return "product_b"
+
+    def _add_item(
+        self,
+        order: Order,
+        product_id: str,
+        quantity: int,
+        title: str = "Item",
+        seller_id: str = "seller_001",
+        unit_price: Decimal = Decimal("10.00"),
+    ) -> None:
+        self._service.add_item_to_order(
+            order_id=order.id(),
+            seller_id=seller_id,
+            product_id=product_id,
+            title=title,
+            quantity=quantity,
+            unit_price=unit_price,
+        )
+
     def _customer(self, profile_id: str = "buyer_001") -> User:
         return User(
             user_id=f"uid_{profile_id}",
@@ -305,3 +329,81 @@ class TestOrderService:
         )
 
         assert metrics.total_amount_transacted() == Decimal("0")
+
+    # ====================== TESTS - get_top_selling_products ====================== #
+
+    def test_get_top_selling_products_returns_products_ordered_by_quantity_desc(self) -> None:
+        order = self._order(buyer_id=self._buyer_id(), status=OrderStatus.CONFIRMED)
+        self._add_item(order, product_id=self._product_a_id(), quantity=2, title="A")
+        self._add_item(order, product_id=self._product_b_id(), quantity=5, title="B")
+        start_date, end_date = self._wide_range()
+
+        ranking, total = self._service.get_top_selling_products(
+            self._admin(), start_date, end_date, page=1, page_size=20
+        )
+
+        assert total == 2
+        assert ranking[0].product_id() == self._product_b_id()
+        assert ranking[0].units_sold() == 5
+        assert ranking[1].product_id() == self._product_a_id()
+        assert ranking[1].units_sold() == 2
+
+    def test_get_top_selling_products_excludes_orders_outside_date_range(self) -> None:
+        order = self._order(buyer_id=self._buyer_id(), status=OrderStatus.CONFIRMED)
+        self._add_item(order, product_id=self._product_a_id(), quantity=3)
+        start_date, end_date = datetime(2000, 1, 1), datetime(2000, 1, 2)
+
+        ranking, total = self._service.get_top_selling_products(
+            self._admin(), start_date, end_date, page=1, page_size=20
+        )
+
+        assert total == 0
+        assert ranking == []
+
+    def test_get_top_selling_products_only_counts_confirmed_orders(self) -> None:
+        confirmed_order = self._order(buyer_id=self._buyer_id(), status=OrderStatus.CONFIRMED)
+        self._add_item(confirmed_order, product_id=self._product_a_id(), quantity=2)
+        rejected_order = self._order(
+            buyer_id=self._other_buyer_id(), status=OrderStatus.REJECTED
+        )
+        self._add_item(rejected_order, product_id=self._product_b_id(), quantity=10)
+        start_date, end_date = self._wide_range()
+
+        ranking, total = self._service.get_top_selling_products(
+            self._admin(), start_date, end_date, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert ranking[0].product_id() == self._product_a_id()
+
+    def test_get_top_selling_products_paginates_results(self) -> None:
+        order = self._order(buyer_id=self._buyer_id(), status=OrderStatus.CONFIRMED)
+        self._add_item(order, product_id=self._product_a_id(), quantity=5, title="A")
+        self._add_item(order, product_id=self._product_b_id(), quantity=2, title="B")
+        start_date, end_date = self._wide_range()
+
+        ranking, total = self._service.get_top_selling_products(
+            self._admin(), start_date, end_date, page=1, page_size=1
+        )
+
+        assert total == 2
+        assert len(ranking) == 1
+        assert ranking[0].product_id() == self._product_a_id()
+
+    def test_get_top_selling_products_rejects_non_admin(self) -> None:
+        start_date, end_date = self._wide_range()
+
+        with pytest.raises(PermissionsError, match="Admin role required"):
+            self._service.get_top_selling_products(
+                self._customer(), start_date, end_date, page=1, page_size=20
+            )
+
+    def test_get_top_selling_products_raises_on_inverted_date_range(self) -> None:
+        with pytest.raises(DomainError, match="End date must be greater than or equal"):
+            self._service.get_top_selling_products(
+                self._admin(),
+                datetime(2999, 1, 1),
+                datetime(2000, 1, 1),
+                page=1,
+                page_size=20,
+            )
