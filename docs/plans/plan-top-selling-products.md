@@ -1,10 +1,10 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: top-selling-products
 nombre: top-selling-products
 fecha_inicio: 2026-06-19
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-19
+commits: [5b25d42, 48ee93c, 455fc62, 0f96308, f702c81]
 ---
 
 > Nota: el plan original de este archivo ("admin-order-search", historia 20 CA1) ya se cerró y commiteó (`5d8cc87`, `d773611`, ver `docs/plans/plan-admin-order-search.md`). Este archivo se reutiliza para el siguiente plan de la misma sesión: historia 21 CA4.
@@ -13,10 +13,10 @@ commits: []
 
 ## Progreso
 
-- [ ] CP-1 — Modelo `ProductSalesEntry` + repository (`get_top_selling_products`)
-- [ ] CP-2 — Service `get_top_selling_products` (con tests)
-- [ ] CP-3 — Schemas de respuesta
-- [ ] CP-4 — Router `GET /metrics/top-products` (con tests)
+- [x] CP-1 — Modelo `ProductSalesEntry` + repository (`get_top_selling_products`)
+- [x] CP-2 — Service `get_top_selling_products` (con tests)
+- [x] CP-3 — Schemas de respuesta
+- [x] CP-4 — Router `GET /metrics/top-products` (con tests)
 
 > Ejecución paso a paso: se hace una pausa después de cada CP para que el usuario revise el commit antes de seguir con el siguiente. No se avanza al CP N+1 sin confirmación.
 
@@ -71,7 +71,7 @@ Exponer `GET /metrics/top-products`: ranking paginado de productos por unidades 
 
 ### CP-1 — Modelo `ProductSalesEntry` + repository
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -98,7 +98,7 @@ feat(orders): add get_top_selling_products query to order repository
 
 ### CP-2 — Service `get_top_selling_products`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -134,7 +134,7 @@ feat(orders): rank top selling products by quantity
 
 ### CP-3 — Schemas de respuesta
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -156,7 +156,7 @@ feat(orders): add response schemas for top selling products
 
 ### CP-4 — Router `GET /metrics/top-products`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -198,7 +198,17 @@ feat(orders): expose GET /metrics/top-products
 - Integración service-to-service con un equipo/servicio de Métricas dedicado (decisión arquitectónica O6, Plan 5 del roadmap) — es un tema distinto, bloqueado en coordinación externa, no se toca acá.
 - Historia 40 (métricas por categoría) e historia 41 (exportar CSV) — optativas, no se trabajan.
 
+## Resumen de commits
+
+| CP | Tipo | Mensaje | Hash |
+|----|---|---|---|
+| 1 | feat | `feat(orders): add get_top_selling_products query to order repository` | `5b25d42` |
+| 2 | feat | `feat(orders): rank top selling products by quantity` | `48ee93c` |
+| 3 | feat | `feat(orders): add response schemas for top selling products` | `455fc62` |
+| 4 | feat | `feat(orders): expose GET /metrics/top-products` | `0f96308` |
+| — | docs | `docs(orders): regenerate openapi.json for top-products endpoint` | `f702c81` |
+
 ## Notas de ejecución
 
-- Esta es una reasignación de responsabilidad (CA4: de Productos a Órdenes) respecto a lo documentado en Plan 4 — registrar como decisión revisada en memory/docs al cerrar.
-- Antes de ejecutar, copiar este archivo a `docs/plans/plan-top-selling-products.md` (convención del repo).
+- Esta es una reasignación de responsabilidad (CA4: de Productos a Órdenes) respecto a lo documentado en Plan 4 — registrada en `docs/plans/plan-4-admin-metricas.md` (nota "Revisado 2026-06-19") y en `docs/orders_roadmap.md` (sección 6.5).
+- Ejecutado paso a paso, un commit por capa, con pausa y confirmación del usuario (rojo/verde de tests, y revisión del diff) entre cada CP — sin desviaciones respecto al plan aprobado.

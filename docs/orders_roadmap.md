@@ -257,3 +257,7 @@ Implementado en [plan-ttl-pending-orders](plans/plan-ttl-pending-orders.md). Loo
 ### 6.4 Búsqueda por ID en listado admin ✅ (completado 2026-06-19)
 
 Implementado en [plan-admin-order-search](plans/plan-admin-order-search.md). Cierra un gap del CA 1 de la historia 20 (Plan 4): `GET /admin/orders` ahora acepta `orderId` como filtro opcional por substring (no requiere el ID exacto), simétrico al filtro `status` ya existente.
+
+### 6.5 Productos más vendidos ✅ (completado 2026-06-19)
+
+Implementado en [plan-top-selling-products](plans/plan-top-selling-products.md). Cierra el CA 4 de la historia 21 (Plan 4 lo había dejado fuera de alcance como responsabilidad de Productos). Se revirtió esa asignación: Productos no tiene visibilidad de qué se vendió realmente, así que `GET /metrics/top-products` calcula el ranking 100% desde `order_items` de Órdenes (sin llamar a Productos — `title` ya queda guardado como snapshot al momento de la venta). Solo cuentan como "venta" las órdenes `CONFIRMED`, paginado igual que `/admin/orders`.
