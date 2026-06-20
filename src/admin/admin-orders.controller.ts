@@ -21,7 +21,6 @@ import {
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
 import { ApiOrdersIdentityHeaders } from '../auth/orders-identity-headers.swagger';
-import type { RequestWithUser } from '../auth/request-with-user';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,18 +35,21 @@ import {
   OrderStatus,
   TopSellingProductsResponseDto,
 } from '../orders/dto';
+import {
+  ProfileResolverGuard,
+  SUPERADMIN_SYNTHETIC_PROFILE_ID,
+} from '../profiles/profile-resolver.guard';
+import type { RequestWithProfile } from '../profiles/request-with-profile';
 
-/**
- * Los admins del backoffice suelen no tener fila en bazaar-profiles; el upstream de
- * órdenes igual exige `X-User-Profile-ID`. Usamos 0 como perfil sintético solo en
- * estas rutas (las acciones de orden por comprador/vendedor sí pasan por ProfileResolverGuard).
- */
-const ADMIN_ORDERS_SYNTHETIC_PROFILE_ID = 0;
+/** Los admin sí tienen fila real en bazaar-profiles; solo los superadmin usan el sintético. */
+function resolveAdminProfileId(req: RequestWithProfile): number {
+  return req.user.role === ROLE.SUPERADMIN ? SUPERADMIN_SYNTHETIC_PROFILE_ID : req.profileId;
+}
 
 @ApiTags('Admin — Orders')
 @ApiBearerAuth('firebase')
 @Controller('api/admin')
-@UseGuards(FirebaseAuthGuard, RolesGuard)
+@UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
 @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
 export class AdminOrdersController {
   constructor(private readonly orders: OrdersClient) {}
@@ -62,7 +64,7 @@ export class AdminOrdersController {
   @ApiOkResponse({ type: OrdersListResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   adminListOrders(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('status') status?: string,
@@ -70,17 +72,12 @@ export class AdminOrdersController {
   ): Promise<OrdersListResponseDto> {
     const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
     const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
-    return this.orders.adminListOrders(
-      req.user!.uid,
-      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
-      {
-        page: Number.isFinite(pageNum) ? pageNum : undefined,
-        pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
-        status,
-        orderId,
-      },
-    );
+    return this.orders.adminListOrders(req.user.uid, resolveAdminProfileId(req), req.user.role, {
+      page: Number.isFinite(pageNum) ? pageNum : undefined,
+      pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
+      status,
+      orderId,
+    });
   }
 
   @Get('metrics/orders')
@@ -108,17 +105,16 @@ export class AdminOrdersController {
   })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   getOrderMetrics(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
     @Query('interval', new ParseEnumPipe(MetricsInterval)) interval: MetricsInterval,
   ): Promise<OrderMetricsResponseDto> {
-    return this.orders.getOrderMetrics(
-      req.user!.uid,
-      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
-      { startDate, endDate, interval },
-    );
+    return this.orders.getOrderMetrics(req.user.uid, resolveAdminProfileId(req), req.user.role, {
+      startDate,
+      endDate,
+      interval,
+    });
   }
 
   @Get('metrics/top-products')
@@ -147,7 +143,7 @@ export class AdminOrdersController {
   })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   getTopSellingProducts(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
     @Query('page') page?: string,
@@ -156,9 +152,9 @@ export class AdminOrdersController {
     const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
     const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
     return this.orders.getTopSellingProducts(
-      req.user!.uid,
-      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       {
         startDate,
         endDate,
@@ -175,13 +171,13 @@ export class AdminOrdersController {
   @ApiOkResponse({ type: OrderHistoryResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   adminGetOrderHistory(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('order_id', ParseIntPipe) order_id: number,
   ): Promise<OrderHistoryResponseDto> {
     return this.orders.adminGetOrderHistory(
-      req.user!.uid,
-      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       order_id,
     );
   }
@@ -197,13 +193,13 @@ export class AdminOrdersController {
   })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   adminGetOrderById(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('order_id', ParseIntPipe) order_id: number,
   ): Promise<OrderDetailResponseDto> {
     return this.orders.adminGetOrderById(
-      req.user!.uid,
-      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       order_id,
     );
   }
