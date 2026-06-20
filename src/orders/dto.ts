@@ -238,6 +238,25 @@ export class OrderHistoryResponseDto {
   events!: OrderHistoryEventResponseDto[];
 }
 
+// ===== Status filters =====
+
+export enum OrderStatus {
+  PENDING = 'PENDING',
+  CONFIRMED = 'CONFIRMED',
+  REJECTED = 'REJECTED',
+  CANCELLED = 'CANCELLED',
+  REFUND_IN_PROGRESS = 'REFUND_IN_PROGRESS',
+  REFUND_PROCESSED = 'REFUND_PROCESSED',
+  DELIVERED = 'DELIVERED',
+}
+
+export enum FulfillmentStatus {
+  CONFIRMED = 'CONFIRMED',
+  PREPARING = 'PREPARING',
+  SHIPPED = 'SHIPPED',
+  DELIVERED = 'DELIVERED',
+}
+
 // ===== Metrics =====
 
 export enum MetricsInterval {

@@ -32,6 +32,7 @@ import {
   OrderDetailResponseDto,
   OrderHistoryResponseDto,
   OrdersListResponseDto,
+  OrderStatus,
 } from './dto';
 
 @ApiTags('Orders')
@@ -60,7 +61,7 @@ export class OrdersController {
   @ApiOperation({ summary: 'Listar mis órdenes (comprador)' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number })
-  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: OrderStatus })
   @ApiOkResponse({ type: OrdersListResponseDto })
   listMyOrders(
     @Req() req: RequestWithProfile,

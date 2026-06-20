@@ -262,6 +262,24 @@ describe('bazaar-gateway → bazaar-orders (e2e contrato mínimo)', () => {
       expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
     });
 
+    it('GET /api/admin/orders?orderId=... → reenvía el filtro orderId al upstream', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/orders?orderId=42')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/admin/orders?orderId=42',
+        userId: 'admin-uid',
+        profileId: ADMIN_PROFILE_ID,
+        role: 'admin',
+      });
+    });
+
     it('GET /api/admin/orders/:order_id → GET /admin/orders/:id con rol admin y profile sintético 0', async () => {
       asUser('admin-uid', ROLE.ADMIN);
 
