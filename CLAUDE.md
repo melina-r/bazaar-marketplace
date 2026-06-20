@@ -30,6 +30,18 @@
 - **Commits pequeños y atómicos**: cada commit deja el repo en estado consistente (tests + build pasando) y toca una sola cosa. Si un cambio toca capas distintas (ej. controller + tests de otro archivo que dependen de ese controller), van en el mismo commit solo cuando separarlos rompería CI en el medio; en cualquier otro caso, separar.
 - No usar `--no-verify` para saltear el hook de conventional commits.
 
+## Workflow de planes
+
+Trabajo de tamaño no trivial arranca con un archivo en `docs/plans/plan-<N>-<slug>.md`, basado en [docs/plans/_template.md](docs/plans/_template.md).
+
+**Flujo estándar:**
+
+1. **Exploración**: revisar el repo. *Siempre `git status` y `git diff` primero* — el working tree puede traer cambios uncommitted del usuario que entran como scope del plan.
+2. **Diseño**: redactar el plan con checkpoints. Cada CP = 1 commit, con tests listados por capa (e2e contract test / unit spec — ver Testing más abajo).
+3. **Iteración con el usuario**: presentar el plan, marcar lo opinable, **iterar antes de ejecutar**.
+4. **Ejecución**: avanzar CP por CP. Mantener el estado sincronizado en la lista de Progreso (`[ ]` → `[x]`) y en la línea `**Estado:**` de cada CP.
+5. **Cierre**: actualizar el frontmatter del plan (`estado: cerrado`, `fecha_cierre`, hashes), confirmar que todos los CPs están `[x]`, y distribuir lecciones: convenciones de código/workflow → este archivo (`CLAUDE.md`); setup/comandos → `README.md`.
+
 ## Convención de rutas/controllers
 
 - **Cada feature es un módulo** (`src/<feature>/`) con `*.module.ts`, `*.controller.ts`, `*.client.ts`, `dto.ts` y `*.openapi.ts`.
