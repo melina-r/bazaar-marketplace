@@ -848,3 +848,173 @@ describe('bazaar-gateway → bazaar-products admin sellers (e2e contrato RolesGu
     expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
   });
 });
+
+describe('GET /api/catalog — identidad opcional', () => {
+  let app: INestApplication;
+  let productsServer: Server;
+  let profilesServer: Server;
+  const verifyIdToken = jest.fn();
+  const REAL_PROFILE_ID = 55;
+
+  const productsReceived: Array<{ userId?: string; profileId?: string; role?: string }> = [];
+  const profilesReceived: Array<{ method: string; url: string }> = [];
+  let profilesUpstreamStatus: 200 | 404 = 200;
+  let profilesUpstreamIsBlocked = false;
+
+  beforeAll(async () => {
+    profilesServer = createServer((req, res) => {
+      profilesReceived.push({ method: req.method ?? '', url: req.url ?? '' });
+      if (profilesUpstreamStatus === 404) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ detail: 'not found' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: {
+            id: REAL_PROFILE_ID,
+            userId: 'u1',
+            username: 'u',
+            email: 'u1@e.com',
+            firstName: 'f',
+            lastName: 'l',
+            imageUri: 'img',
+            dni: 'dni',
+            location: 'loc',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isBlocked: profilesUpstreamIsBlocked,
+          },
+        }),
+      );
+    });
+    await new Promise<void>((resolve) => profilesServer.listen(0, '127.0.0.1', resolve));
+    const profilesBase = `http://127.0.0.1:${(profilesServer.address() as AddressInfo).port}`;
+
+    productsServer = createServer((req, res) => {
+      productsReceived.push({
+        userId: req.headers['x-user-id'] as string | undefined,
+        profileId: req.headers['x-user-profile-id'] as string | undefined,
+        role: req.headers['x-user-role'] as string | undefined,
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: [],
+          pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0, hasMore: false },
+        }),
+      );
+    });
+    await new Promise<void>((resolve) => productsServer.listen(0, '127.0.0.1', resolve));
+    const productsBase = `http://127.0.0.1:${(productsServer.address() as AddressInfo).port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({ PRODUCTS_UPSTREAM_URL: productsBase, PROFILES_UPSTREAM_URL: profilesBase }),
+          ],
+        }),
+        AuthModule,
+        ProductsModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({ verifyIdToken })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await Promise.all([
+      new Promise<void>((resolve, reject) =>
+        productsServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+      new Promise<void>((resolve, reject) =>
+        profilesServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+    ]);
+  });
+
+  beforeEach(() => {
+    productsReceived.length = 0;
+    profilesReceived.length = 0;
+    profilesUpstreamStatus = 200;
+    profilesUpstreamIsBlocked = false;
+    jest.clearAllMocks();
+  });
+
+  it('200 sin Authorization header (anónimo explícito)', async () => {
+    await request(app.getHttpServer()).get('/api/catalog').expect(200);
+
+    expect(productsReceived).toHaveLength(1);
+    expect(productsReceived[0].userId).toBeUndefined();
+    expect(profilesReceived).toHaveLength(0);
+  });
+
+  it('200 cuando el token es inválido/expirado, tratando al caller como anónimo', async () => {
+    verifyIdToken.mockRejectedValueOnce(new Error('invalid token'));
+
+    await request(app.getHttpServer())
+      .get('/api/catalog')
+      .set('Authorization', 'Bearer bad-token')
+      .expect(200);
+
+    expect(productsReceived).toHaveLength(1);
+    expect(productsReceived[0].userId).toBeUndefined();
+    expect(profilesReceived).toHaveLength(0);
+  });
+
+  it('200 cuando el perfil del usuario está bloqueado, tratando al caller como anónimo', async () => {
+    verifyIdToken.mockResolvedValueOnce({ uid: 'u1', email: 'u1@e.com', role: ROLE.CUSTOMER });
+    profilesUpstreamIsBlocked = true;
+
+    await request(app.getHttpServer())
+      .get('/api/catalog')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(productsReceived).toHaveLength(1);
+    expect(productsReceived[0].userId).toBeUndefined();
+    expect(profilesReceived).toHaveLength(1);
+  });
+
+  it('200 cuando el perfil no existe (404 del upstream), tratando al caller como anónimo', async () => {
+    verifyIdToken.mockResolvedValueOnce({ uid: 'u1', email: 'u1@e.com', role: ROLE.CUSTOMER });
+    profilesUpstreamStatus = 404;
+
+    await request(app.getHttpServer())
+      .get('/api/catalog')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(productsReceived).toHaveLength(1);
+    expect(productsReceived[0].userId).toBeUndefined();
+  });
+
+  it('resuelve identidad real cuando el token y el perfil son válidos (no-regresión)', async () => {
+    verifyIdToken.mockResolvedValueOnce({ uid: 'u1', email: 'u1@e.com', role: ROLE.CUSTOMER });
+
+    await request(app.getHttpServer())
+      .get('/api/catalog')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(productsReceived).toHaveLength(1);
+    expect(productsReceived[0]).toMatchObject({
+      userId: 'u1',
+      profileId: String(REAL_PROFILE_ID),
+      role: 'customer',
+    });
+  });
+});

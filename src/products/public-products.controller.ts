@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Get,
-  Inject,
-  Param,
-  ParseIntPipe,
-  Query,
-  Req,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Controller, Get, Inject, Param, ParseIntPipe, Query, Req } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -33,22 +24,25 @@ export class PublicProductsController {
     @Inject(TOKEN_VERIFIER) private readonly tokens: TokenVerifier,
   ) {}
 
+  /** Identidad best-effort: cualquier problema (token inválido, perfil bloqueado/no encontrado) degrada a anónimo en vez de romper un endpoint público. */
   private async resolveIdentity(req: Request): Promise<UserIdentity | undefined> {
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) return undefined;
 
     const idToken = header.slice('Bearer '.length).trim();
-    if (!idToken) {
-      throw new UnauthorizedException('Missing or invalid Authorization header');
-    }
+    if (!idToken) return undefined;
 
-    const user = await this.tokens.verifyIdToken(idToken);
-    const profile = await this.profiles.requireMyUserProfile(user.uid, user.role);
-    return {
-      userId: user.uid,
-      profileId: profile.data.id,
-      role: user.role,
-    };
+    try {
+      const user = await this.tokens.verifyIdToken(idToken);
+      const profile = await this.profiles.requireMyUserProfile(user.uid, user.role);
+      return {
+        userId: user.uid,
+        profileId: profile.data.id,
+        role: user.role,
+      };
+    } catch {
+      return undefined;
+    }
   }
 
   @Get('catalog')
