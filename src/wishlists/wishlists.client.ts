@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
 import { BAZAAR_WISHLISTS_UPSTREAM } from './wishlists.openapi';
 import type { WishlistItemsResponseDto } from './dto';
-import type { Role } from '../auth/roles';
+import { ROLE, type Role } from '../auth/roles';
 
 @Injectable()
 export class WishlistsClient {
@@ -15,7 +15,7 @@ export class WishlistsClient {
   async getMyWishlist(
     userId: string,
     profileId: number,
-    role: Role,
+    role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     return this.upstream.get<WishlistItemsResponseDto>(
@@ -27,7 +27,7 @@ export class WishlistsClient {
   async getMyWishlistItems(
     userId: string,
     profileId: number,
-    role: Role,
+    role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     return this.upstream.get<WishlistItemsResponseDto>(
@@ -40,7 +40,7 @@ export class WishlistsClient {
     userId: string,
     productId: string,
     profileId: number,
-    role: Role,
+    role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     return this.upstream.post<WishlistItemsResponseDto>(
@@ -54,7 +54,7 @@ export class WishlistsClient {
     userId: string,
     productId: string,
     profileId: number,
-    role: Role,
+    role: Role | undefined,
   ): Promise<WishlistItemsResponseDto> {
     const headers = this.identity(userId, profileId, role);
     const template = BAZAAR_WISHLISTS_UPSTREAM.removeItemFromMyWishlist.path;
@@ -62,11 +62,14 @@ export class WishlistsClient {
     return this.upstream.delete<WishlistItemsResponseDto>(path, headers);
   }
 
-  private identity(userId: string, profileId: number, role: Role): Record<string, string> {
+  private identity(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+  ): Record<string, string> {
     const missing: string[] = [];
     if (!userId) missing.push('userId');
     if (profileId === undefined || profileId === null) missing.push('profileId');
-    if (!role) missing.push('role');
 
     if (missing.length > 0) {
       throw new BadRequestException(
@@ -74,10 +77,11 @@ export class WishlistsClient {
       );
     }
 
+    const upstreamRole = role === ROLE.SUPERADMIN ? ROLE.ADMIN : (role ?? ROLE.CUSTOMER);
     return {
       'X-User-ID': userId,
       'X-User-Profile-ID': String(profileId),
-      'X-User-Role': role,
+      'X-User-Role': upstreamRole,
     };
   }
 }

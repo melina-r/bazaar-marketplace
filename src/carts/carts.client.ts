@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
-import type { Role } from '../auth/roles';
+import { ROLE, type Role } from '../auth/roles';
 import { BAZAAR_CARTS_UPSTREAM } from './carts.openapi';
 import type { AddCartItemRequestDto, CartItemsResponseDto, UpdateCartItemRequestDto } from './dto';
 
@@ -17,14 +17,12 @@ export class CartsClient {
     profileId: number,
     role: Role | undefined,
   ): Record<string, string> {
-    const headers: Record<string, string> = {
+    const upstreamRole = role === ROLE.SUPERADMIN ? ROLE.ADMIN : (role ?? ROLE.CUSTOMER);
+    return {
       'X-User-ID': userId,
       'X-User-Profile-ID': String(profileId),
+      'X-User-Role': upstreamRole,
     };
-    if (role) {
-      headers['X-User-Role'] = role;
-    }
-    return headers;
   }
 
   getMyCart(
