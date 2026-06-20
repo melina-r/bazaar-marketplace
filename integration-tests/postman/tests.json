@@ -103,9 +103,9 @@
               { "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/wishlist/me",
+              "raw": "{{base_url}}/wishlists/me",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me"]
+              "path": ["wishlists", "me"]
             }
           },
           "response": []
@@ -126,7 +126,7 @@
                   "    pm.expect(jsonData.data).to.have.lengthOf(1);",
                   "    var item = jsonData.data[0];",
                   "    pm.expect(item.id).to.exist;",
-                  "    pm.expect(item.userId).to.eql('{{x-user-id}}');",
+                  "    pm.expect(item.userId).to.eql(pm.environment.get('x-user-id'));",
                   "    pm.expect(item.productId).to.eql('product-active');",
                   "});"
                 ],
@@ -147,9 +147,9 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items",
+              "raw": "{{base_url}}/wishlists/me/items",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items"]
+              "path": ["wishlists", "me", "items"]
             }
           },
           "response": []
@@ -188,9 +188,9 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items",
+              "raw": "{{base_url}}/wishlists/me/items",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items"]
+              "path": ["wishlists", "me", "items"]
             }
           },
           "response": []
@@ -229,9 +229,9 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items",
+              "raw": "{{base_url}}/wishlists/me/items",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items"]
+              "path": ["wishlists", "me", "items"]
             }
           },
           "response": []
@@ -270,9 +270,9 @@
               { "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/wishlist/me",
+              "raw": "{{base_url}}/wishlists/me",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me"]
+              "path": ["wishlists", "me"]
             }
           },
           "response": []
@@ -307,9 +307,9 @@
               { "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items/product-pantalon",
+              "raw": "{{base_url}}/wishlists/me/items/product-pantalon",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items", "product-pantalon"]
+              "path": ["wishlists", "me", "items", "product-pantalon"]
             }
           },
           "response": []
@@ -343,9 +343,9 @@
               { "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/wishlist/me",
+              "raw": "{{base_url}}/wishlists/me",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me"]
+              "path": ["wishlists", "me"]
             }
           },
           "response": []
@@ -378,9 +378,9 @@
               { "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/wishlist/me",
+              "raw": "{{base_url}}/wishlists/me",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me"]
+              "path": ["wishlists", "me"]
             }
           },
           "response": []
@@ -421,9 +421,9 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items",
+              "raw": "{{base_url}}/wishlists/me/items",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items"]
+              "path": ["wishlists", "me", "items"]
             }
           },
           "response": []
@@ -459,9 +459,9 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items",
+              "raw": "{{base_url}}/wishlists/me/items",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items"]
+              "path": ["wishlists", "me", "items"]
             }
           },
           "response": []
@@ -503,9 +503,9 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items",
+              "raw": "{{base_url}}/wishlists/me/items",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items"]
+              "path": ["wishlists", "me", "items"]
             }
           },
           "response": []
@@ -537,9 +537,9 @@
               { "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/wishlist/me/items/missing-product",
+              "raw": "{{base_url}}/wishlists/me/items/missing-product",
               "host": ["{{base_url}}"],
-              "path": ["wishlist", "me", "items", "missing-product"]
+              "path": ["wishlists", "me", "items", "missing-product"]
             }
           },
           "response": []
