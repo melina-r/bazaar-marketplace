@@ -136,13 +136,12 @@ export class ProfilesClient {
     role: Role | undefined,
     page = 1,
     pageSize = 20,
-    filters?: { name?: string; email?: string },
+    filters?: { name?: string },
   ): Promise<MultipleUserProfilesResponseDto> {
     const params = new URLSearchParams();
     params.set('page', String(page));
     params.set('pageSize', String(pageSize));
     if (filters?.name !== undefined) params.set('name', filters.name);
-    if (filters?.email !== undefined) params.set('email', filters.email);
     const path = `${BAZAAR_PROFILES_UPSTREAM.adminGetUserProfiles.path}?${params.toString()}`;
     return this.upstream.get<MultipleUserProfilesResponseDto>(path, this.identity(userId, role));
   }

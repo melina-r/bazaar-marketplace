@@ -268,11 +268,11 @@ describe('bazaar-gateway → /api/admin (e2e contrato)', () => {
       });
     });
 
-    it('GET /api/admin/user-profiles → reenvía name y email al upstream', async () => {
+    it('GET /api/admin/user-profiles → reenvía name al upstream (cubre nombre y email)', async () => {
       asUser('u1', ROLE.ADMIN);
 
       await request(app.getHttpServer())
-        .get('/api/admin/user-profiles?page=1&pageSize=10&name=Ana&email=a%40b.com')
+        .get('/api/admin/user-profiles?page=1&pageSize=10&name=Ana')
         .set('Authorization', 'Bearer firebase-user-token')
         .expect(200);
 
@@ -281,7 +281,6 @@ describe('bazaar-gateway → /api/admin (e2e contrato)', () => {
       expect(received[0].url).toContain('page=1');
       expect(received[0].url).toContain('pageSize=10');
       expect(received[0].url).toContain('name=Ana');
-      expect(received[0].url).toContain('email=a%40b.com');
     });
 
     it('GET /api/admin/user-profiles responde 403 a un customer y no llega al upstream', async () => {
