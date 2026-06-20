@@ -11,7 +11,7 @@ commits: []
 
 ## Progreso
 
-- [ ] CP-1.1 — Cobertura e2e faltante en admin-orders (detail, history, metrics)
+- [x] CP-1.1 — Cobertura e2e faltante en admin-orders (detail, history, metrics)
 - [ ] CP-1.2 — Extraer `AdminProfilesController` desde `ProfilesController`
 
 ## Contexto
@@ -53,7 +53,7 @@ Cerrar los dos hallazgos: cobertura e2e completa para `AdminOrdersController`, y
 
 ### CP-1.1 — Cobertura e2e faltante en admin-orders
 
-**Estado:** in_progress — tests ya escritos en el working tree, falta correrlos y commitear.
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -129,5 +129,5 @@ refactor: extract AdminProfilesController for profiles admin routes
 
 | CP | Tipo | Mensaje | Hash |
 |----|---|---|---|
-| 1.1 | test | `test: cover admin order detail, history and metrics routes` | _pendiente_ |
+| 1.1 | test | `test: cover admin order detail, history and metrics routes` | `6207a08` |
 | 1.2 | refactor | `refactor: extract AdminProfilesController for profiles admin routes` | _pendiente_ |
