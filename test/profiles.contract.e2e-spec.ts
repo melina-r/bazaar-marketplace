@@ -29,6 +29,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
   let app: INestApplication;
   let server: Server;
   let upstreamBase: string;
+  let blockedUid: string | undefined;
   const tokenVerifier = { verifyIdToken: jest.fn() };
   const received: Array<{
     method: string;
@@ -143,7 +144,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
             JSON.stringify({
               data: {
                 id: 99,
-                userId: 'u1',
+                userId: userId ?? 'u1',
                 username: 'me',
                 email: 'e@e.com',
                 firstName: 'f',
@@ -153,7 +154,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
                 location: 'loc',
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
-                isBlocked: false,
+                isBlocked: userId === blockedUid,
               },
             }),
           );
@@ -201,6 +202,7 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    blockedUid = undefined;
     tokenVerifier.verifyIdToken.mockResolvedValue({
       uid: 'u1',
       email: 'e@e.com',
@@ -312,8 +314,9 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
       .set('Authorization', 'Bearer firebase-user-token')
       .expect(200);
 
-    expect(received).toHaveLength(1);
-    expect(received[0]).toMatchObject({
+    // ProfileResolverGuard chequea primero /user-profiles/me (caller no bloqueado) antes de la consulta real.
+    const target = received.find((r) => r.url === '/user-profiles/123');
+    expect(target).toMatchObject({
       method: 'GET',
       url: '/user-profiles/123',
       auth: 'Bearer e2e-id-token',
@@ -371,5 +374,36 @@ describe('bazaar-gateway → bazaar-profiles (e2e contrato mínimo)', () => {
     expect(received[0].rawBody).toContain('nuevo_user');
     expect(received[0].rawBody).toContain('name="image"; filename="avatar.png"');
     expect(received[0].rawBody).toContain('fake-png-bytes');
+  });
+
+  it('GET /api/user-profiles/:id responde 401 cuando el perfil del caller está bloqueado', async () => {
+    received.length = 0;
+    blockedUid = 'blocked-uid';
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'blocked-uid',
+      email: 'blocked@e.com',
+      role: ROLE.CUSTOMER,
+    });
+
+    await request(app.getHttpServer())
+      .get('/api/user-profiles/123')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(401);
+  });
+
+  it('PUT /api/user-profiles/:id responde 401 cuando el perfil del caller está bloqueado', async () => {
+    received.length = 0;
+    blockedUid = 'blocked-uid-2';
+    tokenVerifier.verifyIdToken.mockResolvedValueOnce({
+      uid: 'blocked-uid-2',
+      email: 'blocked2@e.com',
+      role: ROLE.CUSTOMER,
+    });
+
+    await request(app.getHttpServer())
+      .put('/api/user-profiles/123')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .field('firstName', 'Nuevo')
+      .expect(401);
   });
 });
