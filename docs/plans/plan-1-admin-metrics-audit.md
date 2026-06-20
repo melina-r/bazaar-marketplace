@@ -1,10 +1,13 @@
 ---
-estado: en_curso          # en_curso | cerrado
+estado: cerrado          # en_curso | cerrado
 plan: 1
 nombre: Auditoría endpoints admin/metrics
 fecha_inicio: 2026-06-19
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-20
+commits:
+  - 6207a08
+  - 7b52509
+  - a19f6cc
 ---
 
 # Plan 1 — Auditoría endpoints admin/metrics
@@ -12,7 +15,7 @@ commits: []
 ## Progreso
 
 - [x] CP-1.1 — Cobertura e2e faltante en admin-orders (detail, history, metrics)
-- [ ] CP-1.2 — Extraer `AdminProfilesController` desde `ProfilesController`
+- [x] CP-1.2 — Extraer `AdminProfilesController` desde `ProfilesController`
 
 ## Contexto
 
@@ -81,7 +84,7 @@ test: cover admin order detail, history and metrics routes
 
 ### CP-1.2 — Extraer `AdminProfilesController` desde `ProfilesController`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -130,4 +133,9 @@ refactor: extract AdminProfilesController for profiles admin routes
 | CP | Tipo | Mensaje | Hash |
 |----|---|---|---|
 | 1.1 | test | `test: cover admin order detail, history and metrics routes` | `6207a08` |
-| 1.2 | refactor | `refactor: extract AdminProfilesController for profiles admin routes` | _pendiente_ |
+| docs | docs | `docs: mark CP-1.1 as completed in plan 1` | `7b52509` |
+| 1.2 | refactor | `refactor: extract AdminProfilesController for profiles admin routes` | `a19f6cc` |
+
+## Notas de ejecución
+
+Al migrar el test de `POST /api/admin/user-profiles/:id/activate` de `profiles.contract.e2e-spec.ts` a `admin.contract.e2e-spec.ts` (CP-1.2), la primera versión migrada asertaba `userRole: ROLE.SUPERADMIN`, pero `ProfilesClient.identity()` (`src/profiles/profiles.client.ts:30`) coerciona `superadmin → admin` para el header `X-User-Role` que llega al upstream (el upstream de profiles solo admite `admin`/`customer`). El test original ya asertaba `ROLE.ADMIN` correctamente; se corrigió la migración para preservar esa aserción antes de commitear. Lección: al migrar tests entre archivos, preservar las aserciones literales y no "corregirlas" sin volver a leer el comportamiento real del código bajo test.
