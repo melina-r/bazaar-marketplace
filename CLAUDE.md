@@ -16,6 +16,11 @@
 - Microservicio **Productos** del marketplace Bazaar (TP de ISW2 — 2026 C1, equipo de 5 integrantes).
 - Stack: Python 3.12, FastAPI, SQLAlchemy, Alembic, Postgres, pytest, Ruff, Mypy, boto3 (S3 para imágenes de producto).
 
+## Documentos clave
+
+- [docs/enunciado.md](docs/enunciado.md) — enunciado del TP.
+- [docs/plans/](docs/plans/) — planes de implementación detallados. `_template.md` es la base para nuevos planes; los planes cerrados quedan como referencia histórica con `estado: cerrado` en el frontmatter.
+
 ## Comandos del día a día
 
 > **Quién corre qué**: `make test` y `make check` son lentos — si el usuario no indicó lo contrario, ejecutarlos vos mismo está bien, pero confirmá con el usuario antes de aplicar fixes basados en su resultado.
@@ -33,6 +38,24 @@
 - Tipos permitidos: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `revert`, `perf`, `ci`, `build`.
 - Imperativo presente, subject corto, sin punto final.
 - Pre-commit se instala con `make install-requirements-dev`; **no usar `--no-verify`** para saltearlo.
+
+## Workflow de planes
+
+Todo trabajo de tamaño no trivial (una feature, un fix con varios pasos) arranca con un archivo en `docs/plans/plan-<slug>.md`, basado en [docs/plans/_template.md](docs/plans/_template.md).
+
+**Flujo estándar:**
+
+1. **Phase 1 — Exploración**: revisar el repo. *Siempre `git status` y `git diff` primero* — el working tree puede traer cambios uncommitted del usuario que entran como scope del plan.
+2. **Phase 2 — Diseño**: redactar el plan con checkpoints. Cada CP = 1 commit, con tests listados **por capa** (ver sección Testing más abajo). Reservar tests solo para flujos/funcionalidades; no testear objetos intermedios (su cobertura llega cuando un router/service los consume).
+3. **Phase 3 — Iteración con el usuario**: presentar el plan, marcar lo opinable, **iterar antes de ejecutar**. Iterar el plan ahorra commits sin valor — un plan que arranca con muchos CPs suele cerrar en menos después de podar.
+4. **Phase 4 — Ejecución**: avanzar CP por CP. Mantener **el estado en sincro en dos lugares del archivo del plan**: la lista de Progreso (`[ ]` → `[x]`) y la línea `**Estado:**` dentro de cada CP (`pending` → `in_progress` → `completed`). Esto permite que cualquier agente o integrante nuevo vea el estado actual abriendo solo el plan.
+
+   **Granularidad de commits dentro de un CP**: si un CP toca más de una capa (ej. service + router), dividirlo en sub-commits por capa y detenerse entre cada uno. Orden canónico: repositorio → service (con tests) → schemas → router (con tests). Nunca mezclar tests de service y tests de router en el mismo commit. Cada sub-commit deja CI verde.
+5. **Phase 5 — Cierre**: actualizar el frontmatter del plan (`estado: cerrado`, `fecha_cierre`, lista de hashes), confirmar que todos los CPs están `[x]`.
+
+**Lecciones aprendidas** no van a un archivo histórico. Después de cada plan, cada aprendizaje se traduce en una **regla viva**:
+- Convenciones de código/workflow del agente → este archivo (`CLAUDE.md`).
+- Setup, comandos, instalación → `README.md`.
 
 ## Testing — capas y convenciones
 
