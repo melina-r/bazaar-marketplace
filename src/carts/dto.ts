@@ -1,11 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class AddCartItemRequestDto {
   @ApiProperty({ minLength: 1 })
   productId!: string;
 
-  @ApiProperty({ minimum: 1, default: 1 })
-  quantity!: number;
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  quantity?: number;
 }
 
 export class UpdateCartItemRequestDto {

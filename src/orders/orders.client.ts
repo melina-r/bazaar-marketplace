@@ -26,6 +26,7 @@ export type AdminListOrdersQuery = {
   page?: number;
   pageSize?: number;
   status?: string;
+  orderId?: string;
 };
 
 export type OrderMetricsQuery = {
@@ -213,6 +214,7 @@ export class OrdersClient {
     if (query.page !== undefined) search.set('page', String(query.page));
     if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
     if (query.status !== undefined) search.set('status', query.status);
+    if (query.orderId !== undefined) search.set('orderId', query.orderId);
     const qs = search.toString();
     const path = qs
       ? `${BAZAAR_ORDERS_UPSTREAM.adminListOrders.path}?${qs}`

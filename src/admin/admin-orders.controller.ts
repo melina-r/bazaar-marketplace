@@ -33,6 +33,7 @@ import {
   OrderHistoryResponseDto,
   OrderMetricsResponseDto,
   OrdersListResponseDto,
+  OrderStatus,
   TopSellingProductsResponseDto,
 } from '../orders/dto';
 
@@ -56,7 +57,8 @@ export class AdminOrdersController {
   @ApiOperation({ summary: 'Lista todas las órdenes del sistema (admin, paginado + filtro)' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number })
-  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: OrderStatus })
+  @ApiQuery({ name: 'orderId', required: false, type: String })
   @ApiOkResponse({ type: OrdersListResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   adminListOrders(
@@ -64,6 +66,7 @@ export class AdminOrdersController {
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('status') status?: string,
+    @Query('orderId') orderId?: string,
   ): Promise<OrdersListResponseDto> {
     const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
     const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
@@ -75,6 +78,7 @@ export class AdminOrdersController {
         page: Number.isFinite(pageNum) ? pageNum : undefined,
         pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
         status,
+        orderId,
       },
     );
   }

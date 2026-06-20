@@ -28,6 +28,7 @@ import { OrdersClient } from './orders.client';
 import {
   ErrorResponseDto,
   FulfillmentDetailResponseDto,
+  FulfillmentStatus,
   SalesListResponseDto,
   ShipFulfillmentRequestDto,
 } from './dto';
@@ -45,7 +46,7 @@ export class FulfillmentsController {
   @ApiOperation({ summary: 'Listar fulfillments del usuario (vendedor)' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number })
-  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: FulfillmentStatus })
   @ApiOkResponse({ type: SalesListResponseDto })
   getMyFulfillments(
     @Req() req: RequestWithProfile,

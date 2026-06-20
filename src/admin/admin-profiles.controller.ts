@@ -73,13 +73,7 @@ export class AdminProfilesController {
     name: 'name',
     required: false,
     type: String,
-    description: 'Filtro por nombre (según el upstream).',
-  })
-  @ApiQuery({
-    name: 'email',
-    required: false,
-    type: String,
-    description: 'Filtro por email.',
+    description: 'Filtro por nombre, apellido, nombre completo o email (según el upstream).',
   })
   @ApiOkResponse({ type: MultipleUserProfilesResponseDto })
   @ApiUnprocessableEntityResponse({
@@ -92,7 +86,6 @@ export class AdminProfilesController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('pageSize', new DefaultValuePipe(20), ParseIntPipe) pageSize: number,
     @Query('name') name?: string,
-    @Query('email') email?: string,
   ): Promise<MultipleUserProfilesResponseDto> {
     const clampedPage = page >= 1 ? page : 1;
     const clampedPageSize = pageSize >= 1 && pageSize <= 50 ? pageSize : 20;
@@ -101,7 +94,7 @@ export class AdminProfilesController {
       req.user!.role,
       clampedPage,
       clampedPageSize,
-      { name, email },
+      { name },
     );
   }
 
