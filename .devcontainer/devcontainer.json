@@ -9,6 +9,10 @@
 	// "features": {},
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
+	"mounts": [
+		"source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+		"source=${localEnv:HOME}/.local/bin/claude,target=/usr/local/bin/claude,type=bind,readonly"
+	],
 	"postCreateCommand": "make install-requirements-dev",
 	"postStartCommand": "make test; make clean",
 	"customizations": {
@@ -34,10 +38,15 @@
 				"docker.docker",
 				"ms-azuretools.vscode-docker",
 				"charliermarsh.ruff",
-				"github.vscode-github-actions"
+				"github.vscode-github-actions",
+				"Anthropic.claude-code"
 			]
 		}
-	}
+	},
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
 	// "remoteUser": "root"
+	"remoteUser": "vscode",
+	// Matches the container's vscode user UID to the host user UID so bind-mounted
+	// files (e.g. ~/.claude/.credentials.json, perms 600) remain readable inside.
+	"updateRemoteUserUID": true
 }
