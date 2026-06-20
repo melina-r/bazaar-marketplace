@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "User Profiles API",
+    "title": "Payments API",
     "version": "1.0.0"
   },
   "paths": {
@@ -55,63 +55,45 @@
         }
       }
     },
-    "/user-profiles": {
+    "/payments/checkout-session": {
       "post": {
         "tags": [
-          "User Profile"
+          "Payments"
         ],
-        "summary": "Create a new user profile",
-        "operationId": "create_user_profile_user_profiles_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserProfileRequestSchema"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/user-profiles/{user_profile_id}": {
-      "put": {
-        "tags": [
-          "User Profile"
-        ],
-        "summary": "Update a user profile by ID",
-        "operationId": "update_user_profile_user_profiles__user_profile_id__put",
+        "summary": "Create Checkout Session",
+        "operationId": "create_checkout_session_payments_checkout_session_post",
         "parameters": [
           {
-            "name": "user_profile_id",
-            "in": "path",
+            "name": "X-User-ID",
+            "in": "header",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "User Profile Id"
-            }
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID de perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID de perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
           }
         ],
         "requestBody": {
@@ -119,89 +101,113 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateUserProfileRequestSchema"
+                "$ref": "#/components/schemas/CheckoutSessionRequest"
               }
             }
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
                 }
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "User Profile"
-        ],
-        "summary": "Retrieve a user profile by ID",
-        "operationId": "get_user_profile_by_user_profile_id_user_profiles__user_profile_id__get",
-        "parameters": [
-          {
-            "name": "user_profile_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "User Profile Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
-                }
-              }
-            }
+            },
+            "description": "Bad Request"
           },
-          "422": {
-            "description": "Validation Error",
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         }
       }
     },
-    "/user-profiles/me": {
-      "get": {
+    "/payments/events": {
+      "post": {
         "tags": [
-          "User Profile"
+          "Payments"
         ],
-        "summary": "Retrieve the user profile of the authenticated user",
-        "operationId": "get_user_profile_by_user_id_user_profiles_me_get",
+        "summary": "Stripe Events",
+        "operationId": "stripe_events_payments_events_post",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Stripe Events Payments Events Post"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -212,41 +218,81 @@
   },
   "components": {
     "schemas": {
-      "CreateUserProfileRequestSchema": {
+      "CheckoutSessionRequest": {
         "properties": {
-          "username": {
+          "orderId": {
             "type": "string",
-            "title": "Username",
-            "default": ""
+            "title": "Orderid"
           },
-          "firstName": {
-            "type": "string",
-            "title": "Firstname",
-            "default": ""
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
           },
-          "lastName": {
+          "successUrl": {
             "type": "string",
-            "title": "Lastname",
-            "default": ""
+            "title": "Successurl"
           },
-          "imageUri": {
+          "cancelUrl": {
             "type": "string",
-            "title": "Imageuri",
-            "default": ""
-          },
-          "dni": {
-            "type": "string",
-            "title": "Dni",
-            "default": ""
-          },
-          "location": {
-            "type": "string",
-            "title": "Location",
-            "default": ""
+            "title": "Cancelurl"
           }
         },
         "type": "object",
-        "title": "CreateUserProfileRequestSchema"
+        "required": [
+          "orderId",
+          "amount",
+          "successUrl",
+          "cancelUrl"
+        ],
+        "title": "CheckoutSessionRequest"
+      },
+      "CheckoutSessionResponse": {
+        "properties": {
+          "paymentUrl": {
+            "type": "string",
+            "title": "Paymenturl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paymentUrl"
+        ],
+        "title": "CheckoutSessionResponse"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "about:blank",
+            "title": "Type",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "instance": {
+            "type": "string",
+            "title": "Instance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "title": "ErrorResponse"
       },
       "HTTPValidationError": {
         "properties": {
@@ -261,108 +307,13 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "SingleUserProfileResponseSchema": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/UserProfileResponseSchema"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
+      "UserRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "customer"
         ],
-        "title": "SingleUserProfileResponseSchema"
-      },
-      "UpdateUserProfileRequestSchema": {
-        "properties": {
-          "username": {
-            "type": "string",
-            "title": "Username",
-            "default": ""
-          },
-          "firstName": {
-            "type": "string",
-            "title": "Firstname",
-            "default": ""
-          },
-          "lastName": {
-            "type": "string",
-            "title": "Lastname",
-            "default": ""
-          },
-          "imageUri": {
-            "type": "string",
-            "title": "Imageuri",
-            "default": ""
-          },
-          "dni": {
-            "type": "string",
-            "title": "Dni",
-            "default": ""
-          },
-          "location": {
-            "type": "string",
-            "title": "Location",
-            "default": ""
-          }
-        },
-        "type": "object",
-        "title": "UpdateUserProfileRequestSchema"
-      },
-      "UserProfileResponseSchema": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "username": {
-            "type": "string",
-            "title": "Username"
-          },
-          "firstName": {
-            "type": "string",
-            "title": "Firstname"
-          },
-          "lastName": {
-            "type": "string",
-            "title": "Lastname"
-          },
-          "imageUri": {
-            "type": "string",
-            "title": "Imageuri"
-          },
-          "dni": {
-            "type": "string",
-            "title": "Dni"
-          },
-          "location": {
-            "type": "string",
-            "title": "Location"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Createdat"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updatedat"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "username",
-          "firstName",
-          "lastName",
-          "imageUri",
-          "dni",
-          "location",
-          "createdAt",
-          "updatedAt"
-        ],
-        "title": "UserProfileResponseSchema"
+        "title": "UserRole"
       },
       "ValidationError": {
         "properties": {
