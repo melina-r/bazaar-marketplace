@@ -1,8 +1,12 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { ROLE } from '../auth/roles';
 import type { RequestWithUser } from '../auth/request-with-user';
 import { ProfileIdentityCache } from './profile-identity.cache';
 import type { RequestWithProfile } from './request-with-profile';
 import { ProfilesClient } from './profiles.client';
+
+/** Los superadmin no tienen fila en bazaar-profiles (a diferencia de los admin, que sí). */
+export const SUPERADMIN_SYNTHETIC_PROFILE_ID = 0;
 
 @Injectable()
 export class ProfileResolverGuard implements CanActivate {
@@ -16,6 +20,11 @@ export class ProfileResolverGuard implements CanActivate {
     // It needs FirebaseAuthGuard to set req.user before, so it can work
     const uid = req.user?.uid;
     if (!uid) return false;
+
+    if (req.user?.role === ROLE.SUPERADMIN) {
+      (req as RequestWithProfile).profileId = SUPERADMIN_SYNTHETIC_PROFILE_ID;
+      return true;
+    }
 
     const cached = await this.profileCache.getProfileId(uid);
     if (cached !== undefined) {
