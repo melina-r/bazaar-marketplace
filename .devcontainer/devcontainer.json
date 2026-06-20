@@ -8,7 +8,7 @@
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
 	"mounts": [
-		"source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+		"source=${localEnv:HOME}/.claude,target=/home/node/.claude,type=bind,consistency=cached",
 		"source=${localEnv:HOME}/.local/bin/claude,target=/usr/local/bin/claude,type=bind,readonly"
 	],
 	"postCreateCommand": "npm ci",
@@ -35,8 +35,10 @@
 	},
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
 	// "remoteUser": "root"
-	"remoteUser": "vscode",
-	// Matches the container's vscode user UID to the host user UID so bind-mounted
+	// The javascript-node base image ships a "node" user (no "vscode" user, unlike
+	// the Python devcontainer images used in the other bazaar repos).
+	"remoteUser": "node",
+	// Matches the container's node user UID to the host user UID so bind-mounted
 	// files (e.g. ~/.claude/.credentials.json, perms 600) remain readable inside.
 	"updateRemoteUserUID": true
 }
