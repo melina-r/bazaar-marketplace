@@ -727,6 +727,59 @@ class TestAdminRouter:
         assert response_data["data"][0]["title"] == "Product 4"
         assert response_data["data"][1]["title"] == "Product 3"
 
+    def test_admin_get_all_products_with_query_matching_title(self, api_client: TestClient) -> None:
+        self._post_new_product(api_client, {"title": "Smartphone Pro"})
+        self._post_new_product(api_client, {"title": "T-Shirt"})
+
+        response = api_client.get(
+            "/admin/products?query=smart",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        response_data = response.json()
+        assert len(response_data["data"]) == 1
+        assert response_data["data"][0]["title"] == "Smartphone Pro"
+        assert response_data["pagination"]["total"] == 1
+
+    def test_admin_get_all_products_with_query_matching_no_products(
+        self, api_client: TestClient
+    ) -> None:
+        self._post_new_product(api_client, {"title": "Smartphone Pro"})
+
+        response = api_client.get(
+            "/admin/products?query=nonexistent",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        response_data = response.json()
+        assert response_data["data"] == []
+        assert response_data["pagination"]["total"] == 0
+
+    def test_admin_get_all_products_with_query_and_pagination(self, api_client: TestClient) -> None:
+        for i in range(3):
+            self._post_new_product(api_client, {"title": f"Smartphone {i}"})
+        self._post_new_product(api_client, {"title": "T-Shirt"})
+
+        response = api_client.get(
+            "/admin/products?query=smartphone&page=1&pageSize=2",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        response_data = response.json()
+        assert len(response_data["data"]) == 2
+        assert response_data["data"][0]["title"] == "Smartphone 2"
+        assert response_data["data"][1]["title"] == "Smartphone 1"
+        assert response_data["pagination"] == {
+            "page": 1,
+            "pageSize": 2,
+            "total": 3,
+            "totalPages": 2,
+            "hasMore": True,
+        }
+
     def test_admin_get_all_products_with_unauthorized_user(self, api_client: TestClient) -> None:
         response = api_client.get(
             "/admin/products",

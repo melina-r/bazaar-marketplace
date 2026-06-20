@@ -80,11 +80,14 @@ def get_all_products(
     user: UserDependency,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+    query: Annotated[str | None, Query(min_length=1, max_length=120)] = None,
 ) -> MultipleAdminProductsResponseSchema:
     if not user.is_admin():
         raise PermissionsError("You do not have permission to access this resource")
 
-    products, total = ProductService(db_session).admin_get_products(user, page, page_size)
+    products, total = ProductService(db_session).admin_get_products(
+        user, page, page_size, query=query
+    )
 
     total_pages = ceil(total / page_size) if total > 0 else 0
     return MultipleAdminProductsResponseSchema(

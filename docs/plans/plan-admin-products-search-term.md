@@ -11,7 +11,7 @@ commits: []
 ## Progreso
 
 - [x] CP-1 — Filtro por título en repositorio + service (`get_products` / `admin_get_products`)
-- [ ] CP-2 — Query param `query` en `GET /admin/products`
+- [x] CP-2 — Query param `query` en `GET /admin/products`
 
 ## Contexto
 
@@ -85,7 +85,7 @@ feat(products): support query filter in admin_get_products
 
 ### CP-2 — Query param `query` en `GET /admin/products`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
