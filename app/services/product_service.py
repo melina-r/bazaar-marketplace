@@ -116,10 +116,11 @@ class ProductService:
         user: User,
         page: int,
         page_size: int,
+        query: str | None = None,
     ) -> tuple[list[Product], int]:
         if not user.is_admin():
             raise PermissionsError("Admin role required")
-        return self._product_repository.get_products(user, page, page_size)
+        return self._product_repository.get_products(user, page, page_size, query=query)
 
     def admin_get_product_status_history(
         self,
