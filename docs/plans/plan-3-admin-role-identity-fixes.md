@@ -13,7 +13,7 @@ commits: []
 
 - [x] CP-3.1 — `ProfileResolverGuard` distingue SUPERADMIN (no intenta resolver perfil)
 - [x] CP-3.2 — Permitir ADMIN en carts/wishlists/reviews (sin SUPERADMIN)
-- [ ] CP-3.3 — `AdminProductsController` y `AdminProductsInternalController`: profileId real para ADMIN, sintético solo para SUPERADMIN
+- [x] CP-3.3 — `AdminProductsController` y `AdminProductsInternalController`: profileId real para ADMIN, sintético solo para SUPERADMIN
 - [ ] CP-3.4 — `AdminOrdersController`: mismo fix, restructuración de test distinta
 - [ ] CP-3.5 — Unificar `identity()` en `CartsClient`, `WishlistsClient`, `ReviewsClient`
 - [ ] CP-3.6 — `resolveIdentity` realmente opcional en el catálogo público
@@ -116,7 +116,7 @@ feat: allow ADMIN role on customer-only carts, wishlists and reviews endpoints
 
 ### CP-3.3 — `AdminProductsController` y `AdminProductsInternalController`: profileId real para ADMIN, sintético solo para SUPERADMIN
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -248,7 +248,7 @@ fix: treat invalid token or blocked profile as anonymous on the public catalog e
 |----|---|---|---|
 | 3.1 | fix | `fix: let ProfileResolverGuard short-circuit for superadmin without a real profile` | `3f3505e` |
 | 3.2 | feat | `feat: allow ADMIN role on customer-only carts, wishlists and reviews endpoints` | `992b367` |
-| 3.3 | fix | `fix: use real profileId for ADMIN and synthetic profileId only for SUPERADMIN on products admin routes` | _pendiente_ |
+| 3.3 | fix | `fix: use real profileId for ADMIN and synthetic profileId only for SUPERADMIN on products admin routes` | `434f2c1` |
 | 3.4 | fix | `fix: use real profileId for ADMIN and synthetic profileId only for SUPERADMIN on orders admin routes` | _pendiente_ |
 | 3.5 | fix | `fix: coerce superadmin to admin in CartsClient, WishlistsClient and ReviewsClient identity headers` | _pendiente_ |
 | 3.6 | fix | `fix: treat invalid token or blocked profile as anonymous on the public catalog endpoint` | _pendiente_ |
