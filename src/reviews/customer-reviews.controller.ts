@@ -24,9 +24,9 @@ import { ReviewsClient } from './reviews.client';
 @ApiBearerAuth('firebase')
 @Controller('api/product-reviews')
 @UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
-@Roles(ROLE.CUSTOMER)
+@Roles(ROLE.CUSTOMER, ROLE.ADMIN)
 @ApiForbiddenResponse({
-  description: 'Solo usuarios con rol customer pueden crear reviews de productos.',
+  description: 'Solo usuarios con rol customer o admin pueden crear reviews de productos.',
 })
 @ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class CustomerReviewsController {

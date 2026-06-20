@@ -10,6 +10,7 @@ import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module';
+import { ROLE, type Role } from '../src/auth/roles';
 import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
@@ -59,6 +60,12 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
   let app: INestApplication;
   let server: Server;
   let upstreamBase: string;
+  const verifyIdToken = jest.fn();
+
+  function asUser(uid: string, role?: Role) {
+    verifyIdToken.mockResolvedValueOnce({ uid, email: `${uid}@e.com`, role });
+  }
+
   const received: Array<{
     method: string;
     url: string;
@@ -168,11 +175,7 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
       ],
     })
       .overrideProvider(TOKEN_VERIFIER)
-      .useValue({
-        verifyIdToken: jest
-          .fn()
-          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
-      })
+      .useValue({ verifyIdToken })
       .overrideProvider(GcpIdTokenService)
       .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
       .overrideGuard(ProfileResolverGuard)
@@ -200,6 +203,7 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
   beforeEach(() => {
     received.length = 0;
     jest.clearAllMocks();
+    verifyIdToken.mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: ROLE.CUSTOMER });
   });
 
   // --- Public endpoints (no auth required) ---
@@ -274,6 +278,31 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
       .post('/api/product-reviews')
       .send({ orderId: 'o1', productId: 'p1', score: 3 })
       .expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+
+  it('POST /api/product-reviews → permite a un ADMIN crear una review', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
+
+    await request(app.getHttpServer())
+      .post('/api/product-reviews')
+      .set('Authorization', 'Bearer firebase-token')
+      .send({ orderId: 'order-1', productId: 'prod-1', score: 5, comment: 'Great product' })
+      .expect(201);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({ method: 'POST', url: '/product-reviews' });
+  });
+
+  it('POST /api/product-reviews → 403 a un superadmin y no llega al upstream', async () => {
+    asUser('super-uid', ROLE.SUPERADMIN);
+
+    await request(app.getHttpServer())
+      .post('/api/product-reviews')
+      .set('Authorization', 'Bearer firebase-token')
+      .send({ orderId: 'order-1', productId: 'prod-1', score: 5, comment: 'Great product' })
+      .expect(403);
 
     expect(received).toHaveLength(0);
   });
