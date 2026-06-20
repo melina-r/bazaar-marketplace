@@ -7,6 +7,11 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: is2
       MONGO_INITDB_ROOT_PASSWORD: password
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   products-stub:
     image: wiremock/wiremock:3.9.1
@@ -24,7 +29,7 @@ services:
       - ./.env
     depends_on:
       db:
-        condition: service_started
+        condition: service_healthy
       products-stub:
         condition: service_started
 
