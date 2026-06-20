@@ -904,6 +904,52 @@ class TestProductService:
         assert [p.id() for p in page_2] == [created[2].id(), created[1].id()]
         assert [p.id() for p in page_3] == [created[0].id()]
 
+    def test_admin_get_products_with_query_matching_title(self) -> None:
+        matching_product = self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._product_category(),
+                title="Smartphone Pro",
+                description=self._product_description(),
+                image_uris=self._product_image_uris(),
+                unit_price=self._product_unit_price(),
+                initial_stock=self._product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+        self._product_service.create_product(
+            self._user(),
+            CreateProductData(
+                category=self._another_product_category(),
+                title="T-Shirt",
+                description=self._another_product_description(),
+                image_uris=self._another_product_image_uris(),
+                unit_price=self._another_product_unit_price(),
+                initial_stock=self._another_product_stock(),
+                status=ProductStatus.ACTIVE,
+            ),
+        )
+
+        products, total = self._product_service.admin_get_products(
+            self._admin_user(), page=1, page_size=20, query="smart"
+        )
+
+        assert [product.id() for product in products] == [matching_product.id()]
+        assert total == 1
+
+    def test_admin_get_products_with_query_matching_no_products(self) -> None:
+        self._product_service.create_product(
+            self._user(),
+            self._create_product_data(),
+        )
+
+        products, total = self._product_service.admin_get_products(
+            self._admin_user(), page=1, page_size=20, query="nonexistent"
+        )
+
+        assert len(products) == 0
+        assert total == 0
+
     def test_admin_get_products_requires_admin_role(self) -> None:
         with pytest.raises(PermissionsError, match="Admin role required"):
             self._product_service.admin_get_products(

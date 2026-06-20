@@ -115,13 +115,29 @@ class ProductRepository:
             )
         return self._db_session.query(Product).all()
 
-    def get_products(self, user: User, page: int, page_size: int) -> tuple[list[Product], int]:
+    def get_products(
+        self,
+        user: User,
+        page: int,
+        page_size: int,
+        query: str | None = None,
+    ) -> tuple[list[Product], int]:
         offset = (page - 1) * page_size
-        query: Query[Product] = self._db_session.query(Product)
+        products_query: Query[Product] = self._db_session.query(Product)
+        if query:
+            products_query = products_query.filter(self._title_filter(query))
 
-        total = query.count()
-        items = query.order_by(Product._created_at.desc()).offset(offset).limit(page_size).all()
+        total = products_query.count()
+        items = (
+            products_query.order_by(Product._created_at.desc())
+            .offset(offset)
+            .limit(page_size)
+            .all()
+        )
         return items, total
+
+    def _title_filter(self, query: str) -> ColumnElement[bool]:
+        return Product._title.ilike(f"%{query}%")
 
     # ====================== QUERYING - CATALOG ====================== #
 
