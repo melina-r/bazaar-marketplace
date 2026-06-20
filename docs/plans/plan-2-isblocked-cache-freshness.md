@@ -12,7 +12,7 @@ commits: []
 ## Progreso
 
 - [x] CP-2.1 — Introducir `ProfileIdentityCache` y migrar `ProfileResolverGuard`
-- [ ] CP-2.2 — Cerrar gaps de `isBlocked` en `getUserProfileById` y `updateUserProfileById`
+- [x] CP-2.2 — Cerrar gaps de `isBlocked` en `getUserProfileById` y `updateUserProfileById`
 - [ ] CP-2.3 — Invalidar el cache de identidad al bloquear/activar un perfil
 
 ## Contexto
@@ -89,7 +89,7 @@ refactor: encapsulate profile id cache access in ProfileIdentityCache
 
 ### CP-2.2 — Cerrar gaps de `isBlocked` en `getUserProfileById` y `updateUserProfileById`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -164,5 +164,5 @@ fix: invalidate cached profile id when an admin blocks or activates it
 | CP | Tipo | Mensaje | Hash |
 |----|---|---|---|
 | 2.1 | refactor | `refactor: encapsulate profile id cache access in ProfileIdentityCache` | `8e749ca` |
-| 2.2 | fix | `fix: enforce isBlocked check on getUserProfileById and updateUserProfileById` | _pendiente_ |
+| 2.2 | fix | `fix: enforce isBlocked check on getUserProfileById and updateUserProfileById` | `649ac57` |
 | 2.3 | fix | `fix: invalidate cached profile id when an admin blocks or activates it` | _pendiente_ |
