@@ -13,6 +13,7 @@ import type {
   OrdersListResponseDto,
   SalesListResponseDto,
   ShipFulfillmentRequestDto,
+  TopSellingProductsResponseDto,
 } from './dto';
 
 export type ListMyOrdersQuery = {
@@ -31,6 +32,13 @@ export type OrderMetricsQuery = {
   startDate: string;
   endDate: string;
   interval: MetricsInterval;
+};
+
+export type TopSellingProductsQuery = {
+  startDate: string;
+  endDate: string;
+  page?: number;
+  pageSize?: number;
 };
 
 export type ListMyFulfillmentsQuery = {
@@ -249,5 +257,24 @@ export class OrdersClient {
     });
     const path = `${BAZAAR_ORDERS_UPSTREAM.getOrderMetrics.path}?${params.toString()}`;
     return this.upstream.get<OrderMetricsResponseDto>(path, this.identity(userId, profileId, role));
+  }
+
+  getTopSellingProducts(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    query: TopSellingProductsQuery,
+  ): Promise<TopSellingProductsResponseDto> {
+    const params = new URLSearchParams({
+      startDate: query.startDate,
+      endDate: query.endDate,
+    });
+    if (query.page !== undefined) params.set('page', String(query.page));
+    if (query.pageSize !== undefined) params.set('pageSize', String(query.pageSize));
+    const path = `${BAZAAR_ORDERS_UPSTREAM.getTopSellingProducts.path}?${params.toString()}`;
+    return this.upstream.get<TopSellingProductsResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
   }
 }
