@@ -414,13 +414,13 @@
         }
       }
     },
-    "internal/carts/{user_profile_id}": {
+    "/internal/carts/{user_profile_id}": {
       "delete": {
         "tags": [
           "Cart"
         ],
         "summary": "Empty the cart of a user by their profile ID (internal use)",
-        "operationId": "clear_cart_by_profile_idinternal_carts__user_profile_id__delete",
+        "operationId": "clear_cart_by_profile_id_internal_carts__user_profile_id__delete",
         "parameters": [
           {
             "name": "user_profile_id",
