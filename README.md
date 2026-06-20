@@ -8,9 +8,10 @@ Este repositorio contiene el servicio backend de Bazaar Wishlist. Se trata de un
 2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
 3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
 4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Base de Datos](#base-de-datos)
-6.  [Arquitectura](#arquitectura)
-7.  [Testing](#testing)
+5.  [Hooks (pre-commit)](#hooks-pre-commit)
+6.  [Base de Datos](#base-de-datos)
+7.  [Arquitectura](#arquitectura)
+8.  [Testing](#testing)
 
 ## Introducción
 
@@ -69,7 +70,35 @@ El repositorio cuenta con un archivo `Makefile` en su raíz que facilita los com
   - **`make check-formatting`** y **`make check-linting`**: Ejecutan análisis de código y formateo utilizando **Ruff**.
   - **`make check-typing`**: Realiza el chequeo de tipos estáticos con **Mypy**.
   - **`make clean`**: Limpia archivos en caché (como `__pycache__` o reportes temporales).
-  
+
+## Hooks (pre-commit)
+
+Para evitar que fallen los checks en CI por formato/lint o por mensajes de commit inválidos, usamos `pre-commit` para
+forzar estas validaciones **antes de commitear**.
+
+### Instalación
+
+1.  Instala `pre-commit` (dentro del DevContainer ya suele estar disponible; si no, instálalo con pip):
+
+```bash
+pip install pre-commit
+```
+
+2.  Instala los hooks del repo (incluye el hook `commit-msg` para `commitlint`):
+
+```bash
+pre-commit install
+pre-commit install --hook-type commit-msg
+```
+
+### Uso
+
+- Corre todos los hooks manualmente (útil la primera vez o antes de pushear):
+
+```bash
+pre-commit run -a
+```
+
 ## Base de Datos y Migraciones
 
 Manejamos el esquema y la sincronización de la base de datos a través de **Alembic**. La configuración principal de migraciones reside en el directorio `/alembic/`.
