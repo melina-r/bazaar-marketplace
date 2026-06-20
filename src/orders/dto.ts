@@ -174,7 +174,6 @@ export class FulfillmentDetailResponseDto {
   updatedAt!: string;
 }
 
-
 // TODO: si llega a cambiar el sales a fullfillments probablemente esto cambie:
 
 export class SaleSummaryResponseDto {
@@ -213,7 +212,6 @@ export class SalesListResponseDto {
   @ApiProperty({ type: PaginationResponseDto })
   pagination!: PaginationResponseDto;
 }
-
 
 export class OrderHistoryEventResponseDto {
   @ApiProperty({ description: 'Nivel del evento (order / fulfillment).' })

@@ -30,7 +30,9 @@ type WishlistsRequest = AuthenticatedRequest & { profileId: number };
 @Controller('api/wishlists')
 @UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
 @Roles(ROLE.CUSTOMER)
-@ApiForbiddenResponse({ description: 'Solo usuarios con rol customer pueden operar la lista de deseos.' })
+@ApiForbiddenResponse({
+  description: 'Solo usuarios con rol customer pueden operar la lista de deseos.',
+})
 @ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class WishlistsController {
   constructor(private readonly wishlists: WishlistsClient) {}
@@ -49,7 +51,9 @@ export class WishlistsController {
 
   @Get('me/items')
   @ApiCartIdentityHeaders()
-  @ApiOperation({ summary: "Retrieve the items's details in the wishlist of the authenticated user" })
+  @ApiOperation({
+    summary: "Retrieve the items's details in the wishlist of the authenticated user",
+  })
   @ApiOkResponse({ type: WishlistItemsResponseDto })
   @ApiUnprocessableEntityResponse({
     description: 'Validation error (upstream)',
@@ -69,7 +73,12 @@ export class WishlistsController {
     type: ErrorResponseDto,
   })
   addItemToMyWishlist(@Req() req: WishlistsRequest, @Body() body: AddWishlistItemRequestDto) {
-    return this.wishlists.addItemToWishlist(req.user.uid, body.productId, req.profileId, req.user.role);
+    return this.wishlists.addItemToWishlist(
+      req.user.uid,
+      body.productId,
+      req.profileId,
+      req.user.role,
+    );
   }
 
   @Delete('me/items/:product_id')
@@ -83,6 +92,11 @@ export class WishlistsController {
     type: ErrorResponseDto,
   })
   removeItemFromMyWishlist(@Req() req: WishlistsRequest, @Param('product_id') product_id: string) {
-    return this.wishlists.removeItemFromWishlist(req.user.uid, product_id, req.profileId, req.user.role);
+    return this.wishlists.removeItemFromWishlist(
+      req.user.uid,
+      product_id,
+      req.profileId,
+      req.user.role,
+    );
   }
 }

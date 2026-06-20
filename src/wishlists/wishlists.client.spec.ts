@@ -35,11 +35,15 @@ describe('WishlistsClient', () => {
       'X-User-Profile-ID': '42',
       'X-User-Role': 'customer',
     });
-    expect(upstream.post).toHaveBeenCalledWith('/wishlists/me/items', { productId: '123' }, {
-      'X-User-ID': 'u1',
-      'X-User-Profile-ID': '42',
-      'X-User-Role': 'customer',
-    });
+    expect(upstream.post).toHaveBeenCalledWith(
+      '/wishlists/me/items',
+      { productId: '123' },
+      {
+        'X-User-ID': 'u1',
+        'X-User-Profile-ID': '42',
+        'X-User-Role': 'customer',
+      },
+    );
     expect(upstream.delete).toHaveBeenCalledWith('/wishlists/me/items/123', {
       'X-User-ID': 'u1',
       'X-User-Profile-ID': '42',

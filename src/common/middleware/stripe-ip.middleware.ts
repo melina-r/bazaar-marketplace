@@ -1,4 +1,10 @@
-import { ForbiddenException, Injectable, Logger, NestMiddleware, OnModuleInit } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NestMiddleware,
+  OnModuleInit,
+} from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 @Injectable()

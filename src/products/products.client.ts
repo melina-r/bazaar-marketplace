@@ -31,6 +31,12 @@ export type CatalogQuery = {
   sort?: string | string[];
 };
 
+export type UserIdentity = {
+  userId: string;
+  profileId: number;
+  role?: Role;
+};
+
 @Injectable()
 export class ProductsClient {
   private readonly upstream: UpstreamHttp;
@@ -68,7 +74,7 @@ export class ProductsClient {
     return Array.isArray(value) ? value : [value];
   }
 
-  async getCatalog(query: CatalogQuery): Promise<CatalogResponseDto> {
+  async getCatalog(query: CatalogQuery, identity?: UserIdentity): Promise<CatalogResponseDto> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined) continue;
@@ -82,7 +88,10 @@ export class ProductsClient {
     const path = qs
       ? `${BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path}?${qs}`
       : BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path;
-    return this.upstream.get<CatalogResponseDto>(path);
+    return this.upstream.get<CatalogResponseDto>(
+      path,
+      identity ? this.identity(identity.userId, identity.profileId, identity.role) : undefined,
+    );
   }
 
   getMyProducts(
