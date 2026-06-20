@@ -1,9 +1,10 @@
 import { ExecutionContext } from '@nestjs/common';
+import { ROLE } from '../auth/roles';
 import type { RequestWithUser } from '../auth/request-with-user';
 import type { ProfileIdentityCache } from './profile-identity.cache';
 import type { ProfilesClient } from './profiles.client';
 import type { RequestWithProfile } from './request-with-profile';
-import { ProfileResolverGuard } from './profile-resolver.guard';
+import { ProfileResolverGuard, SUPERADMIN_SYNTHETIC_PROFILE_ID } from './profile-resolver.guard';
 
 function createHttpContext(req: Partial<RequestWithUser>): ExecutionContext {
   return {
@@ -62,5 +63,13 @@ describe('ProfileResolverGuard', () => {
     await expect(
       guard.canActivate(createHttpContext({ user: { uid: 'firebase-uid' } })),
     ).rejects.toThrow('not found');
+  });
+
+  it('sets synthetic profileId and returns true for superadmin without calling profiles service', async () => {
+    const req: Partial<RequestWithUser> = { user: { uid: 'super-uid', role: ROLE.SUPERADMIN } };
+    await expect(guard.canActivate(createHttpContext(req))).resolves.toBe(true);
+    expect((req as RequestWithProfile).profileId).toBe(SUPERADMIN_SYNTHETIC_PROFILE_ID);
+    expect(profileCache.getProfileId).not.toHaveBeenCalled();
+    expect(profiles.requireMyUserProfile).not.toHaveBeenCalled();
   });
 });

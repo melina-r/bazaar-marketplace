@@ -59,4 +59,30 @@ describe('WishlistsClient', () => {
     );
     expect(upstream.get).not.toHaveBeenCalled();
   });
+
+  it('mapea superadmin -> admin hacia el upstream', async () => {
+    upstream.get.mockResolvedValue({ data: [] });
+    const client = new WishlistsClient(factory);
+
+    await client.getMyWishlist('admin-uid', 0, 'superadmin');
+
+    expect(upstream.get).toHaveBeenCalledWith('/wishlists/me', {
+      'X-User-ID': 'admin-uid',
+      'X-User-Profile-ID': '0',
+      'X-User-Role': 'admin',
+    });
+  });
+
+  it('defaultea a customer cuando role es undefined, sin lanzar', async () => {
+    upstream.get.mockResolvedValue({ data: [] });
+    const client = new WishlistsClient(factory);
+
+    await client.getMyWishlist('u1', 42, undefined);
+
+    expect(upstream.get).toHaveBeenCalledWith('/wishlists/me', {
+      'X-User-ID': 'u1',
+      'X-User-Profile-ID': '42',
+      'X-User-Role': 'customer',
+    });
+  });
 });

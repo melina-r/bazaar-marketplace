@@ -29,9 +29,9 @@ type WishlistsRequest = AuthenticatedRequest & { profileId: number };
 @ApiBearerAuth('firebase')
 @Controller('api/wishlists')
 @UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
-@Roles(ROLE.CUSTOMER)
+@Roles(ROLE.CUSTOMER, ROLE.ADMIN)
 @ApiForbiddenResponse({
-  description: 'Solo usuarios con rol customer pueden operar la lista de deseos.',
+  description: 'Solo usuarios con rol customer o admin pueden operar la lista de deseos.',
 })
 @ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class WishlistsController {

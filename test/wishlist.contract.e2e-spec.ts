@@ -10,6 +10,7 @@ import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module';
+import { ROLE, type Role } from '../src/auth/roles';
 import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
@@ -34,6 +35,11 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
   let app: INestApplication;
   let server: Server;
   let upstreamBase: string;
+  const verifyIdToken = jest.fn();
+
+  function asUser(uid: string, role?: Role) {
+    verifyIdToken.mockResolvedValueOnce({ uid, email: `${uid}@e.com`, role });
+  }
 
   const received: Array<{
     method: string;
@@ -124,11 +130,7 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       ],
     })
       .overrideProvider(TOKEN_VERIFIER)
-      .useValue({
-        verifyIdToken: jest
-          .fn()
-          .mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: 'customer' }),
-      })
+      .useValue({ verifyIdToken })
       .overrideProvider(GcpIdTokenService)
       .useValue({
         getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token'),
@@ -157,6 +159,7 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
   beforeEach(() => {
     received.length = 0;
     jest.clearAllMocks();
+    verifyIdToken.mockResolvedValue({ uid: 'u1', email: 'e@e.com', role: ROLE.CUSTOMER });
   });
 
   it('GET /api/wishlists/me → GET /wishlists/me con Authorization de Cloud Run', async () => {
@@ -249,6 +252,31 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
     received.length = 0;
 
     await request(app.getHttpServer()).get('/api/wishlists/me').expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+
+  it('permite a un ADMIN operar su propia wishlist (GET /api/wishlists/me)', async () => {
+    received.length = 0;
+    asUser('admin-uid', ROLE.ADMIN);
+
+    await request(app.getHttpServer())
+      .get('/api/wishlists/me')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({ method: 'GET', url: '/wishlists/me', userId: 'admin-uid' });
+  });
+
+  it('GET /api/wishlists/me responde 403 a un superadmin y no llega al upstream', async () => {
+    received.length = 0;
+    asUser('super-uid', ROLE.SUPERADMIN);
+
+    await request(app.getHttpServer())
+      .get('/api/wishlists/me')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(403);
 
     expect(received).toHaveLength(0);
   });

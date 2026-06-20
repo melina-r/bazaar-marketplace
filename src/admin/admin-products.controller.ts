@@ -21,12 +21,16 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
-import type { RequestWithUser } from '../auth/request-with-user';
 import { ApiProductsIdentityHeaders } from '../auth/products-identity-headers.swagger';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { ErrorResponseDto } from '../profiles/dto';
+import {
+  ProfileResolverGuard,
+  SUPERADMIN_SYNTHETIC_PROFILE_ID,
+} from '../profiles/profile-resolver.guard';
+import type { RequestWithProfile } from '../profiles/request-with-profile';
 import {
   AdminProductResponseDto,
   AdminUpdateProductRequestDto,
@@ -35,17 +39,15 @@ import {
 } from '../products/dto';
 import { ProductsClient } from '../products/products.client';
 
-/**
- * Los admins del backoffice suelen no tener fila en bazaar-profiles; el upstream de
- * productos igual exige `X-User-Profile-ID`. Usamos 0 como perfil sintético solo en
- * estas rutas (no confundir con vendedores que sí pasan por ProfileResolverGuard).
- */
-const ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID = 0;
+/** Los admin sí tienen fila real en bazaar-profiles; solo los superadmin usan el sintético. */
+function resolveAdminProfileId(req: RequestWithProfile): number {
+  return req.user.role === ROLE.SUPERADMIN ? SUPERADMIN_SYNTHETIC_PROFILE_ID : req.profileId;
+}
 
 @ApiTags('Admin — Products')
 @ApiBearerAuth('firebase')
 @Controller('api/admin/products')
-@UseGuards(FirebaseAuthGuard, RolesGuard)
+@UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
 @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
 export class AdminProductsController {
   constructor(private readonly products: ProductsClient) {}
@@ -64,7 +66,7 @@ export class AdminProductsController {
   @ApiOkResponse({ type: MultipleAdminProductsResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   listAdminProducts(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('query') query?: string,
@@ -72,9 +74,9 @@ export class AdminProductsController {
     const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
     const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
     return this.products.adminListProducts(
-      req.user!.uid,
-      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       {
         page: Number.isFinite(pageNum) ? pageNum : undefined,
         pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
@@ -90,13 +92,13 @@ export class AdminProductsController {
   @ApiOkResponse({ type: ProductStatusHistoryResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   getAdminProductStatusHistory(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('product_id', ParseIntPipe) product_id: number,
   ): Promise<ProductStatusHistoryResponseDto> {
     return this.products.adminGetProductStatusHistory(
-      req.user!.uid,
-      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       product_id,
     );
   }
@@ -108,13 +110,13 @@ export class AdminProductsController {
   @ApiOkResponse({ type: AdminProductResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   getAdminProduct(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('product_id', ParseIntPipe) product_id: number,
   ): Promise<AdminProductResponseDto> {
     return this.products.adminGetProduct(
-      req.user!.uid,
-      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       product_id,
     );
   }
@@ -131,14 +133,14 @@ export class AdminProductsController {
   })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   updateAdminProduct(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('product_id', ParseIntPipe) product_id: number,
     @Body() body: AdminUpdateProductRequestDto,
   ): Promise<AdminProductResponseDto> {
     return this.products.adminUpdateProduct(
-      req.user!.uid,
-      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       product_id,
       body,
     );

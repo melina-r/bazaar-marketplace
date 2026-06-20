@@ -31,8 +31,10 @@ import {
 @ApiBearerAuth('firebase')
 @Controller('api/carts')
 @UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
-@Roles(ROLE.CUSTOMER)
-@ApiForbiddenResponse({ description: 'Solo usuarios con rol customer pueden operar el carrito.' })
+@Roles(ROLE.CUSTOMER, ROLE.ADMIN)
+@ApiForbiddenResponse({
+  description: 'Solo usuarios con rol customer o admin pueden operar el carrito.',
+})
 @ApiUnauthorizedResponse({ description: 'User profile not found or blocked' })
 export class CartsController {
   constructor(private readonly carts: CartsClient) {}

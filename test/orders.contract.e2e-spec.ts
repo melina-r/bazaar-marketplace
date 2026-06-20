@@ -20,8 +20,6 @@ import { OrdersModule } from '../src/orders/orders.module';
 import { ProfileResolverGuard } from '../src/profiles/profile-resolver.guard';
 
 const PROFILE_ID = 42;
-// El AdminOrdersController usa un profile sintético 0 (admins no tienen fila en profiles).
-const ADMIN_PROFILE_ID = '0';
 
 const OK = { ok: true };
 
@@ -230,160 +228,285 @@ describe('bazaar-gateway → bazaar-orders (e2e contrato mínimo)', () => {
       });
     });
   });
+});
 
-  describe('rutas admin (api/admin) — RolesGuard', () => {
-    it('GET /api/admin/orders → GET /admin/orders con rol admin y profile sintético 0', async () => {
-      asUser('admin-uid', ROLE.ADMIN);
+describe('bazaar-gateway → bazaar-orders admin (e2e contrato RolesGuard)', () => {
+  let app: INestApplication;
+  let server: Server;
+  let profilesServer: Server;
+  let upstreamBase: string;
+  const verifyIdToken = jest.fn();
+  const ADMIN_REAL_PROFILE_ID = 88;
 
-      await request(app.getHttpServer())
-        .get('/api/admin/orders?status=SHIPPED')
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(200);
+  const received: Array<{
+    method: string;
+    url: string;
+    userId?: string;
+    profileId?: string;
+    role?: string;
+  }> = [];
+  const profilesReceived: Array<{ method: string; url: string }> = [];
 
-      expect(received).toHaveLength(1);
-      expect(received[0]).toMatchObject({
-        method: 'GET',
-        url: '/admin/orders?status=SHIPPED',
-        userId: 'admin-uid',
-        profileId: ADMIN_PROFILE_ID,
-        role: 'admin',
+  function asUser(uid: string, role?: Role) {
+    verifyIdToken.mockResolvedValueOnce({ uid, email: `${uid}@e.com`, role });
+  }
+
+  beforeAll(async () => {
+    profilesServer = createServer((req, res) => {
+      profilesReceived.push({ method: req.method ?? '', url: req.url ?? '' });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: {
+            id: ADMIN_REAL_PROFILE_ID,
+            userId: 'admin-uid',
+            username: 'admin',
+            email: 'admin-uid@e.com',
+            firstName: 'f',
+            lastName: 'l',
+            imageUri: 'img',
+            dni: 'dni',
+            location: 'loc',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isBlocked: false,
+          },
+        }),
+      );
+    });
+    await new Promise<void>((resolve) => profilesServer.listen(0, '127.0.0.1', resolve));
+    const profilesBase = `http://127.0.0.1:${(profilesServer.address() as AddressInfo).port}`;
+
+    server = createServer((req, res) => {
+      received.push({
+        method: req.method ?? '',
+        url: req.url ?? '',
+        userId: req.headers['x-user-id'] as string | undefined,
+        profileId: req.headers['x-user-profile-id'] as string | undefined,
+        role: req.headers['x-user-role'] as string | undefined,
       });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(OK));
     });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address() as AddressInfo;
+    upstreamBase = `http://127.0.0.1:${addr.port}`;
 
-    it('GET /api/admin/orders responde 403 a un customer y no llega al upstream', async () => {
-      asUser('customer-uid', ROLE.CUSTOMER);
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({
+              ORDERS_UPSTREAM_URL: upstreamBase,
+              PROFILES_UPSTREAM_URL: profilesBase,
+              PRODUCTS_UPSTREAM_URL: 'http://127.0.0.1:9',
+            }),
+          ],
+        }),
+        AuthModule,
+        OrdersModule,
+        AdminModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({ verifyIdToken })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
 
-      await request(app.getHttpServer())
-        .get('/api/admin/orders')
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(403);
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
 
-      expect(received).toHaveLength(0);
-      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+  afterAll(async () => {
+    await app.close();
+    await Promise.all([
+      new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      ),
+      new Promise<void>((resolve, reject) =>
+        profilesServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+    ]);
+  });
+
+  beforeEach(() => {
+    received.length = 0;
+    profilesReceived.length = 0;
+    jest.clearAllMocks();
+  });
+
+  it('GET /api/admin/orders → GET /admin/orders con rol admin y profileId real resuelto', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
+
+    await request(app.getHttpServer())
+      .get('/api/admin/orders?status=SHIPPED')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/admin/orders?status=SHIPPED',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
     });
+  });
 
-    it('GET /api/admin/orders?orderId=... → reenvía el filtro orderId al upstream', async () => {
-      asUser('admin-uid', ROLE.ADMIN);
+  it('GET /api/admin/orders usa profileId sintético 0 cuando el rol es superadmin, sin llamar a bazaar-profiles', async () => {
+    asUser('super-uid', ROLE.SUPERADMIN);
 
-      await request(app.getHttpServer())
-        .get('/api/admin/orders?orderId=42')
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/admin/orders')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
 
-      expect(received).toHaveLength(1);
-      expect(received[0]).toMatchObject({
-        method: 'GET',
-        url: '/admin/orders?orderId=42',
-        userId: 'admin-uid',
-        profileId: ADMIN_PROFILE_ID,
-        role: 'admin',
-      });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      userId: 'super-uid',
+      profileId: '0',
+      role: 'admin',
     });
+    expect(profilesReceived).toHaveLength(0);
+  });
 
-    it('GET /api/admin/orders/:order_id → GET /admin/orders/:id con rol admin y profile sintético 0', async () => {
-      asUser('admin-uid', ROLE.ADMIN);
+  it('GET /api/admin/orders responde 403 a un customer y no llega al upstream', async () => {
+    asUser('customer-uid', ROLE.CUSTOMER);
 
-      await request(app.getHttpServer())
-        .get('/api/admin/orders/7')
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/admin/orders')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(403);
 
-      expect(received).toHaveLength(1);
-      expect(received[0]).toMatchObject({
-        method: 'GET',
-        url: '/admin/orders/7',
-        userId: 'admin-uid',
-        profileId: ADMIN_PROFILE_ID,
-        role: 'admin',
-      });
+    expect(received).toHaveLength(0);
+    expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+  });
+
+  it('GET /api/admin/orders?orderId=... → reenvía el filtro orderId al upstream', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
+
+    await request(app.getHttpServer())
+      .get('/api/admin/orders?orderId=42')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/admin/orders?orderId=42',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
     });
+  });
 
-    it('GET /api/admin/orders/:order_id/history → GET /admin/orders/:id/history con rol admin', async () => {
-      asUser('admin-uid', ROLE.ADMIN);
+  it('GET /api/admin/orders/:order_id → GET /admin/orders/:id con rol admin y profileId real resuelto', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
 
-      await request(app.getHttpServer())
-        .get('/api/admin/orders/7/history')
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/admin/orders/7')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
 
-      expect(received).toHaveLength(1);
-      expect(received[0]).toMatchObject({
-        method: 'GET',
-        url: '/admin/orders/7/history',
-        userId: 'admin-uid',
-        profileId: ADMIN_PROFILE_ID,
-        role: 'admin',
-      });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/admin/orders/7',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
     });
+  });
 
-    it('GET /api/admin/metrics/orders → GET /metrics/orders con query e identidad admin', async () => {
-      asUser('admin-uid', ROLE.ADMIN);
+  it('GET /api/admin/orders/:order_id/history → GET /admin/orders/:id/history con rol admin', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
 
-      const q =
-        'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
-      await request(app.getHttpServer())
-        .get(`/api/admin/metrics/orders?${q}`)
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/admin/orders/7/history')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
 
-      expect(received).toHaveLength(1);
-      expect(received[0]).toMatchObject({
-        method: 'GET',
-        userId: 'admin-uid',
-        profileId: ADMIN_PROFILE_ID,
-        role: 'admin',
-      });
-      expect(received[0].url).toMatch(/^\/metrics\/orders\?/);
-      expect(received[0].url).toContain('interval=daily');
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/admin/orders/7/history',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
     });
+  });
 
-    it('GET /api/admin/metrics/orders responde 403 a un customer y no llega al upstream', async () => {
-      asUser('customer-uid', ROLE.CUSTOMER);
+  it('GET /api/admin/metrics/orders → GET /metrics/orders con query e identidad admin', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
 
-      const q =
-        'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
-      await request(app.getHttpServer())
-        .get(`/api/admin/metrics/orders?${q}`)
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(403);
+    const q = 'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
+    await request(app.getHttpServer())
+      .get(`/api/admin/metrics/orders?${q}`)
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
 
-      expect(received).toHaveLength(0);
-      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
     });
+    expect(received[0].url).toMatch(/^\/metrics\/orders\?/);
+    expect(received[0].url).toContain('interval=daily');
+  });
 
-    it('GET /api/admin/metrics/top-products → GET /metrics/top-products con query e identidad admin', async () => {
-      asUser('admin-uid', ROLE.ADMIN);
+  it('GET /api/admin/metrics/orders responde 403 a un customer y no llega al upstream', async () => {
+    asUser('customer-uid', ROLE.CUSTOMER);
 
-      const q =
-        'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&page=2&pageSize=10';
-      await request(app.getHttpServer())
-        .get(`/api/admin/metrics/top-products?${q}`)
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(200);
+    const q = 'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
+    await request(app.getHttpServer())
+      .get(`/api/admin/metrics/orders?${q}`)
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(403);
 
-      expect(received).toHaveLength(1);
-      expect(received[0]).toMatchObject({
-        method: 'GET',
-        userId: 'admin-uid',
-        profileId: ADMIN_PROFILE_ID,
-        role: 'admin',
-      });
-      expect(received[0].url).toMatch(/^\/metrics\/top-products\?/);
-      expect(received[0].url).toContain('page=2');
-      expect(received[0].url).toContain('pageSize=10');
+    expect(received).toHaveLength(0);
+    expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+  });
+
+  it('GET /api/admin/metrics/top-products → GET /metrics/top-products con query e identidad admin', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
+
+    const q =
+      'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&page=2&pageSize=10';
+    await request(app.getHttpServer())
+      .get(`/api/admin/metrics/top-products?${q}`)
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(200);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
     });
+    expect(received[0].url).toMatch(/^\/metrics\/top-products\?/);
+    expect(received[0].url).toContain('page=2');
+    expect(received[0].url).toContain('pageSize=10');
+  });
 
-    it('GET /api/admin/metrics/top-products responde 403 a un customer y no llega al upstream', async () => {
-      asUser('customer-uid', ROLE.CUSTOMER);
+  it('GET /api/admin/metrics/top-products responde 403 a un customer y no llega al upstream', async () => {
+    asUser('customer-uid', ROLE.CUSTOMER);
 
-      const q = 'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z';
-      await request(app.getHttpServer())
-        .get(`/api/admin/metrics/top-products?${q}`)
-        .set('Authorization', 'Bearer firebase-user-token')
-        .expect(403);
+    const q = 'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z';
+    await request(app.getHttpServer())
+      .get(`/api/admin/metrics/top-products?${q}`)
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(403);
 
-      expect(received).toHaveLength(0);
-      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
-    });
+    expect(received).toHaveLength(0);
+    expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
   });
 });
