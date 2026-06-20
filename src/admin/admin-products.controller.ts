@@ -55,12 +55,19 @@ export class AdminProductsController {
   @ApiOperation({ summary: 'List all products (admin, paginado)' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiQuery({
+    name: 'query',
+    required: false,
+    type: String,
+    description: 'Búsqueda libre por título del producto (1 a 120 caracteres).',
+  })
   @ApiOkResponse({ type: MultipleAdminProductsResponseDto })
   @ApiForbiddenResponse({ description: 'Sin rol admin' })
   listAdminProducts(
     @Req() req: RequestWithUser,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('query') query?: string,
   ): Promise<MultipleAdminProductsResponseDto> {
     const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
     const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
@@ -71,6 +78,7 @@ export class AdminProductsController {
       {
         page: Number.isFinite(pageNum) ? pageNum : undefined,
         pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
+        query,
       },
     );
   }

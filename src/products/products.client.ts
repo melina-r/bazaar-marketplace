@@ -129,11 +129,12 @@ export class ProductsClient {
     userId: string,
     profileId: number,
     role: Role | undefined,
-    query: { page?: number; pageSize?: number },
+    query: { page?: number; pageSize?: number; query?: string },
   ): Promise<MultipleAdminProductsResponseDto> {
     const search = new URLSearchParams();
     if (query.page !== undefined) search.set('page', String(query.page));
     if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
+    if (query.query !== undefined) search.set('query', query.query);
     const qs = search.toString();
     const path = qs
       ? `${BAZAAR_PRODUCTS_UPSTREAM.adminListProducts.path}?${qs}`

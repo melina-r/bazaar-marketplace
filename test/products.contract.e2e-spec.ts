@@ -1,5 +1,6 @@
+const revokeRefreshTokens = jest.fn();
 jest.mock('../src/auth/firebase/firebase-admin', () => ({
-  getFirebaseAuth: () => ({}),
+  getFirebaseAuth: () => ({ revokeRefreshTokens }),
 }));
 
 import { HttpModule } from '@nestjs/axios';
@@ -9,7 +10,9 @@ import { Test } from '@nestjs/testing';
 import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
+import { AdminModule } from '../src/admin/admin.module';
 import { AuthModule } from '../src/auth/auth.module';
+import { ROLE, type Role } from '../src/auth/roles';
 import { TOKEN_VERIFIER } from '../src/auth/token-verifier.interface';
 import { GcpIdTokenService } from '../src/gcp/gcp-id-token.service';
 import { HttpExceptionFilter } from '../src/http-exception/http-exception.filter';
@@ -380,5 +383,259 @@ describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
       .get('/api/products/me')
       .set('Authorization', 'Bearer firebase-token')
       .expect(401);
+  });
+});
+
+describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', () => {
+  let app: INestApplication;
+  let server: Server;
+  let upstreamBase: string;
+  const verifyIdToken = jest.fn();
+
+  const received: Array<{
+    method: string;
+    url: string;
+    userId?: string;
+    profileId?: string;
+    role?: string;
+    body?: unknown;
+  }> = [];
+
+  function asUser(uid: string, role?: Role) {
+    verifyIdToken.mockResolvedValueOnce({ uid, email: `${uid}@e.com`, role });
+  }
+
+  const ADMIN_PRODUCT_FIXTURE = {
+    ...PRODUCT_FIXTURE,
+    adminStatus: 'allowed',
+  };
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => (raw += String(c)));
+      req.on('end', () => {
+        received.push({
+          method: req.method ?? '',
+          url: req.url ?? '',
+          userId: req.headers['x-user-id'] as string | undefined,
+          profileId: req.headers['x-user-profile-id'] as string | undefined,
+          role: req.headers['x-user-role'] as string | undefined,
+          body: raw ? (JSON.parse(raw) as unknown) : undefined,
+        });
+
+        const isStatusHistory =
+          req.method === 'GET' && /^\/admin\/products\/\d+\/status-history$/.test(req.url ?? '');
+        const isGetOne = req.method === 'GET' && /^\/admin\/products\/\d+$/.test(req.url ?? '');
+
+        if (isStatusHistory) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ data: [] }));
+          return;
+        }
+
+        if (isGetOne || req.method === 'PUT') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ data: ADMIN_PRODUCT_FIXTURE }));
+          return;
+        }
+
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            data: [ADMIN_PRODUCT_FIXTURE],
+            pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1, hasMore: false },
+          }),
+        );
+      });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address() as AddressInfo;
+    upstreamBase = `http://127.0.0.1:${addr.port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({
+              PRODUCTS_UPSTREAM_URL: upstreamBase,
+              PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
+              ORDERS_UPSTREAM_URL: 'http://127.0.0.1:9',
+            }),
+          ],
+        }),
+        AuthModule,
+        AdminModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({ verifyIdToken })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+  });
+
+  beforeEach(() => {
+    received.length = 0;
+    jest.clearAllMocks();
+  });
+
+  describe('rutas admin (api/admin/products) — RolesGuard', () => {
+    it('GET /api/admin/products?query=foo → GET /admin/products con rol admin y profile sintético 0', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products?page=1&pageSize=10&query=foo')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/admin/products?page=1&pageSize=10&query=foo',
+        userId: 'admin-uid',
+        profileId: '0',
+        role: 'admin',
+      });
+    });
+
+    it('GET /api/admin/products responde 403 a un customer y no llega al upstream', async () => {
+      asUser('customer-uid', ROLE.CUSTOMER);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(403);
+
+      expect(received).toHaveLength(0);
+      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+    });
+
+    it('GET /api/admin/products/:id → GET /admin/products/:id con rol admin', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products/1')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/admin/products/1',
+        userId: 'admin-uid',
+        profileId: '0',
+        role: 'admin',
+      });
+    });
+
+    it('GET /api/admin/products/:id responde 403 a un customer y no llega al upstream', async () => {
+      asUser('customer-uid', ROLE.CUSTOMER);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products/1')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(403);
+
+      expect(received).toHaveLength(0);
+      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+    });
+
+    it('PUT /api/admin/products/:id → PUT /admin/products/:id con rol admin', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+      const body = {
+        category: 'electronics',
+        title: 'Updated',
+        description: 'Updated description',
+        unitPrice: 49.99,
+        stock: 5,
+        status: 'active',
+        adminStatus: 'allowed',
+      };
+
+      await request(app.getHttpServer())
+        .put('/api/admin/products/1')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .set('Content-Type', 'application/json')
+        .send(body)
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'PUT',
+        url: '/admin/products/1',
+        userId: 'admin-uid',
+        profileId: '0',
+        role: 'admin',
+        body,
+      });
+    });
+
+    it('PUT /api/admin/products/:id responde 403 a un customer y no llega al upstream', async () => {
+      asUser('customer-uid', ROLE.CUSTOMER);
+
+      await request(app.getHttpServer())
+        .put('/api/admin/products/1')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .set('Content-Type', 'application/json')
+        .send({
+          category: 'electronics',
+          title: 'x',
+          description: 'x',
+          unitPrice: 1,
+          stock: 1,
+          status: 'active',
+          adminStatus: 'allowed',
+        })
+        .expect(403);
+
+      expect(received).toHaveLength(0);
+      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+    });
+
+    it('GET /api/admin/products/:id/status-history → GET /admin/products/:id/status-history con rol admin', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products/1/status-history')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/admin/products/1/status-history',
+        userId: 'admin-uid',
+        profileId: '0',
+        role: 'admin',
+      });
+    });
+
+    it('GET /api/admin/products/:id/status-history responde 403 a un customer y no llega al upstream', async () => {
+      asUser('customer-uid', ROLE.CUSTOMER);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products/1/status-history')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(403);
+
+      expect(received).toHaveLength(0);
+      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+    });
   });
 });
