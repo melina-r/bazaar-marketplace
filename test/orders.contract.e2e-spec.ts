@@ -261,5 +261,76 @@ describe('bazaar-gateway → bazaar-orders (e2e contrato mínimo)', () => {
       expect(received).toHaveLength(0);
       expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
     });
+
+    it('GET /api/admin/orders/:order_id → GET /admin/orders/:id con rol admin y profile sintético 0', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/orders/7')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/admin/orders/7',
+        userId: 'admin-uid',
+        profileId: ADMIN_PROFILE_ID,
+        role: 'admin',
+      });
+    });
+
+    it('GET /api/admin/orders/:order_id/history → GET /admin/orders/:id/history con rol admin', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/orders/7/history')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        url: '/admin/orders/7/history',
+        userId: 'admin-uid',
+        profileId: ADMIN_PROFILE_ID,
+        role: 'admin',
+      });
+    });
+
+    it('GET /api/admin/metrics/orders → GET /metrics/orders con query e identidad admin', async () => {
+      asUser('admin-uid', ROLE.ADMIN);
+
+      const q =
+        'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
+      await request(app.getHttpServer())
+        .get(`/api/admin/metrics/orders?${q}`)
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        userId: 'admin-uid',
+        profileId: ADMIN_PROFILE_ID,
+        role: 'admin',
+      });
+      expect(received[0].url).toMatch(/^\/metrics\/orders\?/);
+      expect(received[0].url).toContain('interval=daily');
+    });
+
+    it('GET /api/admin/metrics/orders responde 403 a un customer y no llega al upstream', async () => {
+      asUser('customer-uid', ROLE.CUSTOMER);
+
+      const q =
+        'startDate=2026-01-01T00:00:00.000Z&endDate=2026-01-31T00:00:00.000Z&interval=daily';
+      await request(app.getHttpServer())
+        .get(`/api/admin/metrics/orders?${q}`)
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(403);
+
+      expect(received).toHaveLength(0);
+      expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
+    });
   });
 });

@@ -1,0 +1,44 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/javascript-node
+{
+	"name": "Node.js 20",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "devcontainer",
+	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	// "forwardPorts": [],
+	"mounts": [
+		"source=${localEnv:HOME}/.claude,target=/home/node/.claude,type=bind,consistency=cached",
+		"source=${localEnv:HOME}/.local/bin/claude,target=/usr/local/bin/claude,type=bind,readonly"
+	],
+	"postCreateCommand": "npm ci",
+	"postStartCommand": "npm run test; npm run lint",
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"editor.formatOnSave": true,
+				"editor.defaultFormatter": "esbenp.prettier-vscode",
+				"editor.codeActionsOnSave": {
+					"source.fixAll.eslint": "explicit"
+				}
+			},
+			"extensions": [
+				"dbaeumer.vscode-eslint",
+				"esbenp.prettier-vscode",
+				"eamodio.gitlens",
+				"docker.docker",
+				"ms-azuretools.vscode-docker",
+				"github.vscode-github-actions",
+				"Anthropic.claude-code"
+			]
+		}
+	},
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+	// The javascript-node base image ships a "node" user (no "vscode" user, unlike
+	// the Python devcontainer images used in the other bazaar repos).
+	"remoteUser": "node",
+	// Matches the container's node user UID to the host user UID so bind-mounted
+	// files (e.g. ~/.claude/.credentials.json, perms 600) remain readable inside.
+	"updateRemoteUserUID": true
+}

@@ -3,3 +3,9 @@ dist
 coverage
 .env
 *.log
+
+# ========== IDEs ========== #
+.claude/
+.reports/
+.devcontainer/devcontainer-lock.json
+reports/
