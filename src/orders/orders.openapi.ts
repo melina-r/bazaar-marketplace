@@ -15,6 +15,7 @@ export const BAZAAR_ORDERS_UPSTREAM = {
   adminGetOrderById: { method: 'get', path: '/admin/orders/{order_id}' },
   adminGetOrderHistory: { method: 'get', path: '/admin/orders/{order_id}/history' },
   getOrderMetrics: { method: 'get', path: '/metrics/orders' },
+  getTopSellingProducts: { method: 'get', path: '/metrics/top-products' },
 } as const;
 
 export type BazaarOrdersUpstreamOperation =

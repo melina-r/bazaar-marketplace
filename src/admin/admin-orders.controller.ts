@@ -33,6 +33,7 @@ import {
   OrderHistoryResponseDto,
   OrderMetricsResponseDto,
   OrdersListResponseDto,
+  TopSellingProductsResponseDto,
 } from '../orders/dto';
 
 /**
@@ -113,6 +114,53 @@ export class AdminOrdersController {
       ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
       req.user!.role,
       { startDate, endDate, interval },
+    );
+  }
+
+  @Get('metrics/top-products')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({
+    summary: 'Ranking de productos más vendidos por cantidad, paginado (admin)',
+  })
+  @ApiQuery({
+    name: 'startDate',
+    required: true,
+    description: 'Inicio del rango (ISO 8601).',
+    example: '2026-01-01T00:00:00.000Z',
+  })
+  @ApiQuery({
+    name: 'endDate',
+    required: true,
+    description: 'Fin del rango (ISO 8601).',
+    example: '2026-12-31T23:59:59.999Z',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiOkResponse({ type: TopSellingProductsResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Parámetros inválidos (rango de fechas o paginado).',
+    type: ErrorResponseDto,
+  })
+  @ApiForbiddenResponse({ description: 'Sin rol admin' })
+  getTopSellingProducts(
+    @Req() req: RequestWithUser,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ): Promise<TopSellingProductsResponseDto> {
+    const pageNum = page !== undefined ? Number.parseInt(page, 10) : undefined;
+    const pageSizeNum = pageSize !== undefined ? Number.parseInt(pageSize, 10) : undefined;
+    return this.orders.getTopSellingProducts(
+      req.user!.uid,
+      ADMIN_ORDERS_SYNTHETIC_PROFILE_ID,
+      req.user!.role,
+      {
+        startDate,
+        endDate,
+        page: Number.isFinite(pageNum) ? pageNum : undefined,
+        pageSize: Number.isFinite(pageSizeNum) ? pageSizeNum : undefined,
+      },
     );
   }
 

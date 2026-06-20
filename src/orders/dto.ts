@@ -266,4 +266,23 @@ export class OrderMetricsResponseDto {
   ordersByInterval!: Record<string, number>;
 }
 
+export class ProductSalesEntryResponseDto {
+  @ApiProperty()
+  productId!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  unitsSold!: number;
+}
+
+export class TopSellingProductsResponseDto {
+  @ApiProperty({ type: [ProductSalesEntryResponseDto] })
+  data!: ProductSalesEntryResponseDto[];
+
+  @ApiProperty({ type: PaginationResponseDto })
+  pagination!: PaginationResponseDto;
+}
+
 export { ErrorResponseDto } from '../common/dto/error-response.dto';
