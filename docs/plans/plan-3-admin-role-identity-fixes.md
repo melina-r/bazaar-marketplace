@@ -1,10 +1,16 @@
 ---
-estado: en_curso          # en_curso | cerrado
+estado: cerrado          # en_curso | cerrado
 plan: 3
 nombre: ADMIN en rutas customer-only, JWT realmente opcional, profileId sintético solo SUPERADMIN, identity() consistente
 fecha_inicio: 2026-06-20
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-20
+commits:
+  - 3f3505e
+  - 992b367
+  - 434f2c1
+  - c392304
+  - fd28724
+  - d2dcef5
 ---
 
 # Plan 3 — ADMIN en rutas customer-only, JWT realmente opcional, profileId sintético solo para SUPERADMIN, identity() consistente
@@ -16,7 +22,7 @@ commits: []
 - [x] CP-3.3 — `AdminProductsController` y `AdminProductsInternalController`: profileId real para ADMIN, sintético solo para SUPERADMIN
 - [x] CP-3.4 — `AdminOrdersController`: mismo fix, restructuración de test distinta
 - [x] CP-3.5 — Unificar `identity()` en `CartsClient`, `WishlistsClient`, `ReviewsClient`
-- [ ] CP-3.6 — `resolveIdentity` realmente opcional en el catálogo público
+- [x] CP-3.6 — `resolveIdentity` realmente opcional en el catálogo público
 
 ## Contexto
 
@@ -200,7 +206,7 @@ fix: coerce superadmin to admin in CartsClient, WishlistsClient and ReviewsClien
 
 ### CP-3.6 — `resolveIdentity` realmente opcional en el catálogo público
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -251,4 +257,4 @@ fix: treat invalid token or blocked profile as anonymous on the public catalog e
 | 3.3 | fix | `fix: use real profileId for ADMIN and synthetic profileId only for SUPERADMIN on products admin routes` | `434f2c1` |
 | 3.4 | fix | `fix: use real profileId for ADMIN and synthetic profileId only for SUPERADMIN on orders admin routes` | `c392304` |
 | 3.5 | fix | `fix: coerce superadmin to admin in CartsClient, WishlistsClient and ReviewsClient identity headers` | `fd28724` |
-| 3.6 | fix | `fix: treat invalid token or blocked profile as anonymous on the public catalog endpoint` | _pendiente_ |
+| 3.6 | fix | `fix: treat invalid token or blocked profile as anonymous on the public catalog endpoint` | `d2dcef5` |
