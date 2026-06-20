@@ -1,10 +1,13 @@
 ---
-estado: en_curso          # en_curso | cerrado
+estado: cerrado          # en_curso | cerrado
 plan: 2
 nombre: Chequeo de usuario bloqueado en rutas seguras + invalidación inmediata de cache
 fecha_inicio: 2026-06-20
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-20
+commits:
+  - 8e749ca
+  - 649ac57
+  - 28e9951
 ---
 
 # Plan 2 — Chequeo de usuario bloqueado en rutas seguras + invalidación inmediata de cache
@@ -13,7 +16,7 @@ commits: []
 
 - [x] CP-2.1 — Introducir `ProfileIdentityCache` y migrar `ProfileResolverGuard`
 - [x] CP-2.2 — Cerrar gaps de `isBlocked` en `getUserProfileById` y `updateUserProfileById`
-- [ ] CP-2.3 — Invalidar el cache de identidad al bloquear/activar un perfil
+- [x] CP-2.3 — Invalidar el cache de identidad al bloquear/activar un perfil
 
 ## Contexto
 
@@ -117,7 +120,7 @@ fix: enforce isBlocked check on getUserProfileById and updateUserProfileById
 
 ### CP-2.3 — Invalidar el cache de identidad al bloquear/activar un perfil
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -165,4 +168,9 @@ fix: invalidate cached profile id when an admin blocks or activates it
 |----|---|---|---|
 | 2.1 | refactor | `refactor: encapsulate profile id cache access in ProfileIdentityCache` | `8e749ca` |
 | 2.2 | fix | `fix: enforce isBlocked check on getUserProfileById and updateUserProfileById` | `649ac57` |
-| 2.3 | fix | `fix: invalidate cached profile id when an admin blocks or activates it` | _pendiente_ |
+| 2.3 | fix | `fix: invalidate cached profile id when an admin blocks or activates it` | `28e9951` |
+
+## Notas de ejecución
+
+- **CP-2.2**: agregar `ProfileResolverGuard` a `getUserProfileById` rompió la aserción `received.toHaveLength(1)` del test existente de `GET /api/user-profiles/:id` (ahora hay 2 llamadas al upstream: `/user-profiles/me` del guard + `/user-profiles/:id` de la ruta). Se corrigió el test para buscar la llamada relevante en vez de asumir longitud 1, en lugar de tocar producción.
+- **CP-2.3**: el cache de `ProfileIdentityCache` persiste durante toda la vida del `app` de test (un solo `beforeAll` para todo el archivo). El primer borrador del e2e dedicado usaba el mismo `uid`/`profileId` en los 3 tests, lo que generaba acoplamiento entre tests — el segundo test pasaba "por accidente" porque el `block` del primer test ya había evict-eado el cache, no por su propia lógica. Se corrigió dándole a cada test su propio `uid` derivado (`callerProfileId`), haciendo cada test independiente del orden de ejecución. Se verificó manualmente (comentando la línea `evictByProfileId` y restaurándola) que el test central falla sin el fix y pasa con él — confirma que el test ejercita el bug real, no que "compila nomás".
