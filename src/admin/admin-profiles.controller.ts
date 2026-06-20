@@ -35,6 +35,7 @@ import {
   MultipleUserProfilesResponseDto,
   UserMetricsResponseDto,
 } from '../profiles/dto';
+import { ProfileIdentityCache } from '../profiles/profile-identity.cache';
 import { ProfilesClient } from '../profiles/profiles.client';
 
 @ApiTags('Admin — Profiles')
@@ -43,7 +44,10 @@ import { ProfilesClient } from '../profiles/profiles.client';
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
 export class AdminProfilesController {
-  constructor(private readonly profiles: ProfilesClient) {}
+  constructor(
+    private readonly profiles: ProfilesClient,
+    private readonly profileCache: ProfileIdentityCache,
+  ) {}
 
   @Get('user-profiles')
   @ApiIdentityHeaders()
@@ -117,6 +121,7 @@ export class AdminProfilesController {
     @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
   ): Promise<void> {
     await this.profiles.adminBlockUserProfile(req.user!.uid, req.user!.role, user_profile_id);
+    await this.profileCache.evictByProfileId(user_profile_id);
   }
 
   @Post('user-profiles/:user_profile_id/activate')
@@ -135,6 +140,7 @@ export class AdminProfilesController {
     @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
   ): Promise<void> {
     await this.profiles.adminActivateUserProfile(req.user!.uid, req.user!.role, user_profile_id);
+    await this.profileCache.evictByProfileId(user_profile_id);
   }
 
   @Get('metrics/users')
