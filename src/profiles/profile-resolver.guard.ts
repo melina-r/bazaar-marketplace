@@ -1,14 +1,13 @@
-import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import type { Cache } from 'cache-manager';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { RequestWithUser } from '../auth/request-with-user';
+import { ProfileIdentityCache } from './profile-identity.cache';
 import type { RequestWithProfile } from './request-with-profile';
 import { ProfilesClient } from './profiles.client';
 
 @Injectable()
 export class ProfileResolverGuard implements CanActivate {
   constructor(
-    @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    private readonly profileCache: ProfileIdentityCache,
     private readonly profiles: ProfilesClient,
   ) {}
 
@@ -18,8 +17,8 @@ export class ProfileResolverGuard implements CanActivate {
     const uid = req.user?.uid;
     if (!uid) return false;
 
-    const cached = await this.cache.get<number>(uid);
-    if (cached !== undefined && cached !== null) {
+    const cached = await this.profileCache.getProfileId(uid);
+    if (cached !== undefined) {
       (req as RequestWithProfile).profileId = cached;
       return true;
     }
@@ -40,7 +39,7 @@ export class ProfileResolverGuard implements CanActivate {
     }
 
     (req as RequestWithProfile).profileId = data.id;
-    await this.cache.set(uid, data.id);
+    await this.profileCache.setProfileId(uid, data.id);
     return true;
   }
 }

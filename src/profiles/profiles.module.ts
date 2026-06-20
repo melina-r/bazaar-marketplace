@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { UpstreamModule } from '../common/upstream/upstream.module';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
+import { ProfileIdentityCache } from './profile-identity.cache';
 import { ProfilesClient } from './profiles.client';
 import { ProfilesController } from './profiles.controller';
 import { ProfileResolverGuard } from './profile-resolver.guard';
@@ -18,7 +19,7 @@ import { ProfileResolverGuard } from './profile-resolver.guard';
     }),
   ],
   controllers: [ProfilesController],
-  providers: [ProfilesClient, ProfileResolverGuard],
-  exports: [CacheModule, ProfilesClient, ProfileResolverGuard],
+  providers: [ProfilesClient, ProfileResolverGuard, ProfileIdentityCache],
+  exports: [CacheModule, ProfilesClient, ProfileResolverGuard, ProfileIdentityCache],
 })
 export class ProfilesModule {}

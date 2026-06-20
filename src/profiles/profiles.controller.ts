@@ -39,6 +39,7 @@ import {
   UpdateUserProfileRequestDto,
 } from './dto';
 import type { ProfileMultipartUploadedFile } from './profile-upload.types';
+import { ProfileResolverGuard } from './profile-resolver.guard';
 import { ProfilesClient } from './profiles.client';
 
 @ApiTags('User Profile')
@@ -87,11 +88,16 @@ export class ProfilesController {
   }
 
   @Get('user-profiles/:user_profile_id')
+  @UseGuards(ProfileResolverGuard)
   @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Retrieve a user profile by ID' })
   @ApiParam({ name: 'user_profile_id', type: Number })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
   @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Caller profile not found or blocked',
+    type: ErrorResponseDto,
+  })
   @ApiUnprocessableEntityResponse({
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
@@ -104,12 +110,17 @@ export class ProfilesController {
   }
 
   @Put('user-profiles/:user_profile_id')
+  @UseGuards(ProfileResolverGuard)
   @ApiIdentityHeaders()
   @ApiOperation({ summary: 'Update a user profile by ID' })
   @ApiParam({ name: 'user_profile_id', type: Number })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: UpdateUserProfileMultipartRequestDto })
   @ApiOkResponse({ type: SingleUserProfileResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Caller profile not found or blocked',
+    type: ErrorResponseDto,
+  })
   @ApiUnprocessableEntityResponse({
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,
