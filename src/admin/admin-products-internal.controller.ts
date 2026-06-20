@@ -9,16 +9,22 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../auth/firebase/firebase-auth.guard';
-import type { RequestWithUser } from '../auth/request-with-user';
 import { ApiProductsIdentityHeaders } from '../auth/products-identity-headers.swagger';
 import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { ErrorResponseDto } from '../profiles/dto';
+import {
+  ProfileResolverGuard,
+  SUPERADMIN_SYNTHETIC_PROFILE_ID,
+} from '../profiles/profile-resolver.guard';
+import type { RequestWithProfile } from '../profiles/request-with-profile';
 import { ProductsClient } from '../products/products.client';
 
-/** Mismo criterio que `AdminProductsController`: operador admin sin perfil marketplace. */
-const ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID = 0;
+/** Los admin sí tienen fila real en bazaar-profiles; solo los superadmin usan el sintético. */
+function resolveAdminProfileId(req: RequestWithProfile): number {
+  return req.user.role === ROLE.SUPERADMIN ? SUPERADMIN_SYNTHETIC_PROFILE_ID : req.profileId;
+}
 
 /**
  * Bloqueo/activación de vendedor en el gateway (`/api/admin/sellers/...`).
@@ -32,7 +38,7 @@ const ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID = 0;
 @ApiTags('Admin — Seller block / activate')
 @ApiBearerAuth('firebase')
 @Controller('api/admin/sellers')
-@UseGuards(FirebaseAuthGuard, RolesGuard)
+@UseGuards(FirebaseAuthGuard, RolesGuard, ProfileResolverGuard)
 @Roles(ROLE.ADMIN, ROLE.SUPERADMIN)
 export class AdminProductsInternalController {
   constructor(private readonly products: ProductsClient) {}
@@ -49,13 +55,13 @@ export class AdminProductsInternalController {
     type: ErrorResponseDto,
   })
   async blockSeller(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('seller_id') seller_id: string,
   ): Promise<void> {
     await this.products.internalBlockSeller(
-      req.user!.uid,
-      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       seller_id,
     );
   }
@@ -72,13 +78,13 @@ export class AdminProductsInternalController {
     type: ErrorResponseDto,
   })
   async activateSeller(
-    @Req() req: RequestWithUser,
+    @Req() req: RequestWithProfile,
     @Param('seller_id') seller_id: string,
   ): Promise<void> {
     await this.products.internalActivateSeller(
-      req.user!.uid,
-      ADMIN_PRODUCTS_SYNTHETIC_PROFILE_ID,
-      req.user!.role,
+      req.user.uid,
+      resolveAdminProfileId(req),
+      req.user.role,
       seller_id,
     );
   }

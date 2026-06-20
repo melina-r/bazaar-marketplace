@@ -389,8 +389,11 @@ describe('bazaar-gateway → bazaar-products (e2e sin perfil)', () => {
 describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', () => {
   let app: INestApplication;
   let server: Server;
+  let profilesServer: Server;
   let upstreamBase: string;
   const verifyIdToken = jest.fn();
+  const ADMIN_REAL_PROFILE_ID = 99;
+  const profilesReceived: Array<{ method: string; url: string }> = [];
 
   const received: Array<{
     method: string;
@@ -411,6 +414,31 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
   };
 
   beforeAll(async () => {
+    profilesServer = createServer((req, res) => {
+      profilesReceived.push({ method: req.method ?? '', url: req.url ?? '' });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: {
+            id: ADMIN_REAL_PROFILE_ID,
+            userId: 'admin-uid',
+            username: 'admin',
+            email: 'admin-uid@e.com',
+            firstName: 'f',
+            lastName: 'l',
+            imageUri: 'img',
+            dni: 'dni',
+            location: 'loc',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isBlocked: false,
+          },
+        }),
+      );
+    });
+    await new Promise<void>((resolve) => profilesServer.listen(0, '127.0.0.1', resolve));
+    const profilesBase = `http://127.0.0.1:${(profilesServer.address() as AddressInfo).port}`;
+
     server = createServer((req, res) => {
       let raw = '';
       req.on('data', (c) => (raw += String(c)));
@@ -463,7 +491,7 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
           load: [
             () => ({
               PRODUCTS_UPSTREAM_URL: upstreamBase,
-              PROFILES_UPSTREAM_URL: 'http://127.0.0.1:9',
+              PROFILES_UPSTREAM_URL: profilesBase,
               ORDERS_UPSTREAM_URL: 'http://127.0.0.1:9',
             }),
           ],
@@ -485,18 +513,24 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
 
   afterAll(async () => {
     await app.close();
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
+    await Promise.all([
+      new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      ),
+      new Promise<void>((resolve, reject) =>
+        profilesServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+    ]);
   });
 
   beforeEach(() => {
     received.length = 0;
+    profilesReceived.length = 0;
     jest.clearAllMocks();
   });
 
   describe('rutas admin (api/admin/products) — RolesGuard', () => {
-    it('GET /api/admin/products?query=foo → GET /admin/products con rol admin y profile sintético 0', async () => {
+    it('GET /api/admin/products?query=foo → GET /admin/products con rol admin y profileId real resuelto', async () => {
       asUser('admin-uid', ROLE.ADMIN);
 
       await request(app.getHttpServer())
@@ -509,9 +543,27 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
         method: 'GET',
         url: '/admin/products?page=1&pageSize=10&query=foo',
         userId: 'admin-uid',
+        profileId: String(ADMIN_REAL_PROFILE_ID),
+        role: 'admin',
+      });
+    });
+
+    it('GET /api/admin/products usa profileId sintético 0 cuando el rol es superadmin, sin llamar a bazaar-profiles', async () => {
+      asUser('super-uid', ROLE.SUPERADMIN);
+
+      await request(app.getHttpServer())
+        .get('/api/admin/products')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .expect(200);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'GET',
+        userId: 'super-uid',
         profileId: '0',
         role: 'admin',
       });
+      expect(profilesReceived).toHaveLength(0);
     });
 
     it('GET /api/admin/products responde 403 a un customer y no llega al upstream', async () => {
@@ -539,7 +591,7 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
         method: 'GET',
         url: '/admin/products/1',
         userId: 'admin-uid',
-        profileId: '0',
+        profileId: String(ADMIN_REAL_PROFILE_ID),
         role: 'admin',
       });
     });
@@ -580,7 +632,7 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
         method: 'PUT',
         url: '/admin/products/1',
         userId: 'admin-uid',
-        profileId: '0',
+        profileId: String(ADMIN_REAL_PROFILE_ID),
         role: 'admin',
         body,
       });
@@ -621,7 +673,7 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
         method: 'GET',
         url: '/admin/products/1/status-history',
         userId: 'admin-uid',
-        profileId: '0',
+        profileId: String(ADMIN_REAL_PROFILE_ID),
         role: 'admin',
       });
     });
@@ -637,5 +689,162 @@ describe('bazaar-gateway → bazaar-products admin (e2e contrato RolesGuard)', (
       expect(received).toHaveLength(0);
       expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
     });
+  });
+});
+
+describe('bazaar-gateway → bazaar-products admin sellers (e2e contrato RolesGuard)', () => {
+  let app: INestApplication;
+  let server: Server;
+  let profilesServer: Server;
+  const verifyIdToken = jest.fn();
+  const ADMIN_REAL_PROFILE_ID = 77;
+
+  const received: Array<{
+    method: string;
+    url: string;
+    userId?: string;
+    profileId?: string;
+    role?: string;
+  }> = [];
+  const profilesReceived: Array<{ method: string; url: string }> = [];
+
+  function asUser(uid: string, role?: Role) {
+    verifyIdToken.mockResolvedValueOnce({ uid, email: `${uid}@e.com`, role });
+  }
+
+  beforeAll(async () => {
+    profilesServer = createServer((req, res) => {
+      profilesReceived.push({ method: req.method ?? '', url: req.url ?? '' });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: {
+            id: ADMIN_REAL_PROFILE_ID,
+            userId: 'admin-uid',
+            username: 'admin',
+            email: 'admin-uid@e.com',
+            firstName: 'f',
+            lastName: 'l',
+            imageUri: 'img',
+            dni: 'dni',
+            location: 'loc',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isBlocked: false,
+          },
+        }),
+      );
+    });
+    await new Promise<void>((resolve) => profilesServer.listen(0, '127.0.0.1', resolve));
+    const profilesBase = `http://127.0.0.1:${(profilesServer.address() as AddressInfo).port}`;
+
+    server = createServer((req, res) => {
+      received.push({
+        method: req.method ?? '',
+        url: req.url ?? '',
+        userId: req.headers['x-user-id'] as string | undefined,
+        profileId: req.headers['x-user-profile-id'] as string | undefined,
+        role: req.headers['x-user-role'] as string | undefined,
+      });
+      res.writeHead(204);
+      res.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const upstreamBase = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        HttpModule,
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({
+              PRODUCTS_UPSTREAM_URL: upstreamBase,
+              PROFILES_UPSTREAM_URL: profilesBase,
+              ORDERS_UPSTREAM_URL: 'http://127.0.0.1:9',
+            }),
+          ],
+        }),
+        AuthModule,
+        AdminModule,
+      ],
+    })
+      .overrideProvider(TOKEN_VERIFIER)
+      .useValue({ verifyIdToken })
+      .overrideProvider(GcpIdTokenService)
+      .useValue({ getAuthorizationHeader: jest.fn().mockResolvedValue('Bearer e2e-id-token') })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await Promise.all([
+      new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      ),
+      new Promise<void>((resolve, reject) =>
+        profilesServer.close((err) => (err ? reject(err) : resolve())),
+      ),
+    ]);
+  });
+
+  beforeEach(() => {
+    received.length = 0;
+    profilesReceived.length = 0;
+    jest.clearAllMocks();
+  });
+
+  it('POST /api/admin/sellers/:id/block → ADMIN usa su profileId real', async () => {
+    asUser('admin-uid', ROLE.ADMIN);
+
+    await request(app.getHttpServer())
+      .post('/api/admin/sellers/seller-1/block')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(204);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'POST',
+      url: '/internal/user-profiles/seller-1/block',
+      userId: 'admin-uid',
+      profileId: String(ADMIN_REAL_PROFILE_ID),
+      role: 'admin',
+    });
+  });
+
+  it('POST /api/admin/sellers/:id/activate → SUPERADMIN usa profileId sintético 0, sin llamar a bazaar-profiles', async () => {
+    asUser('super-uid', ROLE.SUPERADMIN);
+
+    await request(app.getHttpServer())
+      .post('/api/admin/sellers/seller-1/activate')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(204);
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'POST',
+      url: '/internal/user-profiles/seller-1/activate',
+      userId: 'super-uid',
+      profileId: '0',
+      role: 'admin',
+    });
+    expect(profilesReceived).toHaveLength(0);
+  });
+
+  it('POST /api/admin/sellers/:id/block responde 403 a un customer y no llega al upstream', async () => {
+    asUser('customer-uid', ROLE.CUSTOMER);
+
+    await request(app.getHttpServer())
+      .post('/api/admin/sellers/seller-1/block')
+      .set('Authorization', 'Bearer firebase-user-token')
+      .expect(403);
+
+    expect(received).toHaveLength(0);
+    expect(revokeRefreshTokens).toHaveBeenCalledWith('customer-uid');
   });
 });
