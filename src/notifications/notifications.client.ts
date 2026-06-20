@@ -12,11 +12,9 @@ export class NotificationsClient {
   }
 
   registerDevice(profileId: number, body: RegisterDeviceTokenRequestDto): Promise<void> {
-    return this.upstream.post<void>(
-      BAZAAR_NOTIFICATIONS_UPSTREAM.registerDevice.path,
-      body,
-      { 'X-Profile-ID': String(profileId) },
-    );
+    return this.upstream.post<void>(BAZAAR_NOTIFICATIONS_UPSTREAM.registerDevice.path, body, {
+      'X-Profile-ID': String(profileId),
+    });
   }
 
   unregisterDevice(profileId: number, pushToken: string): Promise<void> {

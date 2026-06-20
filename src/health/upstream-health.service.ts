@@ -11,6 +11,7 @@ export enum UpstreamProbeService {
   orders = 'orders',
   reviews = 'reviews',
   payments = 'payments',
+  notifications = 'notifications',
 }
 
 export type UpstreamProbeKind = 'livez' | 'readyz';
@@ -45,6 +46,10 @@ const UPSTREAM_ENV_BY_SERVICE: Record<
   },
   [UpstreamProbeService.payments]: {
     urlEnv: 'PAYMENTS_UPSTREAM_URL',
+  },
+  [UpstreamProbeService.notifications]: {
+    urlEnv: 'NOTIFICATIONS_UPSTREAM_URL',
+    audienceEnv: 'NOTIFICATIONS_AUDIENCE',
   },
 };
 
