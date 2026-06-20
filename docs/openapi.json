@@ -87,7 +87,12 @@
         },
         "responses": {
           "201": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -156,14 +161,14 @@
         "summary": "Send Order Notification",
         "operationId": "send_order_notification_notifications_orders_post",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OrderNotificationRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "204": {
@@ -185,29 +190,18 @@
   },
   "components": {
     "schemas": {
-      "OrderTag": {
-        "type": "string",
-        "enum": [
-          "CONFIRMED",
-          "REJECTED",
-          "CANCELLED",
-          "PREPARING",
-          "SHIPPED"
-        ],
-        "title": "OrderTag"
-      },
-      "RegisterDeviceTokenRequest": {
+      "HTTPValidationError": {
         "properties": {
-          "pushToken": {
-            "type": "string",
-            "title": "Pushtoken"
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
           }
         },
         "type": "object",
-        "required": [
-          "pushToken"
-        ],
-        "title": "RegisterDeviceTokenRequest"
+        "title": "HTTPValidationError"
       },
       "OrderNotificationRequest": {
         "properties": {
@@ -231,18 +225,29 @@
         ],
         "title": "OrderNotificationRequest"
       },
-      "HTTPValidationError": {
+      "OrderTag": {
+        "type": "string",
+        "enum": [
+          "CONFIRMED",
+          "REJECTED",
+          "CANCELLED",
+          "PREPARING",
+          "SHIPPED"
+        ],
+        "title": "OrderTag"
+      },
+      "RegisterDeviceTokenRequest": {
         "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
+          "pushToken": {
+            "type": "string",
+            "title": "Pushtoken"
           }
         },
         "type": "object",
-        "title": "HTTPValidationError"
+        "required": [
+          "pushToken"
+        ],
+        "title": "RegisterDeviceTokenRequest"
       },
       "ValidationError": {
         "properties": {
