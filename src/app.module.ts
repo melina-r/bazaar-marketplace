@@ -15,6 +15,7 @@ import { PaymentsModule } from './payments/payment-events.module';
 import { OrdersModule } from './orders/orders.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ProductsModule } from './products/products.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { WishlistsModule } from './wishlists/wishlists.module';
 
@@ -26,6 +27,7 @@ import { WishlistsModule } from './wishlists/wishlists.module';
     WishlistsModule,
     GcpModule,
     HealthModule,
+    NotificationsModule,
     PaymentsModule,
     OrdersModule,
     ProfilesModule,
