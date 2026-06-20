@@ -1,9 +1,9 @@
 ---
-estado: en_curso
+estado: cerrado
 nombre: admin-products-search-term
 fecha_inicio: 2026-06-20
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-20
+commits: [fd6842d, ec47401]
 ---
 
 # Plan — admin-products-search-term
@@ -130,10 +130,12 @@ feat(products): add query param to admin products endpoint
 
 | CP | Tipo | Mensaje | Hash |
 |----|---|---|---|
-| 1 | feat | `feat(products): support query filter in admin_get_products` | |
-| 2 | feat | `feat(products): add query param to admin products endpoint` | |
+| 1 | feat | `feat(products): support query filter in admin_get_products` | `fd6842d` |
+| 2 | feat | `feat(products): add query param to admin products endpoint` | `ec47401` |
 
 ## Notas de ejecución
 
 - Los tests de Service y de Router ya se escribieron en esta sesión (antes de que se documentara este workflow de planes), en el mismo cambio sin commitear. Al ejecutar: confirmar rojo con `make test-only ARGS="tests/services/test_product_service.py tests/api/routers/test_admin_router.py -k query"`, implementar CP-1 (repo+service) y commitear, después implementar CP-2 (router) y commitear.
 - El param se llamó inicialmente `searchTerm`/`search_term` (copiando el patrón de `/catalog`) y se renombró a `query` a pedido del usuario, en todo el stack (HTTP alias + variables Python). Esto obligó a renombrar también la variable local `Query[Product]` de SQLAlchemy en `product_repository.py` (`query` → `products_query`) para evitar la colisión de nombres con el nuevo parámetro.
+- Se cierra el plan antes de abrir la PR (el usuario la arma manualmente). El ítem de DoD "CI verde en la PR" queda pendiente de verificación en la PR misma; `make test` y `make check` ya corrieron en verde localmente sobre ambos commits.
+- El commit `1df797d` (`chore: add test-only make target...`) quedó en la misma branch pero fuera del alcance de este plan — fue un pedido aparte del usuario, no uno de los CPs.
