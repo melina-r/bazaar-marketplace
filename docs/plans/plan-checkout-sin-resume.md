@@ -1,10 +1,10 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: checkout-sin-resume
 nombre: Checkout sin resume — una orden por intento, sin cancelar manual, fin del TTL propio
 fecha_inicio: 2026-06-21
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-21
+commits: [db6ab21, ece43a9, f7507f1, d365921, d8b7e1e, eb9a536, ef1a0a9]
 ---
 
 # Plan — Checkout sin resume: una orden por intento, sin cancelar manual, fin del TTL propio
