@@ -17,7 +17,7 @@ commits: []
 - [x] CP.2 — `CheckoutService.checkout` siempre crea una orden nueva (+ tope + rollback en pagos)
 - [x] CP.3 — `CheckoutService.request_payment_link_for_order` (retomar pago de una orden existente)
 - [x] CP.4 — Remover infraestructura de TTL y de cancelación manual (quedan sin caller)
-- [ ] CP.5 — Endpoint `POST /orders/{id}/checkout`
+- [x] CP.5 — Endpoint `POST /orders/{id}/checkout`
 - [ ] CP.6 — Documentación (ADR-005 nuevo, ADR-003/004 superseded, architecture design)
 
 ## Contexto
@@ -231,7 +231,7 @@ chore(orders): remove the in-process TTL purge job and manual cancellation
 
 ### CP.5 — Endpoint `POST /orders/{id}/checkout`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
@@ -244,7 +244,7 @@ _Capa Router_ (`tests/api/routers/test_order_router.py`, nueva sección)
 - 409 si la orden no está `PENDING`.
 - 403 si la orden es de otro buyer.
 - 404 si la orden no existe.
-- 502 si Pagos falla — y verificar (vía `mock_stock_release`) que se liberó el stock.
+- 502 si Pagos falla — y verificar (vía un `GET /orders/{id}` posterior) que la orden sigue `PENDING` (CP.3: sin rollback en el retry).
 - Agregar helper `_pending_order_id(self, buyer_id: str = "buyer_001") -> int` (checkout sin callback posterior).
 
 **Implementación**

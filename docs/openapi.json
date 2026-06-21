@@ -599,6 +599,90 @@
         }
       }
     },
+    "/orders/{order_id}/checkout": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Reintenta el pago de una orden pendiente (comprador)",
+        "operationId": "request_payment_for_order_orders__order_id__checkout_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del perfil del usuario inyectado por el API Gateway",
+              "title": "X-User-Profile-Id"
+            },
+            "description": "ID del perfil del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPaymentLinkRequestSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/orders/me": {
       "get": {
         "tags": [
@@ -1848,6 +1932,24 @@
           "unitsSold"
         ],
         "title": "ProductSalesEntrySchema"
+      },
+      "RequestPaymentLinkRequestSchema": {
+        "properties": {
+          "successUrl": {
+            "type": "string",
+            "title": "Successurl"
+          },
+          "cancelUrl": {
+            "type": "string",
+            "title": "Cancelurl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "successUrl",
+          "cancelUrl"
+        ],
+        "title": "RequestPaymentLinkRequestSchema"
       },
       "SaleSummaryResponseSchema": {
         "properties": {
