@@ -15,6 +15,16 @@ export class CheckoutRequestDto {
   cancelUrl!: string;
 }
 
+export class RequestPaymentLinkRequestDto {
+  @ApiProperty({
+    description: 'URL de redirección tras pago exitoso (provista al checkout de Pagos).',
+  })
+  successUrl!: string;
+
+  @ApiProperty({ description: 'URL de redirección tras cancelar el pago.' })
+  cancelUrl!: string;
+}
+
 export class ShipFulfillmentRequestDto {
   @ApiProperty({
     required: false,

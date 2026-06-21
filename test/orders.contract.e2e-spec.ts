@@ -140,6 +140,30 @@ describe('bazaar-gateway → bazaar-orders (e2e contrato mínimo)', () => {
       expect(received[0].auth).not.toBe('Bearer firebase-user-token');
     });
 
+    it('POST /api/orders/:order_id/checkout → POST /orders/:order_id/checkout con identidad y body forwardeados', async () => {
+      asUser('u1', ROLE.CUSTOMER);
+      const body = { successUrl: 'ok', cancelUrl: 'no' };
+
+      await request(app.getHttpServer())
+        .post('/api/orders/7/checkout')
+        .set('Authorization', 'Bearer firebase-user-token')
+        .set('Content-Type', 'application/json')
+        .send(body)
+        .expect(201);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]).toMatchObject({
+        method: 'POST',
+        url: '/orders/7/checkout',
+        auth: 'Bearer e2e-id-token',
+        userId: 'u1',
+        profileId: String(PROFILE_ID),
+        role: 'customer',
+        body,
+      });
+      expect(received[0].auth).not.toBe('Bearer firebase-user-token');
+    });
+
     it('GET /api/orders/me → GET /orders/me con el query string forwardeado', async () => {
       asUser('u1', ROLE.CUSTOMER);
 
