@@ -206,10 +206,10 @@ PENDING ────────────────────────
    │      │       └──→ REFUND_IN_PROGRESS * ──→ REFUND_PROCESSED *
    │      └──→ (Order.DELIVERED, derivado de todos los Fulfillment en DELIVERED)
    │
-   ├──→ REJECTED
-   │
-   └──→ CANCELLED (por TTL job o cancelación temprana)
+   └──→ REJECTED (incluye rollback automático por falla de lock/pago, y sesión de Stripe vencida)
 ```
+
+Nota: desde [ADR-005](adr/ADR-005-checkout-sin-resume.md) (2026-06-21) ya no existe transición `PENDING → CANCELLED` — se eliminó la cancelación manual y el TTL job. El único estado terminal alcanzable desde `PENDING` sin pasar por Pagos es `REJECTED`.
 
 `*` = transiciones de historias optativas (35, 36) que **no implementaremos en el alcance actual**, pero los estados están reservados en el modelo porque el enunciado lo exige (CA "Estado y seguimiento de orden").
 
@@ -232,19 +232,17 @@ El `Fulfillment` se crea en estado `CONFIRMED` cuando la `Order` pasa a `CONFIRM
 
 ### 6.1 Checkout
 
-`POST /orders/checkout` con el `X-User-ID` del comprador.
+**Actualizado por [ADR-005](adr/ADR-005-checkout-sin-resume.md) (2026-06-21)** — ya no hay resume ni estados intermedios; el resto de esta sección queda como referencia histórica salvo lo siguiente:
 
-1. **Buscar orden activa**: si hay una `Order` del `buyer_id` en cualquier estado pre-`PENDING` o en `PENDING`, retomar desde el paso correspondiente (ver tabla en ADR-003) y devolver el link existente cuando aplique.
-2. **Si no hay activa**:
-    1. Leer el carrito del comprador llamando a Carrito (`ids-cant`).
-    2. Crear `Order` en estado `INITIATED` + `OrderItem` por cada item del carrito (con `seller_id`, precio y título snapshotteados) en una única transacción. El partial unique index sobre `buyer_id` previene doble-click.
-    3. Pasar a `STOCK_LOCK_PENDING` y llamar a Productos `lock(order_id, items)`.
-    4. Pasar a `STOCK_LOCKED`.
-    5. Pasar a `PAYMENT_LINK_PENDING` y llamar a Pagos `create_session(order_id, total, ...)`.
-    6. Pasar a `PENDING`. (El link de pago lo devuelve Pagos en la respuesta a `create_session`; no se persiste en Order.)
-3. Devolver al FRONT `{order_id, payment_link}` (el link viene de la respuesta de Pagos, no de un campo persistido en Order).
+`POST /orders/checkout` con el `X-User-ID` del comprador **siempre crea una orden nueva**, sin buscar ninguna orden activa previa (no existe el concepto de "orden activa única" — un buyer puede tener varias `PENDING` simultáneas, hasta `MAX_PENDING_ORDERS_PER_BUYER`):
 
-Si cualquier paso falla, **no se compensa explícitamente en el momento** — la orden queda en su estado actual y el reintento (espontáneo del FRONT o del cron TTL al vencer) la retoma. Las llamadas a Productos y Pagos son idempotentes por `order_id` ([ADR-002](adr/ADR-002-stock-decremento-duro-con-rollback-explicito.md), [ADR-003](adr/ADR-003-idempotencia-checkout-saga-estado-persistido.md)).
+1. Leer el carrito del comprador llamando a Carrito.
+2. Crear `Order` en `PENDING` + `OrderItem` por cada item del carrito (snapshot de `seller_id`, precio y título).
+3. Llamar a Productos `lock(order_id, items)`. Si falla (conflicto o error), rechazar la orden (`REJECTED`) y devolver el error — no hay reintento automático sobre la misma orden.
+4. Llamar a Pagos `create_session(order_id, total, ...)`. Si falla, liberar el stock, rechazar la orden (`REJECTED`) y devolver el error.
+5. Devolver al FRONT `{order_id, payment_link}`.
+
+Para retomar el pago de una orden `PENDING` ya existente (sin tocar stock), el FRONT usa `POST /orders/{order_id}/checkout`. Las llamadas a Productos y Pagos son idempotentes por `order_id` ([ADR-002](adr/ADR-002-stock-decremento-duro-con-rollback-explicito.md)).
 
 ### 6.2 Callback de Pagos
 
@@ -288,9 +286,7 @@ Body esperado (a confirmar con equipo de Pagos):
 
 ### 6.5 TTL de PENDING
 
-Job activo que cada `PURGE_INTERVAL_SECONDS` escanea órdenes en estados pre-`PENDING` o `PENDING` con `created_at` anterior al umbral. Por cada una: pasar a `CANCELLED`, llamar a Productos `release(order_id)`, registrar la transición.
-
-Postergado en implementación, ver [ADR-004](adr/ADR-004-ttl-pending-asyncio-lifespan.md).
+**Eliminado por [ADR-005](adr/ADR-005-checkout-sin-resume.md) (2026-06-21)**. Ya no hay TTL job propio — Pagos notifica el vencimiento de la sesión de Stripe reusando el callback existente (`result: "REJECTED"`), que ya libera el stock y rechaza la orden. Ver [ADR-004](adr/ADR-004-ttl-pending-asyncio-lifespan.md) (superseded) para referencia histórica del diseño descartado.
 
 ## 7. Contratos con otros servicios
 
@@ -326,7 +322,8 @@ Los endpoints se sirven **sin prefijo `/api/v1/`** (decisión [D11](.) — paths
 
 | Verbo + Path | Descripción |
 |---|---|
-| `POST /orders/checkout` | Inicia checkout. Devuelve `{order_id, payment_link}`. |
+| `POST /orders/checkout` | Inicia checkout. Siempre crea una orden nueva. Devuelve `{order_id, payment_link}`. |
+| `POST /orders/{order_id}/checkout` | Reintenta el pago de una orden `PENDING` propia (solo llama a Pagos, no toca stock). |
 | `GET /orders/me` | Lista mis órdenes (paginado, filtro por estado). |
 | `GET /orders/{order_id}` | Detalle de una orden (autorización valida `buyer_id == X-User-ID`). |
 | `PUT /fulfillments/{fulfillment_id}/confirm-delivery` | Confirmar entrega de un fulfillment (`SHIPPED → DELIVERED`). |
@@ -394,7 +391,7 @@ Hay **tres capas** de idempotencia, cada una con su responsabilidad:
 - **Logs estructurados** en JSON, con niveles configurables (`error`, `warn`, `info`, `debug`).
 - **Trace / correlation ID**: propagado en headers (`X-Request-ID` o `traceparent` según lo que defina el Gateway), incluido en cada log.
 - **Healthchecks**: `/livez` y `/readyz` con semánticas separadas (no compartir lógica).
-- **Métricas Prometheus** *(a definir)*: latencia y tasa de error por endpoint, edad de órdenes `PENDING` (para detectar TTL job atascado), cantidad de releases de stock por minuto.
+- **Métricas Prometheus** *(a definir)*: latencia y tasa de error por endpoint, edad de órdenes `PENDING` (para detectar sesiones de Pagos que nunca notifican vencimiento), cantidad de releases de stock por minuto.
 
 ### 9.5 Manejo de errores
 
@@ -406,7 +403,7 @@ Códigos HTTP propuestos por tipo de error:
 | Falta de autenticación | 401 | Headers de identidad ausentes/inválidos. |
 | Autorización | 403 | El user no es dueño del recurso. |
 | Recurso no encontrado | 404 | Orden / fulfillment inexistente. |
-| Conflicto de estado | 409 | Transición inválida; ya hay orden activa con carrito distinto. |
+| Conflicto de estado | 409 | Transición inválida; buyer alcanzó el tope de órdenes `PENDING` simultáneas. |
 | Stock insuficiente | 409 | Productos rechazó el `lock`. |
 | Falla upstream | 502 | Pagos / Productos / Carrito no responden. |
 | Error interno | 500 | Cualquier otro. |

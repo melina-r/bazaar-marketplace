@@ -22,3 +22,10 @@ class CheckoutResponseSchema(BaseModel):
 
     order_id: int
     payment_link: str
+
+
+class RequestPaymentLinkRequestSchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    success_url: str
+    cancel_url: str

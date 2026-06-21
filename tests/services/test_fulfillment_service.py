@@ -65,6 +65,7 @@ class TestFulfillmentService:
                 timeout_seconds=5.0,
                 id_token_provider=GoogleIdTokenProvider(),
             ),
+            max_pending_orders_per_buyer=5,
         )
         yield
 

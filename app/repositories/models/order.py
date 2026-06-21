@@ -4,7 +4,6 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.exceptions.conflict_error import ConflictError
@@ -47,15 +46,6 @@ class Order(Base):
         back_populates="_order",
         order_by="desc(OrderStatusHistoryRecord._created_at)",
         cascade="all, delete-orphan",
-    )
-
-    __table_args__ = (
-        Index(
-            "uniq_buyer_active_order",
-            "buyer_id",
-            unique=True,
-            postgresql_where="status = 'PENDING'",
-        ),
     )
 
     # ====================== PRIVATE - INITIALIZE ====================== #
@@ -144,13 +134,6 @@ class Order(Base):
             raise ConflictError(f"Cannot advance to REJECTED from {self.status().value}")
         self._append_history(OrderStatus.REJECTED, actor_type)
         self._status = OrderStatus.REJECTED
-        self._updated_at = datetime.now()
-
-    def advance_to_cancelled(self) -> None:
-        if self.status() != OrderStatus.PENDING:
-            raise ConflictError(f"Cannot advance to CANCELLED from {self.status().value}")
-        self._append_history(OrderStatus.CANCELLED, OrderActorType.SYSTEM_TTL_JOB)
-        self._status = OrderStatus.CANCELLED
         self._updated_at = datetime.now()
 
     def _append_history(self, to_status: OrderStatus, actor_type: OrderActorType) -> None:

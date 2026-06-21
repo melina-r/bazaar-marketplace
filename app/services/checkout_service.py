@@ -24,12 +24,14 @@ class CheckoutService:
         cart_client: CartClient,
         products_client: ProductsClient,
         payments_client: PaymentsClient,
+        max_pending_orders_per_buyer: int,
     ) -> None:
         self._order_service = order_service
         self._fulfillment_service = fulfillment_service
         self._cart_client = cart_client
         self._products_client = products_client
         self._payments_client = payments_client
+        self._max_pending_orders_per_buyer = max_pending_orders_per_buyer
 
     # ====================== MANAGING ====================== #
 
@@ -40,10 +42,13 @@ class CheckoutService:
         success_url: str,
         cancel_url: str,
     ) -> tuple[int, str]:
-        order = self._order_service.get_active_pending_order_for_buyer(buyer.profile_id())
+        if (
+            self._order_service.count_pending_orders_for_buyer(buyer.profile_id())
+            >= self._max_pending_orders_per_buyer
+        ):
+            raise ConflictError("Buyer has reached the maximum number of pending orders")
 
-        if order is None:
-            order = self._create_new_order_for(buyer, shipping_address)
+        order = self._create_new_order_for(buyer, shipping_address)
 
         lock_items = [
             StockLockItem(product_id=int(item.product_id()), quantity=item.quantity())
@@ -55,14 +60,40 @@ class CheckoutService:
             self._order_service.reject_order(order.id(), actor_type=OrderActorType.PRODUCTS_SERVICE)
             raise
 
-        payment_link = self._payments_client.create_checkout_session(
+        try:
+            payment_link = self._payments_client.create_checkout_session(
+                order_id=order.id(),
+                amount=float(order.total_amount()),
+                success_url=success_url,
+                cancel_url=cancel_url,
+                user=buyer,
+            )
+        except ServiceUnavailableError:
+            self._products_client.release_stock_for_order(order.id())
+            self._order_service.reject_order(order.id(), actor_type=OrderActorType.PAYMENT_SERVICE)
+            raise
+
+        return order.id(), payment_link
+
+    def request_payment_link_for_order(
+        self,
+        buyer: User,
+        order_id: int,
+        success_url: str,
+        cancel_url: str,
+    ) -> str:
+        order = self._order_service.get_my_order(order_id, buyer.profile_id())
+        if order.status() != OrderStatus.PENDING:
+            raise ConflictError(
+                f"Cannot request payment for order {order_id} from status {order.status().value}"
+            )
+        return self._payments_client.create_checkout_session(
             order_id=order.id(),
             amount=float(order.total_amount()),
             success_url=success_url,
             cancel_url=cancel_url,
             user=buyer,
         )
-        return order.id(), payment_link
 
     def handle_payment_callback(self, order_id: int, result: str) -> None:
         order = self._order_service.get_order_by_id(order_id)

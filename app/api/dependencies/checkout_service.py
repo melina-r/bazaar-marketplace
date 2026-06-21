@@ -34,6 +34,7 @@ def get_checkout_service(db_session: DBSessionDependency) -> CheckoutService:
             timeout_seconds=environment_configuration.payments_service_timeout_seconds,
             id_token_provider=_id_token_provider,
         ),
+        max_pending_orders_per_buyer=environment_configuration.max_pending_orders_per_buyer,
     )
 
 

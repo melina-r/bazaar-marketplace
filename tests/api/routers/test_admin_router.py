@@ -170,6 +170,82 @@ class TestAdminRouter:
         assert response.json()["data"][0]["totalAmount"] is not None
         assert response.json()["data"][0]["createdAt"] is not None
 
+    def test_admin_list_orders_filters_by_delivered_status(self, mock_cart_clear: Callable) -> None:
+        self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
+        delivered_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_002")
+        fulfillment_id = self._fulfillment_id_for(delivered_id)
+        self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/confirm-delivery",
+            headers=self._buyer_headers(profile_id="buyer_002"),
+        )
+
+        response = self._client.get("/admin/orders?status=DELIVERED", headers=self._admin_headers())
+
+        assert response.url == f"{APPLICATION_URL}/admin/orders?status=DELIVERED"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [
+                {
+                    "id": delivered_id,
+                    "buyerId": "buyer_002",
+                    "totalAmount": response.json()["data"][0]["totalAmount"],
+                    "status": "DELIVERED",
+                    "createdAt": response.json()["data"][0]["createdAt"],
+                }
+            ],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 1,
+                "totalPages": 1,
+                "hasMore": False,
+            },
+        }
+
+    def test_admin_list_orders_filters_by_confirmed_excludes_delivered(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        confirmed_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
+        delivered_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_002")
+        fulfillment_id = self._fulfillment_id_for(delivered_id)
+        self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/confirm-delivery",
+            headers=self._buyer_headers(profile_id="buyer_002"),
+        )
+
+        response = self._client.get("/admin/orders?status=CONFIRMED", headers=self._admin_headers())
+
+        assert response.url == f"{APPLICATION_URL}/admin/orders?status=CONFIRMED"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [
+                {
+                    "id": confirmed_id,
+                    "buyerId": "buyer_001",
+                    "totalAmount": response.json()["data"][0]["totalAmount"],
+                    "status": "CONFIRMED",
+                    "createdAt": response.json()["data"][0]["createdAt"],
+                }
+            ],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 1,
+                "totalPages": 1,
+                "hasMore": False,
+            },
+        }
+
     def test_admin_list_orders_returns_403_when_not_admin(self) -> None:
         response = self._client.get("/admin/orders", headers=self._buyer_headers())
 

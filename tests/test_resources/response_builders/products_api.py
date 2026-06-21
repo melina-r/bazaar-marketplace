@@ -19,3 +19,6 @@ class ProductsAPIResponseBuilder:
 
     def release_url(self, order_id: int) -> str:
         return f"{self._base_url}/internal/products/stock-locks/{order_id}"
+
+    def release_url_pattern(self) -> str:
+        return rf"{self._base_url}/internal/products/stock-locks/\d+"

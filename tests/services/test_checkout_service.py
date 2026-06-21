@@ -1,7 +1,9 @@
+import re
 from collections.abc import Callable, Generator
 from decimal import Decimal
 
 import pytest
+from pytest_httpx import HTTPXMock
 from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
@@ -12,6 +14,7 @@ from app.clients.payments_client import PaymentsClient
 from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.permissions_error import PermissionsError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
@@ -47,32 +50,18 @@ class TestCheckoutService:
         self._cart_api = cart_api
         self._products_api = products_api
         self._payments_api = payments_api
+        self._db_session = db_session
         self._order_repo = OrderRepository(db=db_session)
-        self._service = CheckoutService(
-            order_service=OrderService(db_session=db_session),
-            fulfillment_service=FulfillmentService(db_session=db_session),
-            cart_client=CartClient(
-                base_url=environment_configuration.cart_service_url,
-                timeout_seconds=5.0,
-                id_token_provider=GoogleIdTokenProvider(),
-            ),
-            products_client=ProductsClient(
-                base_url=environment_configuration.products_service_url,
-                timeout_seconds=5.0,
-                id_token_provider=GoogleIdTokenProvider(),
-            ),
-            payments_client=PaymentsClient(
-                base_url=environment_configuration.payments_service_url,
-                timeout_seconds=5.0,
-                id_token_provider=GoogleIdTokenProvider(),
-            ),
-        )
+        self._service = self._service_with_max_pending(5)
         yield
 
     # ====================== HELPERS ====================== #
 
     def _buyer_id(self) -> str:
         return "buyer-profile-1"
+
+    def _other_buyer_id(self) -> str:
+        return "buyer-profile-2"
 
     def _seller_id(self) -> str:
         return "seller-1"
@@ -103,8 +92,32 @@ class TestCheckoutService:
             unit_price=unit_price,
         )
 
-    def _checkout(self, buyer: User | None = None) -> tuple[int, str]:
-        return self._service.checkout(
+    def _service_with_max_pending(self, max_pending_orders_per_buyer: int) -> CheckoutService:
+        return CheckoutService(
+            order_service=OrderService(db_session=self._db_session),
+            fulfillment_service=FulfillmentService(db_session=self._db_session),
+            cart_client=CartClient(
+                base_url=environment_configuration.cart_service_url,
+                timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
+            ),
+            products_client=ProductsClient(
+                base_url=environment_configuration.products_service_url,
+                timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
+            ),
+            payments_client=PaymentsClient(
+                base_url=environment_configuration.payments_service_url,
+                timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
+            ),
+            max_pending_orders_per_buyer=max_pending_orders_per_buyer,
+        )
+
+    def _checkout(
+        self, buyer: User | None = None, service: CheckoutService | None = None
+    ) -> tuple[int, str]:
+        return (service or self._service).checkout(
             buyer=buyer or self._buyer(),
             shipping_address="Av. Corrientes 1234, CABA",
             success_url=self._SUCCESS_URL,
@@ -211,14 +224,19 @@ class TestCheckoutService:
         with pytest.raises(ServiceUnavailableError, match="Cart service returned status 500"):
             self._checkout()
 
-    def test_checkout_raises_service_unavailable_when_payments_fails(self) -> None:
+    def test_checkout_always_creates_a_new_order(self) -> None:
         self._cart_api.configure(items=[self._cart_item()])
-        self._payments_api.configure(status_code=500)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        first_order_id, _ = self._checkout()
 
-        with pytest.raises(ServiceUnavailableError, match="Payments service returned status 500"):
-            self._checkout()
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        second_order_id, _ = self._checkout()
 
-    # ====================== TESTS - checkout (resume desde PENDING) ====================== #
+        assert first_order_id != second_order_id
+        assert self._order_repo.get_by_id(first_order_id).status() == OrderStatus.PENDING
+        assert self._order_repo.get_by_id(second_order_id).status() == OrderStatus.PENDING
+
+    # ====================== TESTS - checkout (sin resume) ====================== #
 
     def test_checkout_rejects_order_and_creates_new_one_when_lock_fails_with_service_unavailable(
         self,
@@ -229,7 +247,7 @@ class TestCheckoutService:
             self._checkout()
         rejected_order_id = self._rejected_order_for_buyer().id()
 
-        # Segundo intento: nueva orden, lock exitoso + payments exitoso
+        # Segundo intento: orden nueva, lock exitoso + payments exitoso
         self._products_api.configure_lock(status_code=204)
         self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
@@ -240,37 +258,96 @@ class TestCheckoutService:
         assert self._order_repo.get_by_id(rejected_order_id).status() == OrderStatus.REJECTED
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
 
-    def test_checkout_resumes_when_payments_failed_after_lock_on_first_attempt(self) -> None:
+    def test_checkout_rejects_order_and_releases_stock_when_payments_fails(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
         self._cart_api.configure(items=[self._cart_item()])
         self._payments_api.configure(status_code=500)
-        with pytest.raises(ServiceUnavailableError):
+        httpx_mock.add_response(
+            url=re.compile(self._products_api.release_url_pattern()),
+            method="DELETE",
+            status_code=204,
+        )
+
+        with pytest.raises(ServiceUnavailableError, match="Payments service returned status 500"):
             self._checkout()
 
-        # Segundo intento: lock idempotente (no-op) + payments exitoso
-        self._products_api.configure_lock(status_code=204)
+        rejected_order = self._rejected_order_for_buyer()
+        assert rejected_order.status() == OrderStatus.REJECTED
+        assert rejected_order.status_history()[0].actor_type() == OrderActorType.PAYMENT_SERVICE
+
+    # ====================== TESTS - checkout (tope de pendientes) ====================== #
+
+    def test_checkout_raises_conflict_when_buyer_reaches_max_pending_orders(self) -> None:
+        limited_service = self._service_with_max_pending(2)
+        self._cart_api.configure(items=[self._cart_item()])
         self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        self._checkout(service=limited_service)
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        self._checkout(service=limited_service)
 
-        order_id, payment_link = self._checkout()
+        with pytest.raises(ConflictError, match="maximum number of pending orders"):
+            self._checkout(service=limited_service)
 
-        assert isinstance(order_id, int)
-        assert payment_link == self._PAYMENT_LINK
-        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
+    # ====================== TESTS - request_payment_link_for_order ====================== #
 
-    # ====================== TESTS - checkout (resume idempotente) ====================== #
-
-    def test_checkout_resumes_from_pending_and_returns_existing_payment_link_idempotently(
-        self,
-    ) -> None:
+    def test_request_payment_link_for_order_returns_payment_link(self) -> None:
         self._cart_api.configure(items=[self._cart_item()])
         self._payments_api.configure(payment_url=self._PAYMENT_LINK)
         order_id, _ = self._checkout()
-
-        # Segundo intento: lock idempotente (no-op) + Pagos devuelve el mismo link
         self._payments_api.configure(payment_url=self._PAYMENT_LINK)
 
-        _, payment_link = self._checkout()
+        payment_link = self._service.request_payment_link_for_order(
+            buyer=self._buyer(),
+            order_id=order_id,
+            success_url=self._SUCCESS_URL,
+            cancel_url=self._CANCEL_URL,
+        )
 
         assert payment_link == self._PAYMENT_LINK
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
+
+    def test_request_payment_link_raises_permissions_error_when_not_owner(
+        self,
+    ) -> None:
+        order_id = self._pending_order_id()
+
+        with pytest.raises(PermissionsError):
+            self._service.request_payment_link_for_order(
+                buyer=self._buyer(profile_id=self._other_buyer_id()),
+                order_id=order_id,
+                success_url=self._SUCCESS_URL,
+                cancel_url=self._CANCEL_URL,
+            )
+
+    def test_request_payment_link_for_order_raises_conflict_when_order_not_pending(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        order_id = self._pending_order_id()
+        mock_cart_clear()
+        self._service.handle_payment_callback(order_id, result="CONFIRMED")
+
+        with pytest.raises(ConflictError, match="Cannot request payment for order"):
+            self._service.request_payment_link_for_order(
+                buyer=self._buyer(),
+                order_id=order_id,
+                success_url=self._SUCCESS_URL,
+                cancel_url=self._CANCEL_URL,
+            )
+
+    def test_request_payment_link_for_order_leaves_order_pending_when_payments_fails(self) -> None:
+        order_id = self._pending_order_id()
+        self._payments_api.configure(status_code=500)
+
+        with pytest.raises(ServiceUnavailableError, match="Payments service returned status 500"):
+            self._service.request_payment_link_for_order(
+                buyer=self._buyer(),
+                order_id=order_id,
+                success_url=self._SUCCESS_URL,
+                cancel_url=self._CANCEL_URL,
+            )
+
+        # Sin mock de release registrado: si el código llamara a Productos, pytest_httpx fallaría.
         assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
 
     # ====================== TESTS - handle_payment_callback ====================== #
