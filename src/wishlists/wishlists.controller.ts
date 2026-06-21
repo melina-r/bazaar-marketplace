@@ -19,7 +19,11 @@ import { ROLE } from '../auth/roles';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
-import { AddWishlistItemRequestDto, WishlistItemsResponseDto } from './dto';
+import {
+  AddWishlistItemRequestDto,
+  WishlistItemsEnrichedResponseDto,
+  WishlistItemsResponseDto,
+} from './dto';
 import { ErrorResponseDto } from 'src/common/dto/error-response.dto';
 import { WishlistsClient } from './wishlists.client';
 
@@ -54,7 +58,7 @@ export class WishlistsController {
   @ApiOperation({
     summary: "Retrieve the items's details in the wishlist of the authenticated user",
   })
-  @ApiOkResponse({ type: WishlistItemsResponseDto })
+  @ApiOkResponse({ type: WishlistItemsEnrichedResponseDto })
   @ApiUnprocessableEntityResponse({
     description: 'Validation error (upstream)',
     type: ErrorResponseDto,

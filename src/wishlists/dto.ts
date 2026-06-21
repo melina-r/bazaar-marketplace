@@ -26,3 +26,32 @@ export class WishlistItemsResponseDto {
   @ApiProperty({ type: [WishlistItemResponseDto] })
   data!: WishlistItemResponseDto[];
 }
+
+/** Alineado con `WishlistItemEnrichedResponseSchema` (devuelto por GET /wishlists/me/items). */
+export class WishlistItemEnrichedResponseDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  productId!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  unitPrice!: number;
+
+  @ApiProperty({ type: [String] })
+  imageUris!: string[];
+
+  @ApiProperty()
+  stock!: number;
+
+  @ApiProperty()
+  status!: string;
+}
+
+export class WishlistItemsEnrichedResponseDto {
+  @ApiProperty({ type: [WishlistItemEnrichedResponseDto] })
+  data!: WishlistItemEnrichedResponseDto[];
+}
