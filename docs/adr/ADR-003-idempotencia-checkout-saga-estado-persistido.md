@@ -1,6 +1,6 @@
 # ADR-003: Idempotencia del checkout vía saga con estado persistido
 
-- **Status**: Accepted (revisado 2026-05-31, 2026-06-19 — ver sección Revisión al final)
+- **Status**: Accepted (revisado 2026-05-31, 2026-06-19 — ver sección Revisión al final). **Superseded parcialmente por [[ADR-005]] el 2026-06-21**: el mecanismo de resume descrito acá ("buscar la orden activa y reusarla") ya no aplica — cada `POST /orders/checkout` crea una orden nueva. El resto del documento (idempotencia de Productos/Pagos por `order_id`, multi-vendor) sigue vigente.
 - **Date**: 2026-05-26
 - **Related**: [[ADR-002]] (contrato idempotente con Productos)
 

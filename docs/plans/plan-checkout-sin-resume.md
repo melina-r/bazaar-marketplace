@@ -18,7 +18,7 @@ commits: []
 - [x] CP.3 — `CheckoutService.request_payment_link_for_order` (retomar pago de una orden existente)
 - [x] CP.4 — Remover infraestructura de TTL y de cancelación manual (quedan sin caller)
 - [x] CP.5 — Endpoint `POST /orders/{id}/checkout`
-- [ ] CP.6 — Documentación (ADR-005 nuevo, ADR-003/004 superseded, architecture design)
+- [x] CP.6 — Documentación (ADR-005 nuevo, ADR-003/004 superseded, architecture design)
 
 ## Contexto
 
@@ -280,7 +280,7 @@ feat(orders): expose POST /orders/{id}/checkout to retry payment
 
 ### CP.6 — Documentación
 
-**Estado:** pending
+**Estado:** completed
 
 **Implementación**
 
