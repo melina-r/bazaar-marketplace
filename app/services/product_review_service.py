@@ -40,5 +40,16 @@ class ProductReviewService:
             page_size=page_size,
         )
 
+    def list_product_reviews_for_order(
+        self,
+        *,
+        order_id: str,
+        buyer_profile_id: str,
+    ) -> list[ProductReview]:
+        return self._product_review_repository.list_by_order_and_buyer(
+            order_id=order_id,
+            buyer_profile_id=buyer_profile_id,
+        )
+
     def get_product_review_rating(self, product_id: str) -> tuple[float, int]:
         return self._product_review_repository.get_rating_by_product_id(product_id)

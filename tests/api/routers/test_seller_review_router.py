@@ -172,22 +172,39 @@ class TestCreateSellerReview:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    def test_rejects_duplicate_review_for_same_order_and_buyer(
+    def test_rejects_duplicate_review_for_same_order_seller_and_buyer(
         self, api_client: TestClient
     ) -> None:
         api_client.post(
             "/seller-reviews",
-            json=_create_payload(),
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
             headers=BUYER_HEADERS,
         )
 
         response = api_client.post(
             "/seller-reviews",
-            json=_create_payload(),
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
             headers=BUYER_HEADERS,
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT
+
+    def test_allows_reviews_for_different_sellers_in_same_order(
+        self, api_client: TestClient
+    ) -> None:
+        first = api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
+            headers=BUYER_HEADERS,
+        )
+        second = api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-2"),
+            headers=BUYER_HEADERS,
+        )
+
+        assert first.status_code == status.HTTP_201_CREATED
+        assert second.status_code == status.HTTP_201_CREATED
 
     def test_different_buyers_can_review_same_seller_in_same_order(
         self, api_client: TestClient
@@ -323,6 +340,112 @@ class TestListSellerReviews:
 
     def test_rejects_page_below_one(self, api_client: TestClient) -> None:
         response = api_client.get("/seller-reviews/seller-1?page=0")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+class TestListMySellerReviewsForOrder:
+    def test_returns_the_buyers_review_for_the_order(self, api_client: TestClient) -> None:
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
+            headers=BUYER_HEADERS,
+        )
+
+        response = api_client.get(
+            "/seller-reviews/by-order/order-1",
+            headers=BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        body = response.json()
+        assert len(body["data"]) == 1
+        assert body["data"][0]["orderId"] == "order-1"
+        assert body["data"][0]["sellerId"] == "seller-1"
+        assert body["data"][0]["buyerProfileId"] == "buyer-1"
+
+    def test_returns_all_seller_reviews_for_a_multi_seller_order(
+        self, api_client: TestClient
+    ) -> None:
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
+            headers=BUYER_HEADERS,
+        )
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-2"),
+            headers=BUYER_HEADERS,
+        )
+
+        response = api_client.get(
+            "/seller-reviews/by-order/order-1",
+            headers=BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        body = response.json()
+        assert len(body["data"]) == 2
+        assert {item["sellerId"] for item in body["data"]} == {"seller-1", "seller-2"}
+        assert all(item["orderId"] == "order-1" for item in body["data"])
+
+    def test_returns_empty_list_when_buyer_has_no_reviews_for_the_order(
+        self, api_client: TestClient
+    ) -> None:
+        response = api_client.get(
+            "/seller-reviews/by-order/order-without-reviews",
+            headers=BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"] == []
+
+    def test_only_returns_the_authenticated_buyers_reviews(self, api_client: TestClient) -> None:
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
+            headers=BUYER_HEADERS,
+        )
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
+            headers=OTHER_BUYER_HEADERS,
+        )
+
+        response = api_client.get(
+            "/seller-reviews/by-order/order-1",
+            headers=OTHER_BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        body = response.json()
+        assert len(body["data"]) == 1
+        assert body["data"][0]["buyerProfileId"] == "buyer-2"
+
+    def test_only_returns_reviews_for_the_given_order(self, api_client: TestClient) -> None:
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-1", seller_id="seller-1"),
+            headers=BUYER_HEADERS,
+        )
+        api_client.post(
+            "/seller-reviews",
+            json=_create_payload(order_id="order-2", seller_id="seller-1"),
+            headers=BUYER_HEADERS,
+        )
+
+        response = api_client.get(
+            "/seller-reviews/by-order/order-1",
+            headers=BUYER_HEADERS,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        body = response.json()
+        assert len(body["data"]) == 1
+        assert body["data"][0]["orderId"] == "order-1"
+
+    def test_requires_authentication(self, api_client: TestClient) -> None:
+        response = api_client.get("/seller-reviews/by-order/order-1")
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 

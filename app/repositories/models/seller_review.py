@@ -9,8 +9,9 @@ class SellerReview(Base):
     __table_args__ = (
         UniqueConstraint(
             "order_id",
+            "seller_id",
             "buyer_profile_id",
-            name="uq_seller_reviews_order_buyer",
+            name="uq_seller_reviews_order_seller_buyer",
         ),
         CheckConstraint(
             "score BETWEEN 1 AND 5",

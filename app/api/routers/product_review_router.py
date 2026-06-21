@@ -13,6 +13,7 @@ from app.api.schemas.product_review_schemas import (
     ProductReviewRatingResponseSchema,
     ProductReviewRatingSchema,
     ProductReviewResponseSchema,
+    ProductReviewsByOrderResponseSchema,
     SingleProductReviewResponseSchema,
 )
 from app.services.models.create_product_review_data import CreateProductReviewData
@@ -48,6 +49,29 @@ def create_product_review(
     )
     return SingleProductReviewResponseSchema(
         data=ProductReviewResponseSchema.model_validate(product_review)
+    )
+
+
+@router.get(
+    "/product-reviews/by-order/{order_id}",
+    status_code=status.HTTP_200_OK,
+    summary="List the current buyer's product reviews for an order",
+    description=(
+        "Returns the authenticated buyer's product reviews for the given order. "
+        "Returns an empty list when the buyer has not reviewed any product in the order."
+    ),
+)
+def list_my_product_reviews_for_order(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    order_id: str,
+) -> ProductReviewsByOrderResponseSchema:
+    product_reviews = ProductReviewService(db_session).list_product_reviews_for_order(
+        order_id=order_id,
+        buyer_profile_id=user.profile_id,
+    )
+    return ProductReviewsByOrderResponseSchema(
+        data=[ProductReviewResponseSchema.model_validate(pr) for pr in product_reviews]
     )
 
 

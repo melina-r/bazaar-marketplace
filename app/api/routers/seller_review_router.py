@@ -13,6 +13,7 @@ from app.api.schemas.seller_review_schemas import (
     SellerReviewRatingResponseSchema,
     SellerReviewRatingSchema,
     SellerReviewResponseSchema,
+    SellerReviewsByOrderResponseSchema,
     SingleSellerReviewResponseSchema,
 )
 from app.services.models.create_seller_review_data import CreateSellerReviewData
@@ -47,6 +48,29 @@ def create_seller_review(
     )
     return SingleSellerReviewResponseSchema(
         data=SellerReviewResponseSchema.model_validate(seller_review)
+    )
+
+
+@router.get(
+    "/seller-reviews/by-order/{order_id}",
+    status_code=status.HTTP_200_OK,
+    summary="List the current buyer's seller reviews for an order",
+    description=(
+        "Returns the authenticated buyer's seller reviews for the given order. "
+        "Returns an empty list when the buyer has not reviewed the order's seller(s)."
+    ),
+)
+def list_my_seller_reviews_for_order(
+    db_session: DBSessionDependency,
+    user: UserDependency,
+    order_id: str,
+) -> SellerReviewsByOrderResponseSchema:
+    seller_reviews = SellerReviewService(db_session).list_seller_reviews_for_order(
+        order_id=order_id,
+        buyer_profile_id=user.profile_id,
+    )
+    return SellerReviewsByOrderResponseSchema(
+        data=[SellerReviewResponseSchema.model_validate(sr) for sr in seller_reviews]
     )
 
 

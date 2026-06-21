@@ -63,6 +63,22 @@ class ProductReviewRepository:
         items = list(self._db_session.execute(items_stmt).scalars().all())
         return items, total
 
+    def list_by_order_and_buyer(
+        self,
+        *,
+        order_id: str,
+        buyer_profile_id: str,
+    ) -> list[ProductReview]:
+        stmt = (
+            select(ProductReview)
+            .where(
+                ProductReview.order_id == order_id,
+                ProductReview.buyer_profile_id == buyer_profile_id,
+            )
+            .order_by(ProductReview.created_at.desc(), ProductReview.id.desc())
+        )
+        return list(self._db_session.execute(stmt).scalars().all())
+
     def get_rating_by_product_id(self, product_id: str) -> tuple[float, int]:
         row = self._db_session.execute(
             select(

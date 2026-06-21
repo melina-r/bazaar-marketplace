@@ -50,6 +50,10 @@ class ListProductReviewsResponseSchema(BaseModel):
     pagination: PaginationResponseSchema
 
 
+class ProductReviewsByOrderResponseSchema(BaseModel):
+    data: list[ProductReviewResponseSchema]
+
+
 class ProductReviewRatingSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 

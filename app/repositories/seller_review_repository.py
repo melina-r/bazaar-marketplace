@@ -34,7 +34,8 @@ class SellerReviewRepository:
         except IntegrityError as exception:
             self._db_session.rollback()
             raise ConflictError(
-                f"A review for order '{order_id}' already exists for this buyer"
+                f"A review for order '{order_id}' and seller "
+                f"'{seller_id}' already exists for this buyer"
             ) from exception
 
         return seller_review
@@ -61,6 +62,22 @@ class SellerReviewRepository:
         )
         items = list(self._db_session.execute(items_stmt).scalars().all())
         return items, total
+
+    def list_by_order_and_buyer(
+        self,
+        *,
+        order_id: str,
+        buyer_profile_id: str,
+    ) -> list[SellerReview]:
+        stmt = (
+            select(SellerReview)
+            .where(
+                SellerReview.order_id == order_id,
+                SellerReview.buyer_profile_id == buyer_profile_id,
+            )
+            .order_by(SellerReview.created_at.desc(), SellerReview.id.desc())
+        )
+        return list(self._db_session.execute(stmt).scalars().all())
 
     def get_rating_by_seller_id(self, seller_id: str) -> tuple[float, int]:
         row = self._db_session.execute(
