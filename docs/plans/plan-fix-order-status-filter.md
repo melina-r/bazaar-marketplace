@@ -3,8 +3,8 @@ estado: cerrado
 plan: fix-order-status-filter
 nombre: Fix filtro de órdenes por DELIVERED y CONFIRMED
 fecha_inicio: 2026-06-21
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-21
+commits: [6e17ffd]
 ---
 
 # Plan — Fix: filtro de órdenes por `DELIVERED` y `CONFIRMED`
