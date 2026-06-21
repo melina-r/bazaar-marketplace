@@ -25,8 +25,10 @@ help: ## Show this help message
 .PHONY: install-requirements-dev
 install-requirements-dev: install-requirements ## Install development and production dependencies
 	pip install -r requirements-dev.txt
-	git config core.hooksPath .githooks
-	chmod +x .githooks/commit-msg
+
+	pre-commit install
+	pre-commit install --hook-type commit-msg
+	pre-commit install-hooks
 
 
 .PHONY: install-requirements
