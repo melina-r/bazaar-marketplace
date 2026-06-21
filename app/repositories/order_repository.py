@@ -50,15 +50,14 @@ class OrderRepository:
         self._db.flush()
         return record
 
-    def get_active_by_buyer(self, buyer_id: str) -> Order | None:
+    def count_active_by_buyer(self, buyer_id: str) -> int:
         return (
             self._db.query(Order)
-            .options(selectinload(Order._items))
             .filter(
                 Order._buyer_id == buyer_id,
                 Order._status == OrderStatus.PENDING,
             )
-            .first()
+            .count()
         )
 
     def list_by_buyer(

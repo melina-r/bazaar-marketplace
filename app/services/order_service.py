@@ -44,8 +44,8 @@ class OrderService:
     def get_order_by_id(self, order_id: int) -> Order:
         return self._order_repo.get_by_id(order_id)
 
-    def get_active_pending_order_for_buyer(self, buyer_id: str) -> Order | None:
-        return self._order_repo.get_active_by_buyer(buyer_id)
+    def count_pending_orders_for_buyer(self, buyer_id: str) -> int:
+        return self._order_repo.count_active_by_buyer(buyer_id)
 
     # ====================== QUERYING - ADMIN ====================== #
 
