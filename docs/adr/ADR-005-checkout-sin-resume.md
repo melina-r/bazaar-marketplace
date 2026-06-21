@@ -66,7 +66,9 @@ Alternativa para resolver la deduplicación de retries sin depender de la discip
 - **Timeout ambiguo en `create_checkout_session` durante el checkout inicial**: si la llamada falla por error de conexión (no por un 4xx/5xx explícito de Pagos), no sabemos con certeza si la sesión se creó del otro lado. Rechazamos la orden igual (mismo criterio que ya se aplicó al lock de stock) — si la sesión sí se hubiera creado, queda huérfana. Es el mismo tipo de riesgo ya aceptado para Productos, aplicado ahora también a Pagos.
 - **Preexistente, sin cambios**: si llega un `CONFIRMED` tardío sobre una orden ya `REJECTED` (por cualquiera de los rollbacks automáticos), el guard de `handle_payment_callback` lo ignora en silencio, igual que ya hacía antes de este ADR. No se agregó logging para este caso porque no involucra cancelación manual.
 
-## Pendiente con el equipo de Pagos
+## Confirmado con el equipo de Pagos (2026-06-21)
 
-- Confirmar que el callback de vencimiento de sesión efectivamente reusa `result: "REJECTED"` (no un valor nuevo) — asumido en este ADR, no hay endpoint para consultarlo de antemano.
-- Confirmar que `create_checkout_session` sigue siendo idempotente por `order_id` también cuando se llama desde `request_payment_link_for_order` (retry), no solo en la creación inicial.
+- El callback de vencimiento de sesión reusa `result: "REJECTED"` del contrato existente — no hay un valor nuevo.
+- `create_checkout_session` sigue siendo idempotente por `order_id` también en el retry (`request_payment_link_for_order`), no solo en la creación inicial.
+
+Ambos puntos estaban anotados como deuda externa al cerrar este ADR; el equipo de Pagos los confirmó el mismo día, así que los riesgos de las dos últimas filas de "Riesgos aceptados" (timeout ambiguo y coexistencia de sesiones) quedan acotados a la ambigüedad de red, no a una duda de contrato.
