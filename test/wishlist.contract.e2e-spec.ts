@@ -31,6 +31,20 @@ const WISHLIST_FIXTURE = {
   ],
 };
 
+const WISHLIST_ITEMS_ENRICHED_FIXTURE = {
+  data: [
+    {
+      id: '1',
+      productId: '123',
+      title: 'Test product',
+      unitPrice: 9.99,
+      imageUris: ['http://img.com/1.jpg'],
+      stock: 5,
+      status: 'active',
+    },
+  ],
+};
+
 describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
   let app: INestApplication;
   let server: Server;
@@ -86,7 +100,7 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
 
         if (isGetItems) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(WISHLIST_FIXTURE));
+          res.end(JSON.stringify(WISHLIST_ITEMS_ENRICHED_FIXTURE));
           return;
         }
 
@@ -188,7 +202,7 @@ describe('bazaar-gateway → bazaar-wishlists (e2e contrato mínimo)', () => {
       .get('/api/wishlists/me/items')
       .set('Authorization', 'Bearer firebase-user-token')
       .expect(200)
-      .expect(WISHLIST_FIXTURE);
+      .expect(WISHLIST_ITEMS_ENRICHED_FIXTURE);
 
     expect(received).toHaveLength(1);
     expect(received[0]).toMatchObject({

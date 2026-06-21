@@ -11,6 +11,7 @@ import type {
   OrderHistoryResponseDto,
   OrderMetricsResponseDto,
   OrdersListResponseDto,
+  RequestPaymentLinkRequestDto,
   SalesListResponseDto,
   ShipFulfillmentRequestDto,
   TopSellingProductsResponseDto,
@@ -77,6 +78,23 @@ export class OrdersClient {
   ): Promise<CheckoutResponseDto> {
     return this.upstream.post<CheckoutResponseDto>(
       BAZAAR_ORDERS_UPSTREAM.createCheckout.path,
+      body,
+      this.identity(userId, profileId, role),
+    );
+  }
+
+  requestPaymentForOrder(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    orderId: number,
+    body: RequestPaymentLinkRequestDto,
+  ): Promise<CheckoutResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_ORDERS_UPSTREAM.requestPaymentForOrder.path, {
+      order_id: orderId,
+    });
+    return this.upstream.post<CheckoutResponseDto>(
+      path,
       body,
       this.identity(userId, profileId, role),
     );

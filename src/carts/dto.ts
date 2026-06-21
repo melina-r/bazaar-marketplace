@@ -18,10 +18,13 @@ export class CartItemResponseDto {
   id!: string;
 
   @ApiProperty()
-  userId!: string;
+  userProfileId!: string;
 
   @ApiProperty()
   productId!: string;
+
+  @ApiProperty()
+  sellerId!: string;
 
   @ApiProperty()
   quantity!: number;

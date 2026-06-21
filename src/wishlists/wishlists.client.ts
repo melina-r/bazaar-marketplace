@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { UpstreamHttp, UpstreamHttpFactory } from '../common/upstream/upstream-http.service';
 import { BAZAAR_WISHLISTS_UPSTREAM } from './wishlists.openapi';
-import type { WishlistItemsResponseDto } from './dto';
+import type { WishlistItemsEnrichedResponseDto, WishlistItemsResponseDto } from './dto';
 import { ROLE, type Role } from '../auth/roles';
 
 @Injectable()
@@ -28,9 +28,9 @@ export class WishlistsClient {
     userId: string,
     profileId: number,
     role: Role | undefined,
-  ): Promise<WishlistItemsResponseDto> {
+  ): Promise<WishlistItemsEnrichedResponseDto> {
     const headers = this.identity(userId, profileId, role);
-    return this.upstream.get<WishlistItemsResponseDto>(
+    return this.upstream.get<WishlistItemsEnrichedResponseDto>(
       BAZAAR_WISHLISTS_UPSTREAM.getMyWishlistItems.path,
       headers,
     );

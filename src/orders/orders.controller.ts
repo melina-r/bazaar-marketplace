@@ -33,6 +33,7 @@ import {
   OrderHistoryResponseDto,
   OrdersListResponseDto,
   OrderStatus,
+  RequestPaymentLinkRequestDto,
 } from './dto';
 
 @ApiTags('Orders')
@@ -54,6 +55,30 @@ export class OrdersController {
   })
   createCheckout(@Req() req: RequestWithProfile, @Body() body: CheckoutRequestDto) {
     return this.orders.createCheckout(req.user.uid, req.profileId, req.user.role, body);
+  }
+
+  @Post(':order_id/checkout')
+  @ApiOrdersIdentityHeaders()
+  @ApiOperation({ summary: 'Reintenta el pago de una orden pendiente (comprador)' })
+  @ApiParam({ name: 'order_id', type: Number })
+  @ApiBody({ type: RequestPaymentLinkRequestDto })
+  @ApiOkResponse({ type: CheckoutResponseDto })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  requestPaymentForOrder(
+    @Req() req: RequestWithProfile,
+    @Param('order_id', ParseIntPipe) order_id: number,
+    @Body() body: RequestPaymentLinkRequestDto,
+  ) {
+    return this.orders.requestPaymentForOrder(
+      req.user.uid,
+      req.profileId,
+      req.user.role,
+      order_id,
+      body,
+    );
   }
 
   @Get('me')

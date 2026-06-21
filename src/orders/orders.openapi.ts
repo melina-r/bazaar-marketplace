@@ -1,5 +1,6 @@
 export const BAZAAR_ORDERS_UPSTREAM = {
   createCheckout: { method: 'post', path: '/orders/checkout' },
+  requestPaymentForOrder: { method: 'post', path: '/orders/{order_id}/checkout' },
   listMyOrders: { method: 'get', path: '/orders/me' },
   getMyFulfillments: { method: 'get', path: '/sales/me' }, //TODO: corregir path en el upstream a /fulfillments/me
   getOrderById: { method: 'get', path: '/orders/{order_id}' },
