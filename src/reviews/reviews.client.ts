@@ -8,7 +8,9 @@ import type {
   ListProductReviewsResponseDto,
   ListSellerReviewsResponseDto,
   ProductReviewRatingResponseDto,
+  ProductReviewsByOrderResponseDto,
   SellerReviewRatingResponseDto,
+  SellerReviewsByOrderResponseDto,
   SingleProductReviewResponseDto,
   SingleSellerReviewResponseDto,
 } from './dto';
@@ -79,6 +81,22 @@ export class ReviewsClient {
     return this.upstream.get<ProductReviewRatingResponseDto>(path);
   }
 
+  listMyProductReviewsForOrder(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    orderId: string,
+  ): Promise<ProductReviewsByOrderResponseDto> {
+    const path = this.upstream.buildPath(
+      BAZAAR_REVIEWS_UPSTREAM.listMyProductReviewsForOrder.path,
+      { order_id: orderId },
+    );
+    return this.upstream.get<ProductReviewsByOrderResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
+  }
+
   createSellerReview(
     userId: string,
     profileId: number,
@@ -112,5 +130,21 @@ export class ReviewsClient {
       seller_id: sellerId,
     });
     return this.upstream.get<SellerReviewRatingResponseDto>(path);
+  }
+
+  listMySellerReviewsForOrder(
+    userId: string,
+    profileId: number,
+    role: Role | undefined,
+    orderId: string,
+  ): Promise<SellerReviewsByOrderResponseDto> {
+    const path = this.upstream.buildPath(
+      BAZAAR_REVIEWS_UPSTREAM.listMySellerReviewsForOrder.path,
+      { order_id: orderId },
+    );
+    return this.upstream.get<SellerReviewsByOrderResponseDto>(
+      path,
+      this.identity(userId, profileId, role),
+    );
   }
 }

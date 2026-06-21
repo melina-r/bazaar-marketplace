@@ -56,6 +56,10 @@ const SELLER_LIST_FIXTURE = {
   pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1, hasMore: false },
 };
 
+const PRODUCT_BY_ORDER_FIXTURE = { data: [REVIEW_FIXTURE] };
+
+const SELLER_BY_ORDER_FIXTURE = { data: [SELLER_REVIEW_FIXTURE] };
+
 describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
   let app: INestApplication;
   let server: Server;
@@ -101,12 +105,16 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
         });
 
         const isCreate = req.method === 'POST' && req.url === '/product-reviews';
+        const isProductByOrder =
+          req.method === 'GET' && /^\/product-reviews\/by-order\/[^/?]+$/.test(req.url ?? '');
         const isRating =
           req.method === 'GET' && /^\/product-reviews\/[^/]+\/rating$/.test(req.url ?? '');
         const isList =
           req.method === 'GET' && /^\/product-reviews\/[^/?]+(\?.*)?$/.test(req.url ?? '');
 
         const isSellerCreate = req.method === 'POST' && req.url === '/seller-reviews';
+        const isSellerByOrder =
+          req.method === 'GET' && /^\/seller-reviews\/by-order\/[^/?]+$/.test(req.url ?? '');
         const isSellerRating =
           req.method === 'GET' && /^\/seller-reviews\/[^/]+\/rating$/.test(req.url ?? '');
         const isSellerList =
@@ -115,6 +123,12 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
         if (isCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ data: REVIEW_FIXTURE }));
+          return;
+        }
+
+        if (isProductByOrder) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(PRODUCT_BY_ORDER_FIXTURE));
           return;
         }
 
@@ -133,6 +147,12 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
         if (isSellerCreate) {
           res.writeHead(201, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ data: SELLER_REVIEW_FIXTURE }));
+          return;
+        }
+
+        if (isSellerByOrder) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(SELLER_BY_ORDER_FIXTURE));
           return;
         }
 
@@ -307,6 +327,33 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
     expect(received).toHaveLength(0);
   });
 
+  it('GET /api/product-reviews/by-order/:order_id → GET /product-reviews/by-order/:order_id con identity headers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/product-reviews/by-order/order-1')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(res.body).toEqual(PRODUCT_BY_ORDER_FIXTURE);
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/product-reviews/by-order/order-1',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'customer',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-token');
+  });
+
+  it('GET /api/product-reviews/by-order/:order_id → 401 sin token de Firebase', async () => {
+    await request(app.getHttpServer())
+      .get('/api/product-reviews/by-order/order-1')
+      .expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+
   // --- Seller reviews: public endpoints (no auth required) ---
 
   it('GET /api/seller-reviews/:seller_id → GET /seller-reviews/:seller_id sin auth de Firebase', async () => {
@@ -378,6 +425,33 @@ describe('bazaar-gateway → bazaar-reviews (e2e contrato mínimo)', () => {
     await request(app.getHttpServer())
       .post('/api/seller-reviews')
       .send({ orderId: 'o1', sellerId: 's1', score: 3 })
+      .expect(401);
+
+    expect(received).toHaveLength(0);
+  });
+
+  it('GET /api/seller-reviews/by-order/:order_id → GET /seller-reviews/by-order/:order_id con identity headers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/seller-reviews/by-order/order-1')
+      .set('Authorization', 'Bearer firebase-token')
+      .expect(200);
+
+    expect(res.body).toEqual(SELLER_BY_ORDER_FIXTURE);
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      method: 'GET',
+      url: '/seller-reviews/by-order/order-1',
+      auth: 'Bearer e2e-id-token',
+      userId: 'u1',
+      profileId: String(PROFILE_ID),
+      role: 'customer',
+    });
+    expect(received[0].auth).not.toBe('Bearer firebase-token');
+  });
+
+  it('GET /api/seller-reviews/by-order/:order_id → 401 sin token de Firebase', async () => {
+    await request(app.getHttpServer())
+      .get('/api/seller-reviews/by-order/order-1')
       .expect(401);
 
     expect(received).toHaveLength(0);

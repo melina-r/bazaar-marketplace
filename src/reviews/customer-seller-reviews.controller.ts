@@ -1,10 +1,12 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -17,7 +19,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ProfileResolverGuard } from '../profiles/profile-resolver.guard';
 import type { RequestWithProfile } from '../profiles/request-with-profile';
 import { ErrorResponseDto } from '../common/dto/error-response.dto';
-import { CreateSellerReviewRequestDto, SingleSellerReviewResponseDto } from './dto';
+import {
+  CreateSellerReviewRequestDto,
+  SellerReviewsByOrderResponseDto,
+  SingleSellerReviewResponseDto,
+} from './dto';
 import { ReviewsClient } from './reviews.client';
 
 @ApiTags('Seller Reviews')
@@ -43,5 +49,22 @@ export class CustomerSellerReviewsController {
   })
   createSellerReview(@Req() req: RequestWithProfile, @Body() body: CreateSellerReviewRequestDto) {
     return this.reviews.createSellerReview(req.user.uid, req.profileId, req.user.role, body);
+  }
+
+  @Get('by-order/:order_id')
+  @ApiCartIdentityHeaders()
+  @ApiOperation({ summary: "List the current buyer's seller reviews for an order" })
+  @ApiParam({ name: 'order_id', type: String })
+  @ApiOkResponse({ type: SellerReviewsByOrderResponseDto })
+  listMySellerReviewsForOrder(
+    @Req() req: RequestWithProfile,
+    @Param('order_id') orderId: string,
+  ) {
+    return this.reviews.listMySellerReviewsForOrder(
+      req.user.uid,
+      req.profileId,
+      req.user.role,
+      orderId,
+    );
   }
 }

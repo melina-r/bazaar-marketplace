@@ -70,6 +70,11 @@ export class ListProductReviewsResponseDto {
   pagination!: ProductReviewsPaginationDto;
 }
 
+export class ProductReviewsByOrderResponseDto {
+  @ApiProperty({ type: [ProductReviewResponseDto] })
+  data!: ProductReviewResponseDto[];
+}
+
 export class ProductReviewRatingDto {
   @ApiProperty()
   averageScore!: number;
@@ -151,6 +156,11 @@ export class ListSellerReviewsResponseDto {
 
   @ApiProperty({ type: SellerReviewsPaginationDto })
   pagination!: SellerReviewsPaginationDto;
+}
+
+export class SellerReviewsByOrderResponseDto {
+  @ApiProperty({ type: [SellerReviewResponseDto] })
+  data!: SellerReviewResponseDto[];
 }
 
 export class SellerReviewRatingDto {
