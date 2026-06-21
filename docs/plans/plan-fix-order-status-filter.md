@@ -1,5 +1,5 @@
 ---
-estado: en_curso
+estado: cerrado
 plan: fix-order-status-filter
 nombre: Fix filtro de órdenes por DELIVERED y CONFIRMED
 fecha_inicio: 2026-06-21
@@ -11,7 +11,7 @@ commits: []
 
 ## Progreso
 
-- [ ] CP.1 — Filtro de status en el repo respeta `display_status()` (DELIVERED vs CONFIRMED)
+- [x] CP.1 — Filtro de status en el repo respeta `display_status()` (DELIVERED vs CONFIRMED)
 
 ## Contexto
 
@@ -47,7 +47,7 @@ Confirmado que el problema es específico de `Order` (por la relación con `Fulf
 
 ### CP.1 — Filtro de status en el repo respeta `display_status()`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 

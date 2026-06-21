@@ -10,6 +10,7 @@ from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
 from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
+from app.services.fulfillment_service import FulfillmentService
 from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.order_actor_type import OrderActorType
 from app.services.models.order_status import OrderStatus
@@ -89,6 +90,17 @@ class TestOrderService:
             user_role=UserRole.CUSTOMER,
         )
 
+    def _delivered_order(self, buyer_id: str | None = None, seller_id: str = "seller_001") -> Order:
+        order = self._order(buyer_id=buyer_id, status=OrderStatus.CONFIRMED)
+        fulfillment_service = FulfillmentService(db_session=self._db_session)
+        fulfillment = fulfillment_service.create_fulfillment_for_seller(order.id(), seller_id)
+        seller = self._customer(seller_id)
+        buyer = self._customer(order.buyer_id())
+        fulfillment_service.prepare(fulfillment.id(), seller)
+        fulfillment_service.ship(fulfillment.id(), seller, tracking_code=None)
+        fulfillment_service.confirm_delivery(fulfillment.id(), buyer)
+        return self._repo.get_by_id(order.id())
+
     # ====================== TESTS - list_my_orders ====================== #
 
     def test_list_my_orders_returns_orders_for_buyer(self) -> None:
@@ -124,6 +136,30 @@ class TestOrderService:
 
         assert total == 1
         assert orders[0].status() == OrderStatus.CONFIRMED
+
+    def test_list_my_orders_filters_by_delivered(self) -> None:
+        self._order(status=OrderStatus.CONFIRMED)
+        delivered = self._delivered_order()
+
+        orders, total = self._service.list_my_orders(
+            self._buyer_id(), status=OrderStatus.DELIVERED, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert orders[0].id() == delivered.id()
+        assert orders[0].display_status() == OrderStatus.DELIVERED
+
+    def test_list_my_orders_filters_by_confirmed_excludes_delivered(self) -> None:
+        confirmed = self._order(status=OrderStatus.CONFIRMED)
+        self._delivered_order()
+
+        orders, total = self._service.list_my_orders(
+            self._buyer_id(), status=OrderStatus.CONFIRMED, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert orders[0].id() == confirmed.id()
+        assert orders[0].display_status() == OrderStatus.CONFIRMED
 
     def test_list_my_orders_returns_empty_when_no_orders(self) -> None:
         orders, total = self._service.list_my_orders(
@@ -191,6 +227,30 @@ class TestOrderService:
 
         assert total == 1
         assert result[0].status() == OrderStatus.CONFIRMED
+
+    def test_admin_list_orders_filters_by_delivered(self) -> None:
+        self._order(buyer_id="buyer_001", status=OrderStatus.CONFIRMED)
+        delivered = self._delivered_order(buyer_id="buyer_002")
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=OrderStatus.DELIVERED, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert result[0].id() == delivered.id()
+        assert result[0].display_status() == OrderStatus.DELIVERED
+
+    def test_admin_list_orders_filters_by_confirmed_excludes_delivered(self) -> None:
+        confirmed = self._order(buyer_id="buyer_001", status=OrderStatus.CONFIRMED)
+        self._delivered_order(buyer_id="buyer_002")
+
+        result, total = self._service.admin_list_orders(
+            self._admin(), status=OrderStatus.CONFIRMED, page=1, page_size=20
+        )
+
+        assert total == 1
+        assert result[0].id() == confirmed.id()
+        assert result[0].display_status() == OrderStatus.CONFIRMED
 
     def test_admin_list_orders_returns_orders_ordered_by_created_at_desc(self) -> None:
         first = self._order(buyer_id="buyer_001")

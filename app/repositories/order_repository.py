@@ -1,13 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import String, cast
+from sqlalchemy import ColumnElement, String, and_, cast, exists, not_
 from sqlalchemy.orm import Session, selectinload
 
 from app.exceptions.not_found_error import NotFoundError
+from app.repositories.models.fulfillment import Fulfillment
 from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
 from app.repositories.models.order_status_history_record import OrderStatusHistoryRecord
+from app.services.models.fulfillment_status import FulfillmentStatus
 from app.services.models.metrics_interval import MetricsInterval
 from app.services.models.order_metrics_result import OrderMetricsResult
 from app.services.models.order_status import OrderStatus
@@ -69,9 +71,15 @@ class OrderRepository:
     ) -> tuple[list[Order], int]:
         query = self._db.query(Order).filter(Order._buyer_id == buyer_id)
         if status is not None:
-            query = query.filter(Order._status == status)
+            query = query.filter(self._clause_for_status(status))
         total = query.count()
-        orders = query.order_by(Order._created_at.desc()).limit(limit).offset(offset).all()
+        orders = (
+            query.options(selectinload(Order._fulfillments))
+            .order_by(Order._created_at.desc())
+            .limit(limit)
+            .offset(offset)
+            .all()
+        )
         return orders, total
 
     def list_all(
@@ -83,7 +91,7 @@ class OrderRepository:
     ) -> tuple[list[Order], int]:
         query = self._db.query(Order)
         if status is not None:
-            query = query.filter(Order._status == status)
+            query = query.filter(self._clause_for_status(status))
         if order_id is not None:
             query = query.filter(cast(Order._id, String).contains(order_id))
         total = query.count()
@@ -181,3 +189,20 @@ class OrderRepository:
         if interval == MetricsInterval.YEARLY:
             return moment.strftime("%Y")
         raise ValueError(f"Invalid interval: {interval}")
+
+    def _all_fulfillments_delivered_clause(self) -> ColumnElement[bool]:
+        has_fulfillments = exists().where(Fulfillment._order_id == Order._id)
+        has_undelivered = exists().where(
+            Fulfillment._order_id == Order._id,
+            Fulfillment._status != FulfillmentStatus.DELIVERED,
+        )
+        return and_(has_fulfillments, not_(has_undelivered))
+
+    def _clause_for_status(self, status: OrderStatus) -> ColumnElement[bool]:
+        if status == OrderStatus.DELIVERED:
+            return and_(Order._status == OrderStatus.CONFIRMED, self._all_fulfillments_delivered_clause())
+        if status == OrderStatus.CONFIRMED:
+            return and_(
+                Order._status == OrderStatus.CONFIRMED, not_(self._all_fulfillments_delivered_clause())
+            )
+        return Order._status == status

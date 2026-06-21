@@ -203,6 +203,80 @@ class TestOrderRouter:
             },
         }
 
+    def test_get_orders_me_filters_by_delivered_status(self, mock_cart_clear: Callable) -> None:
+        self._confirmed_order_id(mock_cart_clear)
+        delivered_id = self._confirmed_order_id(mock_cart_clear)
+        fulfillment_id = self._fulfillment_id_for(delivered_id)
+        self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/confirm-delivery", headers=self._auth_headers()
+        )
+
+        response = self._client.get("/orders/me?status=DELIVERED", headers=self._auth_headers())
+
+        assert response.url == f"{APPLICATION_URL}/orders/me?status=DELIVERED"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [
+                {
+                    "id": delivered_id,
+                    "buyerId": "buyer_001",
+                    "totalAmount": response.json()["data"][0]["totalAmount"],
+                    "status": "DELIVERED",
+                    "createdAt": response.json()["data"][0]["createdAt"],
+                }
+            ],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 1,
+                "totalPages": 1,
+                "hasMore": False,
+            },
+        }
+
+    def test_get_orders_me_filters_by_confirmed_excludes_delivered(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        confirmed_id = self._confirmed_order_id(mock_cart_clear)
+        delivered_id = self._confirmed_order_id(mock_cart_clear)
+        fulfillment_id = self._fulfillment_id_for(delivered_id)
+        self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/confirm-delivery", headers=self._auth_headers()
+        )
+
+        response = self._client.get("/orders/me?status=CONFIRMED", headers=self._auth_headers())
+
+        assert response.url == f"{APPLICATION_URL}/orders/me?status=CONFIRMED"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": [
+                {
+                    "id": confirmed_id,
+                    "buyerId": "buyer_001",
+                    "totalAmount": response.json()["data"][0]["totalAmount"],
+                    "status": "CONFIRMED",
+                    "createdAt": response.json()["data"][0]["createdAt"],
+                }
+            ],
+            "pagination": {
+                "page": 1,
+                "pageSize": 20,
+                "total": 1,
+                "totalPages": 1,
+                "hasMore": False,
+            },
+        }
+
     def test_get_orders_me_returns_400_when_status_query_param_is_invalid(self) -> None:
         response = self._client.get("/orders/me?status=INVALID", headers=self._auth_headers())
 
