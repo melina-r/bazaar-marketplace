@@ -14,6 +14,7 @@ from app.clients.payments_client import PaymentsClient
 from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
 from app.exceptions.not_found_error import NotFoundError
+from app.exceptions.permissions_error import PermissionsError
 from app.exceptions.service_unavailable_error import ServiceUnavailableError
 from app.repositories.models.order import Order
 from app.repositories.order_repository import OrderRepository
@@ -58,6 +59,9 @@ class TestCheckoutService:
 
     def _buyer_id(self) -> str:
         return "buyer-profile-1"
+
+    def _other_buyer_id(self) -> str:
+        return "buyer-profile-2"
 
     def _seller_id(self) -> str:
         return "seller-1"
@@ -284,6 +288,67 @@ class TestCheckoutService:
 
         with pytest.raises(ConflictError, match="maximum number of pending orders"):
             self._checkout(service=limited_service)
+
+    # ====================== TESTS - request_payment_link_for_order ====================== #
+
+    def test_request_payment_link_for_order_returns_payment_link(self) -> None:
+        self._cart_api.configure(items=[self._cart_item()])
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+        order_id, _ = self._checkout()
+        self._payments_api.configure(payment_url=self._PAYMENT_LINK)
+
+        payment_link = self._service.request_payment_link_for_order(
+            buyer=self._buyer(),
+            order_id=order_id,
+            success_url=self._SUCCESS_URL,
+            cancel_url=self._CANCEL_URL,
+        )
+
+        assert payment_link == self._PAYMENT_LINK
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
+
+    def test_request_payment_link_raises_permissions_error_when_not_owner(
+        self,
+    ) -> None:
+        order_id = self._pending_order_id()
+
+        with pytest.raises(PermissionsError):
+            self._service.request_payment_link_for_order(
+                buyer=self._buyer(profile_id=self._other_buyer_id()),
+                order_id=order_id,
+                success_url=self._SUCCESS_URL,
+                cancel_url=self._CANCEL_URL,
+            )
+
+    def test_request_payment_link_for_order_raises_conflict_when_order_not_pending(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        order_id = self._pending_order_id()
+        mock_cart_clear()
+        self._service.handle_payment_callback(order_id, result="CONFIRMED")
+
+        with pytest.raises(ConflictError, match="Cannot request payment for order"):
+            self._service.request_payment_link_for_order(
+                buyer=self._buyer(),
+                order_id=order_id,
+                success_url=self._SUCCESS_URL,
+                cancel_url=self._CANCEL_URL,
+            )
+
+    def test_request_payment_link_for_order_leaves_order_pending_when_payments_fails(self) -> None:
+        order_id = self._pending_order_id()
+        self._payments_api.configure(status_code=500)
+
+        with pytest.raises(ServiceUnavailableError, match="Payments service returned status 500"):
+            self._service.request_payment_link_for_order(
+                buyer=self._buyer(),
+                order_id=order_id,
+                success_url=self._SUCCESS_URL,
+                cancel_url=self._CANCEL_URL,
+            )
+
+        # Sin mock de release registrado: si el código llamara a Productos, pytest_httpx fallaría.
+        assert self._order_repo.get_by_id(order_id).status() == OrderStatus.PENDING
 
     # ====================== TESTS - handle_payment_callback ====================== #
 

@@ -15,7 +15,7 @@ commits: []
 
 - [x] CP.1 — Sacar el índice único "una orden activa por buyer" (modelo + migración)
 - [x] CP.2 — `CheckoutService.checkout` siempre crea una orden nueva (+ tope + rollback en pagos)
-- [ ] CP.3 — `CheckoutService.request_payment_link_for_order` (retomar pago de una orden existente)
+- [x] CP.3 — `CheckoutService.request_payment_link_for_order` (retomar pago de una orden existente)
 - [ ] CP.4 — Remover infraestructura de TTL y de cancelación manual (quedan sin caller)
 - [ ] CP.5 — Endpoint `POST /orders/{id}/checkout`
 - [ ] CP.6 — Documentación (ADR-005 nuevo, ADR-003/004 superseded, architecture design)
@@ -155,11 +155,13 @@ feat(orders): create a new order on every checkout call
 
 ### CP.3 — `CheckoutService.request_payment_link_for_order`
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 
 Cubre "pagar una orden `PENDING` específica" sin tocar stock — el botón del detalle de la orden.
+
+**Revisión durante la ejecución**: a diferencia de `checkout()`, este método **no hace rollback** si falla `create_checkout_session`. La orden ya tiene una sesión de pago válida creada en el checkout original (si esa primera llamada hubiera fallado, la orden ya estaría `REJECTED`, no `PENDING`). Una falla al *repedir* el link no implica que la sesión original esté muerta — cancelar acá arriesga destruir una orden con una sesión todavía pagable por un hiccup transitorio de red. Se propaga el error (502) y la orden queda `PENDING` sin tocar.
 
 **Tests a escribir (TDD)**
 
@@ -167,7 +169,7 @@ _Capa Service_ (`tests/services/test_checkout_service.py`, nueva sección)
 - `test_request_payment_link_for_order_returns_payment_link` — orden `PENDING` ya creada; verifica que devuelve el link sin llamar a Productos (sin `mock_stock_release` ni mock de lock registrados — si el código llamara a Productos, pytest_httpx fallaría).
 - `test_request_payment_link_for_order_raises_permissions_error_when_order_belongs_to_another_buyer`.
 - `test_request_payment_link_for_order_raises_conflict_when_order_not_pending`.
-- `test_request_payment_link_for_order_rejects_order_and_releases_stock_when_payments_fails`.
+- `test_request_payment_link_for_order_leaves_order_pending_when_payments_fails` — sin mock de release registrado: si el código llamara a Productos, pytest_httpx fallaría.
 
 **Implementación**
 
@@ -177,15 +179,10 @@ _Capa Service_ (`tests/services/test_checkout_service.py`, nueva sección)
       order = self._order_service.get_my_order(order_id, buyer.profile_id())
       if order.status() != OrderStatus.PENDING:
           raise ConflictError(f"Cannot request payment for order {order_id} from status {order.status().value}")
-      try:
-          return self._payments_client.create_checkout_session(
-              order_id=order.id(), amount=float(order.total_amount()),
-              success_url=success_url, cancel_url=cancel_url, user=buyer,
-          )
-      except ServiceUnavailableError:
-          self._products_client.release_stock_for_order(order_id)
-          self._order_service.reject_order(order_id, actor_type=OrderActorType.PAYMENT_SERVICE)
-          raise
+      return self._payments_client.create_checkout_session(
+          order_id=order.id(), amount=float(order.total_amount()),
+          success_url=success_url, cancel_url=cancel_url, user=buyer,
+      )
   ```
 
 **Mensaje del commit (propuesta)**

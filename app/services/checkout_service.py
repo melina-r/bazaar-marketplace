@@ -75,6 +75,26 @@ class CheckoutService:
 
         return order.id(), payment_link
 
+    def request_payment_link_for_order(
+        self,
+        buyer: User,
+        order_id: int,
+        success_url: str,
+        cancel_url: str,
+    ) -> str:
+        order = self._order_service.get_my_order(order_id, buyer.profile_id())
+        if order.status() != OrderStatus.PENDING:
+            raise ConflictError(
+                f"Cannot request payment for order {order_id} from status {order.status().value}"
+            )
+        return self._payments_client.create_checkout_session(
+            order_id=order.id(),
+            amount=float(order.total_amount()),
+            success_url=success_url,
+            cancel_url=cancel_url,
+            user=buyer,
+        )
+
     def handle_payment_callback(self, order_id: int, result: str) -> None:
         order = self._order_service.get_order_by_id(order_id)
 
