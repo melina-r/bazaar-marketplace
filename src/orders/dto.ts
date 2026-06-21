@@ -174,6 +174,12 @@ export class FulfillmentDetailResponseDto {
   @ApiProperty()
   shippingAddress!: string;
 
+  @ApiProperty()
+  buyerName!: string;
+
+  @ApiProperty({ type: Number })
+  totalAmount!: number;
+
   @ApiProperty({ type: [OrderItemResponseDto] })
   items!: OrderItemResponseDto[];
 
@@ -293,6 +299,13 @@ export class OrderMetricsResponseDto {
     description: 'Evolución de órdenes por clave de intervalo (día / semana / mes / año).',
   })
   ordersByInterval!: Record<string, number>;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'number' },
+    description: 'Monto transaccionado por clave de intervalo (día / semana / mes / año).',
+  })
+  amountTransactedByInterval!: Record<string, number>;
 }
 
 export class ProductSalesEntryResponseDto {
