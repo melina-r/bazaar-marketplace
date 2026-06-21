@@ -138,14 +138,6 @@ class OrderService:
             )
         )
 
-    def list_expired_pending_orders(self, before: datetime) -> list[Order]:
-        return self._order_repo.list_expired_pending_for_ttl(before)
-
-    def cancel_expired_order(self, order_id: int) -> None:
-        order = self._order_repo.get_by_id(order_id)
-        order.advance_to_cancelled()
-        self._order_repo.save(order)
-
     def confirm_order(self, order_id: int) -> None:
         order = self._order_repo.get_by_id(order_id)
         order.advance_to_confirmed()

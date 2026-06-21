@@ -16,7 +16,7 @@ commits: []
 - [x] CP.1 — Sacar el índice único "una orden activa por buyer" (modelo + migración)
 - [x] CP.2 — `CheckoutService.checkout` siempre crea una orden nueva (+ tope + rollback en pagos)
 - [x] CP.3 — `CheckoutService.request_payment_link_for_order` (retomar pago de una orden existente)
-- [ ] CP.4 — Remover infraestructura de TTL y de cancelación manual (quedan sin caller)
+- [x] CP.4 — Remover infraestructura de TTL y de cancelación manual (quedan sin caller)
 - [ ] CP.5 — Endpoint `POST /orders/{id}/checkout`
 - [ ] CP.6 — Documentación (ADR-005 nuevo, ADR-003/004 superseded, architecture design)
 
@@ -195,7 +195,7 @@ feat(orders): add request_payment_link_for_order to retry payment only
 
 ### CP.4 — Remover infraestructura de TTL y de cancelación manual
 
-**Estado:** pending
+**Estado:** completed
 
 **Idea / Por qué**
 

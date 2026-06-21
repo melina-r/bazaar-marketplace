@@ -99,16 +99,6 @@ class OrderRepository:
         )
         return orders, total
 
-    def list_expired_pending_for_ttl(self, before: datetime) -> list[Order]:
-        return (
-            self._db.query(Order)
-            .filter(
-                Order._status == OrderStatus.PENDING,
-                Order._created_at < before,
-            )
-            .all()
-        )
-
     # ====================== QUERYING - METRICS ====================== #
 
     def get_order_metrics(
