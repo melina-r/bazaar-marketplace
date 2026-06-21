@@ -3,8 +3,8 @@ estado: cerrado
 plan: metrics-amount-by-interval
 nombre: Monto transaccionado por período en /metrics/orders
 fecha_inicio: 2026-06-21
-fecha_cierre:
-commits: []
+fecha_cierre: 2026-06-21
+commits: [4a3a99b]
 ---
 
 # Plan — Monto transaccionado por período en /metrics/orders
