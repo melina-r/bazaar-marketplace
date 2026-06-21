@@ -170,9 +170,7 @@ class TestAdminRouter:
         assert response.json()["data"][0]["totalAmount"] is not None
         assert response.json()["data"][0]["createdAt"] is not None
 
-    def test_admin_list_orders_filters_by_delivered_status(
-        self, mock_cart_clear: Callable
-    ) -> None:
+    def test_admin_list_orders_filters_by_delivered_status(self, mock_cart_clear: Callable) -> None:
         self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_001")
         delivered_id = self._confirmed_order_id(mock_cart_clear, buyer_id="buyer_002")
         fulfillment_id = self._fulfillment_id_for(delivered_id)

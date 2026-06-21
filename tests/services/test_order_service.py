@@ -382,7 +382,9 @@ class TestOrderService:
             self._admin(), start_date, end_date, MetricsInterval.DAILY
         )
 
-        assert metrics.amount_transacted_by_interval() == {self._today_interval_key(): Decimal("200.00")}
+        assert metrics.amount_transacted_by_interval() == {
+            self._today_interval_key(): Decimal("200.00")
+        }
 
     def test_get_order_metrics_amount_by_interval_excludes_orders_outside_date_range(self) -> None:
         self._order(buyer_id=self._buyer_id(), total_amount=Decimal("500.00"))

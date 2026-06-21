@@ -200,9 +200,12 @@ class OrderRepository:
 
     def _clause_for_status(self, status: OrderStatus) -> ColumnElement[bool]:
         if status == OrderStatus.DELIVERED:
-            return and_(Order._status == OrderStatus.CONFIRMED, self._all_fulfillments_delivered_clause())
+            return and_(
+                Order._status == OrderStatus.CONFIRMED, self._all_fulfillments_delivered_clause()
+            )
         if status == OrderStatus.CONFIRMED:
             return and_(
-                Order._status == OrderStatus.CONFIRMED, not_(self._all_fulfillments_delivered_clause())
+                Order._status == OrderStatus.CONFIRMED,
+                not_(self._all_fulfillments_delivered_clause()),
             )
         return Order._status == status
