@@ -4,7 +4,6 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.exceptions.conflict_error import ConflictError
@@ -47,15 +46,6 @@ class Order(Base):
         back_populates="_order",
         order_by="desc(OrderStatusHistoryRecord._created_at)",
         cascade="all, delete-orphan",
-    )
-
-    __table_args__ = (
-        Index(
-            "uniq_buyer_active_order",
-            "buyer_id",
-            unique=True,
-            postgresql_where="status = 'PENDING'",
-        ),
     )
 
     # ====================== PRIVATE - INITIALIZE ====================== #
