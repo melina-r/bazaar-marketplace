@@ -1784,9 +1784,12 @@
             "type": "object",
             "title": "Ordersbyinterval"
           },
-          "totalAmountTransacted": {
-            "type": "string",
-            "title": "Totalamounttransacted"
+          "amountTransactedByInterval": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Amounttransactedbyinterval"
           }
         },
         "type": "object",
@@ -1794,7 +1797,7 @@
           "totalOrdersOverall",
           "ordersByStatus",
           "ordersByInterval",
-          "totalAmountTransacted"
+          "amountTransactedByInterval"
         ],
         "title": "OrderMetricsResponseSchema"
       },

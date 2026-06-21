@@ -265,6 +265,9 @@ class TestOrderService:
     def _wide_range(self) -> tuple[datetime, datetime]:
         return datetime(2000, 1, 1), datetime(2999, 12, 31)
 
+    def _today_interval_key(self) -> str:
+        return datetime.now().strftime("%Y-%m-%d")
+
     def test_get_order_metrics_returns_total_distribution_and_evolution(self) -> None:
         self._order(buyer_id="buyer_001", status=OrderStatus.CONFIRMED)
         self._order(buyer_id="buyer_002", status=OrderStatus.CONFIRMED)
@@ -310,7 +313,7 @@ class TestOrderService:
                 MetricsInterval.DAILY,
             )
 
-    def test_get_order_metrics_includes_total_amount_transacted(self) -> None:
+    def test_get_order_metrics_includes_amount_transacted_by_interval(self) -> None:
         self._order(buyer_id=self._buyer_id(), total_amount=Decimal("75.50"))
         self._order(buyer_id=self._other_buyer_id(), total_amount=Decimal("124.50"))
         start_date, end_date = self._wide_range()
@@ -319,9 +322,9 @@ class TestOrderService:
             self._admin(), start_date, end_date, MetricsInterval.DAILY
         )
 
-        assert metrics.total_amount_transacted() == Decimal("200.00")
+        assert metrics.amount_transacted_by_interval() == {self._today_interval_key(): Decimal("200.00")}
 
-    def test_get_order_metrics_amount_excludes_orders_outside_date_range(self) -> None:
+    def test_get_order_metrics_amount_by_interval_excludes_orders_outside_date_range(self) -> None:
         self._order(buyer_id=self._buyer_id(), total_amount=Decimal("500.00"))
         start_date, end_date = datetime(2000, 1, 1), datetime(2000, 1, 2)
 
@@ -329,7 +332,7 @@ class TestOrderService:
             self._admin(), start_date, end_date, MetricsInterval.DAILY
         )
 
-        assert metrics.total_amount_transacted() == Decimal("0")
+        assert metrics.amount_transacted_by_interval() == {}
 
     # ====================== TESTS - get_top_selling_products ====================== #
 
