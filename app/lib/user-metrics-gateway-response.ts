@@ -4,6 +4,8 @@
  */
 
 import type { components } from '@/app/lib/gateway/openapi-types'
+import type { MetricsChartPoint, MetricsChartRange } from '@/app/lib/metrics-chart-points'
+import { intervalCountsToChartPoints } from '@/app/lib/metrics-chart-points'
 import { z } from 'zod'
 
 export type GatewayUserMetricsResponse = components['schemas']['UserMetricsResponseDto']
@@ -95,7 +97,16 @@ export function intervalCountsToBarChartPoints(
   }))
 }
 
-/** Convierte el mapa de intervalos en puntos para el gráfico (orden cronológico por clave). */
+/** Convierte el mapa de intervalos en serie diaria continua para el gráfico de métricas. */
+export function userMetricsToChartPoints(
+  metrics: ParsedUserMetrics,
+  locale: string,
+  range: MetricsChartRange,
+): MetricsChartPoint[] {
+  return intervalCountsToChartPoints(metrics.countsByInterval, locale, range)
+}
+
+/** Convierte el mapa de intervalos en puntos sparse (sin rellenar ceros). */
 export function userMetricsToBarChartPoints(
   metrics: ParsedUserMetrics,
   locale = 'es-AR',

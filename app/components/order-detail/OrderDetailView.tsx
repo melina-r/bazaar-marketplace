@@ -24,22 +24,21 @@ import { alpha, useTheme, type Theme } from '@mui/material/styles'
 
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
-import type { TranslationKey } from '@/app/i18n/messages/types'
 import type {
   OrderDetailData,
   OrderFulfillment,
   OrderHistoryEvent,
   OrderItem,
 } from '@/app/components/order-detail/order-detail-types'
+import { formatMarketplaceAmount } from '@/app/lib/marketplace-currency'
 import {
-  isKnownOrderStatusKey,
   orderStatusTone,
+  translateOrderStatus,
 } from '@/app/lib/orders/order-status-format'
 import { softStatusChipColors } from '@/app/lib/ui/status-chip-colors'
 
-function formatMoney(amount: number): string {
-  if (!Number.isFinite(amount)) return '—'
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(amount)
+function formatMoney(amount: number, locale: string): string {
+  return formatMarketplaceAmount(amount, locale)
 }
 
 function formatDateTime(iso: string, locale: string): string {
@@ -76,13 +75,7 @@ const eyebrowSx = {
 
 function useStatusLabel() {
   const { t } = useTranslations()
-  return (status: string): string => {
-    const normalized = status.trim().toLowerCase()
-    if (isKnownOrderStatusKey(normalized)) {
-      return t(`orders.status.${normalized}` as TranslationKey)
-    }
-    return status
-  }
+  return (status: string): string => translateOrderStatus(status, t)
 }
 
 function OrderStatusChip({ status }: { status: string }) {
@@ -133,7 +126,7 @@ function MetaItem({ icon, label, value, mono = false }: MetaItemProps) {
 function OrderItemsSection({ items }: { items: OrderItem[] }) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
-  const { t } = useTranslations()
+  const { t, intlLocale } = useTranslations()
 
   const headCellSx = {
     fontSize: 11,
@@ -191,10 +184,10 @@ function OrderItemsSection({ items }: { items: OrderItem[] }) {
                       {item.quantity}
                     </TableCell>
                     <TableCell align="right" sx={{ borderColor: nc.outline_variant }}>
-                      {formatMoney(item.unitPrice)}
+                      {formatMoney(item.unitPrice, intlLocale)}
                     </TableCell>
                     <TableCell align="right" sx={{ borderColor: nc.outline_variant, fontWeight: 800 }}>
-                      {formatMoney(item.unitPrice * item.quantity)}
+                      {formatMoney(item.unitPrice * item.quantity, intlLocale)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -466,7 +459,7 @@ export function OrderDetailView({ order, events = [], loading = false, error = f
               <MetaItem
                 icon={<ReceiptLongRounded sx={{ fontSize: 18 }} aria-hidden />}
                 label={t('orders.detail.summary.total')}
-                value={formatMoney(order.totalAmount)}
+                value={formatMoney(order.totalAmount, intlLocale)}
               />
               <MetaItem
                 icon={<PersonRounded sx={{ fontSize: 18 }} aria-hidden />}

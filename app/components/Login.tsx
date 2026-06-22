@@ -17,7 +17,6 @@ import { useState } from 'react'
 
 import {
   bazaarStitchCardBorderRadiusPx,
-  bazaarStitchLoginGoogleIconSrc,
   bazaarStitchLoginHeroImageSrc,
 } from '@/app/design-tokens/bazaar-stitch'
 import { SessionLoadingSplash } from '@/app/components/auth/SessionLoadingSplash'
@@ -32,7 +31,6 @@ export type LoginFormValues = {
 export type LoginProps = {
   errorMessage?: string | null
   onSubmit?: (values: LoginFormValues) => void | Promise<void>
-  onGoogleClick?: () => void | Promise<void>
   /** Ruta de la pantalla pública de recuperación de contraseña. */
   forgotPasswordHref?: string
 }
@@ -64,7 +62,6 @@ const filledInputSx = (surfaceContainer: string) => ({
 export function Login({
   errorMessage,
   onSubmit,
-  onGoogleClick,
   forgotPasswordHref = '/forgot-password',
 }: LoginProps) {
   const theme = useTheme()
@@ -359,7 +356,7 @@ export function Login({
                     />
                   </Stack>
 
-                  <Stack spacing={2} sx={{ pt: 2 }}>
+                  <Box sx={{ pt: 2 }}>
                     <Button
                       type="submit"
                       variant="contained"
@@ -386,53 +383,7 @@ export function Login({
                         <ArrowForward sx={{ fontSize: 18, ml: 0.75 }} aria-hidden />
                       ) : null}
                     </Button>
-
-                    <Stack direction="row" alignItems="center" spacing={2} sx={{ py: 1 }}>
-                      <Box sx={{ flex: 1, height: '1px', bgcolor: nc.surface_variant }} />
-                      <Typography
-                        sx={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          color: 'text.secondary',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.2em',
-                        }}
-                      >
-                        {t('login.orAlso')}
-                      </Typography>
-                      <Box sx={{ flex: 1, height: '1px', bgcolor: nc.surface_variant }} />
-                    </Stack>
-
-                    <Button
-                      type="button"
-                      fullWidth
-                      size="large"
-                      disabled={formBusy}
-                      onClick={() => void onGoogleClick?.()}
-                      sx={{
-                        py: 2,
-                        fontFamily: theme.typography.button.fontFamily,
-                        fontWeight: 700,
-                        letterSpacing: '0.04em',
-                        bgcolor: nc.secondary_container,
-                        color: theme.palette.mode === 'dark' ? nc.on_surface : nc.on_secondary_container,
-                        '&:hover': {
-                          bgcolor:
-                            theme.palette.mode === 'dark'
-                              ? alpha(nc.secondary_container, 0.8)
-                              : nc.secondary_fixed_dim,
-                        },
-                      }}
-                    >
-                      <Box
-                        component="img"
-                        src={bazaarStitchLoginGoogleIconSrc}
-                        alt=""
-                        sx={{ width: 20, height: 20, mr: 1, objectFit: 'contain' }}
-                      />
-                      {t('login.google')}
-                    </Button>
-                  </Stack>
+                  </Box>
                 </Stack>
               </Box>
             </Stack>

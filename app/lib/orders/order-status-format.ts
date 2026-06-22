@@ -1,37 +1,43 @@
-/**
- * Formato y color semántico de estados de orden / fulfillment.
- * Centraliza el mapeo usado por la tabla, el detalle y el historial.
- */
-
 import type { StatusChipTone } from '@/app/lib/ui/status-chip-colors'
+import { normalizeOrderStatusKey } from '@/app/lib/orders/order-status-api'
+
+export type { OrderStatusI18nSlug } from '@/app/lib/orders/order-status-api'
+export {
+  ADMIN_ORDER_STATUS_API,
+  ORDER_LIST_FILTERS,
+  normalizeOrderStatusKey,
+  orderListFilterToApiParam,
+  orderStatusTranslationKey,
+  translateOrderStatus,
+  type AdminOrderStatusApi,
+  type OrderListFilter,
+} from '@/app/lib/orders/order-status-api'
 
 /** Tono semántico (legible en todos los themes) según el estado de la orden. */
 export function orderStatusTone(status: string): StatusChipTone {
-  switch (status.trim().toLowerCase()) {
+  const slug = normalizeOrderStatusKey(status)
+  switch (slug) {
     case 'pending':
       return 'warning'
+    case 'confirmed':
     case 'paid':
       return 'info'
     case 'shipped':
       return 'brand'
     case 'delivered':
-    case 'completed':
-    case 'fulfilled':
       return 'success'
-    case 'cancelled':
-    case 'canceled':
     case 'rejected':
       return 'error'
+    case 'cancelled':
+      return 'warning'
+    case 'refund_in_progress':
+    case 'refund_processed':
+      return 'warning'
     default:
       return 'neutral'
   }
 }
 
-export const KNOWN_ORDER_STATUS_KEYS = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'] as const
-
-export type KnownOrderStatusKey = (typeof KNOWN_ORDER_STATUS_KEYS)[number]
-
-/** `true` si el estado tiene una clave i18n conocida en `orders.status.*`. */
-export function isKnownOrderStatusKey(status: string): status is KnownOrderStatusKey {
-  return (KNOWN_ORDER_STATUS_KEYS as readonly string[]).includes(status.trim().toLowerCase())
+export function isKnownOrderStatusKey(status: string): boolean {
+  return normalizeOrderStatusKey(status) !== null
 }

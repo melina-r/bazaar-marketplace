@@ -57,6 +57,32 @@ export function bffAdminOrderMetricsPath(params: {
   return `/api/gateway/admin/metrics/orders?${qs.toString()}`
 }
 
+/** Ranking de productos más vendidos (proxea a `GET /api/admin/metrics/top-products`). */
+export function bffAdminTopProductsMetricsPath(params: {
+  startDate: string
+  endDate: string
+  page?: number
+  pageSize?: number
+}): string {
+  const qs = new URLSearchParams({
+    startDate: params.startDate,
+    endDate: params.endDate,
+    page: String(params.page ?? 1),
+    pageSize: String(params.pageSize ?? 10),
+  })
+  return `/api/gateway/admin/metrics/top-products?${qs.toString()}`
+}
+
+/** Bloqueo administrativo de vendedor (proxea a `POST /api/admin/sellers/{id}/block`). */
+export function bffAdminSellerBlockPath(sellerId: string): string {
+  return `/api/gateway/admin/sellers/${encodeURIComponent(sellerId)}/block`
+}
+
+/** Activación administrativa de vendedor (proxea a `POST /api/admin/sellers/{id}/activate`). */
+export function bffAdminSellerActivatePath(sellerId: string): string {
+  return `/api/gateway/admin/sellers/${encodeURIComponent(sellerId)}/activate`
+}
+
 /** Bloqueo administrativo de un perfil (proxea a `POST /api/admin/user-profiles/{id}/block`). */
 export function bffAdminUserProfileBlockPath(userProfileId: number | string, userId: string): string {
   return `/api/gateway/admin/user-profiles/${encodeURIComponent(String(userProfileId))}/block/?userId=${encodeURIComponent(userId)}`

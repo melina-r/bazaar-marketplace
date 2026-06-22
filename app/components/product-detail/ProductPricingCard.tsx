@@ -12,6 +12,7 @@ import {
   productDetailSubsectionLabelSx,
 } from '@/app/components/product-detail/product-detail-section'
 import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
+import { formatMarketplaceAmount } from '@/app/lib/marketplace-currency'
 import { useTranslations } from '@/app/i18n/use-translations'
 
 export type ProductPricingCardProps = {
@@ -26,14 +27,13 @@ export function ProductPricingCard({ priceArs, editable = true, onChange, embedd
   const nc = theme.stitch.namedColors
   const { t, intlLocale } = useTranslations()
 
-  const formatArs = (n: number) =>
-    new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
+  const formatPrice = (n: number) => formatMarketplaceAmount(n, intlLocale)
 
   const field = (
     <TextField
       fullWidth
       size="small"
-      value={formatArs(priceArs)}
+      value={formatPrice(priceArs)}
       inputMode="numeric"
       disabled={!editable}
       onChange={(e) => {

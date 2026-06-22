@@ -56,8 +56,7 @@ export const Ok: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
-    await expect(canvas.getByText('us-east-1')).toBeInTheDocument()
-    await expect(canvas.getByText(/uptime\s+100%/i)).toBeInTheDocument()
+    await expect(canvas.getByText('100%')).toBeInTheDocument()
     await expect(canvas.getByText('12ms')).toBeInTheDocument()
   },
 }
@@ -92,7 +91,7 @@ export const Wishlist: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/wishlist/i)).toBeInTheDocument()
-    await expect(canvas.getByText(/uptime\s+99\.7%/i)).toBeInTheDocument()
+    await expect(canvas.getByText('99.7%')).toBeInTheDocument()
     await expect(canvas.getByText('64ms')).toBeInTheDocument()
   },
 }
@@ -120,7 +119,8 @@ export const ModoOscuro: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByTestId('trend-pulse')).toBeInTheDocument()
     await expect(canvas.getByText(/carts/i)).toBeInTheDocument()
+    await expect(canvas.getByText('99.99%')).toBeInTheDocument()
+    await expect(canvas.getByText('88ms')).toBeInTheDocument()
   },
 }

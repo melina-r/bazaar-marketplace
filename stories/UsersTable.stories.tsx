@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { delay, http, HttpResponse } from 'msw'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { UsersDirectory } from '@/app/components/table/user-table/UsersDirectory'
 import { parseAdminUserProfilesGatewayResponse } from '@/app/lib/user-profiles-gateway-response'
@@ -85,6 +85,69 @@ export const BuscadorPorNombre: Story = {
       { timeout: 10_000 },
     )
     await userEvent.type(search, 'Laura')
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
+  },
+}
+
+export const BuscadorPorEmail: Story = {
+  name: 'Buscador (query `email`)',
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/gateway/admin/user-profiles', ({ request }) => {
+          const url = new URL(request.url)
+          const email = url.searchParams.get('email')
+          if (email) {
+            expect(email).toBe('laura.mitre@bazaar.test')
+          }
+          return HttpResponse.json(adminUserProfilesListFixture)
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const search = await canvas.findByRole(
+      'searchbox',
+      { name: /search users by name or email/i },
+      { timeout: 10_000 },
+    )
+    await userEvent.type(search, 'laura.mitre@bazaar.test')
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
+  },
+}
+
+export const BusquedaSinResultados: Story = {
+  name: 'Búsqueda sin resultados',
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/gateway/admin/user-profiles', ({ request }) => {
+          const url = new URL(request.url)
+          const name = url.searchParams.get('name')
+          if (name) {
+            return HttpResponse.json({ data: [], count: 0, page: 1, pageSize: 5 })
+          }
+          return HttpResponse.json(adminUserProfilesListFixture)
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const search = await canvas.findByRole(
+      'searchbox',
+      { name: /search users by name or email/i },
+      { timeout: 10_000 },
+    )
+    await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
+    await userEvent.clear(search)
+    await userEvent.type(search, 'SinCoincidencias', { delay: 30 })
+    await waitFor(
+      () => {
+        expect(canvas.getByText(/no users match your search/i)).toBeInTheDocument()
+      },
+      { timeout: 8000 },
+    )
+    await userEvent.click(canvas.getAllByRole('button', { name: /clear search/i })[0]!)
     await expect(await canvas.findByText('Laura Mitre', {}, { timeout: 8000 })).toBeInTheDocument()
   },
 }

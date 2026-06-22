@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, within, waitFor } from 'storybook/test'
 
 import Box from '@mui/material/Box'
 import { http, HttpResponse } from 'msw'
 
-import { adminProductsListFixture } from '@/app/lib/fixtures/admin-products-list'
+import { adminProductsDirectoryRows } from '@/app/lib/fixtures/admin-products-list'
+import { selectProductStatusFilter } from '@/stories/play/product-status-filter'
 import type { ProductsDirectoryRemoteProps } from '@/app/components/table/product-table/ProductsDirectory'
 import {
   PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT,
@@ -45,6 +46,15 @@ export const ListaDesdeBff: Story = {
     await expect(await canvas.findByText('Reloj Cerámico Minimal')).toBeInTheDocument()
     await expect(await canvas.findByText('Laura Mitre')).toBeInTheDocument()
     await expect(canvas.getByText(/showing/i)).toHaveTextContent(/142/)
+
+    await userEvent.type(await canvas.findByRole('searchbox', { name: /search products by title/i }), 'cerámico')
+    await expect(await canvas.findByText('Reloj Cerámico Minimal')).toBeInTheDocument()
+    await waitFor(
+      () => {
+        expect(canvas.queryByText('Bolso Cuero Orgánico')).not.toBeInTheDocument()
+      },
+      { timeout: 4000 },
+    )
   },
 }
 
@@ -84,22 +94,22 @@ export const Vacio: Story = {
 }
 
 export const FiltroSinResultados: Story = {
+  render: () => (
+    <Box sx={{ bgcolor: 'background.default', minHeight: '60vh', p: { xs: 2, sm: 3 } }}>
+      <ProductsDirectory
+        rows={[adminProductsDirectoryRows[0]]}
+        totalCount={1}
+        simulateInitialLoadingMs={0}
+      />
+    </Box>
+  ),
   parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/gateway/admin/products', () =>
-          HttpResponse.json({
-            data: [adminProductsListFixture.data[0]],
-            pagination: { page: 1, pageSize: 5, total: 1, totalPages: 1, hasMore: false },
-          }),
-        ),
-      ],
-    },
+    msw: { handlers: [] },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Reloj Cerámico Minimal')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: /^disabled$/i }))
+    await selectProductStatusFilter(canvasElement, canvas, /^disabled$/i)
     await expect(await canvas.findByText(/no products match this filter/i)).toBeInTheDocument()
   },
 }

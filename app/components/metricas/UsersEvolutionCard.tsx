@@ -1,5 +1,7 @@
 'use client'
 
+import PeopleRounded from '@mui/icons-material/PeopleRounded'
+import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import Skeleton from '@mui/material/Skeleton'
@@ -9,11 +11,14 @@ import { alpha, useTheme } from '@mui/material/styles'
 import dynamic from 'next/dynamic'
 
 import { MetricsCardShell } from './MetricsCardShell'
+import type { MetricsChartAccent } from './MetricsEvolutionChart'
 
+import type { MetricsChartKind } from '@/app/lib/metrics-chart-kind'
+import type { MetricsChartPoint } from '@/app/lib/metrics-chart-points'
 import { useTranslations } from '@/app/i18n/use-translations'
 
-const UsersEvolutionBarChart = dynamic(
-  () => import('./UsersEvolutionBarChart').then((mod) => mod.UsersEvolutionBarChart),
+const MetricsEvolutionChart = dynamic(
+  () => import('./MetricsEvolutionChart').then((mod) => mod.MetricsEvolutionChart),
   {
     ssr: false,
     loading: () => (
@@ -24,15 +29,23 @@ const UsersEvolutionBarChart = dynamic(
   },
 )
 
-export type UsersEvolutionPoint = { label: string; value: number }
+export type UsersEvolutionPoint = MetricsChartPoint
+
+export type MetricsEvolutionVariant = MetricsChartAccent
 
 export type UsersEvolutionCardProps = {
-  points: UsersEvolutionPoint[]
+  points: MetricsChartPoint[]
   badgeText?: string
   title?: string
   subtitle?: string
-  /** Pie del gráfico; por defecto aviso de datos simulados (historias / demo). */
   footnote?: string
+  variant?: MetricsEvolutionVariant
+  chartKind?: MetricsChartKind
+  formatYAxisValue?: (value: number) => string
+}
+
+function variantIcon(variant: MetricsEvolutionVariant) {
+  return variant === 'orders' ? <ReceiptLongRounded aria-hidden /> : <PeopleRounded aria-hidden />
 }
 
 export function UsersEvolutionCard({
@@ -41,6 +54,9 @@ export function UsersEvolutionCard({
   title,
   subtitle,
   footnote,
+  variant = 'users',
+  chartKind = 'bar',
+  formatYAxisValue,
 }: UsersEvolutionCardProps) {
   const theme = useTheme()
   const { t } = useTranslations()
@@ -55,6 +71,7 @@ export function UsersEvolutionCard({
     <MetricsCardShell
       title={resolvedTitle}
       subtitle={resolvedSubtitle}
+      icon={variantIcon(variant)}
       action={
         <Chip
           label={resolvedBadge}
@@ -79,7 +96,12 @@ export function UsersEvolutionCard({
             py: 1.5,
           }}
         >
-          <UsersEvolutionBarChart points={points} />
+          <MetricsEvolutionChart
+            points={points}
+            accent={variant}
+            chartKind={chartKind}
+            formatYAxisValue={formatYAxisValue}
+          />
         </Box>
         {resolvedFootnote ? (
           <Typography variant="caption" sx={{ color: nc.on_surface_variant, fontWeight: 600 }}>

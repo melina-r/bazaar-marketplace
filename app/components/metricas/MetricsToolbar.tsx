@@ -16,9 +16,10 @@ export type MetricsToolbarProps = {
   period: MetricsPeriodId
   onPeriodChange?: (period: MetricsPeriodId) => void
   onExportCsvClick?: () => void
+  compact?: boolean
 }
 
-export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: MetricsToolbarProps) {
+export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick, compact = false }: MetricsToolbarProps) {
   const theme = useTheme()
   const { t } = useTranslations()
   const nc = theme.stitch.namedColors
@@ -38,6 +39,7 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
           alignItems={{ xs: 'stretch', md: 'center' }}
           justifyContent={{ md: 'flex-start' }}
         >
+          {compact ? null : (
           <Typography
             variant="overline"
             sx={{
@@ -51,6 +53,7 @@ export function MetricsToolbar({ period, onPeriodChange, onExportCsvClick }: Met
           >
             {t('metrics.toolbar.analysisPeriod')}
           </Typography>
+          )}
           <ButtonGroup
             variant="outlined"
             sx={{

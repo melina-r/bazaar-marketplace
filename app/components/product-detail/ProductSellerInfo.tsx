@@ -2,8 +2,12 @@
 
 import { useMemo } from 'react'
 
+import BlockRounded from '@mui/icons-material/BlockRounded'
+import LockOpenRounded from '@mui/icons-material/LockOpenRounded'
+
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
@@ -29,6 +33,8 @@ export type ProductSellerInfoProps = {
   loading?: boolean
   loadError?: boolean
   embedded?: boolean
+  onModerationAction?: () => void
+  moderationLoading?: boolean
 }
 
 function initials(name: string): string {
@@ -89,6 +95,8 @@ export function ProductSellerInfo({
   loading = false,
   loadError = false,
   embedded = false,
+  onModerationAction,
+  moderationLoading = false,
 }: ProductSellerInfoProps) {
   const theme = useTheme()
   const { t, intlLocale } = useTranslations()
@@ -163,6 +171,28 @@ export function ProductSellerInfo({
         {t('products.detail.seller.profileId', { id: profileIdLabel })}
         {profile?.userId && profile.userId !== id ? ` · ${t('products.detail.seller.uid', { id: profile.userId })}` : null}
       </Typography>
+
+      {onModerationAction ? (
+        <Button
+          type="button"
+          variant="outlined"
+          color={profile?.adminStatus === 'blocked' ? 'primary' : 'error'}
+          disabled={loading || moderationLoading}
+          onClick={onModerationAction}
+          startIcon={
+            profile?.adminStatus === 'blocked' ? (
+              <LockOpenRounded fontSize="small" aria-hidden />
+            ) : (
+              <BlockRounded fontSize="small" aria-hidden />
+            )
+          }
+          sx={{ alignSelf: 'flex-start', fontWeight: 800, borderRadius: 2, textTransform: 'none' }}
+        >
+          {profile?.adminStatus === 'blocked'
+            ? t('products.detail.seller.moderation.activateAction')
+            : t('products.detail.seller.moderation.blockAction')}
+        </Button>
+      ) : null}
     </Stack>
   )
 

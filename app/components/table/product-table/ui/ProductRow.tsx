@@ -15,6 +15,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 import { useTranslations } from '@/app/i18n/use-translations'
+import { MARKETPLACE_CURRENCY } from '@/app/lib/marketplace-currency'
 import type { ProductCategoryKey } from '@/app/lib/products/product-category'
 import { tintedAvatarColors } from '@/app/lib/ui/status-chip-colors'
 
@@ -43,7 +44,7 @@ export type ProductRowProps = {
   onSecondaryActionClick?: (product: AdminProductRow) => void
 }
 
-export function formatMoney(cents?: number, currency = 'ARS', locale = 'en-US'): string {
+export function formatMoney(cents?: number, currency: string = MARKETPLACE_CURRENCY, locale = 'en-US'): string {
   if (cents === undefined || cents === null) return '—'
   const n = Number(cents)
   if (!Number.isFinite(n)) return '—'

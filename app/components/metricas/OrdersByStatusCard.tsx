@@ -22,6 +22,7 @@ const OrdersByStatusPieChart = dynamic(
 export type OrdersStatusSlice = {
   label: string
   percent: number
+  count?: number
 }
 
 export type OrdersByStatusCardProps = {
@@ -52,30 +53,26 @@ export function OrdersByStatusCard({
     nc.primary_container,
     alpha(nc.outline_variant, 0.85),
     alpha(nc.secondary, 0.6),
+    nc.tertiary,
+    alpha(nc.primary, 0.5),
+    alpha(nc.secondary, 0.35),
   ]
 
   const normalized = (() => {
     const safeTotal = Math.max(0, totalValue)
-    const rawPercents = slices.map((s) => Math.max(0, s.percent))
-    const sum = rawPercents.reduce((acc, p) => acc + p, 0) || 1
+    const rawCounts = slices.map((s) =>
+      Math.max(0, s.count ?? Math.round((safeTotal * Math.max(0, s.percent)) / 100)),
+    )
+    const sumCounts = rawCounts.reduce((acc, count) => acc + count, 0) || safeTotal || 1
 
-    const normalizedPercents = rawPercents.map((p) => (100 * p) / sum)
-
-    // Convertimos % -> cantidad para que el tooltip muestre números (más claro).
-    // Ajustamos el último slice para que la suma cierre en `totalValue`.
-    const counts = normalizedPercents.map((p, idx, arr) => {
-      const accBefore = arr
-        .slice(0, idx)
-        .reduce((sum, pPrev) => sum + Math.round((safeTotal * pPrev) / 100), 0)
-      if (idx === arr.length - 1) return Math.max(0, safeTotal - accBefore)
-      return Math.max(0, Math.round((safeTotal * p) / 100))
+    return slices.map((s, idx) => {
+      const count = rawCounts[idx] ?? 0
+      return {
+        label: s.label,
+        count,
+        percent: (100 * count) / sumCounts,
+      }
     })
-
-    return slices.map((s, idx) => ({
-      label: s.label,
-      percent: normalizedPercents[idx] ?? 0,
-      count: counts[idx] ?? 0,
-    }))
   })()
 
   return (
@@ -118,8 +115,8 @@ export function OrdersByStatusCard({
           sx={{
             flex: 1,
             width: '100%',
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            display: 'flex',
+            flexDirection: 'column',
             gap: 1.25,
           }}
         >

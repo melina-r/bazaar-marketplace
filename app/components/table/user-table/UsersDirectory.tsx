@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import GroupRounded from '@mui/icons-material/GroupRounded'
 import SearchOffRounded from '@mui/icons-material/SearchOffRounded'
@@ -13,17 +13,17 @@ import { useTheme } from '@mui/material/styles'
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
 import { EmptyState } from '@/app/components/EmptyState'
 import { PageHeader } from '@/app/components/PageHeader'
+import { DirectoryTableToolbar } from '@/app/components/table/DirectoryTableToolbar'
 import { UsersTable } from '@/app/components/table/user-table/UsersTable'
-import { UsersTableToolbar } from '@/app/components/table/user-table/ui'
 import { useTranslations } from '@/app/i18n/use-translations'
 import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/directory-list-effective-total'
 import { directoryPaginationPageCount } from '@/app/lib/query/directory-pagination-page-count'
 import { BFF_ADMIN_USER_PROFILES_LIST } from '@/app/lib/query/bff-paths'
+import { useDirectoryDebouncedSearch } from '@/app/lib/query/use-directory-debounced-search'
 import { useUserProfiles } from '@/app/lib/query/use-admin-user-profiles-directory'
 import type { AdminUserProfileRow } from '@/app/lib/user-profiles-gateway-response'
 
 export type UsersDirectoryProps = {
-  /** Pedido del admin para alternar el estado del usuario (abrirá el modal de confirmación). */
   onAdminStatusActionClick?: (user: AdminUserProfileRow) => void
 }
 
@@ -48,29 +48,17 @@ function buildUserProfilesListUrl(
   return { url: `${BFF_ADMIN_USER_PROFILES_LIST}?${qs.toString()}`, hasActiveSearch }
 }
 
-/**
- * Pantalla/sección “Usuarios” (directorio): header + toolbar (filtros + actualizar) + tabla con paginado.
- * La tabla en sí vive en `UsersTable` (sin toolbar).
- */
 export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
   const { t } = useTranslations()
 
-  const [page, setPage] = useState(1)
   const pageSizeParam = 5
-  const [searchInput, setSearchInput] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const { searchInput, setSearchInput, debouncedSearch, page, setPage } = useDirectoryDebouncedSearch()
   const [prevDebouncedSearch, setPrevDebouncedSearch] = useState(debouncedSearch)
-
-  useEffect(() => {
-    const id = setTimeout(() => setDebouncedSearch(searchInput), 350)
-    return () => clearTimeout(id)
-  }, [searchInput])
 
   if (debouncedSearch !== prevDebouncedSearch) {
     setPrevDebouncedSearch(debouncedSearch)
-    if (page !== 1) setPage(1)
   }
 
   const searchStableForClamp = debouncedSearch === prevDebouncedSearch
@@ -115,7 +103,6 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
 
   const paginatedRows = directory.allRows
   const denominator = effectiveTotal
-
   const bodyLoading = !directory.loaded || directory.fetching
 
   const bodyKind = useMemo((): DirectoryBodyKind => {
@@ -133,13 +120,19 @@ export function UsersDirectory({ onAdminStatusActionClick }: UsersDirectoryProps
   )
 
   const toolbar = !directory.error ? (
-    <UsersTableToolbar
+    <DirectoryTableToolbar
       loaded={directory.loaded}
       fetching={directory.fetching}
       onRefresh={directory.refresh}
+      refreshLabel={t('users.table.refresh')}
       nc={nc}
-      searchValue={searchInput}
-      onSearchChange={setSearchInput}
+      search={{
+        value: searchInput,
+        onChange: setSearchInput,
+        placeholder: t('users.table.search.placeholder'),
+        ariaLabel: t('users.table.search.aria'),
+        clearAria: t('users.table.search.clear'),
+      }}
     />
   ) : null
 

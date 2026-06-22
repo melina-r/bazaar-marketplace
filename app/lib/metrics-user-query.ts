@@ -1,5 +1,7 @@
 import type { MetricsPeriodId } from '@/app/components/metricas/MetricsToolbar'
 
+export type { MetricsPeriodId }
+
 export type UserMetricsInterval = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
 export type UserMetricsQueryParams = {
@@ -25,5 +27,5 @@ export function userMetricsParamsForPeriod(period: MetricsPeriodId, now = new Da
     return { startDate: start.toISOString(), endDate: end.toISOString(), interval: 'daily' }
   }
   start.setUTCDate(start.getUTCDate() - 89)
-  return { startDate: start.toISOString(), endDate: end.toISOString(), interval: 'weekly' }
+  return { startDate: start.toISOString(), endDate: end.toISOString(), interval: 'daily' }
 }

@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 
 import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded'
 import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
+import SearchOffRounded from '@mui/icons-material/SearchOffRounded'
 
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -13,54 +14,66 @@ import { useTheme } from '@mui/material/styles'
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
 import { EmptyState } from '@/app/components/EmptyState'
 import { PageHeader } from '@/app/components/PageHeader'
+import { DirectoryTableToolbar } from '@/app/components/table/DirectoryTableToolbar'
 import { OrdersTable } from '@/app/components/table/order-table/OrdersTable'
-import { type OrderListFilter, OrdersTableToolbar } from '@/app/components/table/order-table/ui/OrdersTableToolbar'
 import { useTranslations } from '@/app/i18n/use-translations'
+import type { TranslationKey } from '@/app/i18n/messages/types'
+import {
+  ORDER_LIST_FILTERS,
+  type OrderListFilter,
+} from '@/app/lib/orders/order-status-format'
+import { buildAdminOrdersListUrl } from '@/app/lib/query/admin-directory-urls'
 import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/directory-list-effective-total'
 import { directoryPaginationPageCount } from '@/app/lib/query/directory-pagination-page-count'
 import { BFF_ADMIN_ORDERS_LIST } from '@/app/lib/query/bff-paths'
+import { useDirectoryDebouncedSearch } from '@/app/lib/query/use-directory-debounced-search'
 import { useOrders } from '@/app/lib/query/use-admin-orders-directory'
 import { useSellerProfilesLookup } from '@/app/lib/query/use-seller-profiles-lookup'
+
+export type { OrderListFilter }
 
 export const ORDERS_DIRECTORY_DEFAULT_ENDPOINT = BFF_ADMIN_ORDERS_LIST
 
 const PAGE_SIZE = 10
 
-// El gateway todavía no soporta filtrar órdenes por estado: no enviamos `status` en el
-// request y aplicamos el filtro del lado del cliente sobre la página cargada.
-function buildOrdersUrl(page: number, pageSize: number): string {
-  const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
-  return `${BFF_ADMIN_ORDERS_LIST}?${qs.toString()}`
-}
+const ORDER_FILTER_KEYS = {
+  all: 'orders.table.filters.all',
+  pending: 'orders.table.filters.pending',
+  confirmed: 'orders.table.filters.confirmed',
+  rejected: 'orders.table.filters.rejected',
+  cancelled: 'orders.table.filters.cancelled',
+  refund_in_progress: 'orders.table.filters.refund_in_progress',
+  refund_processed: 'orders.table.filters.refund_processed',
+  delivered: 'orders.table.filters.delivered',
+} as const satisfies Record<OrderListFilter, TranslationKey>
 
 export type OrdersDirectoryProps = {
-  /** Navegación al detalle de una orden. La inyecta el page client (mantiene este componente testeable en Storybook). */
   onViewDetail?: (orderId: string) => void
 }
 
-/**
- * Directorio de órdenes: header + toolbar (filtros de estado + actualizar) + tabla paginada.
- */
 export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
   const { t } = useTranslations()
 
-  const [page, setPage] = useState(1)
-  const [filter, setFilter] = useState<OrderListFilter>('all')
+  const { searchInput, setSearchInput, debouncedSearch, page, setPage } = useDirectoryDebouncedSearch()
+  const [statusFilter, setStatusFilter] = useState<OrderListFilter>('all')
 
-  const endpoint = useMemo(() => buildOrdersUrl(page, PAGE_SIZE), [page])
+  const { url: endpoint, hasActiveSearch, hasActiveStatusFilter } = useMemo(
+    () =>
+      buildAdminOrdersListUrl({
+        page,
+        pageSize: PAGE_SIZE,
+        statusFilter,
+        orderIdQuery: debouncedSearch,
+      }),
+    [page, statusFilter, debouncedSearch],
+  )
 
   const directory = useOrders(endpoint)
 
   const pageSize = directory.serverPageSize
-
-  // Filtro por estado resuelto en el cliente (el backend aún no lo soporta).
-  const visibleRows = useMemo(() => {
-    if (filter === 'all') return directory.allRows
-    return directory.allRows.filter((o) => o.status.trim().toLowerCase() === filter)
-  }, [directory.allRows, filter])
-
+  const visibleRows = directory.allRows
   const rowCount = visibleRows.length
 
   const buyerIds = useMemo(() => visibleRows.map((o) => o.buyerId), [visibleRows])
@@ -69,13 +82,13 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
   const effectiveTotal = useMemo(
     () =>
       effectiveDirectoryTotalForSearchMismatch({
-        hasActiveSearch: filter !== 'all',
+        hasActiveSearch: hasActiveSearch || hasActiveStatusFilter,
         serverTotal: directory.serverTotal,
         rowCount,
         page,
         pageSize,
       }),
-    [filter, directory.serverTotal, rowCount, page, pageSize],
+    [hasActiveSearch, hasActiveStatusFilter, directory.serverTotal, rowCount, page, pageSize],
   )
 
   const pageCount = directoryPaginationPageCount({
@@ -88,6 +101,21 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
 
   const bodyLoading = !directory.loaded || directory.fetching
 
+  const statusOptions = useMemo(
+    () =>
+      ORDER_LIST_FILTERS.map((value) => ({
+        value,
+        label: t(ORDER_FILTER_KEYS[value]),
+      })),
+    [t],
+  )
+
+  const clearFilters = () => {
+    setSearchInput('')
+    setStatusFilter('all')
+    setPage(1)
+  }
+
   const pageHeader = (
     <PageHeader
       eyebrow={t('orders.directory.eyebrow')}
@@ -97,16 +125,29 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
   )
 
   const toolbar = !directory.error ? (
-    <OrdersTableToolbar
+    <DirectoryTableToolbar
       loaded={directory.loaded}
       fetching={directory.fetching}
-      filter={filter}
-      onFilter={(next) => {
-        setFilter(next)
-        setPage(1)
-      }}
       onRefresh={directory.refresh}
+      refreshLabel={t('orders.table.refresh')}
       nc={nc}
+      search={{
+        value: searchInput,
+        onChange: setSearchInput,
+        placeholder: t('orders.table.search.placeholder'),
+        ariaLabel: t('orders.table.search.aria'),
+        clearAria: t('orders.table.search.clear'),
+      }}
+      select={{
+        value: statusFilter,
+        onChange: (value) => {
+          setStatusFilter(value as OrderListFilter)
+          setPage(1)
+        },
+        label: t('common.directoryToolbar.status'),
+        ariaLabel: t('orders.table.filters.aria'),
+        options: statusOptions,
+      }}
     />
   ) : null
 
@@ -121,32 +162,35 @@ export function OrdersDirectory({ onViewDetail }: OrdersDirectoryProps = {}) {
       />
     )
   } else if (directory.loaded && !directory.fetching && rowCount === 0) {
-    body =
-      filter !== 'all' ? (
-        <EmptyState
-          icon={<FilterAltOffRounded />}
-          title={t('orders.directory.emptyFilter')}
-          description={t('common.emptyState.filteredDescription')}
-          action={
-            <Button
-              variant="outlined"
-              color="primary"
-              onClick={() => {
-                setFilter('all')
-                setPage(1)
-              }}
-            >
-              {t('common.emptyState.clearFilters')}
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          icon={<ReceiptLongRounded />}
-          title={t('orders.directory.empty')}
-          description={t('common.emptyState.defaultDescription')}
-        />
-      )
+    body = hasActiveSearch ? (
+      <EmptyState
+        icon={<SearchOffRounded />}
+        title={t('orders.directory.emptySearch')}
+        description={t('common.emptyState.filteredDescription')}
+        action={
+          <Button variant="outlined" color="primary" onClick={() => setSearchInput('')}>
+            {t('common.emptyState.clearSearch')}
+          </Button>
+        }
+      />
+    ) : hasActiveStatusFilter ? (
+      <EmptyState
+        icon={<FilterAltOffRounded />}
+        title={t('orders.directory.emptyFilter')}
+        description={t('common.emptyState.filteredDescription')}
+        action={
+          <Button variant="outlined" color="primary" onClick={clearFilters}>
+            {t('common.emptyState.clearFilters')}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        icon={<ReceiptLongRounded />}
+        title={t('orders.directory.empty')}
+        description={t('common.emptyState.defaultDescription')}
+      />
+    )
   } else {
     body = (
       <OrdersTable

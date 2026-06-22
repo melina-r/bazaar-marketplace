@@ -89,8 +89,6 @@ export const enMessages = {
     submit: 'Sign in',
     submitting: 'Signing in…',
     verifying: 'Verifying access…',
-    orAlso: 'Or also',
-    google: 'Continue with Google',
     footerNote: 'Exclusive access for curation and administration staff at',
     footerCompany: 'Bazaar S.A.',
   },
@@ -126,6 +124,9 @@ export const enMessages = {
       clearFilters: 'Clear filters',
       clearSearch: 'Clear search',
     },
+    directoryToolbar: {
+      status: 'Status',
+    },
   },
   products: {
     directory: {
@@ -136,6 +137,7 @@ export const enMessages = {
         'We could not load the catalog right now. Check your connection or try again.',
       empty: 'No products to display.',
       emptyFilter: 'No products match this filter.',
+      emptySearch: 'No products match your search.',
       unknownError: 'Unknown error',
       tableAriaLabel: 'Backoffice products table',
       loadingTableAriaLabel: 'Loading products table',
@@ -150,10 +152,16 @@ export const enMessages = {
         actions: 'Actions',
       },
       filters: {
-        all: 'Status: All',
+        all: 'All',
         active: 'Active',
         disabled: 'Disabled',
         outOfStock: 'Out of stock',
+        aria: 'Filter products by status',
+      },
+      search: {
+        placeholder: 'Search by title…',
+        aria: 'Search products by title',
+        clear: 'Clear search',
       },
       refresh: 'Refresh',
       categoryPrefix: 'Category:',
@@ -256,6 +264,25 @@ export const enMessages = {
           dni: 'DNI',
           memberSince: 'On Bazaar since',
         },
+        moderation: {
+          blockAction: 'Block seller',
+          activateAction: 'Activate seller',
+          block: {
+            title: 'Block seller',
+            body: 'Confirm blocking {sellerName}? They will not be able to publish or sell until reactivated.',
+            confirm: 'Block',
+          },
+          activate: {
+            title: 'Activate seller',
+            body: 'Confirm reactivating {sellerName}? They will regain marketplace access.',
+            confirm: 'Activate',
+          },
+          feedback: {
+            blocked: 'Seller blocked successfully.',
+            activated: 'Seller activated successfully.',
+            failed: 'Could not update the seller status.',
+          },
+        },
       },
       unsaved: {
         regionAria: 'Unsaved changes',
@@ -305,7 +332,7 @@ export const enMessages = {
       eyebrow: 'Directory',
       title: 'Users',
       subtitle:
-        'User profiles registered on the platform. Filter by name or email (matches the gateway).',
+        'User profiles registered on the platform. Filter by name or email.',
       listErrorDescription:
         'We could not load the user list right now. Please check your internet connection or try again.',
       empty: 'No users to display.',
@@ -447,6 +474,31 @@ export const enMessages = {
     },
   },
   metrics: {
+    page: {
+      eyebrow: 'Analysis',
+      title: 'Metrics',
+      subtitle: 'Marketplace activity for the selected period.',
+    },
+    sections: {
+      growth: 'Growth',
+      orders: 'Orders',
+      catalog: 'Catalog',
+    },
+    interval: {
+      daily: 'per day',
+      weekly: 'per week',
+      monthly: 'per month',
+      yearly: 'per year',
+    },
+    kpi: {
+      usersTitle: 'Users',
+      usersSupporting: 'Registered in the period',
+      ordersTitle: 'Orders',
+      ordersSupporting: 'Placed in the period',
+      unitsTitle: 'Units sold',
+      unitsSupporting: 'Top products in the period',
+      loadError: 'Could not load',
+    },
     toolbar: {
       analysisPeriod: 'Analysis period',
       period7d: '7 days',
@@ -461,7 +513,7 @@ export const enMessages = {
     usersEvolution: {
       title: 'User growth',
       subtitleDefault: 'Weekly organic growth',
-      subtitleInterval: 'Sign-ups per interval ({interval}) in the selected period.',
+      subtitleInterval: 'Sign-ups {interval} in the selected period.',
       footnoteMock: '*Mock data for UI. We will connect to the API when ready.',
       badgeMock: '+12.4% vs prev.',
       loadingAria: 'Loading user metrics',
@@ -471,28 +523,43 @@ export const enMessages = {
     },
     productsRanking: {
       title: 'Top-selling products ranking',
-      subtitle: 'Top 5 Bazaar curation',
+      subtitle: 'Top 5 sellers in the selected period',
       viewFullReport: 'View full report',
       viewFullReportAria: 'View full report',
       footnoteMock: '*Visual mock. The final list will come from the metrics endpoint.',
+      unitsSold: '{count} units',
+      loadingAria: 'Loading product ranking',
+      loadError: 'We could not load the top selling products ranking.',
+      empty: 'No sales recorded in the selected period.',
     },
     ordersByStatus: {
       title: 'Orders by status',
-      subtitle: 'Current logistics distribution',
+      subtitle: 'Distribution in the selected period',
       totalLabel: 'TOTAL',
       loadingAria: 'Loading orders by status',
       loadError: 'We could not load the orders-by-status distribution.',
+      empty: 'No orders by status in the selected period.',
     },
     ordersEvolution: {
       title: 'Orders evolution',
-      subtitleInterval: 'Orders per interval ({interval}) in the selected period.',
+      subtitleInterval: 'Orders {interval} in the selected period.',
       loadingAria: 'Loading orders metrics',
       loadError: 'We could not load the orders evolution. Try again later or check the orders service status.',
       ordersCount: '{count} orders',
     },
+    ordersAmount: {
+      title: 'Transacted amount',
+      subtitleInterval: 'Amount {interval} in the selected period.',
+      total: '{amount} total',
+    },
   },
   dashboard: {
     title: 'Dashboard',
+    page: {
+      eyebrow: 'Backoffice',
+      subtitle: 'Marketplace operational overview: totals, recent activity, and service health.',
+      viewMetrics: 'View metrics',
+    },
     overviewTitle: 'Overview',
     overviewSubtitle: 'Key marketplace figures at a glance.',
     userTotal: {
@@ -510,6 +577,25 @@ export const enMessages = {
       loadError: 'We could not load the total',
       supportingText: 'Orders placed',
     },
+    transactedAmount: {
+      title: 'Transacted amount',
+      loadError: 'We could not load the amount',
+      supportingText: 'All time',
+    },
+    insights: {
+      title: 'Recent activity',
+      subtitle: 'Aggregated metrics from the last 7 days.',
+      periodBadge: '7 days',
+      loadError: 'We could not load recent activity.',
+      usersLabel: 'Users in period',
+      ordersLabel: 'Orders in period',
+      amountLabel: 'Transacted amount',
+      ordersByStatus: 'Orders by status',
+      noStatusData: 'No status data in the selected period.',
+      topProducts: 'Top-selling products',
+      noTopProducts: 'No sales recorded in the period.',
+      unitsSold: '{count} units',
+    },
     microservices: {
       title: 'Microservices',
       latency: 'Latency',
@@ -519,6 +605,9 @@ export const enMessages = {
       healthOkAria: 'OK',
       healthDegradedAria: 'Degraded status',
       loadingServiceAria: 'Loading status of {name}',
+      summaryHealthy: '{healthy}/{total} healthy',
+      summaryDegraded: '{count} degraded',
+      summaryAvgLatency: 'Avg {ms} ms',
       services: {
         gateway: 'API Gateway',
         catalog: 'Catalog (products)',
@@ -528,6 +617,8 @@ export const enMessages = {
         wishlist: 'Wishlist',
         payments: 'Payments',
         orders: 'Orders',
+        reviews: 'Reviews',
+        notifications: 'Notifications',
       },
     },
     systemStatus: {
@@ -544,6 +635,7 @@ export const enMessages = {
       loadingTableAriaLabel: 'Loading orders table',
       empty: 'No orders to show.',
       emptyFilter: 'No orders match the status filter.',
+      emptySearch: 'No orders match the searched ID.',
       listErrorDescription: 'We could not load the orders list.',
       unknownError: 'Unknown error loading orders.',
       paginationItemLabel: 'orders',
@@ -560,10 +652,18 @@ export const enMessages = {
       filters: {
         all: 'All',
         pending: 'Pending',
-        paid: 'Paid',
-        shipped: 'Shipped',
-        delivered: 'Delivered',
+        confirmed: 'Confirmed',
+        rejected: 'Rejected',
         cancelled: 'Cancelled',
+        refund_in_progress: 'Refund in progress',
+        refund_processed: 'Refund processed',
+        delivered: 'Delivered',
+        aria: 'Filter orders by status',
+      },
+      search: {
+        placeholder: 'Search by order ID…',
+        aria: 'Search orders by ID',
+        clear: 'Clear search',
       },
       refresh: 'Refresh',
       viewDetail: 'View detail',
@@ -571,10 +671,14 @@ export const enMessages = {
     },
     status: {
       pending: 'Pending',
+      confirmed: 'Confirmed',
+      rejected: 'Rejected',
+      cancelled: 'Cancelled',
+      refund_in_progress: 'Refund in progress',
+      refund_processed: 'Refund processed',
+      delivered: 'Delivered',
       paid: 'Paid',
       shipped: 'Shipped',
-      delivered: 'Delivered',
-      cancelled: 'Cancelled',
     },
     detail: {
       eyebrow: 'Order detail',
@@ -647,7 +751,6 @@ export const enMessages = {
     },
     mock: {
       invalidCredentials: 'Incorrect email or password. Try again.',
-      googleNotImplemented: 'Google: not implemented in mock mode.',
     },
   },
 } as const

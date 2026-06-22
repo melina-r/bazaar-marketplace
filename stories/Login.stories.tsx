@@ -11,7 +11,6 @@ const meta = {
   },
   args: {
     onSubmit: fn(),
-    onGoogleClick: fn(),
     errorMessage: null,
   },
 } satisfies Meta<typeof Login>
@@ -32,14 +31,6 @@ export const Default: Story = {
       email: 'admin@bazaar.com.ar',
       password: 'bazaar1234',
     })
-  },
-}
-
-export const ContinuarConGoogle: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /continue with google/i }))
-    await expect(args.onGoogleClick).toHaveBeenCalled()
   },
 }
 

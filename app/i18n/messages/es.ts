@@ -91,8 +91,6 @@ export const esMessages: AppMessages = {
     submit: 'Ingresar',
     submitting: 'Ingresando…',
     verifying: 'Verificando acceso…',
-    orAlso: 'O también',
-    google: 'Continuar con Google',
     footerNote: 'Acceso exclusivo para personal de curaduría y administración de',
     footerCompany: 'Bazaar S.A.',
   },
@@ -128,6 +126,9 @@ export const esMessages: AppMessages = {
       clearFilters: 'Limpiar filtros',
       clearSearch: 'Limpiar búsqueda',
     },
+    directoryToolbar: {
+      status: 'Estado',
+    },
   },
   products: {
     directory: {
@@ -138,6 +139,7 @@ export const esMessages: AppMessages = {
         'No pudimos cargar el catálogo en este momento. Verificá tu conexión o intentá nuevamente.',
       empty: 'No hay productos para mostrar.',
       emptyFilter: 'No hay productos en este filtro.',
+      emptySearch: 'Ningún producto coincide con la búsqueda.',
       unknownError: 'Error desconocido',
       tableAriaLabel: 'Tabla de productos del backoffice',
       loadingTableAriaLabel: 'Cargando tabla de productos',
@@ -152,10 +154,16 @@ export const esMessages: AppMessages = {
         actions: 'Acciones',
       },
       filters: {
-        all: 'Estado: Todos',
+        all: 'Todos',
         active: 'Activo',
         disabled: 'Deshabilitado',
         outOfStock: 'Sin stock',
+        aria: 'Filtrar productos por estado',
+      },
+      search: {
+        placeholder: 'Buscar por título…',
+        aria: 'Buscar productos por título',
+        clear: 'Limpiar búsqueda',
       },
       refresh: 'Actualizar',
       categoryPrefix: 'Categoría:',
@@ -258,6 +266,25 @@ export const esMessages: AppMessages = {
           dni: 'DNI',
           memberSince: 'En Bazaar desde',
         },
+        moderation: {
+          blockAction: 'Bloquear vendedor',
+          activateAction: 'Activar vendedor',
+          block: {
+            title: 'Bloquear vendedor',
+            body: '¿Confirmás bloquear la cuenta de {sellerName}? No podrá publicar ni vender hasta que la reactives.',
+            confirm: 'Bloquear',
+          },
+          activate: {
+            title: 'Activar vendedor',
+            body: '¿Confirmás reactivar la cuenta de {sellerName}? Recuperará acceso al marketplace.',
+            confirm: 'Activar',
+          },
+          feedback: {
+            blocked: 'Vendedor bloqueado correctamente.',
+            activated: 'Vendedor activado correctamente.',
+            failed: 'No se pudo actualizar el estado del vendedor.',
+          },
+        },
       },
       unsaved: {
         regionAria: 'Cambios sin guardar',
@@ -307,7 +334,7 @@ export const esMessages: AppMessages = {
       eyebrow: 'Directorio',
       title: 'Usuarios',
       subtitle:
-        'Perfiles de usuario registrados en la plataforma. Podés filtrar por nombre o email (coincide con el gateway).',
+        'Perfiles de usuario registrados en la plataforma. Podés filtrar por nombre o email.',
       listErrorDescription:
         'No pudimos cargar la lista de usuarios en este momento. Por favor, verificá tu conexión a internet o intentá nuevamente.',
       empty: 'No hay usuarios para mostrar.',
@@ -449,6 +476,31 @@ export const esMessages: AppMessages = {
     },
   },
   metrics: {
+    page: {
+      eyebrow: 'Análisis',
+      title: 'Métricas',
+      subtitle: 'Actividad del marketplace en el período seleccionado.',
+    },
+    sections: {
+      growth: 'Crecimiento',
+      orders: 'Órdenes',
+      catalog: 'Catálogo',
+    },
+    interval: {
+      daily: 'por día',
+      weekly: 'por semana',
+      monthly: 'por mes',
+      yearly: 'por año',
+    },
+    kpi: {
+      usersTitle: 'Usuarios',
+      usersSupporting: 'Registrados en el período',
+      ordersTitle: 'Órdenes',
+      ordersSupporting: 'Realizadas en el período',
+      unitsTitle: 'Unidades vendidas',
+      unitsSupporting: 'Top productos del período',
+      loadError: 'No pudimos cargar',
+    },
     toolbar: {
       analysisPeriod: 'Período de Análisis',
       period7d: '7 días',
@@ -463,7 +515,7 @@ export const esMessages: AppMessages = {
     usersEvolution: {
       title: 'Evolución de Usuarios',
       subtitleDefault: 'Crecimiento orgánico semanal',
-      subtitleInterval: 'Altas por intervalo ({interval}) en el período seleccionado.',
+      subtitleInterval: 'Altas {interval} en el período seleccionado.',
       footnoteMock: '*Datos simulados para UI. Conectaremos a la API cuando esté lista.',
       badgeMock: '+12.4% vs prev.',
       loadingAria: 'Cargando métricas de usuarios',
@@ -473,28 +525,43 @@ export const esMessages: AppMessages = {
     },
     productsRanking: {
       title: 'Ranking de Productos Más Vendidos',
-      subtitle: 'Top 5 Curaduría Bazaar',
+      subtitle: 'Los 5 más vendidos en el período',
       viewFullReport: 'Ver reporte completo',
       viewFullReportAria: 'Ver reporte completo',
       footnoteMock: '*Mock visual. La lista final saldrá del endpoint de métricas.',
+      unitsSold: '{count} uds.',
+      loadingAria: 'Cargando ranking de productos',
+      loadError: 'No pudimos cargar el ranking de productos más vendidos.',
+      empty: 'No hay ventas registradas en el período seleccionado.',
     },
     ordersByStatus: {
       title: 'Órdenes por Estado',
-      subtitle: 'Distribución logística actual',
+      subtitle: 'Distribución en el período seleccionado',
       totalLabel: 'TOTAL',
       loadingAria: 'Cargando órdenes por estado',
       loadError: 'No pudimos cargar la distribución de órdenes por estado.',
+      empty: 'No hay órdenes por estado en el período seleccionado.',
     },
     ordersEvolution: {
       title: 'Evolución de Órdenes',
-      subtitleInterval: 'Órdenes por intervalo ({interval}) en el período seleccionado.',
+      subtitleInterval: 'Órdenes {interval} en el período seleccionado.',
       loadingAria: 'Cargando métricas de órdenes',
       loadError: 'No pudimos cargar la evolución de órdenes. Intentá de nuevo más tarde o revisá el estado del servicio de órdenes.',
       ordersCount: '{count} órdenes',
     },
+    ordersAmount: {
+      title: 'Monto transaccionado',
+      subtitleInterval: 'Importe {interval} en el período seleccionado.',
+      total: '{amount} en total',
+    },
   },
   dashboard: {
     title: 'Panel',
+    page: {
+      eyebrow: 'Backoffice',
+      subtitle: 'Resumen operativo del marketplace: totales, actividad reciente y salud de los servicios.',
+      viewMetrics: 'Ver métricas',
+    },
     overviewTitle: 'Resumen',
     overviewSubtitle: 'Las cifras clave del marketplace de un vistazo.',
     userTotal: {
@@ -512,6 +579,25 @@ export const esMessages: AppMessages = {
       loadError: 'No pudimos cargar el total',
       supportingText: 'Órdenes realizadas',
     },
+    transactedAmount: {
+      title: 'Monto transaccionado',
+      loadError: 'No pudimos cargar el monto',
+      supportingText: 'Histórico total',
+    },
+    insights: {
+      title: 'Actividad reciente',
+      subtitle: 'Métricas agregadas de los últimos 7 días.',
+      periodBadge: '7 días',
+      loadError: 'No pudimos cargar la actividad reciente.',
+      usersLabel: 'Usuarios en el período',
+      ordersLabel: 'Órdenes en el período',
+      amountLabel: 'Monto transaccionado',
+      ordersByStatus: 'Órdenes por estado',
+      noStatusData: 'Sin datos de estados en el período.',
+      topProducts: 'Productos más vendidos',
+      noTopProducts: 'Sin ventas registradas en el período.',
+      unitsSold: '{count} u.',
+    },
     microservices: {
       title: 'Microservicios',
       latency: 'Latencia',
@@ -521,6 +607,9 @@ export const esMessages: AppMessages = {
       healthOkAria: 'OK',
       healthDegradedAria: 'Estado degradado',
       loadingServiceAria: 'Cargando estado de {name}',
+      summaryHealthy: '{healthy}/{total} operativos',
+      summaryDegraded: '{count} degradado(s)',
+      summaryAvgLatency: 'Prom. {ms} ms',
       services: {
         gateway: 'API Gateway',
         catalog: 'Catálogo (productos)',
@@ -530,6 +619,8 @@ export const esMessages: AppMessages = {
         wishlist: 'Wishlist',
         payments: 'Pagos',
         orders: 'Órdenes',
+        reviews: 'Reseñas',
+        notifications: 'Notificaciones',
       },
     },
     systemStatus: {
@@ -546,6 +637,7 @@ export const esMessages: AppMessages = {
       loadingTableAriaLabel: 'Cargando tabla de órdenes',
       empty: 'No hay órdenes para mostrar.',
       emptyFilter: 'Ninguna orden coincide con el filtro de estado.',
+      emptySearch: 'Ninguna orden coincide con el ID buscado.',
       listErrorDescription: 'No pudimos cargar el listado de órdenes.',
       unknownError: 'Error desconocido al cargar órdenes.',
       paginationItemLabel: 'órdenes',
@@ -562,10 +654,18 @@ export const esMessages: AppMessages = {
       filters: {
         all: 'Todos',
         pending: 'Pendientes',
-        paid: 'Pagados',
-        shipped: 'Enviados',
-        delivered: 'Entregados',
-        cancelled: 'Cancelados',
+        confirmed: 'Confirmadas',
+        rejected: 'Rechazadas',
+        cancelled: 'Canceladas',
+        refund_in_progress: 'Reembolso en curso',
+        refund_processed: 'Reembolso procesado',
+        delivered: 'Entregadas',
+        aria: 'Filtrar órdenes por estado',
+      },
+      search: {
+        placeholder: 'Buscar por ID de orden…',
+        aria: 'Buscar órdenes por ID',
+        clear: 'Limpiar búsqueda',
       },
       refresh: 'Actualizar',
       viewDetail: 'Ver detalle',
@@ -573,10 +673,14 @@ export const esMessages: AppMessages = {
     },
     status: {
       pending: 'Pendiente',
+      confirmed: 'Confirmada',
+      rejected: 'Rechazada',
+      cancelled: 'Cancelada',
+      refund_in_progress: 'Reembolso en curso',
+      refund_processed: 'Reembolso procesado',
+      delivered: 'Entregada',
       paid: 'Pagado',
       shipped: 'Enviado',
-      delivered: 'Entregado',
-      cancelled: 'Cancelado',
     },
     detail: {
       eyebrow: 'Detalle de orden',
@@ -649,7 +753,6 @@ export const esMessages: AppMessages = {
     },
     mock: {
       invalidCredentials: 'Correo o contraseña incorrectos. Probá de nuevo.',
-      googleNotImplemented: 'Google: no implementado en mock.',
     },
   },
 }

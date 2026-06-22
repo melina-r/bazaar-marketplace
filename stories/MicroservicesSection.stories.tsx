@@ -96,6 +96,5 @@ export const Default: Story = {
     await expect(canvas.getByText('API Gateway')).toBeInTheDocument()
     await expect(canvas.getByText('Product catalog')).toBeInTheDocument()
     await expect(canvas.getByText('Wishlist')).toBeInTheDocument()
-    await expect(canvas.getAllByText(MICROSERVICES_REGION_CAPTION).length).toBe(5)
   },
 }

@@ -1,13 +1,17 @@
 'use client'
 
-import Divider from '@mui/material/Divider'
+import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
+import Link from 'next/link'
 
+import { PageHeader } from '@/app/components/PageHeader'
+import { DashboardInsightsPanel } from '@/app/components/dashboard/DashboardInsightsPanel'
 import { DashboardMicroservicesClient } from '@/app/components/dashboard/DashboardMicroservicesClient'
 import { DashboardOrderTotalCard } from '@/app/components/dashboard/DashboardOrderTotalCard'
 import { DashboardProductTotalCard } from '@/app/components/dashboard/DashboardProductTotalCard'
+import { DashboardTransactedAmountCard } from '@/app/components/dashboard/DashboardTransactedAmountCard'
 import { DashboardUserTotalCard } from '@/app/components/dashboard/DashboardUserTotalCard'
 import { useTranslations } from '@/app/i18n/use-translations'
 
@@ -16,43 +20,40 @@ export function DashboardPageContent() {
 
   return (
     <Stack spacing={3} sx={{ pt: 1 }}>
-      <Typography component="h1" variant="h5" sx={{ fontWeight: 900, letterSpacing: '-0.02em' }}>
-        {t('dashboard.title')}
-      </Typography>
-
-      <Stack spacing={2}>
-        <Stack spacing={0.25}>
-          <Typography
-            component="span"
-            sx={{
-              fontSize: 11,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.2em',
-              color: 'primary.main',
-            }}
+      <PageHeader
+        titleComponent="h1"
+        eyebrow={t('dashboard.page.eyebrow')}
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.page.subtitle')}
+        actions={
+          <Button
+            component={Link}
+            href="/metricas"
+            variant="outlined"
+            endIcon={<ArrowForwardRounded />}
+            sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}
           >
-            {t('dashboard.overviewTitle')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t('dashboard.overviewSubtitle')}
-          </Typography>
-        </Stack>
+            {t('dashboard.page.viewMetrics')}
+          </Button>
+        }
+      />
 
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-            <DashboardUserTotalCard />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-            <DashboardProductTotalCard />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-            <DashboardOrderTotalCard />
-          </Grid>
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <DashboardUserTotalCard />
         </Grid>
-      </Stack>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <DashboardProductTotalCard />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <DashboardOrderTotalCard />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+          <DashboardTransactedAmountCard />
+        </Grid>
+      </Grid>
 
-      <Divider />
+      <DashboardInsightsPanel />
 
       <DashboardMicroservicesClient />
     </Stack>

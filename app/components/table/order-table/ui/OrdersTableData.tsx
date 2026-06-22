@@ -29,7 +29,7 @@ import { OrdersTableBodySkeleton } from '@/app/components/table/order-table/ui/O
 import { OrdersTableHeadRow } from '@/app/components/table/order-table/ui/OrdersTableHeadRow'
 import { useTranslations } from '@/app/i18n/use-translations'
 import type { AdminOrderRow } from '@/app/lib/orders-gateway-response'
-import { orderStatusTone } from '@/app/lib/orders/order-status-format'
+import { orderStatusTone, translateOrderStatus } from '@/app/lib/orders/order-status-format'
 import type { SellerProfileSummary } from '@/app/lib/products/product-seller-profiles'
 import { dateFromGatewayAdminIso } from '@/app/lib/gateway/date-from-gateway-admin-iso'
 import { softStatusChipColors } from '@/app/lib/ui/status-chip-colors'
@@ -43,25 +43,14 @@ function formatDate(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(d)
 }
 
-function formatMoney(amount: number): string {
-  if (!Number.isFinite(amount)) return '—'
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(amount)
-}
-
+import { formatMarketplaceAmount } from '@/app/lib/marketplace-currency'
 function truncateBuyerId(uid: string): string {
   if (uid.length <= 14) return uid
   return `${uid.slice(0, 8)}…${uid.slice(-4)}`
 }
 
 function StatusLabel({ status, t }: { status: string; t: ReturnType<typeof useTranslations>['t'] }) {
-  const knownStatuses: Record<string, string> = {
-    pending: t('orders.status.pending'),
-    paid: t('orders.status.paid'),
-    shipped: t('orders.status.shipped'),
-    delivered: t('orders.status.delivered'),
-    cancelled: t('orders.status.cancelled'),
-  }
-  return knownStatuses[status.toLowerCase()] ?? status
+  return translateOrderStatus(status, t)
 }
 
 export type OrdersTableDataProps = {
@@ -197,7 +186,7 @@ export function OrdersTableData({
                       label: t('orders.table.columns.total'),
                       value: (
                         <Typography variant="body2" sx={{ fontWeight: 800 }}>
-                          {formatMoney(order.totalAmount)}
+                          {formatMarketplaceAmount(order.totalAmount, intlLocale)}
                         </Typography>
                       ),
                     },
@@ -254,7 +243,7 @@ export function OrdersTableData({
                 <TableCell>{renderBuyer(order)}</TableCell>
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    {formatMoney(order.totalAmount)}
+                    {formatMarketplaceAmount(order.totalAmount, intlLocale)}
                   </Typography>
                 </TableCell>
                 <TableCell>{renderStatusChip(order.status)}</TableCell>

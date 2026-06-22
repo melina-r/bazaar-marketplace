@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
 import Box from '@mui/material/Box'
 
@@ -17,7 +17,6 @@ const meta = {
     ),
   ],
   args: {
-    onViewFullReportClick: fn(),
     items: [
       {
         rank: 1,
@@ -57,14 +56,14 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /view full report/i }))
-    await expect(args.onViewFullReportClick).toHaveBeenCalled()
+    await expect(canvas.getByText(/top-selling products ranking|ranking de productos/i)).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: /view full report|reporte completo/i })).not.toBeInTheDocument()
+    await expect(canvas.getByText(/152/)).toBeInTheDocument()
   },
 }
 
-/** Un ítem sin `imageSrc` ejercita la rama del placeholder en `RankingProductTile`. */
 export const ConItemSinImagen: Story = {
   args: {
     items: [
@@ -86,21 +85,3 @@ export const ConItemSinImagen: Story = {
     await expect(canvas.getByText(/producto solo texto/i)).toBeInTheDocument()
   },
 }
-
-export const SinHandlerReporte: Story = {
-  args: {
-    onViewFullReportClick: undefined,
-    items: [
-      {
-        rank: 1,
-        name: 'Solo mock',
-        viewsLabel: '10 vtas.',
-      },
-    ],
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /view full report/i }))
-  },
-}
-

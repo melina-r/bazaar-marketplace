@@ -72,7 +72,7 @@ export const Pausado: Story = {
     product: rowAdminBlocked,
   },
   play: async ({ args, canvas }) => {
-    await expect(canvas.getByText(/disabled/i)).toBeInTheDocument()
+    await expect(canvas.getByText(/disabled\s*by admin/i)).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /enable.*bolso cuero orgánico/i }))
     await expect(args.onSecondaryActionClick).toHaveBeenCalled()
   },

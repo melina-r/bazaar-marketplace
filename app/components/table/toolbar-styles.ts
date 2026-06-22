@@ -4,12 +4,25 @@ import type { SxProps } from '@mui/system'
 import { bazaarStitchShapeBorderRadiusPx } from '@/app/design-tokens/bazaar-stitch'
 
 /**
- * Estilos compartidos de las toolbars de directorio (filtros + actualizar).
- * Unifica el look de los chips de filtro y del botón de refresco entre
- * productos, órdenes y usuarios.
+ * Estilos compartidos de las toolbars de directorio (búsqueda, filtros + actualizar).
  */
 
-/** Chip/pill de filtro (estado activo = primary sólido; inactivo = superficie con borde). */
+export function directoryToolbarFieldSx(theme: Theme, nc: Theme['stitch']['namedColors']): SxProps<Theme> {
+  return {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: `${bazaarStitchShapeBorderRadiusPx}px`,
+      bgcolor: nc.surface_container_lowest,
+    },
+    '& .MuiInputLabel-root': {
+      fontWeight: 700,
+    },
+    '& .MuiSelect-select': {
+      fontWeight: 700,
+    },
+  }
+}
+
+/** @deprecated Usar `DirectoryTableToolbar` con select; se mantiene por compatibilidad en stories legacy. */
 export function filterPillSx(theme: Theme, active: boolean): SxProps<Theme> {
   const nc = theme.stitch.namedColors
   return {

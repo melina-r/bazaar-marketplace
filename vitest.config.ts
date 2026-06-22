@@ -73,6 +73,13 @@ export default defineConfig({
         'app/lib/admin-product-detail-gateway.ts',
         'app/lib/admin-product-catalog-moderation.ts',
         'app/lib/admin-user-profile-moderation.ts',
+        // Moderación de vendedor: `bffFetch` POST (mismo patrón que product/user moderation).
+        'app/lib/admin-seller-moderation.ts',
+        'app/components/product-detail/SellerAdminModerationDialog.tsx',
+        // Toolbars legacy reemplazados por `DirectoryTableToolbar` (sin montar en stories).
+        'app/components/table/user-table/ui/UsersTableToolbar.tsx',
+        'app/components/table/order-table/ui/OrdersTableToolbar.tsx',
+        'app/components/table/product-table/ui/ProductsTableToolbar.tsx',
         // Solo referenciados desde `app/api/**` (ya fuera de cobertura).
         'app/lib/fixtures/admin-users-list.ts',
         'app/lib/gateway/admin-users-dto.ts',
@@ -171,6 +178,8 @@ export default defineConfig({
         'app/lib/query/use-admin-order-detail.ts',
         // Fixture de detalle de orden: solo consumido por rutas/stories ya excluidas.
         'app/lib/fixtures/admin-order-detail.ts',
+        // Handlers MSW auxiliares (no son UI; el umbral aplica a componentes y lib de app).
+        'stories/msw/admin-user-profile-detail.ts',
       ],
       thresholds: {
         lines: 90,

@@ -27,10 +27,6 @@ export function FirebaseLoginClient({ nextPath }: { nextPath: string }) {
     <Login
       onSubmit={onSubmit}
       errorMessage={signInError}
-      onGoogleClick={() => {
-        // Placeholder explícito (no intentamos “login vacío”).
-        // Si más adelante agregamos Google Sign-In, va acá.
-      }}
     />
   )
 }

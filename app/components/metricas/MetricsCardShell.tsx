@@ -12,11 +12,12 @@ import { bazaarStitchCardBorderRadiusPx } from '@/app/design-tokens/bazaar-stitc
 export type MetricsCardShellProps = {
   title: string
   subtitle?: string
+  icon?: React.ReactNode
   action?: React.ReactNode
   children: React.ReactNode
 }
 
-export function MetricsCardShell({ title, subtitle, action, children }: MetricsCardShellProps) {
+export function MetricsCardShell({ title, subtitle, icon, action, children }: MetricsCardShellProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
 
@@ -39,7 +40,11 @@ export function MetricsCardShell({ title, subtitle, action, children }: MetricsC
     >
       <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
         <Stack direction="row" spacing={2} alignItems="flex-start" justifyContent="space-between" sx={{ mb: 2 }}>
-          <Box sx={{ minWidth: 0 }}>
+          <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ minWidth: 0 }}>
+            {icon ? (
+              <Box sx={{ color: nc.primary, pt: 0.15, flexShrink: 0, '& svg': { fontSize: 22 } }}>{icon}</Box>
+            ) : null}
+            <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 900, letterSpacing: '-0.02em' }}>
               {title}
             </Typography>
@@ -48,7 +53,8 @@ export function MetricsCardShell({ title, subtitle, action, children }: MetricsC
                 {subtitle}
               </Typography>
             ) : null}
-          </Box>
+            </Box>
+          </Stack>
           {action ? <Box sx={{ flexShrink: 0 }}>{action}</Box> : null}
         </Stack>
 

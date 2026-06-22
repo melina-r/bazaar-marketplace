@@ -30,7 +30,6 @@ export function LoginClient({ nextPath }: { nextPath: string }) {
     <Login
       onSubmit={onSubmit}
       errorMessage={errorMessage}
-      onGoogleClick={() => setErrorMessage(t('auth.mock.googleNotImplemented'))}
     />
   )
 }

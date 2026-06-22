@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 
 import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded'
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
+import SearchOffRounded from '@mui/icons-material/SearchOffRounded'
 
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -13,17 +14,30 @@ import { useTheme } from '@mui/material/styles'
 import { ConnectionErrorPanel } from '@/app/components/ConnectionErrorPanel'
 import { EmptyState } from '@/app/components/EmptyState'
 import { PageHeader } from '@/app/components/PageHeader'
+import { DirectoryTableToolbar } from '@/app/components/table/DirectoryTableToolbar'
 import { useTranslations } from '@/app/i18n/use-translations'
+import type { TranslationKey } from '@/app/i18n/messages/types'
 import type { AdminProductRow } from '@/app/components/table/product-table/ui/ProductRow'
 import { ProductsTable } from '@/app/components/table/product-table/ProductsTable'
 import { ProductsTableSkeleton } from '@/app/components/table/product-table/ui/ProductsTableSkeleton'
-import { ProductsTableToolbar, type ProductListFilter } from '@/app/components/table/product-table/ui/ProductsTableToolbar'
 import { applySellerProfilesToProductRows } from '@/app/lib/products/product-seller-profiles'
+import { buildAdminProductsListUrl } from '@/app/lib/query/admin-directory-urls'
+import { effectiveDirectoryTotalForSearchMismatch } from '@/app/lib/query/directory-list-effective-total'
 import { BFF_ADMIN_PRODUCTS_LIST } from '@/app/lib/query/bff-paths'
+import { useDirectoryDebouncedSearch } from '@/app/lib/query/use-directory-debounced-search'
 import { useProducts } from '@/app/lib/query/use-admin-products-directory'
 import { useSellerProfilesLookup } from '@/app/lib/query/use-seller-profiles-lookup'
 
 export const PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT = BFF_ADMIN_PRODUCTS_LIST
+
+export type ProductListFilter = 'all' | 'active' | 'disabled' | 'out_of_stock'
+
+const PRODUCT_FILTER_KEYS = {
+  all: 'products.table.filters.all',
+  active: 'products.table.filters.active',
+  disabled: 'products.table.filters.disabled',
+  out_of_stock: 'products.table.filters.outOfStock',
+} as const satisfies Record<ProductListFilter, TranslationKey>
 
 type SharedDirectoryProps = {
   pageSize?: number
@@ -32,16 +46,13 @@ type SharedDirectoryProps = {
 }
 
 export type ProductsDirectoryRemoteProps = SharedDirectoryProps & {
-  /** Carga datos desde el BFF (misma URL en dev y prod). */
   listEndpoint: string
 }
 
 export type ProductsDirectoryStaticProps = SharedDirectoryProps & {
   rows: AdminProductRow[]
   totalCount: number
-  /** Solo para stories/demos: simula un loader inicial. */
   simulateInitialLoadingMs?: number
-  /** Solo para stories/demos: simula loader al refrescar. */
   simulateRefreshLoadingMs?: number
 }
 
@@ -51,6 +62,17 @@ function isRemoteProps(p: ProductsDirectoryProps): p is ProductsDirectoryRemoteP
   return 'listEndpoint' in p && typeof p.listEndpoint === 'string' && p.listEndpoint.length > 0
 }
 
+function filterStaticRows(rows: AdminProductRow[], filter: ProductListFilter, searchTerm: string): AdminProductRow[] {
+  const term = searchTerm.trim().toLowerCase()
+  return rows.filter((row) => {
+    if (filter === 'active' && row.status !== 'active') return false
+    if (filter === 'disabled' && row.status !== 'disabled_by_admin' && row.status !== 'paused_by_seller') return false
+    if (filter === 'out_of_stock' && row.status !== 'out_of_stock') return false
+    if (term && !row.name.toLowerCase().includes(term)) return false
+    return true
+  })
+}
+
 export function ProductsDirectory(props: ProductsDirectoryProps) {
   const theme = useTheme()
   const nc = theme.stitch.namedColors
@@ -58,21 +80,24 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
   const isRemote = isRemoteProps(props)
 
   const pageSizeStatic = props.pageSize ?? 5
-
-  const [filter, setFilter] = useState<ProductListFilter>('all')
-  const [page, setPage] = useState(1)
-
   const remotePageSize = isRemote ? (props.pageSize ?? 5) : pageSizeStatic
 
-  const listEndpointWithQuery = useMemo(() => {
-    if (!isRemoteProps(props)) return ''
-    const base = props.listEndpoint
-    const qs = new URLSearchParams({ page: String(page), pageSize: String(remotePageSize) })
-    const join = base.includes('?') ? '&' : '?'
-    return `${base}${join}${qs.toString()}`
-  }, [props, page, remotePageSize])
+  const { searchInput, setSearchInput, debouncedSearch, page, setPage } = useDirectoryDebouncedSearch()
+  const [staticFilter, setStaticFilter] = useState<ProductListFilter>('all')
 
-  const directory = useProducts(listEndpointWithQuery, {
+  const { url: remoteEndpoint, hasActiveSearch } = useMemo(
+    () =>
+      isRemote
+        ? buildAdminProductsListUrl({
+            page,
+            pageSize: remotePageSize,
+            titleQuery: debouncedSearch,
+          })
+        : { url: '', hasActiveSearch: false },
+    [isRemote, page, remotePageSize, debouncedSearch],
+  )
+
+  const directory = useProducts(remoteEndpoint, {
     enabled: isRemote,
   })
 
@@ -99,8 +124,9 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
   }, [isRemote, simulateInitialLoadingMs, staticLoaded])
 
   const baseRows = isRemote ? directory.allRows : props.rows
-  const baseTotal = isRemote ? directory.serverTotal : props.totalCount
-  const effectivePageSize = isRemote ? directory.serverPageSize : pageSizeStatic
+  const dataLoaded = isRemote ? directory.loaded : staticLoaded
+  const dataError = isRemote ? directory.error : null
+  const dataFetching = isRemote ? directory.fetching : staticFetching
 
   const sellerIds = useMemo(
     () => baseRows.map((row) => row.sellerId).filter((id): id is string => Boolean(id?.trim())),
@@ -112,20 +138,44 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
     [baseRows, sellerProfilesById],
   )
 
-  const dataLoaded = isRemote ? directory.loaded : staticLoaded
-  const dataError = isRemote ? directory.error : null
-  const dataFetching = isRemote ? directory.fetching : staticFetching
+  const staticSearchTerm = isRemote ? '' : debouncedSearch
+  const staticHasActiveSearch = !isRemote && staticSearchTerm.length > 0
+  const staticHasActiveFilter = !isRemote && staticFilter !== 'all'
 
-  const filteredRows = useMemo(() => {
-    if (filter === 'active') return rowsWithSellers.filter((p) => p.status === 'active')
-    if (filter === 'disabled') {
-      return rowsWithSellers.filter(
-        (p) => p.status === 'disabled_by_admin' || p.status === 'paused_by_seller',
-      )
+  const visibleRows = useMemo(() => {
+    if (isRemote) return rowsWithSellers
+    return filterStaticRows(rowsWithSellers, staticFilter, staticSearchTerm)
+  }, [isRemote, rowsWithSellers, staticFilter, staticSearchTerm])
+
+  const effectivePageSize = isRemote ? directory.serverPageSize : pageSizeStatic
+
+  const effectiveTotal = useMemo(() => {
+    if (!isRemote) {
+      if (staticHasActiveFilter || staticHasActiveSearch) return visibleRows.length
+      return (props as ProductsDirectoryStaticProps).totalCount
     }
-    if (filter === 'out_of_stock') return rowsWithSellers.filter((p) => p.status === 'out_of_stock')
-    return rowsWithSellers
-  }, [rowsWithSellers, filter])
+    return effectiveDirectoryTotalForSearchMismatch({
+      hasActiveSearch,
+      serverTotal: directory.serverTotal,
+      rowCount: visibleRows.length,
+      page,
+      pageSize: effectivePageSize,
+    })
+  }, [
+    isRemote,
+    props,
+    hasActiveSearch,
+    staticHasActiveFilter,
+    staticHasActiveSearch,
+    directory.serverTotal,
+    visibleRows.length,
+    page,
+    effectivePageSize,
+  ])
+
+  const paginatedRows = isRemote
+    ? visibleRows
+    : visibleRows.slice((page - 1) * effectivePageSize, page * effectivePageSize)
 
   const headCellSx = {
     fontSize: 11,
@@ -139,6 +189,15 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
     py: 0.75,
   }
 
+  const statusOptions = useMemo(
+    () =>
+      (['all', 'active', 'disabled', 'out_of_stock'] as const).map((value) => ({
+        value,
+        label: t(PRODUCT_FILTER_KEYS[value]),
+      })),
+    [t],
+  )
+
   const pageHeader = (
     <PageHeader
       eyebrow={t('products.directory.eyebrow')}
@@ -148,26 +207,56 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
   )
 
   const toolbar = !dataError ? (
-    <ProductsTableToolbar
+    <DirectoryTableToolbar
       loaded={dataLoaded}
       fetching={dataFetching}
-      filter={filter}
-      onFilter={(next) => {
-        setFilter(next)
-        setPage(1)
-      }}
       onRefresh={isRemote ? directory.refresh : staticRefresh}
+      refreshLabel={t('products.table.refresh')}
       nc={nc}
+      search={{
+        value: searchInput,
+        onChange: setSearchInput,
+        placeholder: t('products.table.search.placeholder'),
+        ariaLabel: t('products.table.search.aria'),
+        clearAria: t('products.table.search.clear'),
+      }}
+      select={
+        isRemote
+          ? undefined
+          : {
+              value: staticFilter,
+              onChange: (value) => {
+                setStaticFilter(value as ProductListFilter)
+                setPage(1)
+              },
+              label: t('common.directoryToolbar.status'),
+              ariaLabel: t('products.table.filters.aria'),
+              options: statusOptions,
+            }
+      }
     />
   ) : null
 
-  const bodyKind = useMemo((): 'error' | 'loading' | 'empty' | 'emptyFilter' | 'table' => {
+  const bodyKind = useMemo((): 'error' | 'loading' | 'empty' | 'emptySearch' | 'emptyFilter' | 'table' => {
     if (dataError) return 'error'
     if (!dataLoaded) return 'loading'
-    if (baseRows.length === 0) return 'empty'
-    if (filteredRows.length === 0) return 'emptyFilter'
+    if (isRemote && baseRows.length === 0 && !hasActiveSearch) return 'empty'
+    if (!isRemote && (props as ProductsDirectoryStaticProps).rows.length === 0) return 'empty'
+    if (visibleRows.length === 0 && (hasActiveSearch || staticHasActiveSearch)) return 'emptySearch'
+    if (visibleRows.length === 0 && staticHasActiveFilter) return 'emptyFilter'
+    if (visibleRows.length === 0) return 'empty'
     return 'table'
-  }, [dataError, dataLoaded, baseRows.length, filteredRows.length])
+  }, [
+    dataError,
+    dataLoaded,
+    isRemote,
+    baseRows.length,
+    hasActiveSearch,
+    staticHasActiveSearch,
+    staticHasActiveFilter,
+    visibleRows.length,
+    props,
+  ])
 
   let body: ReactNode
   switch (bodyKind) {
@@ -183,14 +272,25 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
       break
     }
     case 'loading':
-      body = <ProductsTableSkeleton headCellSx={headCellSx} shownCount={effectivePageSize} totalCount={baseTotal} />
+      body = (
+        <ProductsTableSkeleton
+          headCellSx={headCellSx}
+          shownCount={effectivePageSize}
+          totalCount={isRemote ? effectiveTotal : (props as ProductsDirectoryStaticProps).totalCount}
+        />
+      )
       break
-    case 'empty':
+    case 'emptySearch':
       body = (
         <EmptyState
-          icon={<Inventory2Rounded />}
-          title={t('products.directory.empty')}
-          description={t('common.emptyState.defaultDescription')}
+          icon={<SearchOffRounded />}
+          title={t('products.directory.emptySearch')}
+          description={t('common.emptyState.filteredDescription')}
+          action={
+            <Button variant="outlined" color="primary" onClick={() => setSearchInput('')}>
+              {t('common.emptyState.clearSearch')}
+            </Button>
+          }
         />
       )
       break
@@ -205,7 +305,7 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
               variant="outlined"
               color="primary"
               onClick={() => {
-                setFilter('all')
+                setStaticFilter('all')
                 setPage(1)
               }}
             >
@@ -215,11 +315,20 @@ export function ProductsDirectory(props: ProductsDirectoryProps) {
         />
       )
       break
+    case 'empty':
+      body = (
+        <EmptyState
+          icon={<Inventory2Rounded />}
+          title={t('products.directory.empty')}
+          description={t('common.emptyState.defaultDescription')}
+        />
+      )
+      break
     default:
       body = (
         <ProductsTable
-          rows={filteredRows}
-          totalCount={baseTotal}
+          rows={paginatedRows}
+          totalCount={effectiveTotal}
           pageSize={effectivePageSize}
           page={page}
           onPageChange={setPage}

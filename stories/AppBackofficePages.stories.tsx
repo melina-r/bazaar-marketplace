@@ -9,11 +9,15 @@ import DashboardPage from '@/app/(backoffice)/page'
 import MetricasPage from '@/app/(backoffice)/metricas/page'
 import UsuariosPage from '@/app/(backoffice)/usuarios/page'
 
+import { adminOrderMetricsFixture } from '@/app/lib/fixtures/admin-order-metrics'
+import { adminTopProductsFixture } from '@/app/lib/fixtures/admin-top-products'
 import { adminUserMetricsFixture } from '@/app/lib/fixtures/admin-user-metrics'
+
+import { selectOrderStatusFilter } from '@/stories/play/product-status-filter'
 
 import { OrdersDirectory } from '@/app/components/table/order-table/OrdersDirectory'
 import { PRODUCTS_DIRECTORY_DEFAULT_ENDPOINT, ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
-import { adminProductsMswHandlers } from '@/stories/msw/admin-products-list'
+import { adminProductsMswHandlers, adminProductDetailHandler } from '@/stories/msw/admin-products-list'
 import { stitchListaUsersHandler } from '@/stories/msw/users-admin-stitch-list'
 
 const meta = {
@@ -46,6 +50,9 @@ const dashboardTotalsHandlers = [
       pagination: { page: 1, pageSize: 1, total: 87, totalPages: 87, hasMore: true },
     }),
   ),
+  http.get('/api/gateway/admin/metrics/orders', () => HttpResponse.json(adminOrderMetricsFixture)),
+  http.get('/api/gateway/admin/metrics/users', () => HttpResponse.json(adminUserMetricsFixture)),
+  http.get('/api/gateway/admin/metrics/top-products', () => HttpResponse.json(adminTopProductsFixture)),
 ]
 
 export const Dashboard: Story = {
@@ -58,14 +65,11 @@ export const Dashboard: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('heading', { name: /^dashboard$/i }, { timeout: 12_000 })).toBeInTheDocument()
-    // KPIs: usuarios (fixture total 128), productos (540) y órdenes (87).
     await expect(await canvas.findByText('128', {}, { timeout: 8000 })).toBeInTheDocument()
     await expect(await canvas.findByText('540', {}, { timeout: 8000 })).toBeInTheDocument()
     await expect(await canvas.findByText('87', {}, { timeout: 8000 })).toBeInTheDocument()
-    await expect(canvas.getByText(/profiles in the directory/i)).toBeInTheDocument()
-    await expect(canvas.getByText(/items in the catalog/i)).toBeInTheDocument()
-    await expect(canvas.getByText(/microservices/i)).toBeInTheDocument()
-    // Mientras los probes están `pending`, las tarjetas son skeleton (el nombre va solo al `aria-label`).
+    await expect((await canvas.findAllByText(/transacted amount/i, {}, { timeout: 8000 })).length).toBeGreaterThan(0)
+    await expect((await canvas.findAllByText(/recent activity/i, {}, { timeout: 8000 })).length).toBeGreaterThan(0)
     await expect(await canvas.findByText('API Gateway', {}, { timeout: 12_000 })).toBeInTheDocument()
   },
 }
@@ -102,11 +106,38 @@ export const Productos: Story = {
 const ordersListResponse = {
   data: [
     // `buyerId` coincide con `userId` de la fixture de perfiles → resuelve avatar + nombre.
-    { id: 1024, buyerId: 'fixture-uid-laura', totalAmount: 48900, status: 'paid', createdAt: '2026-05-21T14:30:00.000Z' },
-    { id: 1023, buyerId: 'buyer-zzzzzz000000', totalAmount: 12000, status: 'pending', createdAt: '2026-05-20T09:05:00.000Z' },
+    { id: 1024, buyerId: 'fixture-uid-laura', totalAmount: 48900, status: 'CONFIRMED', createdAt: '2026-05-21T14:30:00.000Z' },
+    { id: 1023, buyerId: 'buyer-zzzzzz000000', totalAmount: 12000, status: 'PENDING', createdAt: '2026-05-20T09:05:00.000Z' },
   ],
   pagination: { page: 1, pageSize: 10, total: 2, totalPages: 1, hasMore: false },
 }
+
+const ordersListHandler = http.get('/api/gateway/admin/orders', ({ request }) => {
+  const url = new URL(request.url)
+  const status = url.searchParams.get('status')
+  const orderId = url.searchParams.get('orderId')?.trim()
+
+  let rows = ordersListResponse.data
+  if (orderId) {
+    rows = rows.filter((row) => String(row.id).includes(orderId))
+  }
+  if (status === 'CONFIRMED') {
+    rows = rows.filter((row) => row.status === 'CONFIRMED')
+  } else if (status === 'PENDING') {
+    rows = rows.filter((row) => row.status === 'PENDING')
+  }
+
+  return HttpResponse.json({
+    data: rows,
+    pagination: {
+      page: 1,
+      pageSize: 10,
+      total: rows.length,
+      totalPages: rows.length > 0 ? 1 : 0,
+      hasMore: false,
+    },
+  })
+})
 
 const emptyOrdersResponse = {
   data: [],
@@ -117,7 +148,7 @@ export const Ordenes: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/orders', () => HttpResponse.json(ordersListResponse)),
+        ordersListHandler,
         // Resuelve el comprador (avatar + nombre) a partir del listado de perfiles.
         stitchListaUsersHandler,
       ],
@@ -141,8 +172,13 @@ export const Ordenes: Story = {
     // Cada fila ofrece la acción "ver detalle".
     await expect((await canvas.findAllByRole('button', { name: /view detail/i })).length).toBeGreaterThan(0)
 
-    // Filtrar por estado ejercita el toolbar + refetch (vuelve a la página 1).
-    await userEvent.click(await canvas.findByRole('button', { name: /^paid$/i }))
+    // Filtrar por estado vía select + refetch server-side.
+    await selectOrderStatusFilter(canvasElement, canvas, /^confirmed$/i)
+    await expect(await canvas.findByText('#1024', {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect(canvas.queryByText('#1023')).not.toBeInTheDocument()
+
+    await userEvent.clear(await canvas.findByRole('searchbox', { name: /search orders by id/i }))
+    await userEvent.type(await canvas.findByRole('searchbox', { name: /search orders by id/i }), '1024')
     await expect(await canvas.findByText('#1024', {}, { timeout: 8000 })).toBeInTheDocument()
   },
 }
@@ -153,7 +189,7 @@ export const OrdenesMobile: Story = {
     viewport: { defaultViewport: 'mobile1' },
     msw: {
       handlers: [
-        http.get('/api/gateway/admin/orders', () => HttpResponse.json(ordersListResponse)),
+        ordersListHandler,
         stitchListaUsersHandler,
       ],
     },
@@ -220,6 +256,9 @@ export const Metricas: Story = {
           expect(url.searchParams.get('endDate')).toBeTruthy()
           return HttpResponse.json(adminUserMetricsFixture)
         }),
+        http.get('/api/gateway/admin/metrics/orders', () => HttpResponse.json(adminOrderMetricsFixture)),
+        http.get('/api/gateway/admin/metrics/top-products', () => HttpResponse.json(adminTopProductsFixture)),
+        adminProductDetailHandler,
       ],
     },
   },
@@ -231,7 +270,9 @@ export const Metricas: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText(/user growth/i, {}, { timeout: 8000 })).toBeInTheDocument()
-    await expect(await canvas.findByText(/1,284/, {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect((await canvas.findAllByText(/1,284/, {}, { timeout: 8000 })).length).toBeGreaterThan(0)
+    await expect(await canvas.findByText(/ceramic minimal watch|reloj cerámico minimal/i, {}, { timeout: 8000 })).toBeInTheDocument()
+    await expect((await canvas.findAllByRole('img', {}, { timeout: 8000 })).length).toBeGreaterThan(0)
     await expect(await canvas.findByRole('button', { name: /^7 days$/i }, { timeout: 12_000 })).toBeInTheDocument()
   },
 }

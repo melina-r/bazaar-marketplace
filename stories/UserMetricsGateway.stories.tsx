@@ -26,7 +26,7 @@ export const ParserYQueryParams: Story = {
     await expect(q7.startDate < q7.endDate).toBe(true)
 
     const q90 = userMetricsParamsForPeriod('90d', new Date('2025-05-12T12:00:00.000Z'))
-    await expect(q90.interval).toBe('weekly')
+    await expect(q90.interval).toBe('daily')
 
     const parsed = parseUserMetricsGatewayResponse({
       total_users_overall: 10,

@@ -6,6 +6,7 @@
 
 import type { AdminProductRow, ProductRowSecondaryAction, ProductRowStatus } from '@/app/components/table/product-table/ui/ProductRow'
 import type { BffPaginatedList } from '@/app/lib/gateway/bff-paginated-list'
+import { MARKETPLACE_CURRENCY } from '@/app/lib/marketplace-currency'
 import { PRODUCT_CATEGORY_KEYS, type ProductCategoryKey } from '@/app/lib/products/product-category'
 import { z } from 'zod'
 
@@ -69,7 +70,7 @@ function gatewayDtoToAdminRow(dto: z.infer<typeof adminProductRowSchema>): Admin
     secondaryAction: rowSecondary(dto),
     categoryKey: dto.category as ProductCategoryKey,
     sellerId: dto.sellerId,
-    currency: 'ARS',
+    currency: MARKETPLACE_CURRENCY,
     imageUrl: imageUrl && imageUrl.length > 0 ? imageUrl : undefined,
     priceCents: unitPriceToPriceCents(dto.unitPrice),
   }

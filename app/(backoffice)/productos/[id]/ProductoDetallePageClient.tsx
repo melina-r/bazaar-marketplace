@@ -21,7 +21,12 @@ import {
 } from '@/app/components/product-detail'
 import { applyProductAdminStateChange } from '@/app/components/product-detail/product-admin-state'
 import { ProductStatusHistorySection } from '@/app/components/product-detail/ProductStatusHistorySection'
+import {
+  SellerAdminModerationDialog,
+  type SellerAdminModerationMode,
+} from '@/app/components/product-detail/SellerAdminModerationDialog'
 import { bffFetch } from '@/app/lib/api/fetch'
+import { setAdminSellerAdminStatus } from '@/app/lib/admin-seller-moderation'
 import {
   draftToAdminUpdateProductRequest,
   MISSING_PUT_BASELINE_ERROR,
@@ -63,6 +68,10 @@ type ProductoDetalleLoadedProps = {
   notifySaveResult: (payload: SaveFeedbackPayload) => void
 }
 
+type SellerModerationState =
+  | { open: false }
+  | { open: true; sellerId: string; sellerName: string; mode: SellerAdminModerationMode }
+
 function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: ProductoDetalleLoadedProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -72,8 +81,56 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
   const [draft, setDraft] = useState<ProductDetailDraft>(pristine)
   const [editing, setEditing] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [sellerModeration, setSellerModeration] = useState<SellerModerationState>({ open: false })
 
   const sellerProfileQuery = useSellerProfile(draft.sellerId)
+
+  const sellerModerationMutation = useMutation({
+    mutationFn: async ({ sellerId, target }: { sellerId: string; target: 'allowed' | 'blocked' }) => {
+      await setAdminSellerAdminStatus(sellerId, target)
+    },
+    onSuccess: async (_, variables) => {
+      setSellerModeration({ open: false })
+      notifySaveResult({
+        severity: 'success',
+        message:
+          variables.target === 'blocked'
+            ? t('products.detail.seller.moderation.feedback.blocked')
+            : t('products.detail.seller.moderation.feedback.activated'),
+      })
+      if (draft.sellerId?.trim()) {
+        await queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.sellerProfileResolved(draft.sellerId.trim()),
+        })
+      }
+    },
+    onError: (e: unknown) => {
+      notifySaveResult({
+        severity: 'error',
+        message:
+          e instanceof Error && e.message
+            ? e.message
+            : t('products.detail.seller.moderation.feedback.failed'),
+      })
+    },
+  })
+
+  const openSellerModeration = useCallback(() => {
+    const sellerId = draft.sellerId?.trim()
+    if (!sellerId) return
+    const sellerName =
+      sellerProfileQuery.data?.displayName ??
+      t('products.detail.seller.profileFallback', { id: sellerId })
+    const mode: SellerAdminModerationMode =
+      sellerProfileQuery.data?.adminStatus === 'blocked' ? 'activate' : 'block'
+    setSellerModeration({ open: true, sellerId, sellerName, mode })
+  }, [draft.sellerId, sellerProfileQuery.data, t])
+
+  const confirmSellerModeration = useCallback(() => {
+    if (!sellerModeration.open) return
+    const target = sellerModeration.mode === 'block' ? 'blocked' : 'allowed'
+    sellerModerationMutation.mutate({ sellerId: sellerModeration.sellerId, target })
+  }, [sellerModeration, sellerModerationMutation])
 
   const saveMutation = useMutation({
     mutationFn: async (toSave: ProductDetailDraft) => {
@@ -167,6 +224,8 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
               profile: sellerProfileQuery.data,
               loading: sellerProfileQuery.isFetching && Boolean(draft.sellerId?.trim()),
               loadError: sellerProfileQuery.isError,
+              onModerationAction: draft.sellerId?.trim() ? openSellerModeration : undefined,
+              moderationLoading: sellerModerationMutation.isPending,
             }}
             pricing={{
               priceArs: draft.pricing.priceArs,
@@ -182,6 +241,17 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
 
         <ProductStatusHistorySection productId={productId} />
       </Stack>
+
+      {sellerModeration.open ? (
+        <SellerAdminModerationDialog
+          open
+          sellerName={sellerModeration.sellerName}
+          mode={sellerModeration.mode}
+          loading={sellerModerationMutation.isPending}
+          onClose={() => setSellerModeration({ open: false })}
+          onConfirm={confirmSellerModeration}
+        />
+      ) : null}
 
       <UnsavedChangesBar
         open={editing && dirty}

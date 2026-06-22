@@ -57,16 +57,28 @@ const DASHBOARD_MICROSERVICE_PROBE_SLOTS = [
     bffUrl: bffGatewayAdminReadyzPath('wishlists'),
   },
   {
+    probeKey: 'orders' as const,
+    kind: 'orders' as const,
+    nameKey: 'dashboard.microservices.services.orders' as TranslationKey,
+    bffUrl: bffGatewayAdminReadyzPath('orders'),
+  },
+  {
+    probeKey: 'reviews' as const,
+    kind: 'reviews' as const,
+    nameKey: 'dashboard.microservices.services.reviews' as TranslationKey,
+    bffUrl: bffGatewayAdminReadyzPath('reviews'),
+  },
+  {
     probeKey: 'payments' as const,
     kind: 'payments' as const,
     nameKey: 'dashboard.microservices.services.payments' as TranslationKey,
     bffUrl: bffGatewayAdminReadyzPath('payments'),
   },
   {
-    probeKey: 'orders' as const,
-    kind: 'orders' as const,
-    nameKey: 'dashboard.microservices.services.orders' as TranslationKey,
-    bffUrl: bffGatewayAdminReadyzPath('orders'),
+    probeKey: 'notifications' as const,
+    kind: 'notifications' as const,
+    nameKey: 'dashboard.microservices.services.notifications' as TranslationKey,
+    bffUrl: bffGatewayAdminReadyzPath('notifications'),
   },
 ] as const
 

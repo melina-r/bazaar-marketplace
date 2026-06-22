@@ -226,6 +226,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/metrics/top-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ranking de productos más vendidos por cantidad, paginado (admin) */
+        get: operations["AdminOrdersController_getTopSellingProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/orders/{order_id}/history": {
         parameters: {
             query?: never;
@@ -252,6 +269,74 @@ export interface paths {
         };
         /** Detalle de una orden por ID (admin) */
         get: operations["AdminOrdersController_adminGetOrderById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/user-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a paginated list of user profiles (Admin only) */
+        get: operations["AdminProfilesController_adminGetUserProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/user-profiles/{user_profile_id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a user profile (Admin only) */
+        post: operations["AdminProfilesController_adminBlockUserProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/user-profiles/{user_profile_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a user profile (Admin only) */
+        post: operations["AdminProfilesController_adminActivateUserProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/metrics/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Métricas de usuarios agregadas por intervalo (Admin only) */
+        get: operations["AdminProfilesController_adminGetUserMetrics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -401,74 +486,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/user-profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a paginated list of user profiles (Admin only) */
-        get: operations["ProfilesController_adminGetUserProfiles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/user-profiles/{user_profile_id}/block": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Block a user profile (Admin only) */
-        post: operations["ProfilesController_adminBlockUserProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/user-profiles/{user_profile_id}/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Activate a user profile (Admin only) */
-        post: operations["ProfilesController_adminActivateUserProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/metrics/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Métricas de usuarios agregadas por intervalo (Admin only) */
-        get: operations["ProfilesController_adminGetUserMetrics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/orders/checkout": {
         parameters: {
             query?: never;
@@ -480,6 +497,23 @@ export interface paths {
         put?: never;
         /** Iniciar checkout del carrito del usuario autenticado (comprador) */
         post: operations["OrdersController_createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{order_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reintenta el pago de una orden pendiente (comprador) */
+        post: operations["OrdersController_requestPaymentForOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -529,6 +563,23 @@ export interface paths {
         };
         /** Historial de estados de una orden (comprador) */
         get: operations["OrdersController_getOrderHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fulfillments/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar fulfillments del usuario (vendedor) */
+        get: operations["FulfillmentsController_getMyFulfillments"];
         put?: never;
         post?: never;
         delete?: never;
@@ -750,6 +801,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a push notification device token */
+        post: operations["DevicesController_registerDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{pushToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unregister a push notification device token */
+        delete: operations["DevicesController_unregisterDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments/events": {
         parameters: {
             query?: never;
@@ -777,6 +862,23 @@ export interface paths {
         put?: never;
         /** Create a new product review for a delivered order */
         post: operations["CustomerReviewsController_createProductReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product-reviews/by-order/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current buyer's product reviews for an order */
+        get: operations["CustomerReviewsController_listMyProductReviewsForOrder"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -828,6 +930,23 @@ export interface paths {
         put?: never;
         /** Create a new seller review for a delivered order */
         post: operations["CustomerSellerReviewsController_createSellerReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/seller-reviews/by-order/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current buyer's seller reviews for an order */
+        get: operations["CustomerSellerReviewsController_listMySellerReviewsForOrder"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -968,6 +1087,19 @@ export interface components {
             ordersByInterval: {
                 [key: string]: number;
             };
+            /** @description Monto transaccionado por clave de intervalo (día / semana / mes / año). */
+            amountTransactedByInterval: {
+                [key: string]: number;
+            };
+        };
+        ProductSalesEntryResponseDto: {
+            productId: string;
+            title: string;
+            unitsSold: number;
+        };
+        TopSellingProductsResponseDto: {
+            data: components["schemas"]["ProductSalesEntryResponseDto"][];
+            pagination: components["schemas"]["PaginationResponseDto"];
         };
         OrderHistoryEventResponseDto: {
             /** @description Nivel del evento (order / fulfillment). */
@@ -1013,6 +1145,49 @@ export interface components {
             updatedAt: string;
             items: components["schemas"]["OrderItemResponseDto"][];
             fulfillments: components["schemas"]["FulfillmentResponseDto"][];
+        };
+        PublicUserProfileResponseDto: {
+            id: number;
+            username: string;
+            firstName: string;
+            lastName: string;
+            imageUri: string;
+            /** Format: date-time */
+            since: string;
+        };
+        FullDataUserProfileResponseDto: {
+            id: number;
+            userId: string;
+            username: string;
+            email: string;
+            firstName: string;
+            lastName: string;
+            imageUri: string;
+            dni: string;
+            location: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @default false */
+            isBlocked: boolean;
+        };
+        MultipleUserProfilesResponseDto: {
+            /** @description Elementos de la página actual; cada ítem puede ser vista pública o datos completos según el upstream. */
+            data: (components["schemas"]["PublicUserProfileResponseDto"] | components["schemas"]["FullDataUserProfileResponseDto"])[];
+            /** @description Índice de página (base 1). */
+            page: number;
+            /** @description Tamaño de página. */
+            pageSize: number;
+            /** @description Total de filas que cumplen el filtro (todas las páginas). */
+            count: number;
+        };
+        UserMetricsResponseDto: {
+            total_users_overall: number;
+            /** @description Conteos por clave de intervalo (p. ej. fecha o bucket). */
+            total_users_by_interval: {
+                [key: string]: number;
+            };
         };
         ProductDetailResponseDto: {
             id: number;
@@ -1096,32 +1271,6 @@ export interface components {
             /** @default  */
             location: string;
         };
-        PublicUserProfileResponseDto: {
-            id: number;
-            username: string;
-            firstName: string;
-            lastName: string;
-            imageUri: string;
-            /** Format: date-time */
-            since: string;
-        };
-        FullDataUserProfileResponseDto: {
-            id: number;
-            userId: string;
-            username: string;
-            email: string;
-            firstName: string;
-            lastName: string;
-            imageUri: string;
-            dni: string;
-            location: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            /** @default false */
-            isBlocked: boolean;
-        };
         SingleUserProfileResponseDto: {
             data: components["schemas"]["PublicUserProfileResponseDto"] | components["schemas"]["FullDataUserProfileResponseDto"];
         };
@@ -1143,23 +1292,6 @@ export interface components {
             /** Format: binary */
             file?: string;
         };
-        MultipleUserProfilesResponseDto: {
-            /** @description Elementos de la página actual; cada ítem puede ser vista pública o datos completos según el upstream. */
-            data: (components["schemas"]["PublicUserProfileResponseDto"] | components["schemas"]["FullDataUserProfileResponseDto"])[];
-            /** @description Índice de página (base 1). */
-            page: number;
-            /** @description Tamaño de página. */
-            pageSize: number;
-            /** @description Total de filas que cumplen el filtro (todas las páginas). */
-            count: number;
-        };
-        UserMetricsResponseDto: {
-            total_users_overall: number;
-            /** @description Conteos por clave de intervalo (p. ej. fecha o bucket). */
-            total_users_by_interval: {
-                [key: string]: number;
-            };
-        };
         CheckoutRequestDto: {
             /** @description Dirección de envío del comprador. */
             shippingAddress: string;
@@ -1173,6 +1305,30 @@ export interface components {
             /** @description Link de pago generado por el servicio de Pagos. */
             paymentLink: string;
         };
+        RequestPaymentLinkRequestDto: {
+            /** @description URL de redirección tras pago exitoso (provista al checkout de Pagos). */
+            successUrl: string;
+            /** @description URL de redirección tras cancelar el pago. */
+            cancelUrl: string;
+        };
+        SaleSummaryResponseDto: {
+            id: number;
+            orderId: number;
+            buyerId: string;
+            /** @description Estado visible de la venta/fulfillment. */
+            status: string;
+            trackingCode?: Record<string, never> | null;
+            shippingAddress: string;
+            totalAmount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SalesListResponseDto: {
+            data: components["schemas"]["SaleSummaryResponseDto"][];
+            pagination: components["schemas"]["PaginationResponseDto"];
+        };
         FulfillmentDetailResponseDto: {
             id: number;
             orderId: number;
@@ -1181,6 +1337,8 @@ export interface components {
             status: string;
             trackingCode?: Record<string, never> | null;
             shippingAddress: string;
+            buyerName: string;
+            totalAmount: number;
             items: components["schemas"]["OrderItemResponseDto"][];
             /** Format: date-time */
             createdAt: string;
@@ -1193,8 +1351,9 @@ export interface components {
         };
         CartItemResponseDto: {
             id: string;
-            userId: string;
+            userProfileId: string;
             productId: string;
+            sellerId: string;
             quantity: number;
             title: string;
             unitPrice: number;
@@ -1231,8 +1390,23 @@ export interface components {
         WishlistItemsResponseDto: {
             data: components["schemas"]["WishlistItemResponseDto"][];
         };
+        WishlistItemEnrichedResponseDto: {
+            id: string;
+            productId: string;
+            title: string;
+            unitPrice: number;
+            imageUris: string[];
+            stock: number;
+            status: string;
+        };
+        WishlistItemsEnrichedResponseDto: {
+            data: components["schemas"]["WishlistItemEnrichedResponseDto"][];
+        };
         AddWishlistItemRequestDto: {
             productId: string;
+        };
+        RegisterDeviceTokenRequestDto: {
+            pushToken: string;
         };
         CreateProductReviewRequestDto: {
             orderId: string;
@@ -1254,6 +1428,9 @@ export interface components {
         };
         SingleProductReviewResponseDto: {
             data: components["schemas"]["ProductReviewResponseDto"];
+        };
+        ProductReviewsByOrderResponseDto: {
+            data: components["schemas"]["ProductReviewResponseDto"][];
         };
         ProductReviewRatingDto: {
             averageScore: number;
@@ -1293,6 +1470,9 @@ export interface components {
         };
         SingleSellerReviewResponseDto: {
             data: components["schemas"]["SellerReviewResponseDto"];
+        };
+        SellerReviewsByOrderResponseDto: {
+            data: components["schemas"]["SellerReviewResponseDto"][];
         };
         SellerReviewRatingDto: {
             averageScore: number;
@@ -1449,6 +1629,8 @@ export interface operations {
             query?: {
                 page?: number;
                 pageSize?: number;
+                /** @description Búsqueda libre por título del producto (1 a 120 caracteres). */
+                query?: string;
             };
             header: {
                 /** @description ID del usuario inyectado por el API Gateway */
@@ -1691,7 +1873,8 @@ export interface operations {
             query?: {
                 page?: number;
                 pageSize?: number;
-                status?: string;
+                status?: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED" | "REFUND_IN_PROGRESS" | "REFUND_PROCESSED" | "DELIVERED";
+                orderId?: string;
             };
             header: {
                 /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
@@ -1754,6 +1937,55 @@ export interface operations {
                 };
             };
             /** @description Parámetros inválidos (rango de fechas o interval). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminOrdersController_getTopSellingProducts: {
+        parameters: {
+            query: {
+                /** @description Inicio del rango (ISO 8601). */
+                startDate: string;
+                /** @description Fin del rango (ISO 8601). */
+                endDate: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopSellingProductsResponseDto"];
+                };
+            };
+            /** @description Parámetros inválidos (rango de fechas o paginado). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1841,6 +2073,181 @@ export interface operations {
             };
             /** @description Order not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminProfilesController_adminGetUserProfiles: {
+        parameters: {
+            query?: {
+                /** @description Índice de página (base 1). */
+                page?: number;
+                /** @description Tamaño de página. Páginas totales ≈ ceil(count / pageSize). */
+                pageSize?: number;
+                /** @description Filtro por nombre, apellido, nombre completo o email (según el upstream). */
+                name?: string;
+            };
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipleUserProfilesResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminProfilesController_adminBlockUserProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                user_profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil bloqueado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminProfilesController_adminActivateUserProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                user_profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil activado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminProfilesController_adminGetUserMetrics: {
+        parameters: {
+            query: {
+                /** @description Inicio del rango (ISO 8601). */
+                startDate: string;
+                /** @description Fin del rango (ISO 8601). */
+                endDate: string;
+                interval: "daily" | "weekly" | "monthly" | "yearly";
+            };
+            header: {
+                /** @description ID del usuario inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMetricsResponseDto"];
+                };
+            };
+            /** @description Sin rol admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2190,6 +2597,15 @@ export interface operations {
                     "application/json": components["schemas"]["SingleUserProfileResponseDto"];
                 };
             };
+            /** @description Caller profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
             /** @description User profile not found */
             404: {
                 headers: {
@@ -2238,153 +2654,13 @@ export interface operations {
                     "application/json": components["schemas"]["SingleUserProfileResponseDto"];
                 };
             };
-            /** @description Validation error (upstream) */
-            422: {
+            /** @description Caller profile not found or blocked */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_adminGetUserProfiles: {
-        parameters: {
-            query?: {
-                /** @description Índice de página (base 1). */
-                page?: number;
-                /** @description Tamaño de página. Páginas totales ≈ ceil(count / pageSize). */
-                pageSize?: number;
-                /** @description Filtro por nombre (según el upstream). */
-                name?: string;
-                /** @description Filtro por email. */
-                email?: string;
-            };
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MultipleUserProfilesResponseDto"];
-                };
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_adminBlockUserProfile: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path: {
-                user_profile_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Perfil bloqueado */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_adminActivateUserProfile: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path: {
-                user_profile_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Perfil activado */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error (upstream) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ProfilesController_adminGetUserMetrics: {
-        parameters: {
-            query: {
-                /** @description Inicio del rango (ISO 8601). */
-                startDate: string;
-                /** @description Fin del rango (ISO 8601). */
-                endDate: string;
-                interval: "daily" | "weekly" | "monthly" | "yearly";
-            };
-            header: {
-                /** @description ID del usuario inyectado por el API Gateway */
-                "X-User-ID": string;
-                /** @description Rol del usuario inyectado por el API Gateway */
-                "X-User-Role": "customer" | "admin" | "superadmin";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserMetricsResponseDto"];
                 };
             };
             /** @description Validation error (upstream) */
@@ -2444,12 +2720,60 @@ export interface operations {
             };
         };
     };
+    OrdersController_requestPaymentForOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPaymentLinkRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error (upstream) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     OrdersController_listMyOrders: {
         parameters: {
             query?: {
                 page?: number;
                 pageSize?: number;
-                status?: string;
+                status?: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED" | "REFUND_IN_PROGRESS" | "REFUND_PROCESSED" | "DELIVERED";
             };
             header: {
                 /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
@@ -2566,6 +2890,43 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
+            };
+        };
+    };
+    FulfillmentsController_getMyFulfillments: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: "CONFIRMED" | "PREPARING" | "SHIPPED" | "DELIVERED";
+            };
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesListResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2780,7 +3141,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar el carrito. */
+            /** @description Solo usuarios con rol customer o admin pueden operar el carrito. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2829,7 +3190,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar el carrito. */
+            /** @description Solo usuarios con rol customer o admin pueden operar el carrito. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2882,7 +3243,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar el carrito. */
+            /** @description Solo usuarios con rol customer o admin pueden operar el carrito. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2937,7 +3298,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar el carrito. */
+            /** @description Solo usuarios con rol customer o admin pueden operar el carrito. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2997,7 +3358,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar el carrito. */
+            /** @description Solo usuarios con rol customer o admin pueden operar el carrito. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3055,7 +3416,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            /** @description Solo usuarios con rol customer o admin pueden operar la lista de deseos. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3094,7 +3455,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WishlistItemsResponseDto"];
+                    "application/json": components["schemas"]["WishlistItemsEnrichedResponseDto"];
                 };
             };
             /** @description User profile not found or blocked */
@@ -3104,7 +3465,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            /** @description Solo usuarios con rol customer o admin pueden operar la lista de deseos. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3157,7 +3518,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            /** @description Solo usuarios con rol customer o admin pueden operar la lista de deseos. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3208,7 +3569,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden operar la lista de deseos. */
+            /** @description Solo usuarios con rol customer o admin pueden operar la lista de deseos. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3240,7 +3601,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                service: "products" | "profiles" | "carts" | "wishlists";
+                service: "products" | "profiles" | "carts" | "wishlists" | "orders" | "reviews" | "payments" | "notifications";
             };
             cookie?: never;
         };
@@ -3274,7 +3635,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                service: "products" | "profiles" | "carts" | "wishlists";
+                service: "products" | "profiles" | "carts" | "wishlists" | "orders" | "reviews" | "payments" | "notifications";
             };
             cookie?: never;
         };
@@ -3296,6 +3657,76 @@ export interface operations {
             };
             /** @description Falta la URL del upstream en configuración */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DevicesController_registerDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDeviceTokenRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Device token registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de Firebase inválido o expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Perfil no encontrado o bloqueado */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DevicesController_unregisterDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pushToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Device token unregistered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de Firebase inválido o expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Perfil no encontrado o bloqueado */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3357,7 +3788,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden crear reviews de productos. */
+            /** @description Solo usuarios con rol customer o admin pueden crear reviews de productos. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3372,6 +3803,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
+            };
+        };
+    };
+    CustomerReviewsController_listMyProductReviewsForOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReviewsByOrderResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo usuarios con rol customer o admin pueden crear reviews de productos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3455,7 +3928,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Solo usuarios con rol customer pueden crear reviews de vendedores. */
+            /** @description Solo usuarios con rol customer o admin pueden crear reviews de vendedores. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3470,6 +3943,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
+            };
+        };
+    };
+    CustomerSellerReviewsController_listMySellerReviewsForOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ID del usuario (Firebase UID) inyectado por el API Gateway */
+                "X-User-ID": string;
+                /** @description ID del perfil del usuario inyectado por el API Gateway */
+                "X-User-Profile-ID": string;
+                /** @description Rol del usuario inyectado por el API Gateway */
+                "X-User-Role": "customer" | "admin" | "superadmin";
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReviewsByOrderResponseDto"];
+                };
+            };
+            /** @description User profile not found or blocked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo usuarios con rol customer o admin pueden crear reviews de vendedores. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
