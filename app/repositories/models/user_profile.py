@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.repositories.models.base_model import AutoDateTime, Base, IntPK, Str
+from app.repositories.models.base_model import AutoDateTime, Base, IntPK, LargeStr, Str
 from app.services.models.update_user_profile_data import UpdateUserProfileData
 from app.services.models.user_profile_status import UserProfileStatus
 
@@ -20,6 +20,7 @@ class UserProfile(Base):
     image_uri: Mapped[Str]
     dni: Mapped[Str]
     location: Mapped[Str]
+    description: Mapped[LargeStr]
     status: Mapped[Str]
 
     created_at: Mapped[AutoDateTime]
@@ -35,6 +36,7 @@ class UserProfile(Base):
         self.image_uri = update_data.image_uri() or self.image_uri
         self.dni = update_data.dni() or self.dni
         self.location = update_data.location() or self.location
+        self.description = update_data.description() or self.description
         self.updated_at = datetime.now(UTC)
 
     # ====================== BLOCK ====================== #

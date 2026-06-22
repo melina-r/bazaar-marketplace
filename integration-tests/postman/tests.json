@@ -221,6 +221,7 @@
 									"    // Validamos que la respuesta refleje los cambios usando el nodo \"data\"",
 									"    pm.expect(jsonData.data.location).to.eql(\"Córdoba\");",
 									"    pm.expect(jsonData.data.imageUri).to.eql(\"https://example.com/new_avatar.jpg\");",
+									"    pm.expect(jsonData.data.description).to.eql(\"Vendo productos reacondicionados\");",
 									"});"
 								],
 								"type": "text/javascript",
@@ -274,6 +275,11 @@
 									"key": "dni",
 									"value": "12345678",
 									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Vendo productos reacondicionados",
+									"type": "text"
 								}
 							]
 						},
@@ -307,6 +313,8 @@
 									"    // Verificamos que los cambios del PUT sigan ahí",
 									"    pm.expect(jsonData.data.location).to.eql(\"Córdoba\");",
 									"    pm.expect(jsonData.data.imageUri).to.eql(\"https://example.com/new_avatar.jpg\");",
+									"    // La descripción seteada en el PUT debe haber persistido",
+									"    pm.expect(jsonData.data.description).to.eql(\"Vendo productos reacondicionados\");",
 									"    // Verificamos que el ID siga siendo el mismo",
 									"    pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"saved_profile_id\"));",
 									"});"

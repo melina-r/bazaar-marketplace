@@ -50,6 +50,7 @@ class TestUserProfileRouter:
             "imageUri": "http://example.com/image.jpg",
             "dni": "41234567",
             "location": "Buenos Aires",
+            "description": "Vendo electrónica reacondicionada",
         }
 
         response = api_client.post(
@@ -74,6 +75,7 @@ class TestUserProfileRouter:
                 "imageUri": create_user_profile_request["imageUri"],
                 "dni": create_user_profile_request["dni"],
                 "location": create_user_profile_request["location"],
+                "description": create_user_profile_request["description"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
                 "isBlocked": False,
@@ -105,6 +107,7 @@ class TestUserProfileRouter:
                 "imageUri": "",
                 "dni": "",
                 "location": "",
+                "description": "",
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
                 "isBlocked": False,
@@ -240,6 +243,7 @@ class TestUserProfileRouter:
             "imageUri": "http://example.com.ar/image.jpg",
             "dni": "41234567",
             "location": "Mendoza",
+            "description": "Atención personalizada y envíos a todo el país",
         }
 
         response = api_client.put(
@@ -263,6 +267,7 @@ class TestUserProfileRouter:
                 "imageUri": update_user_profile_request["imageUri"],
                 "dni": update_user_profile_request["dni"],
                 "location": update_user_profile_request["location"],
+                "description": update_user_profile_request["description"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
                 "isBlocked": False,
@@ -577,6 +582,7 @@ class TestUserProfileRouter:
             "imageUri": "http://example.com/image.jpg",
             "dni": "41234567",
             "location": "Buenos Aires",
+            "description": "Vendo electrónica reacondicionada",
         }
 
         response = api_client.post(
@@ -609,6 +615,7 @@ class TestUserProfileRouter:
                 "imageUri": create_user_profile_request["imageUri"],
                 "dni": create_user_profile_request["dni"],
                 "location": create_user_profile_request["location"],
+                "description": create_user_profile_request["description"],
                 "createdAt": response.json()["data"]["createdAt"],
                 "updatedAt": response.json()["data"]["updatedAt"],
                 "isBlocked": False,

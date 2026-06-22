@@ -54,6 +54,7 @@ class TestUserProfileService:
             image_uri="http://example.com/image.jpg",
             dni="41234567",
             location="Buenos Aires",
+            description="Vendo productos de electrónica",
         )
 
     def _another_create_user_profile_data(self) -> CreateUserProfileData:
@@ -65,6 +66,7 @@ class TestUserProfileService:
             image_uri="http://example.com.ar/image.jpg",
             dni="41234568",
             location="Mendoza",
+            description="Artículos del hogar",
         )
 
     # ====================== TESTS - CREATE USER PROFILE ====================== #
@@ -85,6 +87,7 @@ class TestUserProfileService:
         assert created_user_profile.image_uri == user_profile_data.image_uri()
         assert created_user_profile.dni == user_profile_data.dni()
         assert created_user_profile.location == user_profile_data.location()
+        assert created_user_profile.description == user_profile_data.description()
         assert created_user_profile.status == UserProfileStatus.ACTIVE
         assert created_user_profile.created_at is not None
         assert created_user_profile.updated_at is not None
@@ -110,6 +113,7 @@ class TestUserProfileService:
             image_uri="http://example.com.ar/image.jpg",
             dni="41234568",
             location="Mendoza",
+            description="Ahora vendo indumentaria",
         )
 
         updated_user_profile = self._user_profile_service.update_user_profile(
@@ -126,6 +130,7 @@ class TestUserProfileService:
         assert updated_user_profile.image_uri == update_user_profile_data.image_uri()
         assert updated_user_profile.dni == update_user_profile_data.dni()
         assert updated_user_profile.location == update_user_profile_data.location()
+        assert updated_user_profile.description == update_user_profile_data.description()
         assert updated_user_profile.status == UserProfileStatus.ACTIVE
         assert updated_user_profile.created_at == created_at
         assert updated_user_profile.updated_at != updated_at
@@ -139,6 +144,7 @@ class TestUserProfileService:
             image_uri="http://example.com.ar/image.jpg",
             dni="41234568",
             location="Mendoza",
+            description="Ahora vendo indumentaria",
         )
 
         with pytest.raises(NotFoundError, match="User profile '9999' not found"):
@@ -165,6 +171,7 @@ class TestUserProfileService:
             image_uri="http://example.com.ar/image.jpg",
             dni="41234568",
             location="Mendoza",
+            description="Ahora vendo indumentaria",
         )
 
         with pytest.raises(
@@ -458,6 +465,7 @@ class TestUserProfileService:
             image_uri="http://example.com/mdiaz.jpg",
             dni="41234569",
             location="Cordoba",
+            description="Productos de bazar",
         )
 
         self._user_profile_service.create_user_profile(
@@ -515,6 +523,7 @@ class TestUserProfileService:
             image_uri="http://example.com/mmorales.jpg",
             dni="41234570",
             location="Rosario",
+            description="Indumentaria y accesorios",
         )
 
         created_user_profile = self._user_profile_service.create_user_profile(

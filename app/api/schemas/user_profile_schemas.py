@@ -21,6 +21,7 @@ class CreateUserProfileRequestSchema(BaseModel):
     image_uri: str = Field(default="")
     dni: str = Field(default="")
     location: str = Field(default="")
+    description: str = Field(default="")
 
 
 class UpdateUserProfileRequestSchema(BaseModel):
@@ -37,6 +38,7 @@ class UpdateUserProfileRequestSchema(BaseModel):
     image_uri: str = Field(default="")
     dni: str = Field(default="")
     location: str = Field(default="")
+    description: str = Field(default="")
     image: UploadFile | None = Field(default=None)
 
 
@@ -48,6 +50,7 @@ class PublicUserProfileResponseSchema(BaseModel):
     first_name: str
     last_name: str
     image_uri: str
+    description: str
     since: datetime
 
     @classmethod
@@ -58,6 +61,7 @@ class PublicUserProfileResponseSchema(BaseModel):
             first_name=user_profile.first_name,
             last_name=user_profile.last_name,
             image_uri=user_profile.image_uri,
+            description=user_profile.description,
             since=user_profile.created_at,
         )
 
@@ -74,6 +78,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
     image_uri: str
     dni: str
     location: str
+    description: str
     created_at: datetime
     updated_at: datetime
     isBlocked: bool = Field(default=False, alias="isBlocked")
@@ -90,6 +95,7 @@ class FullDataUserProfileResponseSchema(BaseModel):
             image_uri=user_profile.image_uri,
             dni=user_profile.dni,
             location=user_profile.location,
+            description=user_profile.description,
             created_at=user_profile.created_at,
             updated_at=user_profile.updated_at,
             isBlocked=user_profile.status.upper() == "BLOCKED",

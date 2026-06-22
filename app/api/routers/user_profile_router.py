@@ -39,6 +39,7 @@ def create_user_profile(
             image_uri=user_profile_data.image_uri,
             dni=user_profile_data.dni,
             location=user_profile_data.location,
+            description=user_profile_data.description,
         ),
     )
     return SingleUserProfileResponseSchema(
@@ -74,6 +75,7 @@ def update_user_profile(
             image_uri=image_uri,
             dni=payload.dni,
             location=payload.location,
+            description=payload.description,
         ),
     )
     return SingleUserProfileResponseSchema(

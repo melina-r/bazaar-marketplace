@@ -48,6 +48,7 @@ class UserProfileRepository:
             image_uri=user_profile_data.image_uri(),
             dni=user_profile_data.dni(),
             location=user_profile_data.location(),
+            description=user_profile_data.description(),
             status=UserProfileStatus.ACTIVE,
         )
 

@@ -10,6 +10,7 @@ class UpdateUserProfileData:
         image_uri: str,
         dni: str,
         location: str,
+        description: str,
     ) -> None:
         self._username = username
         self._email = email
@@ -18,6 +19,7 @@ class UpdateUserProfileData:
         self._image_uri = image_uri
         self._dni = dni
         self._location = location
+        self._description = description
 
     # ====================== ACCESSING ====================== #
 
@@ -41,3 +43,6 @@ class UpdateUserProfileData:
 
     def location(self) -> str:
         return self._location
+
+    def description(self) -> str:
+        return self._description

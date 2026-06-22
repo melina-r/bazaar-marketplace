@@ -639,6 +639,11 @@
             "type": "string",
             "title": "Location",
             "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
           }
         },
         "type": "object",
@@ -682,6 +687,10 @@
             "type": "string",
             "title": "Location"
           },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -709,6 +718,7 @@
           "imageUri",
           "dni",
           "location",
+          "description",
           "createdAt",
           "updatedAt"
         ],
@@ -797,6 +807,10 @@
             "type": "string",
             "title": "Imageuri"
           },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
           "since": {
             "type": "string",
             "format": "date-time",
@@ -810,6 +824,7 @@
           "firstName",
           "lastName",
           "imageUri",
+          "description",
           "since"
         ],
         "title": "PublicUserProfileResponseSchema"
@@ -869,6 +884,11 @@
           "location": {
             "type": "string",
             "title": "Location",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
             "default": ""
           },
           "image": {
