@@ -9,6 +9,7 @@ from app.repositories.models.order import Order
 from app.repositories.models.order_item import OrderItem
 from app.repositories.order_repository import OrderRepository
 from app.services.models.metrics_interval import MetricsInterval
+from app.services.models.order_actor_type import OrderActorType
 from app.services.models.order_metrics_result import OrderMetricsResult
 from app.services.models.order_status import OrderStatus
 from app.services.models.product_sales_entry import ProductSalesEntry
@@ -43,8 +44,8 @@ class OrderService:
     def get_order_by_id(self, order_id: int) -> Order:
         return self._order_repo.get_by_id(order_id)
 
-    def get_active_pending_order_for_buyer(self, buyer_id: str) -> Order | None:
-        return self._order_repo.get_active_by_buyer(buyer_id)
+    def count_pending_orders_for_buyer(self, buyer_id: str) -> int:
+        return self._order_repo.count_active_by_buyer(buyer_id)
 
     # ====================== QUERYING - ADMIN ====================== #
 
@@ -137,20 +138,12 @@ class OrderService:
             )
         )
 
-    def list_expired_pending_orders(self, before: datetime) -> list[Order]:
-        return self._order_repo.list_expired_pending_for_ttl(before)
-
-    def cancel_expired_order(self, order_id: int) -> None:
-        order = self._order_repo.get_by_id(order_id)
-        order.advance_to_cancelled()
-        self._order_repo.save(order)
-
     def confirm_order(self, order_id: int) -> None:
         order = self._order_repo.get_by_id(order_id)
         order.advance_to_confirmed()
         self._order_repo.save(order)
 
-    def reject_order(self, order_id: int) -> None:
+    def reject_order(self, order_id: int, actor_type: OrderActorType) -> None:
         order = self._order_repo.get_by_id(order_id)
-        order.advance_to_rejected()
+        order.advance_to_rejected(actor_type)
         self._order_repo.save(order)

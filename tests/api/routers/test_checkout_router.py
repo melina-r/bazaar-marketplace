@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -130,10 +132,18 @@ class TestCheckoutRouter:
             "instance": "/orders/checkout",
         }
 
-    def test_post_checkout_returns_502_when_payments_unavailable_and_stock_is_not_released(
+    def test_post_checkout_returns_502_when_payments_unavailable_and_releases_stock(
         self, httpx_mock: HTTPXMock
     ) -> None:
         self._payments_api.configure(status_code=500)
+        stock_locks_release_url = (
+            f"{environment_configuration.products_service_url}/internal/products/stock-locks/"
+        )
+        httpx_mock.add_response(
+            url=re.compile(self._products_api.release_url_pattern()),
+            method="DELETE",
+            status_code=204,
+        )
 
         response = self._client.post(
             "/orders/checkout",
@@ -144,15 +154,12 @@ class TestCheckoutRouter:
         assert response.url == f"{APPLICATION_URL}/orders/checkout"
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
         assert response.headers["Content-Type"] == "application/problem+json"
-        stock_locks_release_url = (
-            f"{environment_configuration.products_service_url}/internal/products/stock-locks/"
-        )
         delete_requests = [
             req
             for req in httpx_mock.get_requests()
             if req.method == "DELETE" and str(req.url).startswith(stock_locks_release_url)
         ]
-        assert len(delete_requests) == 0
+        assert len(delete_requests) == 1
 
     def test_post_checkout_returns_400_when_shipping_address_missing(self) -> None:
         response = self._client.post(

@@ -8,7 +8,11 @@ from app.api.dependencies.checkout_service import CheckoutServiceDependency
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.notifications_client import NotificationsClientDependency
 from app.api.dependencies.user import UserDependency
-from app.api.schemas.checkout_schemas import CheckoutRequestSchema, CheckoutResponseSchema
+from app.api.schemas.checkout_schemas import (
+    CheckoutRequestSchema,
+    CheckoutResponseSchema,
+    RequestPaymentLinkRequestSchema,
+)
 from app.api.schemas.fulfillment_schemas import (
     OrderHistoryEventResponseSchema,
     OrderHistoryResponseSchema,
@@ -41,6 +45,23 @@ def create_checkout(
         shipping_address=body.shipping_address,
         success_url=body.success_url,
         cancel_url=body.cancel_url,
+    )
+    return CheckoutResponseSchema(order_id=order_id, payment_link=payment_link)
+
+
+@router.post(
+    "/{order_id}/checkout",
+    status_code=http_status.HTTP_200_OK,
+    summary="Reintenta el pago de una orden pendiente (comprador)",
+)
+def request_payment_for_order(
+    checkout_service: CheckoutServiceDependency,
+    user: UserDependency,
+    order_id: int,
+    body: RequestPaymentLinkRequestSchema,
+) -> CheckoutResponseSchema:
+    payment_link = checkout_service.request_payment_link_for_order(
+        user, order_id, body.success_url, body.cancel_url
     )
     return CheckoutResponseSchema(order_id=order_id, payment_link=payment_link)
 

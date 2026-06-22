@@ -1,6 +1,6 @@
 # ADR-004: TTL de órdenes PENDING via asyncio + lifespan de FastAPI
 
-- **Status**: Accepted (implementación postergada)
+- **Status**: Superseded by [[ADR-005]] (2026-06-21) — se eliminó el TTL job propio; Pagos notifica el vencimiento de sesión de Stripe reusando el callback `REJECTED` existente.
 - **Date**: 2026-05-26
 - **Related**: [[ADR-002]] (decremento duro de stock), [[ADR-003]] (saga del checkout)
 

@@ -9,12 +9,12 @@ class OrderMetricsResult:
         total_orders_overall: int,
         orders_by_status: dict[str, int],
         orders_by_interval: dict[str, int],
-        total_amount_transacted: Decimal,
+        amount_transacted_by_interval: dict[str, Decimal],
     ) -> None:
         self._total_orders_overall = total_orders_overall
         self._orders_by_status = orders_by_status
         self._orders_by_interval = orders_by_interval
-        self._total_amount_transacted = total_amount_transacted
+        self._amount_transacted_by_interval = amount_transacted_by_interval
 
     # ====================== ACCESSING ====================== #
 
@@ -27,5 +27,5 @@ class OrderMetricsResult:
     def orders_by_interval(self) -> dict[str, int]:
         return self._orders_by_interval
 
-    def total_amount_transacted(self) -> Decimal:
-        return self._total_amount_transacted
+    def amount_transacted_by_interval(self) -> dict[str, Decimal]:
+        return self._amount_transacted_by_interval

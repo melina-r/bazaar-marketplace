@@ -83,6 +83,7 @@ class TestFulfillmentService:
                 id_token_provider=GoogleIdTokenProvider(),
             ),
             notifications_client=_notifications_client,
+            max_pending_orders_per_buyer=5,
         )
         yield
 
