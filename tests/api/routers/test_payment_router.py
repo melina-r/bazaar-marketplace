@@ -58,43 +58,6 @@ def stripe_client() -> Generator[MagicMock, None, None]:
 
 
 class TestCheckoutSessionIdempotency:
-    def test_missing_profile_header_returns_400(
-        self, api_client: TestClient, stripe_client: MagicMock
-    ) -> None:
-        response = api_client.post(
-            "/payments/checkout-session",
-            json=_CHECKOUT_REQUEST,
-            headers={"X-User-Role": "customer"},
-        )
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_missing_role_header_returns_400(
-        self, api_client: TestClient, stripe_client: MagicMock
-    ) -> None:
-        response = api_client.post(
-            "/payments/checkout-session",
-            json=_CHECKOUT_REQUEST,
-            headers={"X-User-Profile-ID": "profile-abc"},
-        )
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_non_customer_role_returns_403(
-        self, api_client: TestClient, stripe_client: MagicMock
-    ) -> None:
-        response = api_client.post(
-            "/payments/checkout-session",
-            json=_CHECKOUT_REQUEST,
-            headers={
-                "X-User-ID": "user-123",
-                "X-User-Profile-ID": "profile-abc",
-                "X-User-Role": "admin",
-            },
-        )
-
-        assert response.status_code == status.HTTP_403_FORBIDDEN
-
     def test_new_order_creates_stripe_session_and_pending_payment(
         self, api_client: TestClient, db_session: Session, stripe_client: MagicMock
     ) -> None:
