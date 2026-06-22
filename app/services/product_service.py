@@ -85,6 +85,18 @@ class ProductService:
             sort=sort,
         )
 
+    def get_seller_listings(
+        self,
+        seller_id: str,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Product], int]:
+        return self._product_repository.get_seller_listings(
+            seller_id=seller_id,
+            page=page,
+            page_size=page_size,
+        )
+
     # ====================== MANAGING - ADMIN ====================== #
 
     def admin_update_product(

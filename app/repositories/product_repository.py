@@ -178,6 +178,24 @@ class ProductRepository:
 
         return items, total
 
+    # ====================== QUERYING - SELLER LISTINGS ====================== #
+
+    def get_seller_listings(
+        self,
+        seller_id: str,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Product], int]:
+        query = self._visible_products_query().filter(Product._seller_id == seller_id)
+        total = query.count()
+        items = (
+            query.order_by(Product._created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+            .all()
+        )
+        return items, total
+
     # ====================== PRIVATE - CATALOG QUERY HELPERS ====================== #
 
     def _visible_products_query(self) -> Query[Product]:

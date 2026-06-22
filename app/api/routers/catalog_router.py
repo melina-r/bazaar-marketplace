@@ -6,7 +6,7 @@ from fastapi.params import Depends
 
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.user import get_optional_user
-from app.api.schemas.catalog_schemas import CatalogItemResponseSchema, CatalogResponseSchema
+from app.api.schemas.catalog_schemas import ProductListItemResponseSchema, ProductListResponseSchema
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.services.models.catalog_sort import CatalogSort
 from app.services.models.product_category import ProductCategory
@@ -34,7 +34,7 @@ def get_catalog(
     min_price: Annotated[float | None, Query(ge=0, alias="minPrice")] = None,
     max_price: Annotated[float | None, Query(ge=0, alias="maxPrice")] = None,
     sort: Annotated[CatalogSort | None, Query()] = None,
-) -> CatalogResponseSchema:
+) -> ProductListResponseSchema:
     products, total = ProductService(db_session).get_catalog(
         user=user,
         page=page,
@@ -47,8 +47,8 @@ def get_catalog(
     )
 
     total_pages = ceil(total / page_size) if total > 0 else 0
-    return CatalogResponseSchema(
-        data=[CatalogItemResponseSchema.from_product(product) for product in products],
+    return ProductListResponseSchema(
+        data=[ProductListItemResponseSchema.from_product(product) for product in products],
         pagination=PaginationResponseSchema(
             page=page,
             page_size=page_size,

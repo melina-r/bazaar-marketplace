@@ -1,3 +1,4 @@
+from math import ceil
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Query, status
@@ -5,6 +6,8 @@ from fastapi import APIRouter, Form, Query, status
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.image_storage import ImageStorageDependency
 from app.api.dependencies.user import UserDependency
+from app.api.schemas.catalog_schemas import ProductListItemResponseSchema, ProductListResponseSchema
+from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.api.schemas.product_schemas import (
     CreateProductRequestSchema,
     MultipleProductsResponseSchema,
@@ -87,6 +90,36 @@ def update_product(
         ),
     )
     return SingleProductResponseSchema(data=ProductResponseSchema.from_product(product))
+
+
+@router.get(
+    "/products/seller/{seller_id}",
+    status_code=status.HTTP_200_OK,
+    summary="List the active, in-stock products published by a given seller",
+)
+def get_seller_listings(
+    db_session: DBSessionDependency,
+    seller_id: str,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50, alias="pageSize")] = 20,
+) -> ProductListResponseSchema:
+    products, total = ProductService(db_session).get_seller_listings(
+        seller_id=seller_id,
+        page=page,
+        page_size=page_size,
+    )
+
+    total_pages = ceil(total / page_size) if total > 0 else 0
+    return ProductListResponseSchema(
+        data=[ProductListItemResponseSchema.from_product(product) for product in products],
+        pagination=PaginationResponseSchema(
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+            has_more=page < total_pages,
+        ),
+    )
 
 
 @router.get(

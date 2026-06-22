@@ -11,7 +11,7 @@ from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
 from app.repositories.models.product import Product
 
 
-class CatalogItemResponseSchema(BaseModel):
+class ProductListItemResponseSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     id: int
@@ -26,7 +26,7 @@ class CatalogItemResponseSchema(BaseModel):
         return round(price, 2)
 
     @classmethod
-    def from_product(cls, product: Product) -> "CatalogItemResponseSchema":
+    def from_product(cls, product: Product) -> "ProductListItemResponseSchema":
         images = product.image_uris()
         return cls(
             id=product.id(),
@@ -38,6 +38,6 @@ class CatalogItemResponseSchema(BaseModel):
         )
 
 
-class CatalogResponseSchema(BaseModel):
-    data: list[CatalogItemResponseSchema]
+class ProductListResponseSchema(BaseModel):
+    data: list[ProductListItemResponseSchema]
     pagination: PaginationResponseSchema

@@ -2442,6 +2442,53 @@
 				"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 4: Seller Listings",
+			"item": [
+				{
+					"name": "4.1 GET /products/seller/{id} lists the seller's active products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Body has data array and pagination\", function () {",
+									"    pm.expect(jsonData.data).to.be.an('array');",
+									"    pm.expect(jsonData.pagination).to.have.property('page');",
+									"    pm.expect(jsonData.pagination).to.have.property('pageSize');",
+									"    pm.expect(jsonData.pagination).to.have.property('total');",
+									"});",
+									"pm.test(\"Seller's active product (productId1) is listed\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/seller/{{x-user-profile-id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"seller",
+								"{{x-user-profile-id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [
