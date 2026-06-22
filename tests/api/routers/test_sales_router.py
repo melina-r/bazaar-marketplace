@@ -89,6 +89,16 @@ class TestSalesRouter:
             )
         )
 
+    def _deliver(self, fulfillment_id: int, buyer_id: str | None = None) -> None:
+        self._client.put(f"/fulfillments/{fulfillment_id}/prepare", headers=self._seller_headers())
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/ship", headers=self._seller_headers(), json={}
+        )
+        self._client.put(
+            f"/fulfillments/{fulfillment_id}/confirm-delivery",
+            headers=self._buyer_headers(buyer_id),
+        )
+
     # ====================== TESTS - GET /sales/me ====================== #
 
     def test_list_my_sales_returns_paged_list_ordered_by_date_desc(
@@ -189,6 +199,53 @@ class TestSalesRouter:
                 "totalPages": 0,
                 "hasMore": False,
             },
+        }
+
+    # ====================== TESTS - GET /sales/{seller_id}/transactions-count ============= #
+
+    def test_transactions_count_counts_only_delivered_sales(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        delivered_id = self._confirmed_sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+        self._deliver(delivered_id, buyer_id=self._buyer_id(1))
+        self._confirmed_sale_for(mock_cart_clear, buyer_id=self._buyer_id(2))
+
+        response = self._client.get(f"/sales/{self._seller_id()}/transactions-count")
+
+        assert response.url == f"{APPLICATION_URL}/sales/{self._seller_id()}/transactions-count"
+        assert response.status_code == status.HTTP_200_OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert response.json() == {
+            "data": {
+                "sellerId": self._seller_id(),
+                "transactionsCount": 1,
+            }
+        }
+
+    def test_transactions_count_returns_zero_when_no_delivered_sales(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._confirmed_sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+
+        response = self._client.get(f"/sales/{self._seller_id()}/transactions-count")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {
+            "data": {
+                "sellerId": self._seller_id(),
+                "transactionsCount": 0,
+            }
+        }
+
+    def test_transactions_count_is_public_and_zero_for_unknown_seller(self) -> None:
+        response = self._client.get("/sales/unknown_seller/transactions-count")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {
+            "data": {
+                "sellerId": "unknown_seller",
+                "transactionsCount": 0,
+            }
         }
 
     def test_list_my_sales_second_page(self, mock_cart_clear: Callable) -> None:

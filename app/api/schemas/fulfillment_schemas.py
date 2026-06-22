@@ -87,6 +87,17 @@ class SalesListResponseSchema(BaseModel):
     pagination: PaginationResponseSchema
 
 
+class SellerTransactionsCountResponseSchema(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    seller_id: str
+    transactions_count: int
+
+
+class SingleSellerTransactionsCountResponseSchema(BaseModel):
+    data: SellerTransactionsCountResponseSchema
+
+
 class ShipFulfillmentRequestSchema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 

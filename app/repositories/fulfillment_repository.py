@@ -55,6 +55,16 @@ class FulfillmentRepository:
         )
         return fulfillments, total
 
+    def count_delivered_by_seller_id(self, seller_id: str) -> int:
+        return (
+            self._db.query(Fulfillment)
+            .filter(
+                Fulfillment._seller_id == seller_id,
+                Fulfillment._status == FulfillmentStatus.DELIVERED,
+            )
+            .count()
+        )
+
     def list_fulfillment_history_by_order_id(
         self, order_id: int
     ) -> list[FulfillmentStatusHistoryRecord]:

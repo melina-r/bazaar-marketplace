@@ -1345,6 +1345,48 @@
         }
       }
     },
+    "/sales/{seller_id}/transactions-count": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Cantidad de transacciones reales de un vendedor (p\u00fablico)",
+        "operationId": "get_seller_transactions_count_sales__seller_id__transactions_count_get",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Seller Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleSellerTransactionsCountResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/orders/{order_id}/payment-callback": {
       "post": {
         "tags": [
@@ -2034,6 +2076,36 @@
           "pagination"
         ],
         "title": "SalesListResponseSchema"
+      },
+      "SellerTransactionsCountResponseSchema": {
+        "properties": {
+          "sellerId": {
+            "type": "string",
+            "title": "Sellerid"
+          },
+          "transactionsCount": {
+            "type": "integer",
+            "title": "Transactionscount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sellerId",
+          "transactionsCount"
+        ],
+        "title": "SellerTransactionsCountResponseSchema"
+      },
+      "SingleSellerTransactionsCountResponseSchema": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SellerTransactionsCountResponseSchema"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SingleSellerTransactionsCountResponseSchema"
       },
       "ShipFulfillmentRequestSchema": {
         "properties": {

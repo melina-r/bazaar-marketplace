@@ -130,6 +130,20 @@ class TestFulfillmentService:
             raise Exception(f"Order {order_id} not found in test helper")
         return next(f for f in order.fulfillments() if f.seller_id() == seller_id)
 
+    def _delivered_sale_for(
+        self,
+        mock_cart_clear: Callable,
+        seller_id: str | None = None,
+        buyer_id: str | None = None,
+    ) -> Fulfillment:
+        seller_id = seller_id or self._seller_id()
+        buyer_id = buyer_id or self._buyer_id()
+        fulfillment = self._sale_for(mock_cart_clear, seller_id=seller_id, buyer_id=buyer_id)
+        self._service.prepare(fulfillment.id(), self._seller(seller_id))
+        self._service.ship(fulfillment.id(), self._seller(seller_id), tracking_code=None)
+        self._service.confirm_delivery(fulfillment.id(), self._buyer(buyer_id))
+        return self._fulfillment_repo.get_by_id(fulfillment.id())
+
     def _seller(self, profile_id: str = "seller_001") -> User:
         return User(
             user_id=f"uid_{profile_id}",
@@ -481,3 +495,40 @@ class TestFulfillmentService:
 
         assert sales == []
         assert total == 0
+
+    # ====================== TESTS - count_transactions_by_seller ====================== #
+
+    def test_count_transactions_by_seller_counts_only_delivered(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._delivered_sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+        self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(2))
+
+        count = self._service.count_transactions_by_seller(self._seller_id())
+
+        assert count == 1
+
+    def test_count_transactions_by_seller_returns_zero_when_no_delivered(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+
+        count = self._service.count_transactions_by_seller(self._seller_id())
+
+        assert count == 0
+
+    def test_count_transactions_by_seller_ignores_other_sellers(
+        self, mock_cart_clear: Callable
+    ) -> None:
+        self._delivered_sale_for(mock_cart_clear, buyer_id=self._buyer_id(1))
+        self._delivered_sale_for(
+            mock_cart_clear,
+            seller_id=self._other_seller_id(),
+            buyer_id=self._buyer_id(2),
+        )
+
+        assert self._service.count_transactions_by_seller(self._seller_id()) == 1
+        assert self._service.count_transactions_by_seller(self._other_seller_id()) == 1
+
+    def test_count_transactions_by_seller_returns_zero_for_unknown_seller(self) -> None:
+        assert self._service.count_transactions_by_seller("nonexistent_seller") == 0
