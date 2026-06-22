@@ -22,6 +22,9 @@ export class CreateUserProfileRequestDto {
 
   @ApiPropertyOptional({ default: '' })
   location?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  description?: string;
 }
 
 export class UpdateUserProfileRequestDto {
@@ -45,6 +48,9 @@ export class UpdateUserProfileRequestDto {
 
   @ApiPropertyOptional({ default: '' })
   location?: string;
+
+  @ApiPropertyOptional({ default: '' })
+  description?: string;
 }
 
 export class UpdateUserProfileMultipartRequestDto extends UpdateUserProfileRequestDto {
@@ -68,6 +74,9 @@ export class PublicUserProfileResponseDto {
 
   @ApiProperty()
   imageUri!: string;
+
+  @ApiProperty()
+  description!: string;
 
   @ApiProperty({ format: 'date-time' })
   since!: string;
@@ -101,6 +110,9 @@ export class FullDataUserProfileResponseDto {
 
   @ApiProperty()
   location!: string;
+
+  @ApiProperty()
+  description!: string;
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;

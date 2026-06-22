@@ -92,7 +92,7 @@ export class UpdateProductMultipartRequestDto extends UpdateProductRequestDto {
   images?: unknown[];
 }
 
-export class CatalogItemResponseDto {
+export class ProductListItemResponseDto {
   @ApiProperty()
   id!: number;
 
@@ -129,9 +129,9 @@ export class PaginationResponseDto {
   hasMore!: boolean;
 }
 
-export class CatalogResponseDto {
-  @ApiProperty({ type: [CatalogItemResponseDto] })
-  data!: CatalogItemResponseDto[];
+export class ProductListResponseDto {
+  @ApiProperty({ type: [ProductListItemResponseDto] })
+  data!: ProductListItemResponseDto[];
 
   @ApiProperty({ type: PaginationResponseDto })
   pagination!: PaginationResponseDto;

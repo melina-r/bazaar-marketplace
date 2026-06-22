@@ -4,10 +4,11 @@ import { ProfilesModule } from '../profiles/profiles.module';
 import { OrdersClient } from './orders.client';
 import { OrdersController } from './orders.controller';
 import { FulfillmentsController } from './fulfillments.controller';
+import { PublicSellerTransactionsController } from './public-seller-transactions.controller';
 
 @Module({
   imports: [UpstreamModule, ProfilesModule],
-  controllers: [OrdersController, FulfillmentsController],
+  controllers: [OrdersController, FulfillmentsController, PublicSellerTransactionsController],
   providers: [OrdersClient],
   exports: [OrdersClient],
 })

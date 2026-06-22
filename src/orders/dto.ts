@@ -229,6 +229,19 @@ export class SalesListResponseDto {
   pagination!: PaginationResponseDto;
 }
 
+export class SellerTransactionsCountResponseDto {
+  @ApiProperty()
+  sellerId!: string;
+
+  @ApiProperty({ type: Number, description: 'Cantidad de transacciones reales del vendedor.' })
+  transactionsCount!: number;
+}
+
+export class SingleSellerTransactionsCountResponseDto {
+  @ApiProperty({ type: SellerTransactionsCountResponseDto })
+  data!: SellerTransactionsCountResponseDto;
+}
+
 export class OrderHistoryEventResponseDto {
   @ApiProperty({ description: 'Nivel del evento (order / fulfillment).' })
   level!: string;

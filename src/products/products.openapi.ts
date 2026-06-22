@@ -11,6 +11,7 @@ type UpstreamOperation = Readonly<{
  */
 export type BazaarProductsUpstreamRoutes = Readonly<{
   getCatalog: UpstreamOperation;
+  getSellerListings: UpstreamOperation;
   getProductsByIds: UpstreamOperation;
   getMyProducts: UpstreamOperation;
   getProduct: UpstreamOperation;
@@ -26,6 +27,7 @@ export type BazaarProductsUpstreamRoutes = Readonly<{
 
 export const BAZAAR_PRODUCTS_UPSTREAM: BazaarProductsUpstreamRoutes = {
   getCatalog: { method: 'get', path: '/catalog' },
+  getSellerListings: { method: 'get', path: '/products/seller/{seller_id}' },
   getProductsByIds: { method: 'get', path: '/products' },
   getMyProducts: { method: 'get', path: '/products/me' },
   getProduct: { method: 'get', path: '/products/{product_id}' },

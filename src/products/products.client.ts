@@ -6,7 +6,7 @@ import { BAZAAR_PRODUCTS_UPSTREAM } from './products.openapi';
 import type {
   AdminProductResponseDto,
   AdminUpdateProductRequestDto,
-  CatalogResponseDto,
+  ProductListResponseDto,
   CreateProductRequestDto,
   MultipleAdminProductsResponseDto,
   MultipleProductsResponseDto,
@@ -74,7 +74,7 @@ export class ProductsClient {
     return Array.isArray(value) ? value : [value];
   }
 
-  async getCatalog(query: CatalogQuery, identity?: UserIdentity): Promise<CatalogResponseDto> {
+  async getCatalog(query: CatalogQuery, identity?: UserIdentity): Promise<ProductListResponseDto> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined) continue;
@@ -88,8 +88,27 @@ export class ProductsClient {
     const path = qs
       ? `${BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path}?${qs}`
       : BAZAAR_PRODUCTS_UPSTREAM.getCatalog.path;
-    return this.upstream.get<CatalogResponseDto>(
+    return this.upstream.get<ProductListResponseDto>(
       path,
+      identity ? this.identity(identity.userId, identity.profileId, identity.role) : undefined,
+    );
+  }
+
+  async getSellerListings(
+    sellerId: string,
+    query: CatalogQuery,
+    identity?: UserIdentity,
+  ): Promise<ProductListResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_PRODUCTS_UPSTREAM.getSellerListings.path, {
+      seller_id: sellerId,
+    });
+    const search = new URLSearchParams();
+    for (const key of ['page', 'pageSize'] as const) {
+      for (const v of this.toArray(query[key])) search.append(key, v);
+    }
+    const qs = search.toString();
+    return this.upstream.get<ProductListResponseDto>(
+      qs ? `${path}?${qs}` : path,
       identity ? this.identity(identity.userId, identity.profileId, identity.role) : undefined,
     );
   }

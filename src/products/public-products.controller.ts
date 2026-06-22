@@ -12,7 +12,7 @@ import type { Request } from 'express';
 import { ProfilesClient } from '../profiles/profiles.client';
 import { ErrorResponseDto } from '../profiles/dto';
 import { TOKEN_VERIFIER, type TokenVerifier } from '../auth/token-verifier.interface';
-import { CatalogResponseDto, ProductCategory, ProductDetailResponseDto, CatalogSort } from './dto';
+import { ProductListResponseDto, ProductCategory, ProductDetailResponseDto, CatalogSort } from './dto';
 import { ProductsClient, type CatalogQuery, type UserIdentity } from './products.client';
 
 @ApiTags('Products')
@@ -56,9 +56,24 @@ export class PublicProductsController {
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
   @ApiQuery({ name: 'sort', required: false, enum: CatalogSort })
-  @ApiOkResponse({ type: CatalogResponseDto })
+  @ApiOkResponse({ type: ProductListResponseDto })
   async getCatalog(@Req() req: Request, @Query() query: CatalogQuery) {
     return this.products.getCatalog(query, await this.resolveIdentity(req));
+  }
+
+  @Get('products/seller/:seller_id')
+  @ApiBearerAuth('firebase')
+  @ApiOperation({ summary: "List a seller's active, in-stock products (paginated)" })
+  @ApiParam({ name: 'seller_id', type: String })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiOkResponse({ type: ProductListResponseDto })
+  async getSellerListings(
+    @Req() req: Request,
+    @Param('seller_id') sellerId: string,
+    @Query() query: CatalogQuery,
+  ) {
+    return this.products.getSellerListings(sellerId, query, await this.resolveIdentity(req));
   }
 
   @Get('products/:product_id')

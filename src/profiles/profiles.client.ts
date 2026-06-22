@@ -97,6 +97,7 @@ export class ProfilesClient {
     if (body.imageUri !== undefined) form.append('imageUri', body.imageUri);
     if (body.dni !== undefined) form.append('dni', body.dni);
     if (body.location !== undefined) form.append('location', body.location);
+    if (body.description !== undefined) form.append('description', body.description);
     if (file) {
       form.append('image', file.buffer, {
         filename: file.originalname,

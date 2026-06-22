@@ -14,6 +14,7 @@ import type {
   RequestPaymentLinkRequestDto,
   SalesListResponseDto,
   ShipFulfillmentRequestDto,
+  SingleSellerTransactionsCountResponseDto,
   TopSellingProductsResponseDto,
 } from './dto';
 
@@ -156,6 +157,15 @@ export class OrdersClient {
       ? `${BAZAAR_ORDERS_UPSTREAM.getMyFulfillments.path}?${qs}`
       : BAZAAR_ORDERS_UPSTREAM.getMyFulfillments.path;
     return this.upstream.get<SalesListResponseDto>(path, this.identity(userId, profileId, role));
+  }
+
+  // Público: el conteo de transacciones de un vendedor es información de perfil público,
+  // por lo que no requiere identidad del solicitante (igual que el rating de reviews).
+  getSellerTransactionsCount(sellerId: string): Promise<SingleSellerTransactionsCountResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_ORDERS_UPSTREAM.getSellerTransactionsCount.path, {
+      seller_id: sellerId,
+    });
+    return this.upstream.get<SingleSellerTransactionsCountResponseDto>(path);
   }
 
   getFulfillment(
