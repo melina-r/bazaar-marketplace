@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from app.clients.cart_client import CartClient
 from app.clients.models.stock_lock_item import StockLockItem
+from app.clients.notifications_client import NotificationsClient
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
@@ -24,6 +25,7 @@ class CheckoutService:
         cart_client: CartClient,
         products_client: ProductsClient,
         payments_client: PaymentsClient,
+        notifications_client: NotificationsClient,
         max_pending_orders_per_buyer: int,
     ) -> None:
         self._order_service = order_service
@@ -31,6 +33,7 @@ class CheckoutService:
         self._cart_client = cart_client
         self._products_client = products_client
         self._payments_client = payments_client
+        self._notifications_client = notifications_client
         self._max_pending_orders_per_buyer = max_pending_orders_per_buyer
 
     # ====================== MANAGING ====================== #
@@ -107,10 +110,20 @@ class CheckoutService:
             for seller_id in seller_ids:
                 self._fulfillment_service.create_fulfillment_for_seller(order_id, seller_id)
             self._cart_client.clear_cart_for_buyer(order.buyer_id())
+            self._notifications_client.send_order_notification(
+                order_id=order_id,
+                profile_id=order.buyer_id(),
+                tag="CONFIRMED",
+            )
 
         elif result == "REJECTED":
             self._order_service.reject_order(order_id, actor_type=OrderActorType.PAYMENT_SERVICE)
             self._products_client.release_stock_for_order(order_id)
+            self._notifications_client.send_order_notification(
+                order_id=order_id,
+                profile_id=order.buyer_id(),
+                tag="REJECTED",
+            )
 
     # ====================== PRIVATE ====================== #
 

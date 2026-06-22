@@ -5,6 +5,9 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
+from app.api.config.environment_configuration import environment_configuration
+from app.clients.google_id_token_provider import GoogleIdTokenProvider
+from app.clients.notifications_client import NotificationsClient
 from app.exceptions.domain_error import DomainError
 from app.exceptions.not_found_error import NotFoundError
 from app.exceptions.permissions_error import PermissionsError
@@ -17,13 +20,19 @@ from app.services.models.order_status import OrderStatus
 from app.services.models.user import User
 from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
+from tests.test_resources.response_builders.notifications_api import NotificationsAPIResponseBuilder
 
 
 class TestOrderService:
     # ====================== SET UP / TEAR DOWN ====================== #
 
     @pytest.fixture(autouse=True)
-    def setup(self, db_session: Session) -> Generator[None, None, None]:
+    def setup(
+        self,
+        notifications_api: NotificationsAPIResponseBuilder,
+        db_session: Session,
+    ) -> Generator[None, None, None]:
+        self._notifications_api = notifications_api
         self._db_session = db_session
         self._service = OrderService(db_session=db_session)
         self._repo = OrderRepository(db=db_session)
@@ -92,7 +101,14 @@ class TestOrderService:
 
     def _delivered_order(self, buyer_id: str | None = None, seller_id: str = "seller_001") -> Order:
         order = self._order(buyer_id=buyer_id, status=OrderStatus.CONFIRMED)
-        fulfillment_service = FulfillmentService(db_session=self._db_session)
+        fulfillment_service = FulfillmentService(
+            db_session=self._db_session,
+            notifications_client=NotificationsClient(
+                base_url=environment_configuration.notifications_service_url,
+                timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
+            ),
+        )
         fulfillment = fulfillment_service.create_fulfillment_for_seller(order.id(), seller_id)
         seller = self._customer(seller_id)
         buyer = self._customer(order.buyer_id())

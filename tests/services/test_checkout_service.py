@@ -1,3 +1,4 @@
+import json
 import re
 from collections.abc import Callable, Generator
 from decimal import Decimal
@@ -10,6 +11,7 @@ from app.api.config.environment_configuration import environment_configuration
 from app.clients.cart_client import CartClient
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.cart_item import CartItem
+from app.clients.notifications_client import NotificationsClient
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
@@ -26,6 +28,7 @@ from app.services.models.user import User
 from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.notifications_api import NotificationsAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
 from tests.test_resources.response_builders.products_api import (
     ProductsAPIResponseBuilder,
@@ -45,11 +48,13 @@ class TestCheckoutService:
         cart_api: CartAPIResponseBuilder,
         products_api: ProductsAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
+        notifications_api: NotificationsAPIResponseBuilder,
         db_session: Session,
     ) -> Generator[None, None, None]:
         self._cart_api = cart_api
         self._products_api = products_api
         self._payments_api = payments_api
+        self._notifications_api = notifications_api
         self._db_session = db_session
         self._order_repo = OrderRepository(db=db_session)
         self._service = self._service_with_max_pending(5)
@@ -58,7 +63,7 @@ class TestCheckoutService:
     # ====================== HELPERS ====================== #
 
     def _buyer_id(self) -> str:
-        return "buyer-profile-1"
+        return "1"
 
     def _other_buyer_id(self) -> str:
         return "buyer-profile-2"
@@ -95,7 +100,14 @@ class TestCheckoutService:
     def _service_with_max_pending(self, max_pending_orders_per_buyer: int) -> CheckoutService:
         return CheckoutService(
             order_service=OrderService(db_session=self._db_session),
-            fulfillment_service=FulfillmentService(db_session=self._db_session),
+            fulfillment_service=FulfillmentService(
+                db_session=self._db_session,
+                notifications_client=NotificationsClient(
+                    base_url=environment_configuration.notifications_service_url,
+                    timeout_seconds=5.0,
+                    id_token_provider=GoogleIdTokenProvider(),
+                ),
+            ),
             cart_client=CartClient(
                 base_url=environment_configuration.cart_service_url,
                 timeout_seconds=5.0,
@@ -108,6 +120,11 @@ class TestCheckoutService:
             ),
             payments_client=PaymentsClient(
                 base_url=environment_configuration.payments_service_url,
+                timeout_seconds=5.0,
+                id_token_provider=GoogleIdTokenProvider(),
+            ),
+            notifications_client=NotificationsClient(
+                base_url=environment_configuration.notifications_service_url,
                 timeout_seconds=5.0,
                 id_token_provider=GoogleIdTokenProvider(),
             ),
@@ -436,3 +453,39 @@ class TestCheckoutService:
     def test_handle_payment_callback_raises_not_found_when_order_does_not_exist(self) -> None:
         with pytest.raises(NotFoundError):
             self._service.handle_payment_callback(9999, result="CONFIRMED")
+
+    def test_handle_payment_callback_confirmed_sends_notification_to_buyer(
+        self, mock_cart_clear: Callable, httpx_mock: HTTPXMock
+    ) -> None:
+        order_id = self._pending_order_id()
+        mock_cart_clear()
+
+        self._service.handle_payment_callback(order_id, result="CONFIRMED")
+
+        notification_requests = httpx_mock.get_requests(
+            url=self._notifications_api.url(), method="POST"
+        )
+        assert len(notification_requests) == 1
+        assert json.loads(notification_requests[0].content) == {
+            "tag": "CONFIRMED",
+            "orderId": str(order_id),
+            "profileId": self._buyer_id(),
+        }
+
+    def test_handle_payment_callback_rejected_sends_notification_to_buyer(
+        self, mock_stock_release: Callable, httpx_mock: HTTPXMock
+    ) -> None:
+        order_id = self._pending_order_id()
+        mock_stock_release(order_id)
+
+        self._service.handle_payment_callback(order_id, result="REJECTED")
+
+        notification_requests = httpx_mock.get_requests(
+            url=self._notifications_api.url(), method="POST"
+        )
+        assert len(notification_requests) == 1
+        assert json.loads(notification_requests[0].content) == {
+            "tag": "REJECTED",
+            "orderId": str(order_id),
+            "profileId": self._buyer_id(),
+        }

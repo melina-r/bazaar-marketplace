@@ -1,12 +1,15 @@
+import json
 from collections.abc import Callable, Generator
 
 import pytest
+from pytest_httpx import HTTPXMock
 from sqlalchemy.orm import Session
 
 from app.api.config.environment_configuration import environment_configuration
 from app.clients.cart_client import CartClient
 from app.clients.google_id_token_provider import GoogleIdTokenProvider
 from app.clients.models.cart_item import CartItem
+from app.clients.notifications_client import NotificationsClient
 from app.clients.payments_client import PaymentsClient
 from app.clients.products_client import ProductsClient
 from app.exceptions.conflict_error import ConflictError
@@ -23,6 +26,7 @@ from app.services.models.user import User
 from app.services.models.user_role import UserRole
 from app.services.order_service import OrderService
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.notifications_api import NotificationsAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
 from tests.test_resources.response_builders.products_api import (
     ProductsAPIResponseBuilder,
@@ -38,18 +42,31 @@ class TestFulfillmentService:
         cart_api: CartAPIResponseBuilder,
         products_api: ProductsAPIResponseBuilder,
         payments_api: PaymentsAPIResponseBuilder,
+        notifications_api: NotificationsAPIResponseBuilder,
         db_session: Session,
     ) -> Generator[None, None, None]:
         self._cart_api = cart_api
         self._products_api = products_api
         self._payments_api = payments_api
+        self._notifications_api = notifications_api
         self._db_session = db_session
-        self._service = FulfillmentService(db_session=db_session)
+        _notifications_client = NotificationsClient(
+            base_url=environment_configuration.notifications_service_url,
+            timeout_seconds=5.0,
+            id_token_provider=GoogleIdTokenProvider(),
+        )
+        self._service = FulfillmentService(
+            db_session=db_session,
+            notifications_client=_notifications_client,
+        )
         self._order_repo = OrderRepository(db=db_session)
         self._fulfillment_repo = FulfillmentRepository(db=db_session)
         self._checkout_service = CheckoutService(
             order_service=OrderService(db_session=db_session),
-            fulfillment_service=FulfillmentService(db_session=db_session),
+            fulfillment_service=FulfillmentService(
+                db_session=db_session,
+                notifications_client=_notifications_client,
+            ),
             cart_client=CartClient(
                 base_url=environment_configuration.cart_service_url,
                 timeout_seconds=5.0,
@@ -65,6 +82,7 @@ class TestFulfillmentService:
                 timeout_seconds=5.0,
                 id_token_provider=GoogleIdTokenProvider(),
             ),
+            notifications_client=_notifications_client,
             max_pending_orders_per_buyer=5,
         )
         yield
@@ -233,6 +251,23 @@ class TestFulfillmentService:
         with pytest.raises(ConflictError, match="Cannot advance to PREPARING from PREPARING"):
             self._service.prepare(fulfillment.id(), self._seller())
 
+    def test_prepare_fulfillment_sends_preparing_notification_to_buyer(
+        self, mock_cart_clear: Callable, httpx_mock: HTTPXMock
+    ) -> None:
+        order = self._order(mock_cart_clear)
+        fulfillment = self._fulfillment_in(order, FulfillmentStatus.CONFIRMED)
+
+        self._service.prepare(fulfillment.id(), self._seller())
+
+        all_notification_requests = httpx_mock.get_requests(
+            url=self._notifications_api.url(), method="POST"
+        )
+        preparing_requests = [
+            r for r in all_notification_requests if json.loads(r.content)["tag"] == "PREPARING"
+        ]
+        assert len(preparing_requests) == 1
+        assert json.loads(preparing_requests[0].content)["orderId"] == str(order.id())
+
     # ====================== TESTS - ship ====================== #
 
     def test_ship_fulfillment_delegates_to_model_with_tracking_code(
@@ -263,6 +298,23 @@ class TestFulfillmentService:
 
         with pytest.raises(ConflictError, match="Cannot advance to SHIPPED from CONFIRMED"):
             self._service.ship(fulfillment.id(), self._seller(), tracking_code=None)
+
+    def test_ship_fulfillment_sends_shipped_notification_to_buyer(
+        self, mock_cart_clear: Callable, httpx_mock: HTTPXMock
+    ) -> None:
+        order = self._order(mock_cart_clear)
+        fulfillment = self._fulfillment_in(order, FulfillmentStatus.PREPARING)
+
+        self._service.ship(fulfillment.id(), self._seller(), tracking_code=None)
+
+        all_notification_requests = httpx_mock.get_requests(
+            url=self._notifications_api.url(), method="POST"
+        )
+        shipped_requests = [
+            r for r in all_notification_requests if json.loads(r.content)["tag"] == "SHIPPED"
+        ]
+        assert len(shipped_requests) == 1
+        assert json.loads(shipped_requests[0].content)["orderId"] == str(order.id())
 
     # ====================== TESTS - confirm_delivery ====================== #
 

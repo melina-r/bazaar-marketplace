@@ -13,6 +13,7 @@ from app.api.dependencies.database import get_db_session
 from app.main import create_app
 from app.repositories.models import Base
 from tests.test_resources.response_builders.cart_api import CartAPIResponseBuilder
+from tests.test_resources.response_builders.notifications_api import NotificationsAPIResponseBuilder
 from tests.test_resources.response_builders.payments_api import PaymentsAPIResponseBuilder
 from tests.test_resources.response_builders.products_api import (
     ProductsAPIResponseBuilder,
@@ -139,6 +140,21 @@ def profiles_api(httpx_mock: HTTPXMock) -> ProfilesAPIResponseBuilder:
     httpx_mock.add_callback(
         url=re.compile(builder.url_pattern()),
         method="GET",
+        callback=builder.response,
+        is_reusable=True,
+        is_optional=True,
+    )
+    return builder
+
+
+@pytest.fixture
+def notifications_api(httpx_mock: HTTPXMock) -> NotificationsAPIResponseBuilder:
+    builder = NotificationsAPIResponseBuilder(
+        base_url=environment_configuration.notifications_service_url
+    )
+    httpx_mock.add_callback(
+        url=builder.url(),
+        method="POST",
         callback=builder.response,
         is_reusable=True,
         is_optional=True,

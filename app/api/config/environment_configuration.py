@@ -42,6 +42,14 @@ class EnvironmentConfiguration(BaseSettings):
         default=5.0,
     )
 
+    notifications_service_url: str = Field(alias="NOTIFICATIONS_SERVICE_URL", default="")
+    notifications_service_timeout_seconds: float = Field(
+        alias="NOTIFICATIONS_SERVICE_TIMEOUT_SECONDS",
+        default=5.0,
+    )
+
+    ttl_pending_seconds: int = Field(alias="TTL_PENDING_SECONDS", default=900)
+    purge_interval_seconds: int = Field(alias="PURGE_INTERVAL_SECONDS", default=60)
     max_pending_orders_per_buyer: int = Field(alias="MAX_PENDING_ORDERS_PER_BUYER", default=5)
 
     # ====================== CONFIGURATION ====================== #
