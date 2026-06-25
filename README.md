@@ -5,16 +5,29 @@ Este repositorio contiene el servicio backend de Bazaar Notifications Service. S
 ## Tabla de Contenidos
 
 1.  [Introducción](#introducción)
-2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
-3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
-4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-6.  [Arquitectura](#arquitectura)
-7.  [Testing](#testing)
+2.  [Épicas del enunciado cubiertas](#épicas-del-enunciado-cubiertas)
+3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
+4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
+5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
+6.  [Hooks (pre-commit)](#hooks-pre-commit)
+7.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+8.  [Arquitectura](#arquitectura)
+9.  [Testing](#testing)
 
 ## Introducción
 
-La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión de perfiles de usuario. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para recibir pedidos de envío de notificaciones desde otros servicios y distribuirlas a todos los dispositivos asociados al usuario correspondiente, vía push (Expo). Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+
+Ver el enunciado completo del TP en [docs/enunciado.md](docs/enunciado.md).
+
+## Épicas del enunciado cubiertas
+
+A partir de las historias de usuario de [docs/enunciado.md](docs/enunciado.md):
+
+- **Notificación de cambio de estado de orden** (Optativa) — recibe el cambio de estado desde Órdenes y envía push con el nuevo estado e identificador de la orden (`NotificationsRouter`).
+- **Notificación de stock bajo al vendedor** (Optativa) — recibe el aviso de stock bajo/agotado desde Productos y notifica al vendedor (`NotificationsRouter`).
+
+Ambas dependen del registro de dispositivo del usuario (`DevicesRouter`) para saber a dónde enviar el push.
 
 ## Entorno de Desarrollo: DevContainers
 
@@ -72,6 +85,38 @@ El repositorio cuenta con un archivo `Makefile` en su raíz que facilita los com
 - **`make clean`**: Limpia archivos en caché (como `__pycache__` o reportes temporales).
 - **`make db-migration m="..."`**: Crea una nueva migración autogenerada con el mensaje provisto.
 - **`make db-upgrade` / `db-rollback`**: Corre o revierte migraciones en tu base de datos local.
+
+## Hooks (pre-commit)
+
+Para evitar que fallen los checks en CI por formato/lint o por mensajes de commit inválidos, usamos `pre-commit` para
+forzar estas validaciones **antes de commitear**.
+
+### Instalación
+
+Si usás el **DevContainer**, no tenés que hacer nada: el `postCreateCommand` corre `make install-requirements-dev`, que instala `pre-commit` y registra los hooks automáticamente (ver más abajo qué comandos corre).
+
+Si trabajás **sin DevContainer**, instalalo a mano:
+
+1. Instala `pre-commit`:
+
+```bash
+pip install pre-commit
+```
+
+2. Instala los hooks del repo (incluye el hook `commit-msg` para `commitlint`):
+
+```bash
+pre-commit install
+pre-commit install --hook-type commit-msg
+```
+
+### Uso
+
+- Corre todos los hooks manualmente (útil la primera vez o antes de pushear):
+
+```bash
+pre-commit run -a
+```
 
 ## Base de Datos y Migraciones
 
