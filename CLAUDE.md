@@ -13,6 +13,7 @@
 - API Gateway en **NestJS/TypeScript** (Node 20) para el marketplace Bazaar (TP de ISW2). Hace reverse proxy con identidad (Firebase) hacia los microservicios del bazar: `bazaar-orders`, `bazaar-profiles`, `bazaar-products` (todos en Python/FastAPI).
 - Stack: NestJS 11, Axios (`@nestjs/axios`), Firebase Admin SDK, `@nestjs/swagger`, `@nestjs/throttler`, Jest + Supertest.
 - Auth: el cliente manda `Authorization: Bearer <Firebase token>` al gateway; el gateway lo valida y reenvía a los upstreams como `Authorization: Bearer <Google ID token>` (ADC, sin `gcloud` en runtime) más los headers `X-User-ID` / `X-User-Profile-ID` / `X-User-Role`.
+- Es infraestructura transversal: no implementa historias propias del [enunciado](docs/enunciado.md), pero sostiene el flujo de auth de todas las épicas — ver README.md (sección "Épicas del enunciado cubiertas").
 
 ## Comandos del día a día
 
