@@ -24,7 +24,7 @@
 - [docs/orders_architecture_design.md](docs/orders_architecture_design.md) — qué hace el servicio y cómo (responsabilidades, modelo de dominio, máquinas de estado, contratos).
 - [docs/adr/](docs/adr/) — ADRs formales (multi-vendor, stock con rollback, saga idempotente del checkout, TTL).
 - [docs/plans/](docs/plans/) — planes de implementación detallados. `_template.md` es la base para nuevos planes; los planes cerrados quedan como referencia histórica con `estado: cerrado` en el frontmatter.
-- [docs/enunciado.md](docs/enunciado.md) — enunciado del TP.
+- [docs/enunciado.md](docs/enunciado.md) — enunciado del TP. Qué historias cubre este servicio → ver README.md (sección "Épicas del enunciado cubiertas").
 
 **Estrategia de lectura**: al arrancar una sesión leer siempre el plan vigente y `CLAUDE.md`. Leer `orders_architecture_design.md` solo si el CP toca contratos o modelo de dominio. Los archivos de código (`models/`, `services/`, `tests/`) se leen **on-demand** a medida que cada sub-CP los necesite, no todos de entrada. Profundizar en un archivo de referencia (ej. `test_user_profile_service.py`) solo cuando se está escribiendo su equivalente de Órdenes.
 
