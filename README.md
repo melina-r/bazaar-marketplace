@@ -5,17 +5,27 @@ Este repositorio contiene el servicio backend de Bazaar Cart. Se trata de una AP
 ## Tabla de Contenidos
 
 1.  [Introducción](#introducción)
-2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
-3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
-4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Hooks (pre-commit)](#hooks-pre-commit)
-6.  [Base de Datos](#base-de-datos)
-7.  [Arquitectura](#arquitectura)
-8.  [Testing](#testing)
+2.  [Épicas del enunciado cubiertas](#épicas-del-enunciado-cubiertas)
+3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
+4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
+5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
+6.  [Hooks (pre-commit)](#hooks-pre-commit)
+7.  [Base de Datos](#base-de-datos)
+8.  [Arquitectura](#arquitectura)
+9.  [Testing](#testing)
 
 ## Introducción
 
 La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión del carrito de compras de cada usuario. Los datos se persisten en una base de datos **MongoDB** usando el driver oficial **PyMongo**.
+
+Ver el enunciado completo del TP en [docs/enunciado.md](docs/enunciado.md).
+
+## Épicas del enunciado cubiertas
+
+A partir de las historias de usuario de [docs/enunciado.md](docs/enunciado.md):
+
+- **Agregar producto al carrito** (Obligatoria) — agregar producto con cantidad, incrementar si ya existe, respetando el stock disponible (`CartRouter`, enriquecido vía `ProductsClient`).
+- **Gestión del carrito** (Obligatoria) — ver, modificar cantidad y eliminar items, con recálculo de totales (`CartRouter`).
 
 El carrito de cada usuario se modela como **un documento por item** en la colección `cart_items`, con un **índice compuesto único `(user_id, product_id)`** que garantiza que un mismo producto no aparezca duplicado en el carrito de un usuario. Para enriquecer la respuesta con datos del catálogo (nombre, precio, etc.), el servicio consulta vía HTTP al **servicio de productos** (`PRODUCTS_SERVICE_URL`).
 
@@ -86,7 +96,11 @@ forzar estas validaciones **antes de commitear**.
 
 ### Instalación
 
-1.  Instala `pre-commit` (dentro del DevContainer ya suele estar disponible; si no, instálalo con pip):
+Si usás el **DevContainer**, no tenés que hacer nada: el `postCreateCommand` corre `make install-requirements-dev`, que instala `pre-commit` y registra los hooks automáticamente (ver más abajo qué comandos corre).
+
+Si trabajás **sin DevContainer**, instalalo a mano:
+
+1.  Instala `pre-commit`:
 
 ```bash
 pip install pre-commit
