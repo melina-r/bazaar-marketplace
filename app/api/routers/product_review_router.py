@@ -1,7 +1,7 @@
 from math import ceil
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, BackgroundTasks, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.orders_client import OrdersServiceDependency
@@ -16,8 +16,13 @@ from app.api.schemas.product_review_schemas import (
     ProductReviewsByOrderResponseSchema,
     SingleProductReviewResponseSchema,
 )
+from app.api.schemas.review_summary_schemas import (
+    ReviewSummaryResponseSchema,
+    ReviewSummarySchema,
+)
 from app.services.models.create_product_review_data import CreateProductReviewData
 from app.services.product_review_service import ProductReviewService
+from app.services.review_summary_service import ReviewSummaryService
 
 router = APIRouter(tags=["Product Review"])
 
@@ -35,6 +40,7 @@ def create_product_review(
     db_session: DBSessionDependency,
     user: UserDependency,
     orders_service: OrdersServiceDependency,
+    background_tasks: BackgroundTasks,
     payload: CreateProductReviewRequestSchema,
 ) -> SingleProductReviewResponseSchema:
     product_review = ProductReviewService(db_session).create_product_review(
@@ -46,6 +52,9 @@ def create_product_review(
             comment=payload.comment,
         ),
         orders_service,
+    )
+    background_tasks.add_task(
+        ReviewSummaryService.run_refresh_safely, "product", payload.product_id
     )
     return SingleProductReviewResponseSchema(
         data=ProductReviewResponseSchema.model_validate(product_review)
@@ -129,5 +138,27 @@ def get_product_review_rating(
         data=ProductReviewRatingSchema(
             average_score=average_score,
             total_reviews=total_reviews,
+        )
+    )
+
+
+@router.get(
+    "/product-reviews/{product_id}/summary",
+    status_code=status.HTTP_200_OK,
+    summary="Get AI-generated summary for a product's reviews",
+    description=(
+        "Returns an AI-generated summary of all reviews for the given product. "
+        "The summary is cached and regenerated when new reviews are added."
+    ),
+)
+def get_product_review_summary(
+    db_session: DBSessionDependency,
+    product_id: str,
+) -> ReviewSummaryResponseSchema:
+    summary, reviews_count = ReviewSummaryService(db_session).get_product_summary(product_id)
+    return ReviewSummaryResponseSchema(
+        data=ReviewSummarySchema(
+            summary=summary,
+            reviews_count=reviews_count,
         )
     )

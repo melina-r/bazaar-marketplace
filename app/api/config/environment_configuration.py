@@ -11,6 +11,8 @@ class EnvironmentConfiguration(BaseSettings):
 
     log_incoming_http_requests: bool = Field(default=False, alias="LOG_INCOMING_HTTP_REQUESTS")
 
+    gemini_api_key: str = Field(alias="GEMINI_API_KEY", default="")
+
     pg_user: str = Field(alias="PG_USER")
     pg_password: str = Field(alias="PG_PASSWORD")
     pg_host: str = Field(alias="PG_HOST")

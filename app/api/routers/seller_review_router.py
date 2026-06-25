@@ -1,12 +1,16 @@
 from math import ceil
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, BackgroundTasks, Query, status
 
 from app.api.dependencies.database import DBSessionDependency
 from app.api.dependencies.orders_client import OrdersServiceDependency
 from app.api.dependencies.user import UserDependency
 from app.api.schemas.pagination_response_schemas import PaginationResponseSchema
+from app.api.schemas.review_summary_schemas import (
+    ReviewSummaryResponseSchema,
+    ReviewSummarySchema,
+)
 from app.api.schemas.seller_review_schemas import (
     CreateSellerReviewRequestSchema,
     ListSellerReviewsResponseSchema,
@@ -17,6 +21,7 @@ from app.api.schemas.seller_review_schemas import (
     SingleSellerReviewResponseSchema,
 )
 from app.services.models.create_seller_review_data import CreateSellerReviewData
+from app.services.review_summary_service import ReviewSummaryService
 from app.services.seller_review_service import SellerReviewService
 
 router = APIRouter(tags=["Seller Review"])
@@ -34,6 +39,7 @@ def create_seller_review(
     db_session: DBSessionDependency,
     user: UserDependency,
     orders_service: OrdersServiceDependency,
+    background_tasks: BackgroundTasks,
     payload: CreateSellerReviewRequestSchema,
 ) -> SingleSellerReviewResponseSchema:
     seller_review = SellerReviewService(db_session).create_seller_review(
@@ -46,6 +52,7 @@ def create_seller_review(
         ),
         orders_service,
     )
+    background_tasks.add_task(ReviewSummaryService.run_refresh_safely, "seller", payload.seller_id)
     return SingleSellerReviewResponseSchema(
         data=SellerReviewResponseSchema.model_validate(seller_review)
     )
@@ -128,5 +135,27 @@ def get_seller_review_rating(
         data=SellerReviewRatingSchema(
             average_score=average_score,
             total_reviews=total_reviews,
+        )
+    )
+
+
+@router.get(
+    "/seller-reviews/{seller_id}/summary",
+    status_code=status.HTTP_200_OK,
+    summary="Get AI-generated summary for a seller's reviews",
+    description=(
+        "Returns an AI-generated summary of all reviews for the given seller. "
+        "The summary is cached and regenerated when new reviews are added."
+    ),
+)
+def get_seller_review_summary(
+    db_session: DBSessionDependency,
+    seller_id: str,
+) -> ReviewSummaryResponseSchema:
+    summary, reviews_count = ReviewSummaryService(db_session).get_seller_summary(seller_id)
+    return ReviewSummaryResponseSchema(
+        data=ReviewSummarySchema(
+            summary=summary,
+            reviews_count=reviews_count,
         )
     )

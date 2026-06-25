@@ -16,6 +16,11 @@ warn_unused_ignores = true
 warn_no_return = true
 warn_unreachable = true
 
+# Google client libraries ship without py.typed markers / stubs.
+[[tool.mypy.overrides]]
+module = ["google", "google.*"]
+ignore_missing_imports = true
+
 # ==========================================
 # CONFIGURACIÓN DE RUFF
 # ==========================================
