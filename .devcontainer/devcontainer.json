@@ -11,7 +11,14 @@
 		"source=${localEnv:HOME}/.claude,target=/home/node/.claude,type=bind,consistency=cached",
 		"source=${localEnv:HOME}/.local/bin/claude,target=/usr/local/bin/claude,type=bind,readonly"
 	],
-	"postCreateCommand": "npm ci",
+	// The javascript-node base image doesn't ship Python; "pre-commit" (used for
+	// the conventional-commits hook in .pre-commit-config.yaml) needs it.
+	"features": {
+		"ghcr.io/devcontainers/features/python:1": {
+			"installTools": false
+		}
+	},
+	"postCreateCommand": "npm ci && pip install --user pre-commit && pre-commit install && pre-commit install --hook-type commit-msg",
 	"postStartCommand": "npm run test; npm run lint",
 	"customizations": {
 		"vscode": {
