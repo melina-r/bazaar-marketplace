@@ -514,7 +514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogResponseSchema"
+                  "$ref": "#/components/schemas/ProductListResponseSchema"
                 }
               }
             }
@@ -991,7 +991,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogResponseSchema"
+                  "$ref": "#/components/schemas/ProductListResponseSchema"
                 }
               }
             }
@@ -1363,7 +1363,7 @@
         ],
         "title": "AdminUpdateProductRequestSchema"
       },
-      "CatalogItemResponseSchema": {
+      "ProductListItemResponseSchema": {
         "properties": {
           "id": {
             "type": "integer",
@@ -1400,13 +1400,13 @@
           "imageUri",
           "createdAt"
         ],
-        "title": "CatalogItemResponseSchema"
+        "title": "ProductListItemResponseSchema"
       },
-      "CatalogResponseSchema": {
+      "ProductListResponseSchema": {
         "properties": {
           "data": {
             "items": {
-              "$ref": "#/components/schemas/CatalogItemResponseSchema"
+              "$ref": "#/components/schemas/ProductListItemResponseSchema"
             },
             "type": "array",
             "title": "Data"
@@ -1420,7 +1420,7 @@
           "data",
           "pagination"
         ],
-        "title": "CatalogResponseSchema"
+        "title": "ProductListResponseSchema"
       },
       "CatalogSort": {
         "type": "string",
