@@ -9,6 +9,7 @@ import type {
   ListSellerReviewsResponseDto,
   ProductReviewRatingResponseDto,
   ProductReviewsByOrderResponseDto,
+  ReviewSummaryResponseDto,
   SellerReviewRatingResponseDto,
   SellerReviewsByOrderResponseDto,
   SingleProductReviewResponseDto,
@@ -81,6 +82,13 @@ export class ReviewsClient {
     return this.upstream.get<ProductReviewRatingResponseDto>(path);
   }
 
+  getProductReviewSummary(productId: string): Promise<ReviewSummaryResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_REVIEWS_UPSTREAM.getProductReviewSummary.path, {
+      product_id: productId,
+    });
+    return this.upstream.get<ReviewSummaryResponseDto>(path);
+  }
+
   listMyProductReviewsForOrder(
     userId: string,
     profileId: number,
@@ -130,6 +138,13 @@ export class ReviewsClient {
       seller_id: sellerId,
     });
     return this.upstream.get<SellerReviewRatingResponseDto>(path);
+  }
+
+  getSellerReviewSummary(sellerId: string): Promise<ReviewSummaryResponseDto> {
+    const path = this.upstream.buildPath(BAZAAR_REVIEWS_UPSTREAM.getSellerReviewSummary.path, {
+      seller_id: sellerId,
+    });
+    return this.upstream.get<ReviewSummaryResponseDto>(path);
   }
 
   listMySellerReviewsForOrder(

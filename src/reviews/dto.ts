@@ -88,6 +88,19 @@ export class ProductReviewRatingResponseDto {
   data!: ProductReviewRatingDto;
 }
 
+export class ReviewSummaryDto {
+  @ApiProperty({ description: 'AI-generated summary of the reviews (empty if not enough reviews yet)' })
+  summary!: string;
+
+  @ApiProperty()
+  reviewsCount!: number;
+}
+
+export class ReviewSummaryResponseDto {
+  @ApiProperty({ type: ReviewSummaryDto })
+  data!: ReviewSummaryDto;
+}
+
 export class CreateSellerReviewRequestDto {
   @ApiProperty({ minLength: 1, maxLength: 255 })
   orderId!: string;

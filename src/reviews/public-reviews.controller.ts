@@ -1,6 +1,10 @@
 import { Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { ListProductReviewsResponseDto, ProductReviewRatingResponseDto } from './dto';
+import {
+  ListProductReviewsResponseDto,
+  ProductReviewRatingResponseDto,
+  ReviewSummaryResponseDto,
+} from './dto';
 import { ReviewsClient } from './reviews.client';
 
 @ApiTags('Product Reviews')
@@ -14,6 +18,14 @@ export class PublicReviewsController {
   @ApiOkResponse({ type: ProductReviewRatingResponseDto })
   getProductReviewRating(@Param('product_id') product_id: string) {
     return this.reviews.getProductReviewRating(product_id);
+  }
+
+  @Get(':product_id/summary')
+  @ApiOperation({ summary: 'Get the AI-generated summary of a product reviews' })
+  @ApiParam({ name: 'product_id', type: String })
+  @ApiOkResponse({ type: ReviewSummaryResponseDto })
+  getProductReviewSummary(@Param('product_id') product_id: string) {
+    return this.reviews.getProductReviewSummary(product_id);
   }
 
   @Get(':product_id')
