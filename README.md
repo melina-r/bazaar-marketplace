@@ -5,16 +5,31 @@ Este repositorio contiene el servicio backend de Bazaar Products. Se trata de un
 ## Tabla de Contenidos
 
 1.  [Introducción](#introducción)
-2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
-3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
-4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-6.  [Arquitectura](#arquitectura)
-7.  [Testing](#testing)
+2.  [Épicas del enunciado cubiertas](#épicas-del-enunciado-cubiertas)
+3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
+4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
+5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
+6.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+7.  [Arquitectura](#arquitectura)
+8.  [Testing](#testing)
 
 ## Introducción
 
-La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión de perfiles de usuario. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión integral de productos: publicación, catálogo público con búsqueda/filtros, stock, imágenes (S3) y moderación administrativa. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+
+Ver el enunciado completo del TP en [docs/enunciado.md](docs/enunciado.md). Decisión de diseño del catálogo de categorías documentada en [docs/adr/ADR-001-catalogo-categorias-hardcodeadas.md](docs/adr/ADR-001-catalogo-categorias-hardcodeadas.md).
+
+## Épicas del enunciado cubiertas
+
+A partir de las historias de usuario de [docs/enunciado.md](docs/enunciado.md):
+
+- **Publicar producto** (Obligatoria) — alta de producto con campos obligatorios, imágenes y categoría (`ProductRouter`).
+- **Gestión de stock y publicaciones** (Obligatoria) — edición de datos, actualización de stock, habilitar/deshabilitar publicación, gestión de imágenes; solo el vendedor propietario (`ProductRouter`).
+- **Listado y búsqueda de productos** (Obligatoria) — catálogo paginado, búsqueda por nombre/descripción, exclusión de productos sin stock o deshabilitados (`CatalogRouter`).
+- **Detalle de producto** (Obligatoria) — vista completa de un producto activo, incluyendo el caso sin stock (`CatalogRouter`).
+- **Filtros avanzados de búsqueda** (Optativa) — filtro por categoría y rango de precio, combinables (`CatalogRouter`).
+- **Ordenamiento de resultados** (Optativa) — orden por precio, más reciente o relevancia (`CatalogRouter`).
+- **Listar y moderar productos** (Obligatoria, épica Administración) — listado paginado, deshabilitar/rehabilitar y detalle con historial de cambios (`AdminRouter`).
 
 ## Entorno de Desarrollo: DevContainers
 
@@ -80,7 +95,11 @@ forzar estas validaciones **antes de commitear**.
 
 ### Instalación
 
-1. Instala `pre-commit` (dentro del DevContainer ya suele estar disponible; si no, instálalo con pip):
+Si usás el **DevContainer**, no tenés que hacer nada: el `postCreateCommand` corre `make install-requirements-dev`, que instala `pre-commit` y registra los hooks automáticamente (ver más abajo qué comandos corre).
+
+Si trabajás **sin DevContainer**, instalalo a mano:
+
+1. Instala `pre-commit`:
 
 ```bash
 pip install pre-commit

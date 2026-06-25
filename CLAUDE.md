@@ -18,7 +18,8 @@
 
 ## Documentos clave
 
-- [docs/enunciado.md](docs/enunciado.md) — enunciado del TP.
+- [docs/enunciado.md](docs/enunciado.md) — enunciado del TP. Qué historias cubre este servicio → ver README.md (sección "Épicas del enunciado cubiertas").
+- [docs/adr/](docs/adr/) — ADRs formales (catálogo de categorías hardcodeado).
 - [docs/plans/](docs/plans/) — planes de implementación detallados. `_template.md` es la base para nuevos planes; los planes cerrados quedan como referencia histórica con `estado: cerrado` en el frontmatter.
 
 ## Comandos del día a día
