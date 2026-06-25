@@ -26,6 +26,10 @@ help: ## Show this help message
 install-requirements-dev: install-requirements ## Install development and production dependencies
 	pip install -r requirements-dev.txt
 
+	pre-commit install
+	pre-commit install --hook-type commit-msg
+	pre-commit install-hooks
+
 
 .PHONY: install-requirements
 install-requirements: ## Install production dependencies
