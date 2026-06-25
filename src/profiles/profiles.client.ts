@@ -79,6 +79,17 @@ export class ProfilesClient {
     return this.upstream.get<SingleUserProfileResponseDto>(path, this.identity(userId, role));
   }
 
+  getUsernameByProfileId(
+    userId: string,
+    role: Role | undefined,
+    user_profile_id: number,
+  ): Promise<{ username: string }> {
+    const path = this.upstream.buildPath(BAZAAR_PROFILES_UPSTREAM.getUsernameByProfileId.path, {
+      user_profile_id,
+    });
+    return this.upstream.get<{ username: string }>(path, this.identity(userId, role));
+  }
+
   updateUserProfileById(
     userId: string,
     role: Role | undefined,

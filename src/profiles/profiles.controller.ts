@@ -109,6 +109,28 @@ export class ProfilesController {
     return this.profiles.getUserProfileById(req.user!.uid, req.user!.role, user_profile_id);
   }
 
+  @Get('user-profiles/:user_profile_id/username')
+  @UseGuards(ProfileResolverGuard)
+  @ApiIdentityHeaders()
+  @ApiOperation({ summary: 'Retrieve the username of a user profile by ID' })
+  @ApiParam({ name: 'user_profile_id', type: Number })
+  @ApiOkResponse({ schema: { type: 'object', properties: { username: { type: 'string' } } } })
+  @ApiNotFoundResponse({ description: 'User profile not found', type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Caller profile not found or blocked',
+    type: ErrorResponseDto,
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'Validation error (upstream)',
+    type: ErrorResponseDto,
+  })
+  getUsernameByProfileId(
+    @Req() req: RequestWithUser,
+    @Param('user_profile_id', ParseIntPipe) user_profile_id: number,
+  ) {
+    return this.profiles.getUsernameByProfileId(req.user!.uid, req.user!.role, user_profile_id);
+  }
+
   @Put('user-profiles/:user_profile_id')
   @UseGuards(ProfileResolverGuard)
   @ApiIdentityHeaders()
