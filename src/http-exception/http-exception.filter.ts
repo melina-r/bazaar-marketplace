@@ -58,6 +58,8 @@ export class HttpExceptionFilter<T> implements ExceptionFilter {
     const msg = (response as { message?: string | string[] }).message;
     if (Array.isArray(msg)) return msg.filter((m): m is string => typeof m === 'string').join(', ');
     if (typeof msg === 'string') return msg;
+    const detail = (response as { detail?: string }).detail;
+    if (typeof detail === 'string') return detail;
     return exception.message;
   }
 }
