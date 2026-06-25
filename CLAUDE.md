@@ -15,6 +15,7 @@
 
 - Microservicio **Perfiles** del marketplace Bazaar (TP de ISW2). Es el servicio original de donde se clonó `bazaar-orders`.
 - Stack: Python 3.12 (3.13 en el Dockerfile de producción), FastAPI, SQLAlchemy, Alembic, Postgres, pytest, Ruff, Mypy.
+- Qué historias del [enunciado](docs/enunciado.md) cubre este servicio → ver README.md (sección "Épicas del enunciado cubiertas").
 
 ## Comandos del día a día
 
