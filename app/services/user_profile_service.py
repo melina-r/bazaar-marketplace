@@ -104,6 +104,9 @@ class UserProfileService:
     def get_user_profile_by_user_id(self, user: User) -> UserProfile:
         return self._user_profile_repository.get_user_profile_by_user(user)
 
+    def get_username(self, profile_id: int) -> str:
+        return self._user_profile_repository.get_username(profile_id)
+
     # ====================== QUERYING - ADMIN ====================== #
 
     def admin_get_user_profiles(

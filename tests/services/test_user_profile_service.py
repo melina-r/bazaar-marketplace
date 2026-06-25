@@ -244,6 +244,27 @@ class TestUserProfileService:
         ):
             self._user_profile_service.get_user_profile_by_user_id(self._user())
 
+    # ====================== TESTS - GET USERNAME ====================== #
+
+    def test_get_username_successfully(self) -> None:
+        user_profile_data = self._create_user_profile_data()
+        created_user_profile = self._user_profile_service.create_user_profile(
+            self._user(),
+            user_profile_data,
+        )
+
+        username = self._user_profile_service.get_username(created_user_profile.id)
+
+        assert username == user_profile_data.username()
+
+    def test_get_username_not_found(self) -> None:
+        non_existing_profile_id = 9999
+        with pytest.raises(
+            NotFoundError,
+            match=f"User profile with profile_id '{non_existing_profile_id}' not found",
+        ):
+            self._user_profile_service.get_username(non_existing_profile_id)
+
     # ====================== TESTS - ADMIN - GET USER PROFILES ====================== #
 
     def test_admin_get_user_profiles_when_no_user_profiles(self) -> None:
