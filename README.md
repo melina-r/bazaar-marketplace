@@ -1,20 +1,34 @@
-# Bazaar Profiles API
+# Bazaar Orders API
 
-Este repositorio contiene el servicio backend de Bazaar Profiles. Se trata de una API REST diseñada para gestionar de forma integral los perfiles de usuario de la plataforma.
+Este repositorio contiene el servicio backend de Bazaar Orders. Se trata de una API REST diseñada para orquestar el checkout, el ciclo de vida de las órdenes y los envíos (fulfillments) por vendedor de la plataforma.
 
 ## Tabla de Contenidos
 
 1.  [Introducción](#introducción)
-2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
-3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
-4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-6.  [Arquitectura](#arquitectura)
-7.  [Testing](#testing)
+2.  [Épicas del enunciado cubiertas](#épicas-del-enunciado-cubiertas)
+3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
+4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
+5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
+6.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+7.  [Arquitectura](#arquitectura)
+8.  [Testing](#testing)
 
 ## Introducción
 
-La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión de perfiles de usuario. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión de checkout, órdenes y fulfillments (envíos por vendedor) de la plataforma. Orquesta llamadas a Carrito, Productos y Pagos mediante una saga simplificada idempotente, y persiste el historial de transiciones de estado de cada orden y cada fulfillment. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+
+Ver el enunciado completo del TP en [docs/enunciado.md](docs/enunciado.md).
+
+## Épicas del enunciado cubiertas
+
+A partir de las historias de usuario de [docs/enunciado.md](docs/enunciado.md):
+
+- **Checkout e inicio de pago** (Obligatoria) — orquestación del checkout: crea la orden en `PENDING`, bloquea stock en Productos, inicia el pago en Pagos, y maneja rechazo/timeout/reintento de forma idempotente (`OrderRouter`, `CheckoutService`).
+- **Estado y seguimiento de orden** (Obligatoria) — estado actual, historial de transiciones con timestamps y código de seguimiento al marcar como enviada (`OrderRouter`, `FulfillmentRouter`).
+- **Historial de compras** (Obligatoria) — listado paginado y filtrable por estado de las órdenes del comprador (`GET /orders/me`).
+- **Historial de ventas** (Obligatoria) — listado y detalle de ventas del vendedor, actualización de estado del fulfillment (`SalesRouter`, `FulfillmentRouter`).
+- **Listar órdenes del sistema** (Obligatoria, épica Administración) — búsqueda y listado paginado de órdenes para soporte, de solo lectura (`AdminRouter`).
+- **Métricas del sistema** (Obligatoria, épica Métricas) — cantidad de órdenes por estado/período y monto transaccionado (`MetricsRouter`).
 
 ## Entorno de Desarrollo: DevContainers
 
@@ -80,7 +94,11 @@ forzar estas validaciones **antes de commitear**.
 
 ### Instalación
 
-1. Instala `pre-commit` (dentro del DevContainer ya suele estar disponible; si no, instálalo con pip):
+Si usás el **DevContainer**, no tenés que hacer nada: el `postCreateCommand` corre `make install-requirements-dev`, que instala `pre-commit` y registra los hooks automáticamente (ver más abajo qué comandos corre).
+
+Si trabajás **sin DevContainer**, instalalo a mano:
+
+1. Instala `pre-commit`:
 
 ```bash
 pip install pre-commit
@@ -105,7 +123,7 @@ pre-commit run -a
 
 Manejamos el esquema y la sincronización de la base de datos a través de **Alembic**. La configuración principal de migraciones reside en el directorio `/alembic/`.
 
-Flujo correcto al alterar modelos de la base de datos (dentro de `app/bdd/models/`):
+Flujo correcto al alterar modelos de la base de datos (dentro de `app/repositories/models/`):
 
 1.  **Generar la migración**: Desde la consola, ejecuta `make db-migration m="descripcion_del_cambio"`.
 2.  **Auditar el código**: Alembic generará un archivo bajo `alembic/versions/`. Ábrelo y verifica manualmente que las funciones `upgrade()` y `downgrade()` hagan los cambios deseados (Alembic no es perfecto mapeando renombres de columnas, índices especiales o borrados en cascada).
@@ -121,7 +139,7 @@ Flujo correcto al alterar modelos de la base de datos (dentro de `app/bdd/models
 
 El servicio emplea una arquitectura basada en múltiples capas desacopladas para mantener la lógica de negocio aislada y testeable. El flujo principal sigue la estructura: `Router -> Service -> Repository -> Model`, permitiendo separar las validaciones de la capa web (FastAPI y Pydantic) de la persistencia de datos (SQLAlchemy).
 
-La orquestación de la base de datos se realiza a través de inyección de dependencias, gestionada en el directorio `/app/dependencies/`.
+La orquestación de la base de datos se realiza a través de inyección de dependencias, gestionada en el directorio `/app/api/dependencies/`.
 
 ## Testing
 
