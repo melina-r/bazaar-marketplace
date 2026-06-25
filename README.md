@@ -5,18 +5,27 @@ Este repositorio contiene el servicio backend de Bazaar [SERVICE NAME]. Se trata
 ## Tabla de Contenidos
 
 1.  [Introducción](#introducción)
-2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
-3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
-4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Hooks (pre-commit)](#hooks-pre-commit)
-6.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-7.  [Arquitectura](#arquitectura)
-8.  [Testing](#testing)
-9.  [Pruebas con Stripe](#pruebas-con-stripe)
+2.  [Épicas del enunciado cubiertas](#épicas-del-enunciado-cubiertas)
+3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
+4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
+5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
+6.  [Hooks (pre-commit)](#hooks-pre-commit)
+7.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+8.  [Arquitectura](#arquitectura)
+9.  [Testing](#testing)
+10. [Pruebas con Stripe](#pruebas-con-stripe)
 
 ## Introducción
 
-La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión de perfiles de usuario. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** que abstrae el procesamiento de pagos delegándolo a **Stripe** (modo test): crea sesiones de checkout, recibe los webhooks de Stripe y mantiene el estado local del pago sincronizado, de forma idempotente por `order_id`. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+
+Ver el enunciado completo del TP en [docs/enunciado.md](docs/enunciado.md). Decisiones de diseño documentadas en [docs/adr-001-payment-service-scope.md](docs/adr-001-payment-service-scope.md).
+
+## Épicas del enunciado cubiertas
+
+A partir de las historias de usuario de [docs/enunciado.md](docs/enunciado.md):
+
+- **Checkout e inicio de pago** (Obligatoria) — la porción de procesamiento de pago delegado a un servicio externo: creación de la sesión de pago, manejo de pago rechazado/timeout y reintentos sin doble cobro (`PaymentRouter`, webhook de Stripe).
 
 ## Entorno de Desarrollo: DevContainers
 
@@ -82,7 +91,11 @@ forzar estas validaciones **antes de commitear**.
 
 ### Instalación
 
-1.  Instala `pre-commit` (dentro del DevContainer ya suele estar disponible; si no, instálalo con pip):
+Si usás el **DevContainer**, no tenés que hacer nada: el `postCreateCommand` corre `make install-requirements-dev`, que instala `pre-commit` y registra los hooks automáticamente (ver más abajo qué comandos corre).
+
+Si trabajás **sin DevContainer**, instalalo a mano:
+
+1.  Instala `pre-commit`:
 
 ```bash
 pip install pre-commit
