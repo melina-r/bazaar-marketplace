@@ -307,6 +307,49 @@
         }
       }
     },
+    "/user-profiles/{user_profile_id}/username": {
+      "get": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Retrieve the username of a user profile by ID",
+        "operationId": "get_username_user_profiles__user_profile_id__username_get",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "Response Get Username User Profiles  User Profile Id  Username Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/user-profiles": {
       "get": {
         "tags": [

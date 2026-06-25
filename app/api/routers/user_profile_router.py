@@ -115,3 +115,16 @@ def get_user_profile_by_user_profile_id(
     return SingleUserProfileResponseSchema(
         data=PublicUserProfileResponseSchema.from_user_profile(user_profile)
     )
+
+
+@router.get(
+    "/user-profiles/{user_profile_id}/username",
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve the username of a user profile by ID",
+)
+def get_username(
+    db_session: DBSessionDependency,
+    user_profile_id: int,
+) -> str:
+    username = UserProfileService(db_session).get_username(user_profile_id)
+    return username
