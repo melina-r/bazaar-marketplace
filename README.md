@@ -5,16 +5,31 @@ Este repositorio contiene el servicio backend de Bazaar Profiles. Se trata de un
 ## Tabla de Contenidos
 
 1.  [Introducción](#introducción)
-2.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
-3.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
-4.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-5.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-6.  [Arquitectura](#arquitectura)
-7.  [Testing](#testing)
+2.  [Épicas del enunciado cubiertas](#épicas-del-enunciado-cubiertas)
+3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
+4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
+5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
+6.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+7.  [Arquitectura](#arquitectura)
+8.  [Testing](#testing)
 
 ## Introducción
 
 La solución consiste en un servicio backend (API REST) construido en Python con **FastAPI** para la gestión de perfiles de usuario. Los datos se persisten en una base de datos PostgreSQL, administrada a través del ORM SQLAlchemy y versionada utilizando migraciones con Alembic.
+
+Ver el enunciado completo del TP en [docs/enunciado.md](docs/enunciado.md).
+
+## Épicas del enunciado cubiertas
+
+A partir de las historias de usuario de [docs/enunciado.md](docs/enunciado.md). El login y registro de credenciales en sí los maneja Firebase Auth (fuera de este servicio); profiles gestiona la entidad de dominio asociada:
+
+- **Registro de usuarios** (Obligatoria) — creación del perfil de dominio tras el registro en Firebase Auth (`POST /user-profiles`).
+- **Edición de perfil** (Obligatoria) — actualización de nombre, foto y descripción con validaciones (`PUT /user-profiles/{id}`).
+- **Visualización de perfil propio** (Obligatoria) — datos propios y resumen de publicaciones activas (`GET /user-profiles/me`).
+- **Visualización de perfil público** (Optativa) — datos públicos de otro usuario, ocultando perfiles bloqueados (`GET /user-profiles/{id}`).
+- **Listar usuarios del sistema** (Obligatoria, épica Administración) — listado paginado con búsqueda por email/nombre (`AdminRouter`).
+- **Bloquear y desbloquear usuario** (Obligatoria, épica Administración) — bloqueo/desbloqueo, con sincronización hacia Productos (`AdminRouter`).
+- **Métricas del sistema** (Obligatoria, épica Métricas) — la porción de usuarios registrados totales y por período (`MetricsRouter`).
 
 ## Entorno de Desarrollo: DevContainers
 
@@ -81,7 +96,11 @@ forzar estas validaciones **antes de commitear**.
 
 ### Instalación
 
-1. Instala `pre-commit` (dentro del DevContainer ya suele estar disponible; si no, instálalo con pip):
+Si usás el **DevContainer**, no tenés que hacer nada: el `postCreateCommand` corre `make install-requirements-dev`, que instala `pre-commit` y registra los hooks automáticamente (ver más abajo qué comandos corre).
+
+Si trabajás **sin DevContainer**, instalalo a mano:
+
+1. Instala `pre-commit`:
 
 ```bash
 pip install pre-commit
