@@ -573,6 +573,26 @@ class TestAdminRouter:
             }
         }
 
+    def test_admin_get_product_by_id_shows_blocked_admin_status_when_seller_blocked(
+        self, api_client: TestClient
+    ) -> None:
+        create_response = self._post_new_product(api_client)
+        product_id = create_response.json()["data"]["id"]
+
+        block_response = api_client.post(
+            f"/internal/user-profiles/{self._user_profile_id()}/block",
+            headers=self._admin_headers(),
+        )
+        assert block_response.status_code == status.HTTP_204_NO_CONTENT
+
+        response = api_client.get(
+            f"/admin/products/{product_id}",
+            headers=self._admin_headers(),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["adminStatus"] == str(ProductAdminStatus.BLOCKED)
+
     def test_admin_get_nonexistent_product(self, api_client: TestClient) -> None:
         response = api_client.get(
             "/admin/products/9999",
