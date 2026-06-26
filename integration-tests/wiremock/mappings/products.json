@@ -1,0 +1,19 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": { "method": "POST", "urlPathPattern": "/internal/user-profiles/[0-9]+/block" },
+      "response": { "status": 204 }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "POST", "urlPathPattern": "/internal/user-profiles/[0-9]+/activate" },
+      "response": { "status": 204 }
+    },
+    {
+      "priority": 10,
+      "request": { "method": "POST", "urlPathPattern": "/internal/user-profiles/.*" },
+      "response": { "status": 404, "headers": { "Content-Type": "application/json" }, "jsonBody": { "detail": "Not found" } }
+    }
+  ]
+}
