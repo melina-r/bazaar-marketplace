@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"_postman_id": "302cf974-0f37-4b4a-bd46-b98b92e06864",
 		"name": "Bazaar Reviews Service API",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "33218273"
@@ -34,8 +34,12 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/livez",
-							"host": ["{{base_url}}"],
-							"path": ["livez"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
 						}
 					},
 					"response": []
@@ -65,8 +69,12 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/readyz",
-							"host": ["{{base_url}}"],
-							"path": ["readyz"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
 						}
 					},
 					"response": []
@@ -115,10 +123,22 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -126,8 +146,12 @@
 						},
 						"url": {
 							"raw": "{{base_url}}/product-reviews",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews"
+							]
 						}
 					},
 					"response": []
@@ -150,10 +174,22 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -161,8 +197,12 @@
 						},
 						"url": {
 							"raw": "{{base_url}}/product-reviews",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews"
+							]
 						}
 					},
 					"response": []
@@ -185,10 +225,22 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -196,8 +248,12 @@
 						},
 						"url": {
 							"raw": "{{base_url}}/product-reviews",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews"
+							]
 						}
 					},
 					"response": []
@@ -234,8 +290,13 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/product-reviews/{{product_id}}",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews", "{{product_id}}"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews",
+								"{{product_id}}"
+							]
 						}
 					},
 					"response": []
@@ -268,8 +329,14 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/product-reviews/{{product_id}}/rating",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews", "{{product_id}}", "rating"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews",
+								"{{product_id}}",
+								"rating"
+							]
 						}
 					},
 					"response": []
@@ -300,8 +367,14 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/product-reviews/product-without-reviews-e2e/rating",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews", "product-without-reviews-e2e", "rating"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews",
+								"product-without-reviews-e2e",
+								"rating"
+							]
 						}
 					},
 					"response": []
@@ -334,8 +407,13 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/product-reviews/product-without-reviews-e2e",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews", "product-without-reviews-e2e"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews",
+								"product-without-reviews-e2e"
+							]
 						}
 					},
 					"response": []
@@ -371,20 +449,35 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/product-reviews/by-order/{{order_id}}",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews", "by-order", "{{order_id}}"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews",
+								"by-order",
+								"{{order_id}}"
+							]
 						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.9 GET My Reviews by Order - empty for order without reviews",
+					"name": "2.9 GET My Reviews by Order - empty for order without reviews Copy",
 					"event": [
 						{
 							"listen": "test",
@@ -407,14 +500,149 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/product-reviews/by-order/order-without-reviews-e2e",
-							"host": ["{{base_url}}"],
-							"path": ["product-reviews", "by-order", "order-without-reviews-e2e"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews",
+								"by-order",
+								"order-without-reviews-e2e"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.10 POST Create Review Order Not Delivered Returns 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () { pm.response.to.have.status(409); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " {{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " {{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " {{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"order-not-delivered-e2e\",\n  \"productId\": \"product-x\",\n  \"score\": 5,\n  \"comment\": \"ok\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/product-reviews",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.11 POST Create Review Order Does Not Exist Returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " {{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " {{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " {{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"order-missing-e2e\",\n  \"productId\": \"product-x\",\n  \"score\": 5,\n  \"comment\": \"ok\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/product-reviews",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"product-reviews"
+							]
 						}
 					},
 					"response": []
@@ -463,10 +691,22 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -474,8 +714,12 @@
 						},
 						"url": {
 							"raw": "{{base_url}}/seller-reviews",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews"
+							]
 						}
 					},
 					"response": []
@@ -498,10 +742,22 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -509,8 +765,12 @@
 						},
 						"url": {
 							"raw": "{{base_url}}/seller-reviews",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews"
+							]
 						}
 					},
 					"response": []
@@ -533,10 +793,22 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -544,8 +816,12 @@
 						},
 						"url": {
 							"raw": "{{base_url}}/seller-reviews",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews"
+							]
 						}
 					},
 					"response": []
@@ -582,8 +858,13 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/seller-reviews/{{seller_id}}",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews", "{{seller_id}}"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews",
+								"{{seller_id}}"
+							]
 						}
 					},
 					"response": []
@@ -616,8 +897,14 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/seller-reviews/{{seller_id}}/rating",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews", "{{seller_id}}", "rating"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews",
+								"{{seller_id}}",
+								"rating"
+							]
 						}
 					},
 					"response": []
@@ -648,8 +935,14 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/seller-reviews/seller-without-reviews-e2e/rating",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews", "seller-without-reviews-e2e", "rating"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews",
+								"seller-without-reviews-e2e",
+								"rating"
+							]
 						}
 					},
 					"response": []
@@ -682,8 +975,13 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/seller-reviews/seller-without-reviews-e2e",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews", "seller-without-reviews-e2e"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews",
+								"seller-without-reviews-e2e"
+							]
 						}
 					},
 					"response": []
@@ -719,14 +1017,29 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/seller-reviews/by-order/{{seller_order_id}}",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews", "by-order", "{{seller_order_id}}"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews",
+								"by-order",
+								"{{seller_order_id}}"
+							]
 						}
 					},
 					"response": []
@@ -755,14 +1068,149 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/seller-reviews/by-order/seller-order-without-reviews-e2e",
-							"host": ["{{base_url}}"],
-							"path": ["seller-reviews", "by-order", "seller-order-without-reviews-e2e"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews",
+								"by-order",
+								"seller-order-without-reviews-e2e"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.10 POST Create Seller Review Order Not Delivered Returns 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () { pm.response.to.have.status(409); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " {{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " {{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " {{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"order-not-delivered-e2e\",\n  \"sellerId\": \"seller-x\",\n  \"score\": 4,\n  \"comment\": \"ok\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/seller-reviews",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.11 POST Create Seller Review Order Does Not Exist Returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " {{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " {{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " {{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"order-missing-e2e\",\n  \"sellerId\": \"seller-x\",\n  \"score\": 4,\n  \"comment\": \"ok\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/seller-reviews",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"seller-reviews"
+							]
 						}
 					},
 					"response": []
@@ -771,9 +1219,21 @@
 		}
 	],
 	"variable": [
-		{ "key": "order_id", "value": "" },
-		{ "key": "product_id", "value": "" },
-		{ "key": "seller_order_id", "value": "" },
-		{ "key": "seller_id", "value": "" }
+		{
+			"key": "order_id",
+			"value": ""
+		},
+		{
+			"key": "product_id",
+			"value": ""
+		},
+		{
+			"key": "seller_order_id",
+			"value": ""
+		},
+		{
+			"key": "seller_id",
+			"value": ""
+		}
 	]
 }
