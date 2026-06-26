@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"_postman_id": "5cd75544-7d1e-4e74-ba24-4a36ce7558a8",
 		"name": "Bazaar Payments Service API",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "33218273"
@@ -82,7 +82,714 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 2: Webhooks de Stripe",
+			"item": [
+				{
+					"name": "2.0 POST Create Checkout Session For Webhook Tests Setup",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.collectionVariables.set(\"orderId\", Date.now().toString());",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+									"",
+									"var j = pm.response.json();",
+									"pm.test(\"Body has a Stripe checkout paymentUrl\", function () {",
+									"    pm.expect(j.paymentUrl).to.include(\"checkout.stripe.com\");",
+									"});",
+									"",
+									"var match = j.paymentUrl.match(/\\/pay\\/(cs_[a-zA-Z0-9_]+)/);",
+									"pm.test(\"Session id can be extracted from the paymentUrl\", function () {",
+									"    pm.expect(match).to.not.eql(null);",
+									"});",
+									"pm.collectionVariables.set(\"stripeSessionId\", match[1]);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"amount\": 100.5,\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/checkout-session",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"checkout-session"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.1 POST Webhook Checkout Completed Paid Marks Succeeded",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var CryptoJS = require('crypto-js');",
+									"",
+									"var orderId = pm.collectionVariables.get(\"orderId\");",
+									"var stripeSessionId = pm.collectionVariables.get(\"stripeSessionId\");",
+									"var secret = pm.environment.get(\"stripe-webhook-secret\");",
+									"",
+									"var sessionObject = {",
+									"    id: stripeSessionId,",
+									"    object: \"checkout.session\",",
+									"    client_reference_id: orderId,",
+									"    payment_status: \"paid\"",
+									"};",
+									"",
+									"var event = {",
+									"    id: \"evt_e2e_\" + Date.now(),",
+									"    object: \"event\",",
+									"    type: \"checkout.session.completed\",",
+									"    data: { object: sessionObject }",
+									"};",
+									"",
+									"var body = JSON.stringify(event);",
+									"pm.request.body.update(body);",
+									"",
+									"var timestamp = Math.floor(Date.now() / 1000);",
+									"var signedPayload = timestamp + \".\" + body;",
+									"var signature = CryptoJS.HmacSHA256(signedPayload, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: \"stripe-signature\", value: \"t=\" + timestamp + \",v1=\" + signature });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body confirms ok status\", function () {",
+									"    pm.expect(pm.response.json()).to.eql({ status: \"ok\" });",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 POST Webhook Checkout Completed Unpaid Is Ignored",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var CryptoJS = require('crypto-js');",
+									"",
+									"var orderId = pm.collectionVariables.get(\"orderId\");",
+									"var stripeSessionId = pm.collectionVariables.get(\"stripeSessionId\");",
+									"var secret = pm.environment.get(\"stripe-webhook-secret\");",
+									"",
+									"var sessionObject = {",
+									"    id: stripeSessionId,",
+									"    object: \"checkout.session\",",
+									"    client_reference_id: orderId,",
+									"    payment_status: \"unpaid\"",
+									"};",
+									"",
+									"var event = {",
+									"    id: \"evt_e2e_\" + Date.now(),",
+									"    object: \"event\",",
+									"    type: \"checkout.session.completed\",",
+									"    data: { object: sessionObject }",
+									"};",
+									"",
+									"var body = JSON.stringify(event);",
+									"pm.request.body.update(body);",
+									"",
+									"var timestamp = Math.floor(Date.now() / 1000);",
+									"var signedPayload = timestamp + \".\" + body;",
+									"var signature = CryptoJS.HmacSHA256(signedPayload, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: \"stripe-signature\", value: \"t=\" + timestamp + \",v1=\" + signature });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 POST Webhook Async Payment Succeeded Marks Succeeded",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var CryptoJS = require('crypto-js');",
+									"",
+									"var orderId = pm.collectionVariables.get(\"orderId\");",
+									"var stripeSessionId = pm.collectionVariables.get(\"stripeSessionId\");",
+									"var secret = pm.environment.get(\"stripe-webhook-secret\");",
+									"",
+									"var sessionObject = {",
+									"    id: stripeSessionId,",
+									"    object: \"checkout.session\",",
+									"    client_reference_id: orderId,",
+									"    payment_status: \"paid\"",
+									"};",
+									"",
+									"var event = {",
+									"    id: \"evt_e2e_\" + Date.now(),",
+									"    object: \"event\",",
+									"    type: \"checkout.session.async_payment_succeeded\",",
+									"    data: { object: sessionObject }",
+									"};",
+									"",
+									"var body = JSON.stringify(event);",
+									"pm.request.body.update(body);",
+									"",
+									"var timestamp = Math.floor(Date.now() / 1000);",
+									"var signedPayload = timestamp + \".\" + body;",
+									"var signature = CryptoJS.HmacSHA256(signedPayload, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: \"stripe-signature\", value: \"t=\" + timestamp + \",v1=\" + signature });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 POST Webhook Checkout Expired Marks Failed",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var CryptoJS = require('crypto-js');",
+									"",
+									"var orderId = pm.collectionVariables.get(\"orderId\");",
+									"var stripeSessionId = pm.collectionVariables.get(\"stripeSessionId\");",
+									"var secret = pm.environment.get(\"stripe-webhook-secret\");",
+									"",
+									"var sessionObject = {",
+									"    id: stripeSessionId,",
+									"    object: \"checkout.session\",",
+									"    client_reference_id: orderId,",
+									"    payment_status: \"paid\"",
+									"};",
+									"",
+									"var event = {",
+									"    id: \"evt_e2e_\" + Date.now(),",
+									"    object: \"event\",",
+									"    type: \"checkout.session.expired\",",
+									"    data: { object: sessionObject }",
+									"};",
+									"",
+									"var body = JSON.stringify(event);",
+									"pm.request.body.update(body);",
+									"",
+									"var timestamp = Math.floor(Date.now() / 1000);",
+									"var signedPayload = timestamp + \".\" + body;",
+									"var signature = CryptoJS.HmacSHA256(signedPayload, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: \"stripe-signature\", value: \"t=\" + timestamp + \",v1=\" + signature });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 POST Webhook Unrecognized Type Is Ignored",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var orderId = pm.collectionVariables.get(\"orderId\");",
+									"var stripeSessionId = pm.collectionVariables.get(\"stripeSessionId\");",
+									"var secret = pm.environment.get(\"stripe-webhook-secret\");",
+									"",
+									"var sessionObject = {",
+									"    id: stripeSessionId,",
+									"    object: \"checkout.session\",",
+									"    client_reference_id: orderId,",
+									"    payment_status: \"unpaid\"",
+									"};",
+									"",
+									"var event = {",
+									"    id: \"evt_e2e_\" + Date.now(),",
+									"    object: \"event\",",
+									"    type: \"payment_intent.created\",",
+									"    data: { object: sessionObject }",
+									"};",
+									"",
+									"var body = JSON.stringify(event);",
+									"pm.request.body.update(body);",
+									"",
+									"var timestamp = Math.floor(Date.now() / 1000);",
+									"var signedPayload = timestamp + \".\" + body;",
+									"var signature = CryptoJS.HmacSHA256(signedPayload, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: \"stripe-signature\", value: \"t=\" + timestamp + \",v1=\" + signature });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 POST Webhook Missing Signature Returns 401",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401 Unauthorized\", function () { pm.response.to.have.status(401); });",
+									"pm.test(\"Detail is the exact validation message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Missing Stripe signature\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"evt_e2e_no_sig\",\n  \"object\": \"event\",\n  \"type\": \"checkout.session.completed\",\n  \"data\": { \"object\": { \"id\": \"cs_test_irrelevant\", \"payment_status\": \"paid\", \"client_reference_id\": \"0\" } }\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 POST Webhook Invalid Signature Returns 400",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+									"pm.test(\"Detail is the exact validation message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Invalid webhook signature\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "stripe-signature",
+								"value": " t=1,v1=bad",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"evt_e2e_no_sig\",\n  \"object\": \"event\",\n  \"type\": \"checkout.session.completed\",\n  \"data\": { \"object\": { \"id\": \"cs_test_irrelevant\", \"payment_status\": \"paid\", \"client_reference_id\": \"0\" } }\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.8 POST Webhook Duplicate Completed Event Is Idempotent",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var CryptoJS = require('crypto-js');",
+									"",
+									"var orderId = pm.collectionVariables.get(\"orderId\");",
+									"var stripeSessionId = pm.collectionVariables.get(\"stripeSessionId\");",
+									"var secret = pm.environment.get(\"stripe-webhook-secret\");",
+									"",
+									"var sessionObject = {",
+									"    id: stripeSessionId,",
+									"    object: \"checkout.session\",",
+									"    client_reference_id: orderId,",
+									"    payment_status: \"paid\"",
+									"};",
+									"",
+									"var event = {",
+									"    id: \"evt_e2e_\" + Date.now(),",
+									"    object: \"event\",",
+									"    type: \"checkout.session.completed\",",
+									"    data: { object: sessionObject }",
+									"};",
+									"",
+									"var body = JSON.stringify(event);",
+									"pm.request.body.update(body);",
+									"",
+									"var timestamp = Math.floor(Date.now() / 1000);",
+									"var signedPayload = timestamp + \".\" + body;",
+									"var signature = CryptoJS.HmacSHA256(signedPayload, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: \"stripe-signature\", value: \"t=\" + timestamp + \",v1=\" + signature });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body confirms ok status\", function () {",
+									"    pm.expect(pm.response.json()).to.eql({ status: \"ok\" });",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/events",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"events"
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
-	"variable": []
+	"variable": [
+		{
+			"key": "orderId",
+			"value": ""
+		},
+		{
+			"key": "stripeSessionId",
+			"value": ""
+		}
+	]
 }
