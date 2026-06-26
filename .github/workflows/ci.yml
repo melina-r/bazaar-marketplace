@@ -90,7 +90,12 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    
+
+    - name: Write Stripe test secrets for integration tests
+      run: |
+        echo "STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }}" >> integration-tests/.env.local
+        echo "STRIPE_WEBHOOK_SECRET=${{ secrets.STRIPE_WEBHOOK_SECRET }}" >> integration-tests/.env.local
+
     - name: Run E2E Postman Tests
       run: |
         cd integration-tests
