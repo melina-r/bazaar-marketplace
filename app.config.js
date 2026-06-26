@@ -21,7 +21,8 @@ export default {
         backgroundColor: '#ffffff',
       },
       package: 'com.bazaar.mobile',
-      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json'
+      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
+      edgeToEdgeEnabled: false,
     },
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL,
