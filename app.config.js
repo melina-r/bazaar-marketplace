@@ -3,7 +3,7 @@ export default {
     name: 'Bazaar',
     slug: 'bazaar-mobile-app',
     orientation: 'portrait',
-    icon: './assets/tentative-logo.png',
+    icon: './assets/logo.png',
     userInterfaceStyle: 'light',
     newArchEnabled: true,
     splash: {
@@ -17,7 +17,7 @@ export default {
     },
     android: {
       adaptiveIcon: {
-        foregroundImage: './assets/tentative-logo.png',
+        foregroundImage: './assets/logo.png',
         backgroundColor: '#ffffff',
       },
       package: 'com.bazaar.mobile',
@@ -29,6 +29,16 @@ export default {
         projectId: 'f28e1134-0d42-44f7-91a4-6c88b1eaab53',
       },
     },
-    plugins: ['@react-native-firebase/app', 'expo-secure-store', 'expo-font', 'expo-image-picker'],
+    scheme: 'bazaar',
+    plugins: ['@react-native-firebase/app', 'expo-secure-store', 'expo-font', 'expo-image-picker',
+        ["expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#ffffff",
+          "defaultChannel": "default",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ]
+    ],
   },
 };

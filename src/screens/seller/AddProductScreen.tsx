@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -13,16 +12,25 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { colors, typography, spacing, radius, components } from '../../styles/theme';
-import { ProfileStackParamList } from '../../navigation/types';
-import { ImagePickerSheet } from '../../shared/components';
-import { PRODUCT_CATEGORIES } from '../../features/products/constants';
+import { AppStackParamList } from '../../navigation/types';
+import { ImagePickerSheet, BazaarTextField, BazaarCategoryField } from '../../shared/components';
 import { createProduct } from '../../features/products/services/productService';
 import { useSellerListingsStore } from '../../features/seller/store/useSellerListingsStore';
 import { notifyError, notifySuccess } from '../../services/notify';
+import {
+  productListingSchema,
+  formatPriceInput,
+  formatStockInput,
+  parseProductListingValues,
+  PRODUCT_IMAGES_REQUIRED,
+  type ProductListingFormValues,
+} from '../../shared/forms';
 
 type Props = {
-  navigation: StackNavigationProp<ProfileStackParamList, 'AddProduct'>;
+  navigation: StackNavigationProp<AppStackParamList, 'AddProduct'>;
 };
 
 const MAX_IMAGES = 5;
@@ -46,21 +54,30 @@ const inferImageMeta = (uri: string, index: number): { name: string; type: strin
 };
 
 export const AddProductScreen = ({ navigation }: Props) => {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
   const [gallery, setGallery] = useState<{ images: string[]; selectedIndex: number | null }>({
     images: [],
     selectedIndex: null,
   });
   const { images, selectedIndex } = gallery;
   const [showImagePicker, setShowImagePicker] = useState(false);
-  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
-  const [errors, setErrors] = useState<{ title?: string; description?: string; category?: string; price?: string; stock?: string; images?: string }>({});
+  const [imagesError, setImagesError] = useState<string | undefined>();
   const [isPublishing, setIsPublishing] = useState(false);
   const submittingRef = useRef(false);
+
+  const {
+    control,
+    handleSubmit,
+  } = useForm<ProductListingFormValues>({
+    resolver: zodResolver(productListingSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      category: '',
+      price: '',
+      stock: '',
+    },
+    mode: 'onBlur',
+  });
 
   const handleCellPress = (index: number) => {
     setGallery((prev) => {
@@ -85,43 +102,32 @@ export const AddProductScreen = ({ navigation }: Props) => {
 
   const handleImageSelected = (uri: string) => {
     setGallery((prev) => ({ ...prev, images: [...prev.images, uri] }));
-    if (errors.images) setErrors((prev) => ({ ...prev, images: undefined }));
+    if (imagesError) setImagesError(undefined);
   };
 
-  const validateForm = (): boolean => {
-    const next: typeof errors = {};
-    if (!title.trim()) next.title = 'Product title is required.';
-    if (!description.trim()) next.description = 'Description is required.';
-    if (!category) next.category = 'Please select a category.';
-    const priceNum = parseFloat(price);
-    if (!/^\d+(\.\d+)?$/.test(price.trim()) || priceNum <= 0) next.price = 'Price must be greater than 0.';
-    const stockNum = parseInt(stock, 10);
-    if (!/^\d+$/.test(stock.trim()) || stockNum < 0) next.stock = 'Stock must be 0 or greater.';
-    if (images.length === 0) next.images = 'Please add at least one photo.';
-    setErrors(next);
-    return Object.keys(next).length === 0;
-  };
-
-  const handlePublish = async () => {
+  const onSubmit = async (values: ProductListingFormValues) => {
     if (submittingRef.current) return;
 
-    if (!validateForm()) return;
+    if (images.length === 0) {
+      setImagesError(PRODUCT_IMAGES_REQUIRED);
+      return;
+    }
 
     submittingRef.current = true;
     setIsPublishing(true);
 
+    const parsed = parseProductListingValues(values);
+
     try {
       await createProduct({
-        title,
-        description,
-        category,
-        unitPrice: parseFloat(price),
-        initialStock: parseInt(stock, 10),
+        title: parsed.title,
+        description: parsed.description,
+        category: parsed.category,
+        unitPrice: parsed.unitPrice,
+        initialStock: parsed.stock,
         images: images.map((uri, i) => ({ uri, ...inferImageMeta(uri, i) })),
       });
       notifySuccess('Product uploaded');
-      // Fire fetch without awaiting. The store sets isLoading=true synchronously,
-      // so MyListings' RefreshControl shows the spinner the moment we land there.
       useSellerListingsStore.getState().fetchMyListings();
       navigation.goBack();
     } catch (err) {
@@ -133,7 +139,6 @@ export const AddProductScreen = ({ navigation }: Props) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* ── Header ── */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
@@ -146,7 +151,6 @@ export const AddProductScreen = ({ navigation }: Props) => {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── Product Gallery ── */}
         <Text style={styles.sectionTitle}>Product Gallery</Text>
         <Text style={styles.sectionSubtitle}>
           Upload up to {MAX_IMAGES} high-quality photos. ({images.length}/{MAX_IMAGES})
@@ -165,14 +169,12 @@ export const AddProductScreen = ({ navigation }: Props) => {
               >
                 <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
 
-                {/* Cover badge */}
                 {i === 0 && (
                   <View style={styles.coverBadge}>
                     <Text style={styles.coverBadgeText}>COVER</Text>
                   </View>
                 )}
 
-                {/* Selection overlay + ring */}
                 {isSelected && (
                   <>
                     <View style={styles.selectionOverlay}>
@@ -182,11 +184,7 @@ export const AddProductScreen = ({ navigation }: Props) => {
                   </>
                 )}
 
-                {/* Remove button */}
-                <TouchableOpacity
-                  style={styles.removeButton}
-                  onPress={() => handleRemove(i)}
-                >
+                <TouchableOpacity style={styles.removeButton} onPress={() => handleRemove(i)}>
                   <Ionicons name="trash-outline" size={13} color={colors.onTertiary} />
                 </TouchableOpacity>
               </TouchableOpacity>
@@ -196,7 +194,10 @@ export const AddProductScreen = ({ navigation }: Props) => {
           {images.length < MAX_IMAGES && (
             <TouchableOpacity
               style={[styles.galleryCell, styles.uploadCell]}
-              onPress={() => { setGallery(prev => ({ ...prev, selectedIndex: null })); setShowImagePicker(true); }}
+              onPress={() => {
+                setGallery((prev) => ({ ...prev, selectedIndex: null }));
+                setShowImagePicker(true);
+              }}
               activeOpacity={0.7}
             >
               <Ionicons name="add" size={28} color={colors.textHint} />
@@ -211,117 +212,109 @@ export const AddProductScreen = ({ navigation }: Props) => {
           onImageSelected={handleImageSelected}
         />
 
-        {errors.images && <View style={[components.error.banner, styles.fieldError]}><Text style={components.error.text}>{errors.images}</Text></View>}
-
-        {/* ── Basic Details ── */}
-        <Text style={[styles.sectionTitle, styles.sectionSpacingTop]}>Basic Details</Text>
-
-        <Text style={styles.label}>Product Title</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            value={title}
-            onChangeText={(text) => { setTitle(text); if (errors.title) setErrors((prev) => ({ ...prev, title: undefined })); }}
-            placeholder="Product name"
-            placeholderTextColor={colors.textHint}
-          />
-        </View>
-        {errors.title && <View style={[components.error.banner, styles.fieldError]}><Text style={components.error.text}>{errors.title}</Text></View>}
-
-        <Text style={[styles.label, styles.labelSpaced]}>Description</Text>
-        <View style={[styles.inputWrapper, styles.inputWrapperMultiline]}>
-          <TextInput
-            style={[styles.input, styles.inputMultiline]}
-            value={description}
-            onChangeText={(text) => { setDescription(text); if (errors.description) setErrors((prev) => ({ ...prev, description: undefined })); }}
-            placeholder="Describe your product"
-            placeholderTextColor={colors.textHint}
-            multiline
-            textAlignVertical="top"
-          />
-        </View>
-        {errors.description && <View style={[components.error.banner, styles.fieldError]}><Text style={components.error.text}>{errors.description}</Text></View>}
-
-        <Text style={[styles.label, styles.labelSpaced]}>Category</Text>
-        <TouchableOpacity
-          style={styles.inputWrapper}
-          onPress={() => setShowCategoryPicker((v) => !v)}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.input, !category && { color: colors.textHint }]}>
-            {category || 'Select a category'}
-          </Text>
-          <Ionicons
-            name={showCategoryPicker ? 'chevron-up' : 'chevron-down'}
-            size={18}
-            color={colors.textVariant}
-          />
-        </TouchableOpacity>
-
-        {showCategoryPicker && (
-          <View style={styles.categoryDropdown}>
-            {PRODUCT_CATEGORIES.map((cat) => (
-              <TouchableOpacity
-                key={cat.key}
-                style={[styles.categoryOption, cat.key === category && styles.categoryOptionActive]}
-                onPress={() => { setCategory(cat.key); setShowCategoryPicker(false); if (errors.category) setErrors((prev) => ({ ...prev, category: undefined })); }}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.categoryOptionText, cat.key === category && styles.categoryOptionTextActive]}>
-                  {cat.key.charAt(0).toUpperCase() + cat.key.slice(1)}
-                </Text>
-              </TouchableOpacity>
-            ))}
+        {imagesError && (
+          <View style={[components.error.banner, styles.fieldError]}>
+            <Text style={components.error.text}>{imagesError}</Text>
           </View>
         )}
-        {errors.category && <View style={[components.error.banner, styles.fieldError]}><Text style={components.error.text}>{errors.category}</Text></View>}
 
-        {/* ── Pricing & Inventory ── */}
+        <Text style={[styles.sectionTitle, styles.sectionSpacingTop]}>Basic Details</Text>
+
+        <Controller
+          control={control}
+          name="title"
+          render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Product Title"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              placeholder="Product name"
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="description"
+          render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Description"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              placeholder="Describe your product"
+              multiline
+              containerStyle={styles.fieldSpaced}
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="category"
+          render={({ field: { value, onChange }, fieldState: { error } }) => (
+            <BazaarCategoryField
+              value={value}
+              onChange={onChange}
+              error={error?.message}
+              containerStyle={styles.fieldSpaced}
+            />
+          )}
+        />
+
         <Text style={[styles.sectionTitle, styles.sectionSpacingTop]}>Pricing & Inventory</Text>
 
         <View style={styles.twoColRow}>
-          <View style={styles.twoColField}>
-            <Text style={styles.label}>Price (USD)</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.currencySymbol}>$</Text>
-              <TextInput
-                style={[styles.input, styles.priceInput]}
-                value={price}
-                onChangeText={(text) => { setPrice(text); if (errors.price) setErrors((prev) => ({ ...prev, price: undefined })); }}
+          <Controller
+            control={control}
+            name="price"
+            render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+              <BazaarTextField
+                label="Price (USD)"
+                value={value}
+                onChangeText={(text) => onChange(formatPriceInput(text))}
+                onBlur={onBlur}
+                error={error?.message}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
-                placeholderTextColor={colors.textHint}
+                prefix={<Text style={styles.currencySymbol}>$</Text>}
+                containerStyle={styles.twoColField}
               />
-            </View>
-            {errors.price && <View style={[components.error.banner, styles.fieldError]}><Text style={components.error.text}>{errors.price}</Text></View>}
-          </View>
+            )}
+          />
 
-          <View style={styles.twoColField}>
-            <Text style={styles.label}>Stock</Text>
-            <View style={styles.inputWrapper}>
-              <TextInput
-                style={styles.input}
-                value={stock}
-                onChangeText={(text) => { setStock(text); if (errors.stock) setErrors((prev) => ({ ...prev, stock: undefined })); }}
+          <Controller
+            control={control}
+            name="stock"
+            render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+              <BazaarTextField
+                label="Stock"
+                value={value}
+                onChangeText={(text) => onChange(formatStockInput(text))}
+                onBlur={onBlur}
+                error={error?.message}
                 keyboardType="number-pad"
                 placeholder="0"
-                placeholderTextColor={colors.textHint}
+                containerStyle={styles.twoColField}
               />
-            </View>
-            {errors.stock && <View style={[components.error.banner, styles.fieldError]}><Text style={components.error.text}>{errors.stock}</Text></View>}
-          </View>
+            )}
+          />
         </View>
 
-        {/* ── Publish ── */}
         <TouchableOpacity
           style={[components.button.primaryYellow, styles.publishButton, isPublishing && styles.publishButtonDisabled]}
           activeOpacity={0.85}
-          onPress={handlePublish}
+          onPress={handleSubmit(onSubmit)}
           disabled={isPublishing}
         >
-          {isPublishing
-            ? <ActivityIndicator color={colors.onPrimary} />
-            : <Text style={components.button.primaryText}>PUBLISH</Text>}
+          {isPublishing ? (
+            <ActivityIndicator color={colors.onPrimary} />
+          ) : (
+            <Text style={components.button.primaryText}>PUBLISH</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -337,8 +330,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xxxl,
   },
-
-  // Header
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -353,8 +344,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
     marginRight: spacing.lg,
   },
-
-  // Sections
   sectionTitle: {
     ...typography.headlineSm,
     color: colors.text,
@@ -368,8 +357,9 @@ const styles = StyleSheet.create({
   sectionSpacingTop: {
     marginTop: spacing.xl,
   },
-
-  // Gallery
+  fieldSpaced: {
+    marginTop: spacing.lg,
+  },
   galleryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -431,66 +421,6 @@ const styles = StyleSheet.create({
     ...typography.labelSm,
     color: colors.textHint,
   },
-
-  // Fields
-  label: {
-    ...typography.labelMd,
-    color: colors.primary,
-    marginBottom: spacing.sm,
-  },
-  labelSpaced: {
-    marginTop: spacing.lg,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardBackground,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  inputWrapperMultiline: {
-    alignItems: 'flex-start',
-    minHeight: 100,
-  },
-  input: {
-    flex: 1,
-    ...typography.bodyLg,
-    color: colors.text,
-  },
-  inputMultiline: {
-    minHeight: 80,
-  },
-
-  // Category
-  categoryDropdown: {
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    borderRadius: radius.md,
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-    overflow: 'hidden',
-  },
-  categoryOption: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  categoryOptionActive: {
-    backgroundColor: colors.primaryContainer,
-  },
-  categoryOptionText: {
-    ...typography.bodyMd,
-    color: colors.textVariant,
-  },
-  categoryOptionTextActive: {
-    color: colors.primary,
-    fontFamily: 'PublicSans-Bold',
-  },
-
-  // Two-col row
   twoColRow: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -502,17 +432,10 @@ const styles = StyleSheet.create({
     ...typography.bodyLg,
     color: colors.text,
   },
-  priceInput: {
-    flex: 1,
-  },
-
-  // Field error
   fieldError: {
     marginTop: spacing.xs,
     borderRadius: radius.sm,
   },
-
-  // Publish
   publishButton: {
     marginTop: spacing.xl,
   },

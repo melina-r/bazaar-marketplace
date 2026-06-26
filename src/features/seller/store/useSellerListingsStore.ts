@@ -7,19 +7,26 @@ interface SellerListingsStore {
   listings: Listing[];
   isLoading: boolean;
   error: string | null;
-  fetchMyListings: () => Promise<void>;
+  lastFetchedAt: number | null;
+  fetchMyListings: (options?: { force?: boolean }) => Promise<void>;
 }
 
-export const useSellerListingsStore = create<SellerListingsStore>((set) => ({
+const SELLER_LISTINGS_TTL_MS = 30_000;
+
+export const useSellerListingsStore = create<SellerListingsStore>((set, get) => ({
   listings: [],
   isLoading: false,
   error: null,
+  lastFetchedAt: null,
 
-  fetchMyListings: async () => {
+  fetchMyListings: async (options) => {
+    const now = Date.now();
+    if (!options?.force && get().lastFetchedAt !== null && now - get().lastFetchedAt! < SELLER_LISTINGS_TTL_MS) return;
+
     set({ isLoading: true, error: null });
     try {
       const data = await getSellerListings();
-      set({ listings: data });
+      set({ listings: data, lastFetchedAt: Date.now() });
     } catch (err) {
       set({ error: getApiErrorMessage(err, 'Could not load listings.') });
     } finally {

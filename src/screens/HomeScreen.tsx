@@ -8,13 +8,14 @@ import {
   TouchableWithoutFeedback,
   StyleSheet,
   ScrollView,
-  Dimensions,
   ActivityIndicator,
   FlatList,
   Image,
   Modal,
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,11 +23,10 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { colors, typography, spacing, radius, elevation } from '../styles/theme';
 import { HomeStackParamList } from '../navigation/types';
 import { useProductsStore } from '../store/useProductsStore';
-import { useCartStore } from '../features/cart/store/useCartStore';
+import { CartQuantityControl } from '../features/cart/components/CartQuantityControl';
 import { useWishlistStore } from '../features/wishlist/store/useWishlistStore';
 import { Product, CatalogSort } from '../features/products/types';
 import { PRODUCT_CATEGORIES, SORT_OPTIONS, SortKey } from '../features/products/constants';
-
 type Props = {
   navigation: StackNavigationProp<HomeStackParamList, 'Home'>;
 };
@@ -260,11 +260,9 @@ function CategoryChips({ active, onSelect }: { active: string[]; onSelect: (key:
 function ProductCard({
   product,
   onPress,
-  onAddToCart,
 }: {
   product: Product;
   onPress: () => void;
-  onAddToCart: () => void;
 }) {
   const addWishlistItem = useWishlistStore((s) => s.addItem);
   const removeWishlistItem = useWishlistStore((s) => s.removeItem);
@@ -277,7 +275,7 @@ function ProductCard({
     <TouchableOpacity style={styles.productCard} onPress={onPress} activeOpacity={0.85}>
       <View style={styles.productImageWrap}>
         {cover ? (
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={{ uri: cover }} style={styles.productImage} resizeMode="cover" />
         ) : (
           <View style={styles.productImagePlaceholder} />
         )}
@@ -309,25 +307,21 @@ function ProductCard({
       </View>
 
       <View style={styles.productInfo}>
-        <Text style={styles.productCategory} numberOfLines={1}>
+        <Text style={styles.productCategory} numberOfLines={1} ellipsizeMode="tail">
           {product.category.toUpperCase()}
         </Text>
-        <Text style={styles.productName} numberOfLines={2}>
+        <Text style={styles.productName} numberOfLines={2} ellipsizeMode="tail">
           {product.title}
         </Text>
-        <Text style={styles.productSeller} numberOfLines={1}>
-          {product.seller}
-        </Text>
+        {product.seller ? (
+          <Text style={styles.productSeller} numberOfLines={1} ellipsizeMode="tail">
+            {product.seller}
+          </Text>
+        ) : null}
 
         <View style={styles.productBottom}>
           <Text style={styles.productPrice}>${product.price.toFixed(2)}</Text>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={(e) => { e.stopPropagation(); onAddToCart(); }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add" size={16} color={colors.onSecondary} />
-          </TouchableOpacity>
+          <CartQuantityControl productId={product.id} variant="compact" />
         </View>
       </View>
     </TouchableOpacity>
@@ -353,7 +347,6 @@ export const HomeScreen = ({ navigation }: Props) => {
   const fetchProducts = useProductsStore((s) => s.fetchProducts);
   const loadMore = useProductsStore((s) => s.loadMore);
   const setQuery = useProductsStore((s) => s.setQuery);
-  const addToCart = useCartStore((s) => s.addItem);
 
   useEffect(() => {
     fetchProducts();
@@ -471,20 +464,18 @@ export const HomeScreen = ({ navigation }: Props) => {
       {/* ── Top bar ── */}
       <View style={styles.topBar}>
         <Text style={styles.wordmark}>bazaar</Text>
-        <TouchableOpacity style={styles.iconButton} activeOpacity={0.7}>
-          <Ionicons name="notifications-outline" size={22} color={colors.text} />
-        </TouchableOpacity>
       </View>
 
       <FlatList
         data={products}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <ProductCard
-            product={item}
-            onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
-            onAddToCart={() => addToCart({ productId: item.id, quantity: 1 })}
-          />
+          <View style={styles.productCardCell}>
+            <ProductCard
+              product={item}
+              onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
+            />
+          </View>
         )}
         numColumns={2}
         columnWrapperStyle={styles.columnWrapper}
@@ -492,6 +483,13 @@ export const HomeScreen = ({ navigation }: Props) => {
         ListHeaderComponent={renderHeader()}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={() => void fetchProducts({ force: true })}
+            tintColor={colors.primary}
+          />
+        }
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         showsVerticalScrollIndicator={false}
@@ -520,6 +518,9 @@ export const HomeScreen = ({ navigation }: Props) => {
 
 // ── Styles ─────────────────────────────────────
 
+const PRODUCT_CARD_WIDTH =
+  (Dimensions.get('window').width - spacing.xl * 2 - spacing.md) / 2;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -529,6 +530,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
   },
   columnWrapper: {
+    alignItems: 'stretch',
     gap: spacing.md,
     paddingHorizontal: spacing.xl,
     marginBottom: spacing.md,
@@ -548,15 +550,6 @@ const styles = StyleSheet.create({
     fontSize: 26,
     letterSpacing: -0.52,
     color: colors.primary,
-  },
-  iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.full,
-    backgroundColor: colors.cardBackground,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...elevation.sm,
   },
 
   // Search
@@ -796,19 +789,31 @@ const styles = StyleSheet.create({
   },
 
   // Product card
+  productCardCell: {
+    width: PRODUCT_CARD_WIDTH,
+  },
   productCard: {
-    width: (Dimensions.get('window').width - spacing.xl * 2 - spacing.md) / 2,
+    flex: 1,
+    width: '100%',
     backgroundColor: colors.cardBackground,
     borderRadius: radius.lg,
     overflow: 'hidden',
     ...elevation.sm,
   },
   productImageWrap: {
-    height: (Dimensions.get('window').width - spacing.xl * 2 - spacing.md) / 2,
     width: '100%',
+    aspectRatio: 1,
+    overflow: 'hidden',
+    backgroundColor: colors.imageBackground,
+    flexShrink: 0,
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
   },
   productImagePlaceholder: {
-    flex: 1,
+    width: '100%',
+    height: '100%',
     backgroundColor: colors.imageBackground,
   },
   newBadge: {
@@ -826,6 +831,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
   },
   productInfo: {
+    flex: 1,
     padding: spacing.md,
     gap: spacing.xs,
   },
@@ -837,6 +843,7 @@ const styles = StyleSheet.create({
   productName: {
     ...typography.titleSm,
     color: colors.text,
+    minHeight: 40,
   },
   productSeller: {
     ...typography.bodySm,
@@ -846,7 +853,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.xs,
+    marginTop: 'auto',
+    paddingTop: spacing.xs,
   },
   productPrice: {
     ...typography.bodyBoldLg,
@@ -863,14 +871,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...elevation.sm,
-  },
-  addButton: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.full,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   // Empty state

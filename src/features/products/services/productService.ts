@@ -1,8 +1,9 @@
 import { api } from '../../../services/api';
 import { requireAuthToken } from '../../../services/requireAuthToken';
 import {
+  ProductListItem,
   CatalogQuery,
-  CatalogResponse,
+  ProductListResponse,
   CreateProductRequest,
   Listing,
   Product,
@@ -49,10 +50,17 @@ const buildCatalogQueryString = (query: CatalogQuery): string => {
   return params.toString();
 };
 
-export const getCatalog = async (query: CatalogQuery = {}): Promise<CatalogResponse> => {
+export const getCatalog = async (query: CatalogQuery = {}): Promise<ProductListResponse> => {
   const qs = buildCatalogQueryString(query);
   const path = qs ? `/api/catalog?${qs}` : '/api/catalog';
-  return api.get<CatalogResponse>(path);
+
+  try {
+    const token = await requireAuthToken();
+    return api.get<ProductListResponse>(path, { authToken: token });
+  } catch (error) {
+    console.log('Failed to fetch catalog with auth, retrying without auth', error);
+    return api.get<ProductListResponse>(path);
+  }
 };
 
 const toProduct = (p: SellerProductDto): Product => ({
@@ -121,6 +129,48 @@ export const updateProduct = async (id: string, params: UpdateProductRequest): P
     authToken: token,
   });
   return response.data;
+};
+
+// Page size is capped at 50 upstream; page through to gather every listing.
+const SELLER_LISTINGS_PAGE_SIZE = 50;
+const MAX_LISTINGS_PAGES = 50; // safety cap against an unbounded loop
+
+const catalogItemToProduct = (item: ProductListItem, sellerId: string): Product => ({
+  id: String(item.id),
+  title: item.title,
+  description: '',
+  price: item.unitPrice,
+  category: item.category,
+  seller: sellerId,
+  imageUris: item.imageUri ? [item.imageUri] : [],
+});
+
+const fetchSellerListingsPage = async (sellerId: string, page: number): Promise<ProductListResponse> => {
+  const qs = new URLSearchParams({
+    page: String(page),
+    pageSize: String(SELLER_LISTINGS_PAGE_SIZE),
+  }).toString();
+  const path = `/api/products/seller/${encodeURIComponent(sellerId)}?${qs}`;
+  try {
+    const token = await requireAuthToken();
+    return api.get<ProductListResponse>(path, { authToken: token });
+  } catch (error) {
+    console.log('Failed to fetch seller listings with auth, retrying without auth', error);
+    return api.get<ProductListResponse>(path);
+  }
+};
+
+// Lists a seller's active, in-stock products via the dedicated seller endpoint.
+export const getProductsBySeller = async (sellerId: string): Promise<Product[]> => {
+  const out: Product[] = [];
+  let page = 1;
+  for (let i = 0; i < MAX_LISTINGS_PAGES; i++) {
+    const res = await fetchSellerListingsPage(sellerId, page);
+    out.push(...res.data.map((item) => catalogItemToProduct(item, sellerId)));
+    if (!res.pagination.hasMore) break;
+    page += 1;
+  }
+  return out;
 };
 
 export const getSellerListings = async (): Promise<Listing[]> => {

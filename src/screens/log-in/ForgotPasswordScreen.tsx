@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -13,8 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthStackParamList } from '../../navigation/types';
-import { colors, typography, spacing, radius, elevation } from '../../styles/theme';
+import { colors, typography, spacing, elevation } from '../../styles/theme';
+import { BazaarTextField } from '../../shared/components';
+import { forgotPasswordSchema, type ForgotPasswordFormValues } from '../../shared/forms';
 import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = {
@@ -24,47 +27,45 @@ type Props = {
 
 export const ForgotPasswordScreen = ({ navigation, route }: Props) => {
   const initialEmail = route.params?.email ?? '';
-  const [email, setEmail] = useState(initialEmail);
   const [statusMessage, setStatusMessage] = useState('');
   const [statusType, setStatusType] = useState<'error' | 'success' | ''>('');
-  const [isSending, setIsSending] = useState(false);
 
   const resetPassword = useAuthStore((state) => state.resetPassword);
 
-  const handleSendResetLink = async () => {
-    const normalizedEmail = email.trim();
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: initialEmail },
+    mode: 'onBlur',
+  });
 
-    if (!normalizedEmail) {
-      setStatusType('error');
-      setStatusMessage('Enter your email address first.');
-      return;
-    }
-
-    setIsSending(true);
+  const onSubmit = async ({ email }: ForgotPasswordFormValues) => {
     setStatusMessage('');
     setStatusType('');
 
     try {
-      await resetPassword(normalizedEmail);
+      await resetPassword(email.trim());
       setStatusType('success');
       setStatusMessage('We sent a reset link. Check your inbox and spam folder.');
-    } catch (error: any) {
-      if (error?.code === 'auth/invalid-email') {
+    } catch (error: unknown) {
+      const err = error as { code?: string };
+      if (err?.code === 'auth/invalid-email') {
         setStatusType('error');
         setStatusMessage('That email address does not look valid.');
-      } else if (error?.code === 'auth/user-not-found') {
+      } else if (err?.code === 'auth/user-not-found') {
         setStatusType('error');
         setStatusMessage('We could not find an account with that email.');
-      } else if (error?.code === 'auth/too-many-requests') {
+      } else if (err?.code === 'auth/too-many-requests') {
         setStatusType('error');
         setStatusMessage('Too many attempts. Please try again later.');
       } else {
-        console.error('Error sending recovery email:', error?.code, error?.message);
+        console.error('Error sending recovery email:', err);
         setStatusType('error');
         setStatusMessage('We could not send the reset link right now.');
       }
-    } finally {
-      setIsSending(false);
     }
   };
 
@@ -106,22 +107,24 @@ export const ForgotPasswordScreen = ({ navigation, route }: Props) => {
               Enter your email address and we&apos;ll send you a link to reset your password.
             </Text>
 
-            <Text style={styles.label}>EMAIL ADDRESS</Text>
-            <View style={styles.inputShell}>
-              <TextInput
-                style={styles.input}
-                placeholder="name@example.com"
-                placeholderTextColor={colors.textHint}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                value={email}
-                onChangeText={setEmail}
-              />
-              <View style={styles.inputIconWrap}>
-                <Ionicons name="mail-outline" size={22} color={colors.primary} />
-              </View>
-            </View>
+            <Controller
+              control={control}
+              name="email"
+              render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+                <BazaarTextField
+                  label="EMAIL ADDRESS"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={error?.message}
+                  placeholder="name@example.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  containerStyle={styles.emailField}
+                />
+              )}
+            />
 
             {statusMessage ? (
               <View
@@ -142,13 +145,13 @@ export const ForgotPasswordScreen = ({ navigation, route }: Props) => {
             ) : null}
 
             <TouchableOpacity
-              style={[styles.primaryButton, isSending && styles.primaryButtonDisabled]}
-              onPress={handleSendResetLink}
+              style={[styles.primaryButton, isSubmitting && styles.primaryButtonDisabled]}
+              onPress={handleSubmit(onSubmit)}
               activeOpacity={0.85}
-              disabled={isSending}
+              disabled={isSubmitting}
             >
               <Text style={styles.primaryButtonText}>
-                {isSending ? 'SENDING...' : 'SEND RESET LINK'}
+                {isSubmitting ? 'SENDING...' : 'SEND RESET LINK'}
               </Text>
             </TouchableOpacity>
 
@@ -182,9 +185,7 @@ export const ForgotPasswordScreen = ({ navigation, route }: Props) => {
             </View>
           </View>
 
-          <Text style={styles.copyright}>
-            © 2024 BAZAAR EDITORIAL MARKETPLACE
-          </Text>
+          <Text style={styles.copyright}>© 2024 BAZAAR EDITORIAL MARKETPLACE</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -273,41 +274,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxxl,
     maxWidth: 330,
   },
-  label: {
-    ...typography.labelMd,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  inputShell: {
-    height: 64,
-    borderRadius: 22,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: 'rgba(25, 28, 29, 0.04)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: spacing.xl,
-    paddingRight: spacing.sm,
+  emailField: {
     marginBottom: spacing.xl,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 1,
-  },
-  input: {
-    flex: 1,
-    ...typography.bodyLg,
-    color: colors.text,
-    paddingVertical: 0,
-  },
-  inputIconWrap: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 109, 119, 0.08)',
   },
   banner: {
     borderRadius: 18,

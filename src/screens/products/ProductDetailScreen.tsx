@@ -11,12 +11,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RouteProp } from '@react-navigation/native';
-import { colors, typography, spacing, radius, elevation, components } from '../../styles/theme';
+import { colors, typography, spacing, radius, components } from '../../styles/theme';
 import { HomeStackParamList } from '../../navigation/types';
 import { useProductsStore } from '../../store/useProductsStore';
 import { useCartStore } from '../../features/cart/store/useCartStore';
 import { Listing } from '../../features/products/types';
 import { getProductById } from '../../features/products/services/productService';
+import { getPublicProfile } from '../../features/profile/services/profileService';
+import { PublicProfile } from '../../features/profile/types';
+import { getProductReviewRating } from '../../features/reviews/services/reviewService';
+import { ReviewSummaryCard } from '../../features/reviews/components/ReviewSummaryCard';
+import { ProductReviewRating } from '../../features/reviews/types';
 import { useWishlistStore } from '../../features/wishlist/store/useWishlistStore';
 import { useGuestStore } from '../../store/useGuestStore';
 
@@ -28,13 +33,19 @@ type Props = {
   route: RouteProp<HomeStackParamList, 'ProductDetail'>;
 };
 
-function StarRow() {
+function StarRow({ score }: { score: number }) {
+  const filled = Math.floor(score);
+  const hasHalf = score - filled >= 0.5;
+  const empty = 5 - filled - (hasHalf ? 1 : 0);
   return (
     <View style={styles.starRow}>
-      {[0, 1, 2, 3].map((i) => (
-        <Ionicons key={i} name="star" size={13} color={colors.secondary} />
+      {Array.from({ length: filled }).map((_, i) => (
+        <Ionicons key={`f${i}`} name="star" size={16} color={colors.secondary} />
       ))}
-      <Ionicons name="star-half" size={13} color={colors.secondary} />
+      {hasHalf && <Ionicons name="star-half" size={16} color={colors.secondary} />}
+      {Array.from({ length: empty }).map((_, i) => (
+        <Ionicons key={`e${i}`} name="star-outline" size={16} color={colors.secondary} />
+      ))}
     </View>
   );
 }
@@ -53,6 +64,8 @@ export const ProductDetailScreen = ({ navigation, route }: Props) => {
   // the complete imageUris array.
   const catalogProduct = useProductsStore((s) => s.products.find((p) => p.id === productId));
   const [detail, setDetail] = useState<Listing | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<ProductReviewRating | null>(null);
+  const [seller, setSeller] = useState<PublicProfile | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,7 +75,30 @@ export const ProductDetailScreen = ({ navigation, route }: Props) => {
     return () => { cancelled = true; };
   }, [productId]);
 
+  useEffect(() => {
+    let cancelled = false;
+    getProductReviewRating(productId)
+      .then((s) => { if (!cancelled) setReviewSummary(s); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [productId]);
+
   const product = detail ?? catalogProduct;
+  const sellerId = product?.seller;
+
+  useEffect(() => {
+    if (!sellerId) return;
+    let cancelled = false;
+    getPublicProfile(sellerId)
+      .then((p) => { if (!cancelled) setSeller(p); })
+      .catch(() => { /* fall back to generic seller button */ });
+    return () => { cancelled = true; };
+  }, [sellerId]);
+
+  const sellerName = seller
+    ? [seller.firstName, seller.lastName].filter(Boolean).join(' ') || seller.username
+    : '';
+
   const title = product?.title ?? 'Product';
   const category = product?.category ?? '';
   const price = product?.price ?? 0;
@@ -97,6 +133,24 @@ export const ProductDetailScreen = ({ navigation, route }: Props) => {
           <Text style={styles.productTitle}>{title}</Text>
           <View style={styles.metaRow}>
             <Text style={styles.categoryLabel}>{category}</Text>
+            {reviewSummary !== null &&
+              (reviewSummary.totalReviews > 0 ? (
+                <TouchableOpacity
+                  style={styles.ratingGroup}
+                  onPress={() => navigation.navigate('Reviews', { productId })}
+                  activeOpacity={0.7}
+                >
+                  <StarRow score={reviewSummary.averageScore} />
+                  <Text style={styles.ratingScore}>
+                    {reviewSummary.averageScore.toFixed(1)}
+                  </Text>
+                  <Text style={styles.ratingCount}>
+                    ({reviewSummary.totalReviews})
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.ratingEmpty}>No reviews</Text>
+              ))}
           </View>
         </View>
 
@@ -178,40 +232,33 @@ export const ProductDetailScreen = ({ navigation, route }: Props) => {
           </Text>
         )}
 
-        {/* ── Description card ── */}
-        <View style={styles.descriptionCard}>
-          <Text style={styles.descriptionTitle}>Description</Text>
-          <Text style={styles.descriptionBody}>{description}</Text>
-        </View>
-
         {/* ── Seller information ── */}
         <TouchableOpacity
           style={styles.sellerButton}
           activeOpacity={0.7}
           onPress={() => product?.seller && navigation.navigate('PublicProfile', { userProfileId: product.seller })}
         >
-          <Text style={styles.sellerButtonText}>See seller information</Text>
+          <View style={styles.sellerIconCircle}>
+            {seller?.imageUri ? (
+              <Image source={{ uri: seller.imageUri }} style={styles.sellerAvatar} />
+            ) : (
+              <Ionicons name="storefront-outline" size={16} color={colors.primary} />
+            )}
+          </View>
+          <Text style={styles.sellerButtonText} numberOfLines={1}>
+            {sellerName || 'this seller'}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textVariant} />
         </TouchableOpacity>
 
-        {/* ── Reviews ── */}
-        <TouchableOpacity
-          style={styles.reviewsRow}
-          onPress={() => navigation.navigate('Reviews', { productId })}
-          activeOpacity={0.7}
-        >
-          <View style={styles.reviewsLeft}>
-            <Text style={styles.reviewsTitle}>Reviews</Text>
-            <View style={styles.reviewsRating}>
-              {[0, 1, 2, 3].map((i) => (
-                <Ionicons key={i} name="star" size={13} color={colors.secondary} />
-              ))}
-              <Ionicons name="star-half" size={13} color={colors.secondary} />
-              <Text style={styles.reviewsScore}>4.8</Text>
-              <Text style={styles.reviewsCount}>(84)</Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.textVariant} />
-        </TouchableOpacity>
+        {/* ── Description card ── */}
+        <View style={styles.descriptionCard}>
+          <Text style={styles.descriptionTitle}>Description</Text>
+          <Text style={styles.descriptionBody}>{description}</Text>
+        </View>
+
+        {/* ── AI review summary ── */}
+        <ReviewSummaryCard productId={productId} />
 
       </ScrollView>
 
@@ -292,6 +339,10 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   ratingCount: {
+    ...typography.bodySm,
+    color: colors.textVariant,
+  },
+  ratingEmpty: {
     ...typography.bodySm,
     color: colors.textVariant,
   },
@@ -394,15 +445,35 @@ const styles = StyleSheet.create({
 
   // Seller button
   sellerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginHorizontal: spacing.xl,
     marginTop: spacing.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.cardBackground,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+  },
+  sellerIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryContainer,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+    overflow: 'hidden',
+  },
+  sellerAvatar: {
+    width: '100%',
+    height: '100%',
   },
   sellerButtonText: {
-    ...typography.labelMd,
-    color: colors.textVariant,
+    ...typography.titleSm,
+    flex: 1,
+    color: colors.text,
   },
 
   // Description card
@@ -422,40 +493,6 @@ const styles = StyleSheet.create({
     color: colors.onPrimary,
     marginTop: spacing.sm,
     lineHeight: 22,
-  },
-
-  // Reviews row
-  reviewsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: spacing.xl,
-    marginTop: spacing.xl,
-    backgroundColor: colors.cardBackground,
-    borderRadius: radius.xl,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    ...elevation.sm,
-  },
-  reviewsLeft: {
-    gap: spacing.xs,
-  },
-  reviewsTitle: {
-    ...typography.titleLg,
-    color: colors.text,
-  },
-  reviewsRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  reviewsScore: {
-    ...typography.titleSm,
-    color: colors.text,
-  },
-  reviewsCount: {
-    ...typography.bodySm,
-    color: colors.textVariant,
   },
 
   // Footer

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import * as productService from '../features/products/services/productService';
 import {
-  CatalogItem,
-  CatalogPagination,
+  ProductListItem,
+  ProductListPagination,
   CatalogQuery,
   Product,
 } from '../features/products/types';
@@ -17,7 +17,7 @@ const isRecent = (createdAt: string): boolean => {
   return ageMs <= NEW_THRESHOLD_DAYS * 24 * 60 * 60 * 1000;
 };
 
-const toProduct = (item: CatalogItem): Product => ({
+const toProduct = (item: ProductListItem): Product => ({
   id: String(item.id),
   title: item.title,
   description: '',
@@ -32,15 +32,19 @@ const PAGE_SIZE = 20;
 
 interface ProductsStore {
   products: Product[];
-  pagination: CatalogPagination | null;
+  pagination: ProductListPagination | null;
   query: CatalogQuery;
   isLoading: boolean;
   isLoadingMore: boolean;
   error: string | null;
-  fetchProducts: () => Promise<void>;
+  lastFetchedAt: number | null;
+  lastFetchKey: string | null;
+  fetchProducts: (options?: { force?: boolean }) => Promise<void>;
   loadMore: () => Promise<void>;
   setQuery: (next: Partial<CatalogQuery>) => Promise<void>;
 }
+
+const PRODUCTS_TTL_MS = 30_000;
 
 export const useProductsStore = create<ProductsStore>((set, get) => ({
   products: [],
@@ -49,16 +53,31 @@ export const useProductsStore = create<ProductsStore>((set, get) => ({
   isLoading: false,
   isLoadingMore: false,
   error: null,
+  lastFetchedAt: null,
+  lastFetchKey: null,
 
-  fetchProducts: async () => {
+  fetchProducts: async (options) => {
+    const query = { ...get().query, page: 1, pageSize: PAGE_SIZE };
+    const key = JSON.stringify(query ?? {});
+    const now = Date.now();
+    if (
+      !options?.force &&
+      get().lastFetchedAt !== null &&
+      get().lastFetchKey === key &&
+      now - get().lastFetchedAt! < PRODUCTS_TTL_MS
+    ) {
+      return;
+    }
+
     set({ isLoading: true, error: null });
     try {
-      const query = { ...get().query, page: 1, pageSize: PAGE_SIZE };
       const response = await productService.getCatalog(query);
       set({
         products: response.data.map(toProduct),
         pagination: response.pagination,
         query,
+        lastFetchedAt: Date.now(),
+        lastFetchKey: key,
       });
     } catch (err) {
       set({ error: getApiErrorMessage(err, 'Could not load products.') });

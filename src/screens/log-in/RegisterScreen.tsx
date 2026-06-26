@@ -2,16 +2,19 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthStackParamList } from '../../navigation/types';
 import { colors, typography, spacing, radius, components } from '../../styles/theme';
-import { GoogleButton, TermsModal, LoadingSpinner } from '../../shared/components';
+import { TermsModal, BazaarTextField, BazaarFormError } from '../../shared/components';
+import { registerSchema, type RegisterFormValues } from '../../shared/forms';
 import { useAuthStore } from '../../store/useAuthStore';
 import { UsernameAlreadyTakenError } from '../../services/api';
 
@@ -20,186 +23,183 @@ type Props = {
 };
 
 export const RegisterScreen = ({ navigation }: Props) => {
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
-  const [termsError, setTermsError] = useState(false);
-  const [usernameError, setUsernameError] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [serverError, setServerError] = useState<{ field?: keyof RegisterFormValues; message: string } | null>(null);
 
   const register = useAuthStore((state) => state.register);
 
-  const handleJoin = async () => {
-    if (!agreedToTerms) {
-      setTermsError(true);
-      return;
-    }
-    if (password !== confirmPassword) {
-      setPasswordError('Passwords do not match.');
-      return;
-    }
-    setTermsError(false);
-    setUsernameError(null);
-    setEmailError(null);
-    setPasswordError(null);
-    setIsLoading(true);
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { isSubmitting },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      username: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      agreedToTerms: false,
+    },
+    mode: 'onBlur',
+  });
+
+  const onSubmit = async (values: RegisterFormValues) => {
+    setServerError(null);
     try {
-      await register(email, password, username);
-    } catch (error: any) {
+      await register(values.email.trim(), values.password, values.username.trim());
+    } catch (error: unknown) {
+      const err = error as { code?: string; message?: string };
       if (error instanceof UsernameAlreadyTakenError) {
-        setUsernameError('This username is already taken. Please choose a different one.');
-      } else if (error?.code === 'auth/email-already-in-use') {
-        setEmailError('An account with this email already exists.');
-      } else if (error?.code === 'auth/invalid-email') {
-        setEmailError('Please enter a valid email address.');
-      } else if (error?.code === 'auth/weak-password' || error?.code === 'auth/password-does-not-meet-requirements') {
-        setPasswordError('Password does not meet requirements. Please choose a stronger password.');
+        setError('username', { message: 'This username is already taken. Please choose a different one.' });
+      } else if (err?.code === 'auth/email-already-in-use') {
+        setError('email', { message: 'An account with this email already exists.' });
+      } else if (err?.code === 'auth/invalid-email') {
+        setError('email', { message: 'Please enter a valid email address.' });
+      } else if (err?.code === 'auth/weak-password' || err?.code === 'auth/password-does-not-meet-requirements') {
+        setError('password', {
+          message: 'Password does not meet requirements. Please choose a stronger password.',
+        });
       } else {
-        console.error('Error in registration:', error.code, error.message);
+        setServerError({ message: 'Something went wrong. Please try again.' });
+        console.error('Error in registration:', err);
       }
-    } finally {
-      setIsLoading(false);
     }
   };
-
-  if (isLoading) return <LoadingSpinner />;
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-
         <Text style={styles.headline}>Create an Account</Text>
 
-        {/* Username */}
-        <Text style={styles.label}>Username</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            placeholder="@yourname"
-            placeholderTextColor={colors.textHint}
-            autoCapitalize="none"
-            value={username}
-            onChangeText={(v) => { setUsername(v); setUsernameError(null); }}
-          />
-        </View>
-        {usernameError && (
-          <View style={components.error.banner}>
-            <Text style={components.error.text}>{usernameError}</Text>
-          </View>
-        )}
+        <Controller
+          control={control}
+          name="username"
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Username"
+              placeholder="@yourname"
+              autoCapitalize="none"
+              autoComplete="username"
+              textContentType="username"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              containerStyle={styles.field}
+            />
+          )}
+        />
 
-        {/* Email */}
-        <Text style={[styles.label, styles.labelTop]}>Email Address</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            placeholder="your@email.com"
-            placeholderTextColor={colors.textHint}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={(v) => { setEmail(v); setEmailError(null); }}
-          />
-        </View>
+        <Controller
+          control={control}
+          name="email"
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Email Address"
+              placeholder="your@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              containerStyle={styles.field}
+            />
+          )}
+        />
 
-        {emailError && (
-          <View style={components.error.banner}>
-            <Text style={components.error.text}>{emailError}</Text>
-          </View>
-        )}
+        <Controller
+          control={control}
+          name="password"
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Password"
+              secureToggle
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              hint="At least 6 characters with upper, lower, number and special character."
+              containerStyle={styles.field}
+            />
+          )}
+        />
 
-        {/* Password */}
-        <Text style={[styles.label, styles.labelTop]}>Password</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            placeholder="••••••••"
-            placeholderTextColor={colors.textHint}
-            secureTextEntry={!showPassword}
-            value={password}
-            onChangeText={(v) => { setPassword(v); setPasswordError(null); }}
-          />
-          <TouchableOpacity onPress={() => setShowPassword((v) => !v)}>
-            <Text style={styles.eyeToggle}>{showPassword ? 'Hide' : 'Show'}</Text>
-          </TouchableOpacity>
-        </View>
-        {passwordError && (
-          <View style={components.error.banner}>
-            <Text style={components.error.text}>{passwordError}</Text>
-          </View>
-        )}
+        <Controller
+          control={control}
+          name="confirmPassword"
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Confirm Password"
+              secureToggle
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              containerStyle={styles.field}
+            />
+          )}
+        />
 
-        {/* Confirm Password */}
-        <Text style={[styles.label, styles.labelTop]}>Confirm Password</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            placeholder="••••••••"
-            placeholderTextColor={colors.textHint}
-            secureTextEntry={!showConfirmPassword}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-          />
-          <TouchableOpacity onPress={() => setShowConfirmPassword((v) => !v)}>
-            <Text style={styles.eyeToggle}>{showConfirmPassword ? 'Hide' : 'Show'}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Terms checkbox */}
-        <View style={styles.checkboxRow}>
-          <TouchableOpacity onPress={() => { setAgreedToTerms((v) => !v); setTermsError(false); }} activeOpacity={0.7}>
-            <View style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]} />
-          </TouchableOpacity>
-          <Text style={styles.checkboxLabel}>
-            I agree to Bazaar's{' '}
-            <Text style={styles.termsLink} onPress={() => setShowTerms(true)}>
-              Terms and Policy
-            </Text>
-          </Text>
-        </View>
-        {termsError && (
-          <View style={components.error.banner}>
-            <Text style={components.error.text}>
-              You must agree to the Terms and Policy to continue.
-            </Text>
-          </View>
-        )}
+        <Controller
+          control={control}
+          name="agreedToTerms"
+          render={({ field: { onChange, value }, fieldState: { error } }) => (
+            <>
+              <View style={styles.checkboxRow}>
+                <TouchableOpacity
+                  onPress={() => onChange(!value)}
+                  activeOpacity={0.7}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !!value }}
+                >
+                  <View style={[styles.checkbox, value && styles.checkboxChecked]} />
+                </TouchableOpacity>
+                <Text style={styles.checkboxLabel}>
+                  I agree to Bazaar's{' '}
+                  <Text style={styles.termsLink} onPress={() => setShowTerms(true)}>
+                    Terms and Policy
+                  </Text>
+                </Text>
+              </View>
+              {error?.message && <Text style={styles.termsError}>{error.message}</Text>}
+            </>
+          )}
+        />
 
         <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
 
-        {/* Join button */}
+        {serverError && <BazaarFormError message={serverError.message} />}
+
         <TouchableOpacity
-          style={[components.button.primaryYellow, styles.joinButton]}
-          onPress={handleJoin}
+          style={[components.button.primaryYellow, styles.joinButton, isSubmitting && styles.buttonDisabled]}
+          onPress={handleSubmit(onSubmit)}
           activeOpacity={0.85}
+          disabled={isSubmitting}
         >
-          <Text style={components.button.primaryText}>Join Bazaar</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color={colors.onSecondary} />
+          ) : (
+            <Text style={components.button.primaryText}>Join Bazaar</Text>
+          )}
         </TouchableOpacity>
 
-        {/* OR divider */}
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>OR</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <GoogleButton label="Sign up with Google" />
-
-        {/* Footer */}
         <TouchableOpacity onPress={() => navigation.navigate('Login')} style={styles.loginRow}>
           <Text style={styles.loginText}>
             Already have an account?{' '}
             <Text style={styles.loginLink}>Sign in</Text>
           </Text>
         </TouchableOpacity>
-
       </ScrollView>
     </SafeAreaView>
   );
@@ -220,61 +220,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.xxl,
   },
-
-  // OR divider
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: spacing.xl,
+  field: {
+    marginBottom: spacing.lg,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.outlineVariant,
-  },
-  dividerText: {
-    ...typography.labelSm,
-    color: colors.textVariant,
-    marginHorizontal: spacing.md,
-  },
-
-  // Labels
-  label: {
-    ...typography.labelMd,
-    color: colors.primary,
-    marginBottom: spacing.sm,
-  },
-  labelTop: {
-    marginTop: spacing.lg,
-  },
-
-  // Inputs
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardBackground,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  input: {
-    flex: 1,
-    ...typography.bodyLg,
-    color: colors.text,
-  },
-  eyeToggle: {
-    ...typography.labelSm,
-    color: colors.textVariant,
-  },
-
-  // Checkbox
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.sm,
   },
   checkbox: {
     width: 20,
@@ -291,18 +243,23 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     ...typography.bodyLg,
     color: colors.text,
+    flex: 1,
   },
   termsLink: {
     ...typography.bodyBoldLg,
     color: colors.tertiary,
   },
-
-  // Buttons
+  termsError: {
+    ...typography.bodySm,
+    color: colors.textError,
+    marginBottom: spacing.lg,
+  },
   joinButton: {
     marginBottom: spacing.xl,
   },
-
-  // Footer
+  buttonDisabled: {
+    opacity: 0.7,
+  },
   loginRow: {
     alignItems: 'center',
     marginTop: spacing.lg,

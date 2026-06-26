@@ -20,3 +20,25 @@ export const STOCK_STATUS_BADGE: Record<StockStatus, { label: string; icon: stri
   low_stock:    { label: 'LOW STOCK',    icon: 'warning-outline',      bg: colors.secondary, text: colors.onSecondary },
   out_of_stock: { label: 'OUT OF STOCK', icon: 'close-circle-outline', bg: colors.textVariant, text: colors.onPrimary },
 };
+
+// Valores tal cual los expone el backend (FulfillmentStatus en bazaar-orders).
+export type SalesOrderStatus = 'CONFIRMED' | 'PREPARING' | 'SHIPPED' | 'DELIVERED' | 'REJECTED';
+
+export type SalesOrderFilterType = 'all' | 'CONFIRMED' | 'PREPARING' | 'SHIPPED' | 'DELIVERED' | 'REJECTED';
+
+export const SALES_ORDER_FILTERS: { key: SalesOrderFilterType; label: string }[] = [
+  { key: 'all',       label: 'All' },
+  { key: 'CONFIRMED', label: 'Confirmed' },
+  { key: 'PREPARING', label: 'Preparing' },
+  { key: 'SHIPPED',   label: 'Shipped' },
+  { key: 'DELIVERED', label: 'Delivered' },
+  { key: 'REJECTED',  label: 'Rejected' },
+];
+
+export const ORDER_STATUS_BADGE: Record<SalesOrderStatus, { label: string; bg: string; text: string; dot: string }> = {
+  DELIVERED: { label: 'DELIVERED', bg: colors.primary, text: colors.onPrimary, dot: colors.onPrimary },
+  SHIPPED:   { label: 'SHIPPED',   bg: colors.secondary, text: colors.onSecondary, dot: colors.onSecondary },
+  PREPARING: { label: 'PREPARING', bg: colors.secondaryContainer, text: colors.secondary, dot: colors.secondary },
+  CONFIRMED: { label: 'CONFIRMED', bg: colors.primaryContainer, text: colors.primary, dot: colors.primary },
+  REJECTED:  { label: 'REJECTED',  bg: colors.tertiary, text: colors.onTertiary, dot: colors.onTertiary },
+};

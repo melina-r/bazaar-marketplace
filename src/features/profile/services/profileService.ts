@@ -24,12 +24,29 @@ export const getPublicProfile = async (userProfileId: string): Promise<PublicPro
   return response.data;
 };
 
+// Public seller stat: the gateway exposes the seller's real transaction count
+// (one per confirmed/paid fulfillment) without requiring auth, like the seller rating.
+export const getSellerTransactionsCount = async (sellerId: string): Promise<number> => {
+  const response = await api.get<{ data: { sellerId: string; transactionsCount: number } }>(
+    `/api/sellers/${sellerId}/transactions-count`,
+  );
+  return response.data.transactionsCount;
+};
+
 export const getProfileInformation = async (): Promise<ProfileData> => {
   const token = await requireAuthToken();
   const response = await api.get<{ data: ProfileData }>('/api/user-profiles/me', {
     authToken: token,
   });
   return response.data;
+};
+
+export const getUsername = async (userProfileId: string): Promise<string> => {
+  const token = await requireAuthToken();
+  const response = await api.get<any>(`/api/user-profiles/${userProfileId}/username`, {
+    authToken: token,
+  });
+  return response;
 };
 
 // Gateway expects multipart/form-data: the image goes as a `file` field whose

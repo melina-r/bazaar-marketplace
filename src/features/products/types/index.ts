@@ -23,7 +23,7 @@ export type ListingsResponse = { data: Listing[] };
 
 // ── Catalog ────────────────────────────────────
 
-export type CatalogItem = {
+export type ProductListItem = {
   id: number;
   category: string;
   title: string;
@@ -32,7 +32,7 @@ export type CatalogItem = {
   createdAt: string;
 };
 
-export type CatalogPagination = {
+export type ProductListPagination = {
   page: number;
   pageSize: number;
   total: number;
@@ -40,9 +40,9 @@ export type CatalogPagination = {
   hasMore: boolean;
 };
 
-export type CatalogResponse = {
-  data: CatalogItem[];
-  pagination: CatalogPagination;
+export type ProductListResponse = {
+  data: ProductListItem[];
+  pagination: ProductListPagination;
 };
 
 export type CatalogSort = 'recent' | 'priceAsc' | 'priceDesc';

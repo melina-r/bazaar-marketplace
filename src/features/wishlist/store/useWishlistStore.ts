@@ -10,8 +10,11 @@ interface WishlistStore {
   total: number;
   isLoading: boolean;
   error: string | null;
+  lastFetchedAt: number | null;
+  hasFetchedOnce: boolean;
+  clearWishlist: () => void;
   syncWishlist: () => Promise<void>;
-  fetchWishlist: () => Promise<void>;
+  fetchWishlist: (options?: { force?: boolean }) => Promise<void>;
   addItem: (productId: string) => Promise<void>;
   removeItem: (productId: string) => Promise<void>;
   isInWishlist: (productId: string) => boolean;
@@ -24,6 +27,8 @@ const WISHLIST_WRITE_OVERRIDES: Record<number, string> = {
   503: 'Service unavailable. Please try again in a moment.',
 };
 
+const WISHLIST_TTL_MS = 30_000;
+
 export const useWishlistStore = create<WishlistStore>((set, get) => ({
   items: [],
   itemsView: [],
@@ -31,6 +36,20 @@ export const useWishlistStore = create<WishlistStore>((set, get) => ({
   total: 0,
   isLoading: false,
   error: null,
+  lastFetchedAt: null,
+  hasFetchedOnce: false,
+
+  clearWishlist: () =>
+    set({
+      items: [],
+      itemsView: [],
+      productIds: [],
+      total: 0,
+      isLoading: false,
+      error: null,
+      lastFetchedAt: null,
+      hasFetchedOnce: false,
+    }),
 
   syncWishlist: async () => {
     try {
@@ -50,7 +69,10 @@ export const useWishlistStore = create<WishlistStore>((set, get) => ({
     }
   },
 
-  fetchWishlist: async () => {
+  fetchWishlist: async (options) => {
+    const now = Date.now();
+    if (!options?.force && get().lastFetchedAt !== null && now - get().lastFetchedAt! < WISHLIST_TTL_MS) return;
+
     set({ isLoading: true, error: null });
     try {
       const [wishlistEntries, wishlistView] = await Promise.all([
@@ -65,6 +87,8 @@ export const useWishlistStore = create<WishlistStore>((set, get) => ({
         itemsView: viewItems,
         productIds: entryItems.map((item) => item.productId),
         total: wishlistView.total ?? viewItems.length,
+        lastFetchedAt: Date.now(),
+        hasFetchedOnce: true,
       });
     } catch (err) {
       set({
@@ -102,6 +126,7 @@ export const useWishlistStore = create<WishlistStore>((set, get) => ({
       set((state) => ({
         items: state.items.filter((item) => item.productId !== productId),
         itemsView: state.itemsView.filter((item) => item.productId !== productId),
+        lastFetchedAt: Date.now(),
       }));
       await get().syncWishlist();
       notifySuccess('Removed from wishlist');

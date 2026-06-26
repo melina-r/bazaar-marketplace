@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGuestStore } from '../store/useGuestStore';
-import { TabNavigator } from './TabNavigator';
+import { BuyerTabNavigator } from './BuyerTabNavigator';
 
 export const GuestNavigator = () => {
   const requireAuth = useGuestStore((s) => s.requireAuth);
@@ -10,5 +10,5 @@ export const GuestNavigator = () => {
     requireAuth();
   };
 
-  return <TabNavigator onBlockedTabPress={blockForGuest} />;
+  return <BuyerTabNavigator onBlockedTabPress={blockForGuest} />;
 };

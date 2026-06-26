@@ -11,15 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, elevation, components } from '../../styles/theme';
+import { colors, typography, spacing, radius, elevation } from '../../styles/theme';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { ProfileStackParamList } from '../../navigation/types';
+import { ListingsStackParamList } from '../../navigation/types';
 import { useSellerListingsStore } from '../../features/seller/store/useSellerListingsStore';
 import { Listing, StockStatus } from '../../features/products/types';
 import { LISTING_FILTERS, PRODUCT_STATUS_BADGE, ListingFilterType } from '../../features/seller/constants';
 
 type Props = {
-  navigation: StackNavigationProp<ProfileStackParamList, 'SellerListings'>;
+  navigation: StackNavigationProp<ListingsStackParamList, 'SellerListings'>;
 };
 
 function StockIndicator({ status, count }: { status: StockStatus; count?: number }) {
@@ -116,16 +116,19 @@ export const SellerListingsScreen = ({ navigation }: Props) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={26} color={colors.text} />
-        </TouchableOpacity>
         <Text style={styles.pageTitle}>My Listings</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchMyListings} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={() => void fetchMyListings({ force: true })}
+            tintColor={colors.primary}
+          />
+        }
       >
         <Text style={styles.pageSubtitle}>Manage your active inventory</Text>
         {/* ── Search Bar ── */}
@@ -140,7 +143,7 @@ export const SellerListingsScreen = ({ navigation }: Props) => {
           />
         </View>
 
-        {/* ── Filter Chips + Add button ── */}
+        {/* ── Filter Chips ── */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -167,13 +170,6 @@ export const SellerListingsScreen = ({ navigation }: Props) => {
               </TouchableOpacity>
             );
           })}
-          <TouchableOpacity
-            style={{...components.button.primaryYellow, borderRadius: radius.full, marginLeft: spacing.sm}}
-            onPress={() => navigation.navigate('AddProduct')}
-            activeOpacity={0.85}
-          >
-            <Text style={{...components.button.primaryText, fontSize: 28}}>+</Text>
-          </TouchableOpacity>
         </ScrollView>
 
         {/* ── Listings ── */}

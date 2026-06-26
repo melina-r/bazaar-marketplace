@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { User } from 'firebase/auth';
 import * as authService from '../features/auth/services/authService';
 import * as pinAuthService from '../features/auth/services/pinAuthService';
+import { useWishlistStore } from '../features/wishlist/store/useWishlistStore';
 
 interface AuthStore {
   user: User | null;
@@ -48,6 +49,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   logout: async () => {
     await authService.logout();
+    useWishlistStore.getState().clearWishlist();
   },
 
   changeEmail: async (newEmail, currentPassword) => {

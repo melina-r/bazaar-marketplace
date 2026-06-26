@@ -23,7 +23,7 @@ export const WelcomeScreen = ({ navigation }: Props) => {
   <SafeAreaView style={styles.container}>
     <View style={styles.logoContainer}>
       <Image
-        source={require('../../../assets/tentative-logo.png')}
+        source={require('../../../assets/logo.png')}
         style={styles.logo}
         resizeMode="contain"
       />

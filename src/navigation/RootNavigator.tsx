@@ -8,6 +8,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import { useAuthStore } from '../store/useAuthStore';
 import { useGuestStore } from '../store/useGuestStore';
+import { useAppModeStore } from '../store/useAppModeStore';
 import { navigationRef } from '../services/navigationService';
 import { setUnauthorizedHandler } from '../services/api';
 
@@ -47,12 +48,17 @@ export const RootNavigator = () => {
     if (isAuthenticated && !wasAuthenticatedRef.current) {
       const { pendingRoute, clearPendingRoute } = useGuestStore.getState();
       if (pendingRoute) {
+        // Pending routes always belong to the buyer catalog, so land there.
+        useAppModeStore.getState().setMode('buyer');
         const tryNavigate = () => {
           if (navigationRef.isReady()) {
             navigationRef.dispatch(
-              CommonActions.navigate('HomeStack', {
-                screen: pendingRoute.name,
-                params: pendingRoute.params,
+              CommonActions.navigate('Tabs', {
+                screen: 'HomeTab',
+                params: {
+                  screen: pendingRoute.name,
+                  params: pendingRoute.params,
+                },
               })
             );
             clearPendingRoute();

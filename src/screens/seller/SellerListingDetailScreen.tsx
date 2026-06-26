@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { colors, typography, spacing, radius, elevation, components } from '../../styles/theme';
-import { ProfileStackParamList } from '../../navigation/types';
+import { ListingsStackParamList } from '../../navigation/types';
 import { PRODUCT_STATUS_BADGE, STOCK_STATUS_BADGE } from '../../features/seller/constants';
 import { Listing, ProductStatus, StockStatus } from '../../features/products/types';
 import { useSellerListingsStore } from '../../features/seller/store/useSellerListingsStore';
@@ -22,8 +22,8 @@ const LOW_STOCK_THRESHOLD = 5;
 const CELL_SIZE = (Dimensions.get('window').width - spacing.xl * 2 - spacing.lg) / 2;
 
 type Props = {
-  navigation: StackNavigationProp<ProfileStackParamList, 'SellerListingDetail'>;
-  route: RouteProp<ProfileStackParamList, 'SellerListingDetail'>;
+  navigation: StackNavigationProp<ListingsStackParamList, 'SellerListingDetail'>;
+  route: RouteProp<ListingsStackParamList, 'SellerListingDetail'>;
 };
 
 function StatusBadge({ status }: { status: ProductStatus }) {

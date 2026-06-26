@@ -2,28 +2,28 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthStackParamList } from '../../navigation/types';
 import { colors, typography, spacing, radius, components } from '../../styles/theme';
-import { GoogleButton } from '../../shared/components';
+import { BazaarTextField, BazaarFormError } from '../../shared/components';
+import { loginSchema, type LoginFormValues } from '../../shared/forms';
 import { PinLoginModal } from '../../features/auth/components';
 import { useAuthStore } from '../../store/useAuthStore';
+import { getFirebaseErrorMessage } from '../../services/firebase';
 
 type Props = {
   navigation: StackNavigationProp<AuthStackParamList, 'Login'>;
 };
 
 export const LoginScreen = ({ navigation }: Props) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [keepSignedIn, setKeepSignedIn] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [pin, setPin] = useState('');
@@ -33,23 +33,36 @@ export const LoginScreen = ({ navigation }: Props) => {
   const login = useAuthStore((state) => state.login);
   const loginWithPin = useAuthStore((state) => state.loginWithPin);
 
-  const handleSignIn = async () => {
+  const {
+    control,
+    handleSubmit,
+    watch,
+    formState: { isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+      keepSignedIn: false,
+    },
+    mode: 'onBlur',
+  });
+
+  const emailValue = watch('email');
+
+  const onSubmit = async ({ email, password, keepSignedIn }: LoginFormValues) => {
     setLoginError('');
     try {
-      await login(email, password, keepSignedIn);
-    } catch (error: any) {
-      if (error?.code === 'auth/invalid-credential') {
-        setLoginError('Incorrect email or password. Please try again.');
-      } else if (error?.code === 'auth/user-disabled') {
-        setLoginError('This account has been disabled. Please contact support.');
-      } else {
-        console.error('Error in login:', error.code, error.message);
-      }
+      await login(email.trim(), password, keepSignedIn);
+    } catch (error: unknown) {
+      const localizedError = getFirebaseErrorMessage(error, 'An error occurred during login. Please try again later.');
+      setLoginError(localizedError);
+      console.error('Login error:', error);
     }
   };
 
   const handleForgotPassword = () => {
-    navigation.navigate('ForgotPassword', { email: email.trim() || undefined });
+    navigation.navigate('ForgotPassword', { email: emailValue.trim() || undefined });
   };
 
   const handleOpenPinModal = () => {
@@ -76,13 +89,9 @@ export const LoginScreen = ({ navigation }: Props) => {
     try {
       await loginWithPin(pin);
       handleClosePinModal();
-    } catch (error: any) {
-      console.error('Error in PIN login:', error);
-      if (error?.code === 'auth/user-disabled') {
-        setPinError('This account has been disabled. Please contact support.');
-      } else {
-        setPinError(error instanceof Error ? error.message : 'Could not validate PIN.');
-      }
+    } catch (error: unknown) {
+      const localizedError = getFirebaseErrorMessage(error, 'Could not validate PIN.');
+      setPinError(localizedError);
     } finally {
       setIsPinSubmitting(false);
     }
@@ -91,92 +100,94 @@ export const LoginScreen = ({ navigation }: Props) => {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-
         <Text style={styles.headline}>Welcome back</Text>
 
-        {/* Email */}
-        <Text style={styles.label}>Email Address</Text>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            placeholder="your@email.com"
-            placeholderTextColor={colors.textHint}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </View>
+        <Controller
+          control={control}
+          name="email"
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Email Address"
+              placeholder="your@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              containerStyle={styles.field}
+            />
+          )}
+        />
 
-        {/* Password */}
-        <View style={styles.labelRow}>
-          <Text style={styles.label}>Password</Text>
-          <TouchableOpacity onPress={handleForgotPassword}>
-            <Text style={styles.forgot}>Forgot?</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            placeholder="••••••••"
-            placeholderTextColor={colors.textHint}
-            secureTextEntry={!showPassword}
-            value={password}
-            onChangeText={setPassword}
-          />
-          <TouchableOpacity onPress={() => setShowPassword((v) => !v)}>
-            <Text style={styles.eyeToggle}>{showPassword ? 'Hide' : 'Show'}</Text>
-          </TouchableOpacity>
-        </View>
+        <Controller
+          control={control}
+          name="password"
+          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+            <BazaarTextField
+              label="Password"
+              labelRight={
+                <TouchableOpacity onPress={handleForgotPassword}>
+                  <Text style={styles.forgot}>Forgot?</Text>
+                </TouchableOpacity>
+              }
+              secureToggle
+              autoCapitalize="none"
+              autoComplete="password"
+              textContentType="password"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={error?.message}
+              containerStyle={styles.field}
+            />
+          )}
+        />
 
-        {/* Keep signed in */}
+        <Controller
+          control={control}
+          name="keepSignedIn"
+          render={({ field: { onChange, value } }) => (
+            <TouchableOpacity
+              style={styles.checkboxRow}
+              onPress={() => onChange(!value)}
+              activeOpacity={0.7}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: value }}
+            >
+              <View style={[styles.checkbox, value && styles.checkboxChecked]} />
+              <Text style={styles.checkboxLabel}>Keep signed in</Text>
+            </TouchableOpacity>
+          )}
+        />
+
+        {loginError ? <BazaarFormError message={loginError} /> : null}
+
         <TouchableOpacity
-          style={styles.checkboxRow}
-          onPress={() => setKeepSignedIn((v) => !v)}
-          activeOpacity={0.7}
+          style={[components.button.primaryYellow, styles.signInButton, isSubmitting && styles.buttonDisabled]}
+          onPress={handleSubmit(onSubmit)}
+          activeOpacity={0.85}
+          disabled={isSubmitting}
         >
-          <View style={[styles.checkbox, keepSignedIn && styles.checkboxChecked]} />
-          <Text style={styles.checkboxLabel}>Keep signed in</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color={colors.onSecondary} />
+          ) : (
+            <Text style={components.button.primaryText}>Sign in</Text>
+          )}
         </TouchableOpacity>
 
-        {/* Error banner */}
-        {loginError ? (
-          <View style={components.error.banner}>
-            <Text style={components.error.text}>{loginError}</Text>
-          </View>
-        ) : null}
-
-        {/* Sign in */}
-        <TouchableOpacity
-          style={[components.button.primaryYellow, styles.signInButton]}
-          onPress={handleSignIn}
-          activeOpacity={0.85}
-        >
-          <Text style={components.button.primaryText}>Sign in</Text>
-        </TouchableOpacity>
-
-        {/* Social access */}
-        <Text style={styles.socialLabel}>Social Access</Text>
-
-        <GoogleButton />
-
-        <TouchableOpacity
-          style={styles.pinButton}
-          onPress={handleOpenPinModal}
-          activeOpacity={0.85}
-        >
+        <TouchableOpacity style={styles.pinButton} onPress={handleOpenPinModal} activeOpacity={0.85}>
           <Text style={styles.pinButtonText}>Login with PIN</Text>
         </TouchableOpacity>
 
-        {/* Footer */}
         <TouchableOpacity onPress={() => navigation.navigate('Register')} style={styles.registerRow}>
           <Text style={styles.registerText}>
             New to our community?{' '}
             <Text style={styles.registerLink}>Create an Account</Text>
           </Text>
         </TouchableOpacity>
-
-
       </ScrollView>
 
       <PinLoginModal
@@ -206,51 +217,16 @@ const styles = StyleSheet.create({
     color: colors.primary,
     marginBottom: spacing.xxl,
   },
-
-  // Labels
-  label: {
-    ...typography.labelMd,
-    color: colors.primary,
-    marginBottom: spacing.sm,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-    marginTop: spacing.lg,
+  field: {
+    marginBottom: spacing.lg,
   },
   forgot: {
     ...typography.bodyBoldLg,
     color: colors.tertiary,
   },
-
-  // Inputs
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardBackground,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  input: {
-    flex: 1,
-    ...typography.bodyLg,
-    color: colors.text,
-  },
-  eyeToggle: {
-    ...typography.labelSm,
-    color: colors.textVariant,
-  },
-
-  // Checkbox
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.lg,
     marginBottom: spacing.xl,
   },
   checkbox: {
@@ -269,16 +245,11 @@ const styles = StyleSheet.create({
     ...typography.bodyLg,
     color: colors.text,
   },
-
-  // Buttons
   signInButton: {
     marginBottom: spacing.xl,
   },
-  socialLabel: {
-    ...typography.labelSm,
-    color: colors.textVariant,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
+  buttonDisabled: {
+    opacity: 0.7,
   },
   pinButton: {
     marginTop: spacing.md,
@@ -292,8 +263,6 @@ const styles = StyleSheet.create({
     ...typography.ButtonMd,
     color: colors.onPrimary,
   },
-
-  // Footer
   registerRow: {
     alignItems: 'center',
     marginTop: spacing.xxxl,

@@ -6,11 +6,13 @@ import {
   StyleSheet,
   FlatList,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { useShallow } from 'zustand/react/shallow';
 import { colors, typography, spacing, components } from '../styles/theme';
 import { WishlistStackParamList } from '../navigation/types';
 import { useWishlistStore } from '../features/wishlist/store/useWishlistStore';
@@ -21,12 +23,25 @@ type Props = {
 };
 
 export const WishlistScreen = ({ navigation }: Props) => {
-  const items = useWishlistStore((s) => s.items);
-  const itemsView = useWishlistStore((s) => s.itemsView);
-  const isLoading = useWishlistStore((s) => s.isLoading);
-  const error = useWishlistStore((s) => s.error);
-  const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
-  const removeItem = useWishlistStore((s) => s.removeItem);
+  const {
+    items,
+    itemsView,
+    isLoading,
+    hasFetchedOnce,
+    error,
+    fetchWishlist,
+    removeItem,
+  } = useWishlistStore(
+    useShallow((s) => ({
+      items: s.items,
+      itemsView: s.itemsView,
+      isLoading: s.isLoading,
+      hasFetchedOnce: s.hasFetchedOnce,
+      error: s.error,
+      fetchWishlist: s.fetchWishlist,
+      removeItem: s.removeItem,
+    })),
+  );
 
   useFocusEffect(
     React.useCallback(() => {
@@ -34,15 +49,45 @@ export const WishlistScreen = ({ navigation }: Props) => {
     }, [fetchWishlist]),
   );
 
-  if (isLoading && items.length === 0) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.loadingState}>
+  const handleRefresh = () => void fetchWishlist({ force: true });
+
+  const renderEmpty = () => {
+    if (!hasFetchedOnce && isLoading) {
+      return (
+        <View style={styles.emptyStateWrap}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
-      </SafeAreaView>
-    );
-  }
+      );
+    }
+
+    if (error && items.length === 0) {
+      return (
+        <View style={styles.emptyStateWrap}>
+          <WishlistErrorState onRetryPress={handleRefresh} />
+        </View>
+      );
+    }
+
+    if (hasFetchedOnce && items.length === 0) {
+      return (
+        <View style={styles.emptyStateWrap}>
+          <WishlistEmptyState
+            onExplorePress={() => navigation.getParent()?.navigate('HomeTab' as never)}
+          />
+        </View>
+      );
+    }
+
+    if (isLoading) {
+      return (
+        <View style={styles.emptyStateWrap}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      );
+    }
+
+    return null;
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -64,30 +109,37 @@ export const WishlistScreen = ({ navigation }: Props) => {
         </View>
       ) : null}
 
-      {error && items.length === 0 ? (
-        <WishlistErrorState onRetryPress={() => void fetchWishlist()} />
-      ) : items.length === 0 ? (
-        <WishlistEmptyState onExplorePress={() => navigation.getParent()?.navigate('HomeStack' as never)} />
-      ) : (
-        <FlatList
-          data={itemsView}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <WishlistCard
-              item={item}
-              onPress={() => navigation.navigate('ProductDetail', { productId: item.productId })}
-              onRemove={() => void removeItem(item.productId)}
-            />
-          )}
-          ListFooterComponent={isLoading ? (
+      <FlatList
+        data={itemsView}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={[
+          styles.listContent,
+          itemsView.length === 0 && styles.listContentEmpty,
+        ]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+          />
+        }
+        ListEmptyComponent={renderEmpty}
+        renderItem={({ item }) => (
+          <WishlistCard
+            item={item}
+            onPress={() => navigation.navigate('ProductDetail', { productId: item.productId })}
+            onRemove={() => void removeItem(item.productId)}
+          />
+        )}
+        ListFooterComponent={
+          isLoading && itemsView.length > 0 ? (
             <View style={styles.footerLoading}>
               <ActivityIndicator size="small" color={colors.primary} />
             </View>
-          ) : null}
-        />
-      )}
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 };
@@ -122,10 +174,13 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
     gap: spacing.md,
   },
-  loadingState: {
+  listContentEmpty: {
+    flexGrow: 1,
+  },
+  emptyStateWrap: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 360,
   },
   footerLoading: {
     paddingVertical: spacing.md,

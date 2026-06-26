@@ -1,34 +1,86 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+  ActivityIndicator,
+  ListRenderItem,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RouteProp } from '@react-navigation/native';
-import { colors, typography, spacing, radius, elevation, components } from '../../styles/theme';
+import { colors, typography, spacing, radius, elevation } from '../../styles/theme';
 import { HomeStackParamList } from '../../navigation/types';
+import { useReviewsStore } from '../../features/reviews/store/useReviewsStore';
+import { ReviewSummaryCard } from '../../features/reviews/components/ReviewSummaryCard';
+import { ProductReview, ProductReviewRating } from '../../features/reviews/types';
 
 type Props = {
   navigation: { goBack: () => void };
   route: RouteProp<HomeStackParamList, 'Reviews'>;
 };
 
-function StarRow({ score }: { score: number }) {
+function StarRow({ score, size = 20 }: { score: number; size?: number }) {
   const filled = Math.floor(score);
   const hasHalf = score - filled >= 0.5;
   const empty = 5 - filled - (hasHalf ? 1 : 0);
   return (
     <View style={styles.starRow}>
       {Array.from({ length: filled }).map((_, i) => (
-        <Ionicons key={`f${i}`} name="star" size={20} color={colors.secondary} />
+        <Ionicons key={`f${i}`} name="star" size={size} color={colors.secondary} />
       ))}
-      {hasHalf && <Ionicons name="star-half" size={20} color={colors.secondary} />}
+      {hasHalf && <Ionicons name="star-half" size={size} color={colors.secondary} />}
       {Array.from({ length: empty }).map((_, i) => (
-        <Ionicons key={`e${i}`} name="star-outline" size={20} color={colors.secondary} />
+        <Ionicons key={`e${i}`} name="star-outline" size={size} color={colors.secondary} />
       ))}
     </View>
   );
 }
 
-export const ReviewsScreen = ({ navigation }: Props) => {
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString();
+}
+
+function SummaryCard({ summary }: { summary: ProductReviewRating }) {
+  return (
+    <View style={styles.summaryCard}>
+      <Text style={styles.scoreNumber}>{summary.averageScore.toFixed(1)}</Text>
+      <StarRow score={summary.averageScore} />
+      <Text style={styles.reviewCount}>
+        {`Based on ${summary.totalReviews} review${summary.totalReviews === 1 ? '' : 's'}`}
+      </Text>
+    </View>
+  );
+}
+
+export const ReviewsScreen = ({ navigation, route }: Props) => {
+  const { productId } = route.params;
+  const summary = useReviewsStore((s) => s.summary);
+  const reviews = useReviewsStore((s) => s.reviews);
+  const isLoading = useReviewsStore((s) => s.isLoading);
+  const isLoadingMore = useReviewsStore((s) => s.isLoadingMore);
+  const error = useReviewsStore((s) => s.error);
+  const fetchReviews = useReviewsStore((s) => s.fetchReviews);
+  const loadMore = useReviewsStore((s) => s.loadMore);
+
+  useEffect(() => {
+    fetchReviews(productId);
+  }, [productId]);
+
+  const renderItem: ListRenderItem<ProductReview> = ({ item }) => (
+    <View style={styles.reviewCard}>
+      <View style={styles.reviewHeader}>
+        <StarRow score={item.score} size={16} />
+        <Text style={styles.reviewDate}>{formatDate(item.createdAt)}</Text>
+      </View>
+      {item.comment ? <Text style={styles.reviewComment}>{item.comment}</Text> : null}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* ── Header ── */}
@@ -39,26 +91,39 @@ export const ReviewsScreen = ({ navigation }: Props) => {
         <Text style={styles.pageTitle}>Reviews</Text>
       </View>
 
-      {/* ── Rating summary card ── */}
-      <View style={styles.summaryCard}>
-        <Text style={styles.scoreNumber}>4.8</Text>
-        <StarRow score={4.8} />
-        <Text style={styles.reviewCount}>Based on 84 reviews</Text>
-      </View>
-
-      {/* ── Empty state ── */}
-      <View style={styles.emptyState}>
-        <View style={styles.emptyIconWrap}>
-          <Ionicons name="chatbubble-outline" size={48} color={colors.primary} />
+      {isLoading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
-        <Text style={styles.emptyTitle}>No reviews yet</Text>
-        <Text style={styles.emptySubtitle}>
-          Be the first to share your experience with this product.
-        </Text>
-        <TouchableOpacity style={[components.button.primaryYellow, styles.writeButton]} activeOpacity={0.85}>
-          <Text style={components.button.primaryText}>WRITE A REVIEW</Text>
-        </TouchableOpacity>
-      </View>
+      ) : error ? (
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={reviews}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListHeaderComponent={
+            <>
+              {summary ? <SummaryCard summary={summary} /> : null}
+              <ReviewSummaryCard productId={productId} />
+            </>
+          }
+          ListFooterComponent={
+            isLoadingMore ? (
+              <ActivityIndicator
+                style={styles.footerSpinner}
+                size="small"
+                color={colors.primary}
+              />
+            ) : null
+          }
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -85,10 +150,23 @@ const styles = StyleSheet.create({
     marginRight: spacing.lg,
   },
 
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  errorText: {
+    ...typography.bodyMd,
+    color: colors.textVariant,
+    textAlign: 'center',
+  },
+
   // Rating summary
   summaryCard: {
     marginHorizontal: spacing.xl,
     marginTop: spacing.xl,
+    marginBottom: spacing.lg,
     backgroundColor: colors.cardBackground,
     borderRadius: radius.xl,
     padding: spacing.xl,
@@ -109,35 +187,34 @@ const styles = StyleSheet.create({
     color: colors.textVariant,
   },
 
-  // Empty state
-  emptyState: {
-    flex: 1,
+  // List
+  listContent: {
+    paddingBottom: spacing.xxxl,
+  },
+  reviewCard: {
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.md,
+    backgroundColor: colors.cardBackground,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    gap: spacing.sm,
+    ...elevation.sm,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xxxl,
-    gap: spacing.md,
+    justifyContent: 'space-between',
   },
-  emptyIconWrap: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.full,
-    backgroundColor: colors.primaryContainer,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  emptyTitle: {
-    ...typography.titleLg,
-    color: colors.text,
-  },
-  emptySubtitle: {
-    ...typography.bodyMd,
+  reviewDate: {
+    ...typography.bodySm,
     color: colors.textVariant,
-    textAlign: 'center',
-    lineHeight: 22,
   },
-  writeButton: {
-    marginTop: spacing.md,
-    alignSelf: 'stretch',
+  reviewComment: {
+    ...typography.bodyMd,
+    color: colors.text,
+    lineHeight: 20,
+  },
+  footerSpinner: {
+    marginVertical: spacing.lg,
   },
 });

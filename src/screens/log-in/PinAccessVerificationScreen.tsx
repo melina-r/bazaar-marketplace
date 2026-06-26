@@ -69,7 +69,7 @@ export const PinAccessVerificationScreen = ({ navigation }: Props) => {
               style={styles.input}
               value={password}
               onChangeText={setPassword}
-              placeholder="••••••••"
+              placeholder=""
               placeholderTextColor={colors.textHint}
               secureTextEntry={!showPassword}
             />

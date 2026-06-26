@@ -5,6 +5,7 @@ export type Profile = {
   lastName: string;
   dni: string;
   location: string;
+  description: string;
   imageUri: string;
 };
 
@@ -35,4 +36,7 @@ export type PublicProfile = {
   lastName: string;
   imageUri: string;
   since: string;
+  // Optional: the gateway does not yet expose a profile description. Kept optional
+  // so the public profile renders it automatically once the backend adds the field.
+  description?: string;
 };

@@ -8,8 +8,9 @@ interface CartStore {
   total: number;
   isLoading: boolean;
   error: string | null;
-  fetchCart: () => Promise<void>;
-  addItem: (params: AddToCartParams) => Promise<void>;
+  lastFetchedAt: number | null;
+  fetchCart: (options?: { force?: boolean }) => Promise<void>;
+  addItem: (params: AddToCartParams, options?: { silent?: boolean }) => Promise<void>;
   updateQuantity: (productId: string, quantity: number) => Promise<void>;
   removeItem: (productId: string) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -22,17 +23,24 @@ const CART_WRITE_OVERRIDES: Record<number, string> = {
   503: 'Service unavailable. Please try again in a moment.',
 };
 
+const CART_TTL_MS = 30_000;
+
 export const useCartStore = create<CartStore>((set) => ({
   items: [],
   total: 0,
   isLoading: false,
   error: null,
+  lastFetchedAt: null,
 
-  fetchCart: async () => {
+  fetchCart: async (options) => {
+    const now = Date.now();
+    const lastFetchedAt = useCartStore.getState().lastFetchedAt;
+    if (!options?.force && lastFetchedAt !== null && now - lastFetchedAt < CART_TTL_MS) return;
+
     set({ isLoading: true, error: null });
     try {
       const { data = [], total = 0 } = await cartService.getCart();
-      set({ items: data, total });
+      set({ items: data, total, lastFetchedAt: Date.now() });
     } catch (err) {
       set({
         error: notifyError(err, {
@@ -45,12 +53,14 @@ export const useCartStore = create<CartStore>((set) => ({
     }
   },
 
-  addItem: async (params) => {
+  addItem: async (params, options) => {
     set({ error: null });
     try {
       const { data = [], total = 0 } = await cartService.addItem(params);
-      set({ items: data, total });
-      notifySuccess('Added to cart');
+      set({ items: data, total, lastFetchedAt: Date.now() });
+      if (!options?.silent) {
+        notifySuccess('Added to cart');
+      }
     } catch (err) {
       set({
         error: notifyError(err, {
@@ -66,7 +76,7 @@ export const useCartStore = create<CartStore>((set) => ({
     set({ error: null });
     try {
       const { data = [], total = 0 } = await cartService.updateItem(productId, { quantity });
-      set({ items: data, total });
+      set({ items: data, total, lastFetchedAt: Date.now() });
     } catch (err) {
       set({
         error: notifyError(err, {
@@ -82,7 +92,7 @@ export const useCartStore = create<CartStore>((set) => ({
     set({ error: null });
     try {
       const { data = [], total = 0 } = await cartService.removeItem(productId);
-      set({ items: data, total });
+      set({ items: data, total, lastFetchedAt: Date.now() });
     } catch (err) {
       set({
         error: notifyError(err, {
@@ -97,7 +107,7 @@ export const useCartStore = create<CartStore>((set) => ({
     set({ error: null });
     try {
       const { data = [], total = 0 } = await cartService.clearCart();
-      set({ items: data, total });
+      set({ items: data, total, lastFetchedAt: Date.now() });
     } catch (err) {
       set({
         error: notifyError(err, {

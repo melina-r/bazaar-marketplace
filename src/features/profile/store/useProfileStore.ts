@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createProfile as createProfileService, getProfileInformation, updateProfileInformation } from '../services/profileService';
+import { createProfile as createProfileService, getProfileInformation, getUsername, updateProfileInformation } from '../services/profileService';
 import { ProfileData, UpdateProfileParams } from '../types';
 import { getApiErrorMessage } from '../../../services/api';
 
@@ -22,6 +22,15 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   createProfile: async (username, email, token) => {
     const data = await createProfileService(username, email, token);
     set({ id: data.id, profile: data });
+  },
+
+  getUsername: async (userProfileId: string): Promise<string> => {
+    try {
+      const username = await getUsername(userProfileId);
+      return username;
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, 'Could not load username.'));
+    }
   },
 
   fetchProfile: async () => {

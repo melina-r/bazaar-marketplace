@@ -2,6 +2,7 @@ import * as Crypto from "expo-crypto";
 import { User } from "firebase/auth";
 import { reauthenticate, signIn } from "./common";
 import { checkLockStatus, configPinCredentials, getCredentials, getPin, removePinCredentials, restoreAttemptsAndLockStatus, updateFailedAttempts } from "./pinSecureStore";
+import { getFirebaseErrorMessage } from "../../../services/firebase";
 
 export const loginWithPin = async (pin: string): Promise<void> => {
     if (pin.length < 6) {
@@ -29,10 +30,9 @@ export const loginWithPin = async (pin: string): Promise<void> => {
         await signIn(email, password);
     } catch (error: any) {
         console.error('Error during sign-in with PIN credentials:', error);
-        if (error?.code === 'auth/user-disabled') throw error;
-        throw new Error('Failed to log in with PIN. If you\'ve recently changed your email address or password, you\'ll need to reset your PIN.');
+        const localizedErrorMessage = getFirebaseErrorMessage(error, 'Failed to log in with PIN. If you\'ve recently changed your email address or password, you\'ll need to reset your PIN.');
+        throw new Error(localizedErrorMessage);
     }
-
 
     await restoreAttemptsAndLockStatus();
     console.log('Logged in with PIN successfully.');

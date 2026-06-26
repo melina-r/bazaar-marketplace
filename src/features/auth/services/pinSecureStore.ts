@@ -57,7 +57,7 @@ export async function checkLockStatus() {
     const lockStatus = await getPinLockStatus();
     if (lockStatus.locked) {
         throw new Error(
-            `Blocked access. Try again in ${lockStatus.secondsRemaining} seconds.`
+            `Blocked access. Try again in ${(lockStatus.secondsRemaining / 60).toFixed(0)} minutes.`
         );
     }
 }
@@ -80,7 +80,7 @@ export async function updateFailedAttempts() {
         const lockoutDuration = LOCK_DURATION_MS;
         const lockedUntil = Date.now() + lockoutDuration;
         await SecureStore.setItemAsync(KEYS.LOCKED_UNTIL, lockedUntil.toString());
-        console.warn(`PIN locked due to too many failed attempts. Locked until ${new Date(lockedUntil).toISOString()}`);
+        console.warn(`PIN locked due to too many failed attempts. Locked until ${new Date(lockedUntil).getMinutes()}`);
     } else {
         console.warn(`Incorrect PIN attempt ${newFailedAttempts}.`);
     }

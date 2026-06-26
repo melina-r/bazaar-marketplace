@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -6,15 +6,22 @@ import {
   StyleSheet,
   ScrollView,
   Image,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useFocusEffect } from '@react-navigation/native';
+import { useShallow } from 'zustand/react/shallow';
 import { colors, typography, spacing, radius, elevation, components } from '../styles/theme';
 import { CartStackParamList } from '../navigation/types';
 import { useCartStore } from '../features/cart/store/useCartStore';
 import { CartItem } from '../features/cart/types';
+import {
+  getCartItemAvailabilityIssue,
+  getCheckoutBlockedMessage,
+  hasCheckoutBlockedItems,
+} from '../features/cart/cartAvailability';
 
 type Props = {
   navigation: StackNavigationProp<CartStackParamList, 'Cart'>;
@@ -34,9 +41,13 @@ function CartItemRow({
   onPress: () => void;
 }) {
   const heroUri = item.imageUris?.[0];
-  const isOutOfStock = item.stock <= 0;
-  const isPaused = !isOutOfStock && item.status !== 'active';
-  const isUnavailable = isOutOfStock || item.status !== 'active';
+  const availabilityIssue = getCartItemAvailabilityIssue(item);
+  const isOutOfStock = availabilityIssue === 'out_of_stock';
+  const isPaused = availabilityIssue === 'paused';
+  const hasInsufficientStock = availabilityIssue === 'insufficient_stock';
+  const isUnavailable = availabilityIssue !== null;
+  const disableIncrement = isOutOfStock || isPaused || item.quantity >= item.stock;
+  const disableDecrement = item.quantity <= 1;
 
   return (
     <TouchableOpacity style={styles.itemRow} onPress={onPress} activeOpacity={0.85}>
@@ -47,6 +58,11 @@ function CartItemRow({
         {isOutOfStock && (
           <View style={styles.outOfStockBadge}>
             <Text style={styles.outOfStockBadgeText}>OUT OF STOCK</Text>
+          </View>
+        )}
+        {hasInsufficientStock && (
+          <View style={styles.outOfStockBadge}>
+            <Text style={styles.outOfStockBadgeText}>NOT ENOUGH STOCK</Text>
           </View>
         )}
         {isPaused && (
@@ -72,21 +88,21 @@ function CartItemRow({
 
           <View style={[styles.qtyControl, isUnavailable && styles.qtyControlDisabled]}>
             <TouchableOpacity
-              style={[styles.qtyButton, (item.quantity <= 1 || isUnavailable) && styles.qtyButtonDisabled]}
+              style={[styles.qtyButton, disableDecrement && styles.qtyButtonDisabled]}
               onPress={onDecrement}
               activeOpacity={0.7}
-              disabled={item.quantity <= 1 || isUnavailable}
+              disabled={disableDecrement}
             >
               <Ionicons name="remove" size={14} color={colors.textHint} />
             </TouchableOpacity>
             <Text style={[styles.qtyValue, isUnavailable && styles.textUnavailable]}>{item.quantity}</Text>
             <TouchableOpacity
-              style={[styles.qtyButton, isUnavailable && styles.qtyButtonDisabled]}
+              style={[styles.qtyButton, disableIncrement && styles.qtyButtonDisabled]}
               onPress={onIncrement}
               activeOpacity={0.7}
-              disabled={isUnavailable}
+              disabled={disableIncrement}
             >
-              <Ionicons name="add" size={14} color={isUnavailable ? colors.textHint : colors.text} />
+              <Ionicons name="add" size={14} color={disableIncrement ? colors.textHint : colors.text} />
             </TouchableOpacity>
           </View>
         </View>
@@ -96,27 +112,53 @@ function CartItemRow({
 }
 
 export const CartScreen = ({ navigation }: Props) => {
-  const { items, total, fetchCart, updateQuantity, removeItem, clearCart } = useCartStore();
+  const { items, total, isLoading, fetchCart, updateQuantity, removeItem, clearCart } = useCartStore(
+    useShallow((s) => ({
+      items: s.items,
+      total: s.total,
+      isLoading: s.isLoading,
+      fetchCart: s.fetchCart,
+      updateQuantity: s.updateQuantity,
+      removeItem: s.removeItem,
+      clearCart: s.clearCart,
+    })),
+  );
+  const [checkingOut, setCheckingOut] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
+      setCheckingOut(false);
       fetchCart();
     }, [fetchCart])
   );
 
+
   const subtotal = total;
-  const shipping = subtotal > 0 ? 5.99 : 0;
-  const grandTotal = subtotal + shipping;
+  const grandTotal = subtotal;
+  const checkoutBlocked = hasCheckoutBlockedItems(items);
+  const checkoutBlockedMessage = getCheckoutBlockedMessage(items);
+  const canCheckout = items.length > 0 && !checkoutBlocked && !checkingOut;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Shopping Bag</Text>
-        {items.length > 0 && (
-          <TouchableOpacity onPress={clearCart} activeOpacity={0.7}>
-            <Text style={styles.clearButton}>Clear all</Text>
+        <View style={styles.headerActions}>
+          {items.length > 0 && (
+            <TouchableOpacity onPress={clearCart} activeOpacity={0.7}>
+              <Text style={styles.clearButton}>Clear all</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            onPress={() => navigation.getParent()?.goBack()}
+            activeOpacity={0.7}
+            style={styles.closeButton}
+            accessibilityRole="button"
+            accessibilityLabel="Close cart"
+          >
+            <Ionicons name="close" size={24} color={colors.text} />
           </TouchableOpacity>
-        )}
+        </View>
       </View>
 
       {items.length === 0 ? (
@@ -128,7 +170,17 @@ export const CartScreen = ({ navigation }: Props) => {
           <Text style={styles.emptySubtitle}>Browse the marketplace and add items you love.</Text>
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={() => void fetchCart({ force: true })}
+              tintColor={colors.primary}
+            />
+          }
+        >
           {items.map((item) => (
             <CartItemRow
               key={item.id}
@@ -147,10 +199,6 @@ export const CartScreen = ({ navigation }: Props) => {
               <Text style={styles.summaryLabel}>Subtotal</Text>
               <Text style={styles.summaryValue}>${subtotal.toFixed(2)}</Text>
             </View>
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryLabel}>Shipping</Text>
-              <Text style={styles.summaryValue}>${shipping.toFixed(2)}</Text>
-            </View>
 
             <View style={styles.divider} />
 
@@ -159,17 +207,34 @@ export const CartScreen = ({ navigation }: Props) => {
               <Text style={styles.totalValue}>${grandTotal.toFixed(2)}</Text>
             </View>
           </View>
+
+          {checkoutBlockedMessage ? (
+            <View style={styles.checkoutWarning}>
+              <Ionicons name="alert-circle-outline" size={18} color={colors.tertiary} />
+              <Text style={styles.checkoutWarningText}>{checkoutBlockedMessage}</Text>
+            </View>
+          ) : null}
         </ScrollView>
       )}
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[components.button.primaryYellow, items.length === 0 && styles.checkoutDisabled]}
+          style={[components.button.primaryYellow, !canCheckout && styles.checkoutDisabled]}
           activeOpacity={0.85}
-          disabled={items.length === 0}
+          disabled={!canCheckout}
+          onPress={() => {
+            setCheckingOut(true);
+            navigation.navigate('Checkout')
+          }}
         >
           <Text style={components.button.primaryText}>
-            {items.length === 0 ? 'Nothing to checkout' : `Checkout    $${grandTotal.toFixed(2)}`}
+            {items.length === 0
+              ? 'Nothing to checkout'
+              : checkoutBlocked
+              ? checkoutBlockedMessage ?? 'Unavailable items in cart'
+              : checkingOut
+              ? 'Opening checkout...'
+              : `Checkout    $${grandTotal.toFixed(2)}`}
           </Text>
         </TouchableOpacity>
       </View>
@@ -186,7 +251,7 @@ const styles = StyleSheet.create({
   // Header
   header: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
@@ -198,9 +263,21 @@ const styles = StyleSheet.create({
     ...typography.headlineSm,
     color: colors.primary,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
   clearButton: {
     ...typography.bodyBoldLg,
     color: colors.tertiary,
+  },
+  closeButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -spacing.md,
   },
 
   // Scroll
@@ -375,6 +452,21 @@ const styles = StyleSheet.create({
   },
   checkoutDisabled: {
     opacity: 0.5,
+  },
+  checkoutWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.tertiaryContainer,
+  },
+  checkoutWarningText: {
+    ...typography.bodySm,
+    color: colors.tertiary,
+    flex: 1,
   },
 
   // Empty state

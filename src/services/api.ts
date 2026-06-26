@@ -33,7 +33,15 @@ export class UsernameAlreadyTakenError extends ApiError {
 }
 
 // Gateway sometimes loses the upstream `detail` and returns useless placeholders.
-const USELESS_DETAILS = new Set(['Http Exception', 'Internal Server Error', '']);
+const USELESS_DETAILS = new Set([
+  'Http Exception', 
+  'Internal Server Error',
+  'Bad Request',
+  'Unauthorized',
+  'Forbidden',
+  'Not Found', 
+  ''
+]);
 
 export const getApiErrorMessage = (
   err: unknown,
@@ -44,17 +52,60 @@ export const getApiErrorMessage = (
     if (overrides && overrides[err.status]) return overrides[err.status];
 
     const data = err.data;
-    if (
-      data &&
-      typeof data === 'object' &&
-      'detail' in data &&
-      typeof (data as { detail: unknown }).detail === 'string'
-    ) {
-      const detail = (data as { detail: string }).detail.trim();
-      if (detail && !USELESS_DETAILS.has(detail)) return detail;
+    if (data && typeof data === 'object') {
+      
+      if ('error' in data && data.error && typeof data.error === 'object') {
+        const nestedError = data.error as any;
+        
+        if ('message' in nestedError && typeof nestedError.message === 'string') {
+          const msg = nestedError.message.trim();
+          if (!USELESS_DETAILS.has(msg)) return msg;
+        }
+        
+        if ('message' in nestedError && Array.isArray(nestedError.message)) {
+          const messages = nestedError.message;
+          if (messages.length > 0 && typeof messages[0] === 'string') {
+            return messages.join(', ');
+          }
+        }
+      }
+
+      if ('message' in data && typeof (data as any).message === 'string') {
+        const msg = (data as any).message.trim();
+        if (!USELESS_DETAILS.has(msg)) return msg;
+      }
+      
+      if ('message' in data && Array.isArray((data as any).message)) {
+        const messages = (data as any).message;
+        if (messages.length > 0 && typeof messages[0] === 'string') {
+          return messages.join(', ');
+        }
+      }
+
+      // 3. Keep old fallbacks just in case other microservices vary
+      if ('detail' in data && typeof (data as any).detail === 'string') {
+        const detail = (data as any).detail.trim();
+        if (!USELESS_DETAILS.has(detail)) return detail;
+      }
+    }
+
+    switch (err.status) {
+      case 400: return 'The request contains invalid data.';
+      case 401: return 'Your session has expired. Please log in again.';
+      case 403: return 'You do not have permission to perform this action.';
+      case 404: return 'The requested resource could not be found.';
+      case 409: return 'A record with this information already exists.';
+      case 422: return 'The provided data could not be processed.';
+      case 500: return 'An internal server error occurred. Please try again later.';
     }
   }
-  if (err instanceof Error && err.message) return err.message;
+
+  if (err instanceof Error) {
+    if (err.message.includes('timeout')) return 'The connection timed out. Please check your internet connectivity and try again.';
+    if (err.message.includes('Network request failed')) return 'Unable to connect to the server. Please check your network connection and try again.';
+    return err.message;
+  }
+
   return fallback;
 };
 
@@ -77,7 +128,7 @@ const parseResponse = async (response: Response): Promise<unknown> => {
   if (!text) return null;
 
   const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
+  if (contentType.includes('application/json') || contentType.includes('application/problem+json')) {
     return JSON.parse(text);
   }
 
