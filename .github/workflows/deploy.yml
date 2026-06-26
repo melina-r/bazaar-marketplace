@@ -81,4 +81,4 @@ jobs:
             --image="${IMAGE}" \
             --region="${REGION}" \
             --project="${PROJECT_ID}" \
-            --set-env-vars="BAZAAR_GATEWAY_BASE_URL=${BAZAAR_GATEWAY_BASE_URL}"
+            --update-env-vars="BAZAAR_GATEWAY_BASE_URL=${BAZAAR_GATEWAY_BASE_URL}"
