@@ -1,6 +1,6 @@
-# Bazaar [SERVICE NAME] API
+# Bazaar Payments API
 
-Este repositorio contiene el servicio backend de Bazaar [SERVICE NAME]. Se trata de una API REST diseñada para [SERVICE DESCRIPTION].
+Este repositorio contiene el servicio backend de Bazaar Payments. Se trata de una API REST diseñada para abstraer el procesamiento de pagos delegándolo a Stripe: crea sesiones de checkout, recibe los webhooks de Stripe y mantiene el estado local del pago sincronizado de forma idempotente por `order_id`.
 
 ## Tabla de Contenidos
 

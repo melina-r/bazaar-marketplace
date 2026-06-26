@@ -14,15 +14,29 @@ services:
       timeout: 5s
       retries: 5
 
+  orders-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
   api:
     build:
       context: ../
       dockerfile: Dockerfile
     env_file:
       - ./.env
+      - ./.env.local
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     depends_on:
       db:
         condition: service_healthy
+      orders-stub:
+        condition: service_started
 
   newman:
     image: postman/newman:6-ubuntu
@@ -35,6 +49,7 @@ services:
     command: >
       run tests.json
       --environment environment.json
+      --env-var stripe-webhook-secret=${STRIPE_WEBHOOK_SECRET}
     depends_on:
       api:
         condition: service_healthy

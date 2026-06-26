@@ -30,7 +30,7 @@ up: ## Run the API and DB for manual testing
 .PHONY: test
 test: ## Spin up API/DB, execute Postman tests, save logs, and tear down
 	echo "1 & 2. Spinning up everything and running tests..."; \
-	docker compose --file docker-compose.yml up \
+	docker compose --file docker-compose.yml --env-file ./.env --env-file ./.env.local up \
 		--build \
 		--force-recreate \
 		--remove-orphans \
