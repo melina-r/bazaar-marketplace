@@ -14,6 +14,14 @@ services:
       timeout: 5s
       retries: 5
 
+  products-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
   api:
     build:
       context: ../
@@ -23,6 +31,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      products-stub:
+        condition: service_started
 
   newman:
     image: postman/newman:6-ubuntu

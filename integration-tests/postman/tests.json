@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"_postman_id": "4ac82dc6-0e9f-4f02-9417-9109e74e4d06",
 		"name": "Bazaar Profile Service API",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "33218273"
@@ -543,6 +543,336 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 4: Administración — Bloqueo y activación",
+			"item": [
+				{
+					"name": "4.1 POST Create Profile To Block Setup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect([200, 201]).to.include(pm.response.code);",
+									"});",
+									"",
+									"var j = pm.response.json();",
+									"pm.collectionVariables.set(\"profileToBlockId\", j.data.id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " uid-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 POST Admin Block User Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/{{profileToBlockId}}/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"{{profileToBlockId}}",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 GET Blocked Profile Shows Is Blocked True",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"isBlocked is true\", function () {",
+									"    pm.expect(pm.response.json().data.isBlocked).to.eql(true);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " uid-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.4 POST Admin Activate User Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/{{profileToBlockId}}/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"{{profileToBlockId}}",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.5 GET Reactivated Profile Shows Is Blocked False",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"isBlocked is false\", function () {",
+									"    pm.expect(pm.response.json().data.isBlocked).to.eql(false);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " uid-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.6 POST Block As Non Admin Is Forbidden",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " some-customer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/{{profileToBlockId}}/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"{{profileToBlockId}}",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.7 POST Block Unknown Profile Id Returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/999999/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"999999",
+								"block"
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [
@@ -568,6 +898,10 @@
 		},
 		{
 			"key": "created_profile_id",
+			"value": ""
+		},
+		{
+			"key": "profileToBlockId",
 			"value": ""
 		}
 	]
