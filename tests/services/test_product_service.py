@@ -979,7 +979,7 @@ class TestProductService:
 
         assert fetched_product.seller_blocked() is True
         assert fetched_product.status() == ProductStatus.ACTIVE
-        assert fetched_product.admin_status() == ProductAdminStatus.ALLOWED
+        assert fetched_product.admin_status() == ProductAdminStatus.BLOCKED
 
     def test_activate_seller_updates_all_seller_products(self) -> None:
         product = self._product_service.create_product(

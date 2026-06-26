@@ -104,6 +104,25 @@ class TestProduct:
 
         assert product.stock() == 0
 
+    def test_admin_status_returns_blocked_when_seller_is_blocked(self) -> None:
+        product = Product(
+            id=self._product_id(),
+            seller_id=self._product_seller_id(),
+            seller_blocked=True,
+            category=self._product_category(),
+            title=self._product_title(),
+            description=self._product_description(),
+            image_uris=self._product_image_uris(),
+            unit_price=self._product_unit_price(),
+            stock=self._product_stock(),
+            status=self._product_status(),
+            admin_status=ProductAdminStatus.ALLOWED,
+            created_at=self._product_created_at(),
+            updated_at=self._product_updated_at(),
+        )
+
+        assert product.admin_status() == ProductAdminStatus.BLOCKED
+
     # ====================== TESTS PRODUCT - ERRORS ====================== #
 
     def test_product_must_have_valid_category(self) -> None:
