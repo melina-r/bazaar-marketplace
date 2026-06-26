@@ -1,0 +1,13 @@
+{
+  "mappings": [
+    {
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/user-profiles/.*" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "data": { "username": "buyer-e2e", "firstName": "Juan", "lastName": "E2E" } }
+      }
+    }
+  ]
+}

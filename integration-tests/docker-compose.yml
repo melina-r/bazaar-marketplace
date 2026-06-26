@@ -14,6 +14,46 @@ services:
       timeout: 5s
       retries: 5
 
+  carts-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/carts/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
+  products-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/products/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
+  payments-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/payments/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
+  profiles-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/profiles/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
+  notifications-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/notifications/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
   api:
     build:
       context: ../
@@ -23,6 +63,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      carts-stub:
+        condition: service_started
+      products-stub:
+        condition: service_started
+      payments-stub:
+        condition: service_started
+      profiles-stub:
+        condition: service_started
+      notifications-stub:
+        condition: service_started
 
   newman:
     image: postman/newman:6-ubuntu
