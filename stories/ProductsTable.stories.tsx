@@ -82,7 +82,7 @@ export const Default: Story = {
 
 export const BusquedaSinResultados: Story = {
   args: { simulateInitialLoadingMs: 0 },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     await userEvent.type(await canvas.findByRole('searchbox', { name: /search products by title/i }), 'xyz-no-match')
     await waitFor(
       () => {

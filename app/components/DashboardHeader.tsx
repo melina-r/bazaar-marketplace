@@ -28,6 +28,8 @@ export type DashboardHeaderProps = {
   avatarSrc?: string
   /** Muestra los accesos a perfil/ajustes en el menú de usuario (oculto para superadmin). */
   showAccountLinks?: boolean
+  /** Muestra el acceso a ajustes (edición de perfil). Por defecto coincide con `showAccountLinks`. */
+  showSettingsLink?: boolean
   onProfileClick?: () => void
   onSettingsClick?: () => void
   onLogoutClick?: () => void
@@ -48,6 +50,7 @@ export function DashboardHeader({
   userRole = 'Admin',
   avatarSrc,
   showAccountLinks = true,
+  showSettingsLink,
   onProfileClick,
   onSettingsClick,
   onLogoutClick,
@@ -155,6 +158,7 @@ export function DashboardHeader({
             userRole={userRole}
             avatarSrc={avatarSrc}
             showAccountLinks={showAccountLinks}
+            showSettingsLink={showSettingsLink}
             onProfileClick={onProfileClick}
             onSettingsClick={onSettingsClick}
             onLogoutClick={onLogoutClick}

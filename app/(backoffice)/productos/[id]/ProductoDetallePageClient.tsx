@@ -22,11 +22,11 @@ import {
 import { applyProductAdminStateChange } from '@/app/components/product-detail/product-admin-state'
 import { ProductStatusHistorySection } from '@/app/components/product-detail/ProductStatusHistorySection'
 import {
-  SellerAdminModerationDialog,
-  type SellerAdminModerationMode,
-} from '@/app/components/product-detail/SellerAdminModerationDialog'
+  UserAdminModerationDialog,
+  type UserAdminModerationMode,
+} from '@/app/components/table/user-table/UserAdminModerationDialog'
 import { bffFetch } from '@/app/lib/api/fetch'
-import { setAdminSellerAdminStatus } from '@/app/lib/admin-seller-moderation'
+import { setAdminUserProfileAdminStatus } from '@/app/lib/admin-user-profile-moderation'
 import {
   draftToAdminUpdateProductRequest,
   MISSING_PUT_BASELINE_ERROR,
@@ -35,6 +35,11 @@ import {
 import { useTranslations } from '@/app/i18n/use-translations'
 import { bffAdminProductDetailPath } from '@/app/lib/query/bff-paths'
 import { adminQueryKeys } from '@/app/lib/query/query-keys'
+import {
+  isProductSellerIdPresent,
+  resolveSellerProfileModerationTarget,
+  type SellerProfileSummary,
+} from '@/app/lib/products/product-seller-profiles'
 import { useSellerProfile } from '@/app/lib/query/use-seller-profiles-lookup'
 
 export type ProductoDetallePageClientProps = {
@@ -70,7 +75,7 @@ type ProductoDetalleLoadedProps = {
 
 type SellerModerationState =
   | { open: false }
-  | { open: true; sellerId: string; sellerName: string; mode: SellerAdminModerationMode }
+  | { open: true; profile: SellerProfileSummary; mode: UserAdminModerationMode }
 
 function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: ProductoDetalleLoadedProps) {
   const router = useRouter()
@@ -85,9 +90,22 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
 
   const sellerProfileQuery = useSellerProfile(draft.sellerId)
 
+  const sellerModerationTarget = useMemo(
+    () => resolveSellerProfileModerationTarget(sellerProfileQuery.data),
+    [sellerProfileQuery.data],
+  )
+
   const sellerModerationMutation = useMutation({
-    mutationFn: async ({ sellerId, target }: { sellerId: string; target: 'allowed' | 'blocked' }) => {
-      await setAdminSellerAdminStatus(sellerId, target)
+    mutationFn: async ({
+      userProfileId,
+      userId,
+      target,
+    }: {
+      userProfileId: number
+      userId: string
+      target: 'allowed' | 'blocked'
+    }) => {
+      await setAdminUserProfileAdminStatus(userProfileId, userId, target)
     },
     onSuccess: async (_, variables) => {
       setSellerModeration({ open: false })
@@ -95,9 +113,10 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
         severity: 'success',
         message:
           variables.target === 'blocked'
-            ? t('products.detail.seller.moderation.feedback.blocked')
-            : t('products.detail.seller.moderation.feedback.activated'),
+            ? t('users.feedback.blocked')
+            : t('users.feedback.unblocked'),
       })
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'user-profiles'] })
       if (draft.sellerId?.trim()) {
         await queryClient.invalidateQueries({
           queryKey: adminQueryKeys.sellerProfileResolved(draft.sellerId.trim()),
@@ -110,26 +129,34 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
         message:
           e instanceof Error && e.message
             ? e.message
-            : t('products.detail.seller.moderation.feedback.failed'),
+            : t('users.feedback.updateFailed'),
       })
     },
   })
 
   const openSellerModeration = useCallback(() => {
-    const sellerId = draft.sellerId?.trim()
-    if (!sellerId) return
-    const sellerName =
-      sellerProfileQuery.data?.displayName ??
-      t('products.detail.seller.profileFallback', { id: sellerId })
-    const mode: SellerAdminModerationMode =
-      sellerProfileQuery.data?.adminStatus === 'blocked' ? 'activate' : 'block'
-    setSellerModeration({ open: true, sellerId, sellerName, mode })
-  }, [draft.sellerId, sellerProfileQuery.data, t])
+    const profile = sellerProfileQuery.data
+    if (!profile || !resolveSellerProfileModerationTarget(profile)) {
+      notifySaveResult({
+        severity: 'error',
+        message: t('products.detail.seller.moderation.feedback.missingSellerUid'),
+      })
+      return
+    }
+    const mode: UserAdminModerationMode = profile.adminStatus === 'blocked' ? 'activate' : 'block'
+    setSellerModeration({ open: true, profile, mode })
+  }, [notifySaveResult, sellerProfileQuery.data, t])
 
   const confirmSellerModeration = useCallback(() => {
     if (!sellerModeration.open) return
     const target = sellerModeration.mode === 'block' ? 'blocked' : 'allowed'
-    sellerModerationMutation.mutate({ sellerId: sellerModeration.sellerId, target })
+    const moderationTarget = resolveSellerProfileModerationTarget(sellerModeration.profile)
+    if (!moderationTarget) return
+    sellerModerationMutation.mutate({
+      userProfileId: moderationTarget.userProfileId,
+      userId: moderationTarget.userId,
+      target,
+    })
   }, [sellerModeration, sellerModerationMutation])
 
   const saveMutation = useMutation({
@@ -222,10 +249,11 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
             seller={{
               sellerId: draft.sellerId,
               profile: sellerProfileQuery.data,
-              loading: sellerProfileQuery.isFetching && Boolean(draft.sellerId?.trim()),
+              loading: sellerProfileQuery.isFetching && isProductSellerIdPresent(draft.sellerId),
               loadError: sellerProfileQuery.isError,
-              onModerationAction: draft.sellerId?.trim() ? openSellerModeration : undefined,
+              onModerationAction: isProductSellerIdPresent(draft.sellerId) ? openSellerModeration : undefined,
               moderationLoading: sellerModerationMutation.isPending,
+              moderationDisabled: !sellerModerationTarget || sellerProfileQuery.isFetching,
             }}
             pricing={{
               priceArs: draft.pricing.priceArs,
@@ -243,9 +271,9 @@ function ProductoDetalleLoaded({ productId, initialDraft, notifySaveResult }: Pr
       </Stack>
 
       {sellerModeration.open ? (
-        <SellerAdminModerationDialog
+        <UserAdminModerationDialog
           open
-          sellerName={sellerModeration.sellerName}
+          userFullName={sellerModeration.profile.displayName}
           mode={sellerModeration.mode}
           loading={sellerModerationMutation.isPending}
           onClose={() => setSellerModeration({ open: false })}

@@ -35,6 +35,7 @@ export type ProductSellerInfoProps = {
   embedded?: boolean
   onModerationAction?: () => void
   moderationLoading?: boolean
+  moderationDisabled?: boolean
 }
 
 function initials(name: string): string {
@@ -97,6 +98,7 @@ export function ProductSellerInfo({
   embedded = false,
   onModerationAction,
   moderationLoading = false,
+  moderationDisabled = false,
 }: ProductSellerInfoProps) {
   const theme = useTheme()
   const { t, intlLocale } = useTranslations()
@@ -177,7 +179,7 @@ export function ProductSellerInfo({
           type="button"
           variant="outlined"
           color={profile?.adminStatus === 'blocked' ? 'primary' : 'error'}
-          disabled={loading || moderationLoading}
+          disabled={loading || moderationLoading || moderationDisabled}
           onClick={onModerationAction}
           startIcon={
             profile?.adminStatus === 'blocked' ? (

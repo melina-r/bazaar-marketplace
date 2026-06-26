@@ -22,6 +22,8 @@ export type UserMenuProps = {
   avatarSrc?: string
   /** Muestra los accesos a perfil y ajustes (ocultos para superadmin: no tiene perfil de marketplace). */
   showAccountLinks?: boolean
+  /** Muestra el acceso a ajustes (edición de perfil). Por defecto coincide con `showAccountLinks`. */
+  showSettingsLink?: boolean
   onProfileClick?: () => void
   onSettingsClick?: () => void
   onLogoutClick?: () => void
@@ -32,6 +34,7 @@ export function UserMenu({
   userRole,
   avatarSrc,
   showAccountLinks = true,
+  showSettingsLink,
   onProfileClick,
   onSettingsClick,
   onLogoutClick,
@@ -68,6 +71,8 @@ export function UserMenu({
     },
     [handleClose],
   )
+
+  const resolvedShowSettingsLink = showSettingsLink ?? showAccountLinks
 
   return (
     <>
@@ -158,10 +163,12 @@ export function UserMenu({
                 <PersonOutline sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
                 {t('shell.userMenu.profile')}
               </MenuItem>
-              <MenuItem onClick={() => run(onSettingsClick)} sx={{ py: 1.1, px: 2 }}>
-                <SettingsOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
-                {t('shell.userMenu.settings')}
-              </MenuItem>
+              {resolvedShowSettingsLink ? (
+                <MenuItem onClick={() => run(onSettingsClick)} sx={{ py: 1.1, px: 2 }}>
+                  <SettingsOutlined sx={{ mr: 1.25, color: alpha(nc.on_surface_variant, 0.8) }} />
+                  {t('shell.userMenu.settings')}
+                </MenuItem>
+              ) : null}
             </MenuList>
 
             <Divider sx={{ borderColor: alpha(nc.outline_variant, 0.7) }} />

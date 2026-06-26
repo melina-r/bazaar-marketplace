@@ -14,6 +14,20 @@ export type SellerProfileSummary = {
   adminStatus: AdminUserProfileRow['adminStatus']
 }
 
+export function isProductSellerIdPresent(sellerId: string | undefined): boolean {
+  const key = sellerId?.trim()
+  return Boolean(key && key !== '—')
+}
+
+export function resolveSellerProfileModerationTarget(
+  profile: SellerProfileSummary | null | undefined,
+): { userProfileId: number; userId: string } | null {
+  if (!profile) return null
+  const userId = profile.userId?.trim()
+  if (!userId) return null
+  return { userProfileId: profile.profileId, userId }
+}
+
 export function sellerProfileSummaryFromRow(profile: AdminUserProfileRow): SellerProfileSummary {
   const displayName = `${profile.firstName} ${profile.lastName}`.trim() || profile.username
   const location = profile.location?.trim()

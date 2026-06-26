@@ -281,6 +281,7 @@ export const enMessages = {
             blocked: 'Seller blocked successfully.',
             activated: 'Seller activated successfully.',
             failed: 'Could not update the seller status.',
+            missingSellerUid: 'Could not identify the seller. Wait for the profile to load and try again.',
           },
         },
       },

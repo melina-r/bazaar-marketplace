@@ -109,6 +109,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
         userName={userName}
         userRole={userRole}
         showAccountLinks={showAccountLinks}
+        showSettingsLink={false}
         onMenuClick={() => setMobileNavOpen(true)}
         onProfileClick={() => router.push('/perfil')}
         onSettingsClick={() => router.push('/ajustes')}

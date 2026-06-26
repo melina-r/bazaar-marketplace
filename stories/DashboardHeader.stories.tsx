@@ -84,3 +84,17 @@ export const ConMenuMobile: Story = {
     await expect(args.onMenuClick).toHaveBeenCalled()
   },
 }
+
+export const SinAjustesEnMenu: Story = {
+  args: {
+    showSettingsLink: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(canvas.getByRole('button', { name: /user menu|menú de usuario/i }))
+    await expect(await doc.findByRole('menuitem', { name: /my profile|mi perfil/i })).toBeInTheDocument()
+    await expect(doc.queryByRole('menuitem', { name: /settings|ajustes/i })).not.toBeInTheDocument()
+  },
+}

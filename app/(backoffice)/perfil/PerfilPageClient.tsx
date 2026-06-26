@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -16,7 +14,6 @@ import { RequireNonSuperAdmin } from '@/app/lib/auth/require-non-superadmin'
 import { useMyProfile } from '@/app/lib/query/use-my-profile'
 
 export function PerfilPageClient() {
-  const router = useRouter()
   const { t } = useTranslations()
   const auth = useOptionalAuth()
   const isSuperAdmin = auth?.state.status === 'signed-in' ? auth.state.isSuperAdmin : false
@@ -49,12 +46,7 @@ export function PerfilPageClient() {
             {t('profile.loadError')}
           </Alert>
         ) : (
-          <ProfileView
-            profile={data}
-            roleLabel={roleLabel}
-            isSuperAdmin={isSuperAdmin}
-            onEditClick={() => router.push('/ajustes')}
-          />
+          <ProfileView profile={data} roleLabel={roleLabel} isSuperAdmin={isSuperAdmin} />
         )}
         </Stack>
       </Box>

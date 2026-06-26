@@ -283,6 +283,7 @@ export const esMessages: AppMessages = {
             blocked: 'Vendedor bloqueado correctamente.',
             activated: 'Vendedor activado correctamente.',
             failed: 'No se pudo actualizar el estado del vendedor.',
+            missingSellerUid: 'No se pudo identificar al vendedor. Esperá a que cargue el perfil e intentá de nuevo.',
           },
         },
       },
