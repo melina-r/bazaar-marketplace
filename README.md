@@ -42,7 +42,7 @@ src/
 
 ## Documentación de diseño
 
-- [Documento de diseño](https://htmlpreview.github.io/?https://github.com/2026-1c-grupo18/bazaar-mobile-app/blob/main/docs/bazaar_design_doc_print.html)
+- [Documento de diseño]([https://2026-1c-grupo18.github.io/bazaar-mobile-app/bazaar_design_doc_print.html))
 
 ## Documentación interna
 
