@@ -140,6 +140,8 @@ class Product(Base):
         self._updated_at = datetime.now()
 
     def admin_status(self) -> str:
+        if self._seller_blocked:
+            return ProductAdminStatus.BLOCKED
         return self._admin_status
 
     def status(self) -> str:
