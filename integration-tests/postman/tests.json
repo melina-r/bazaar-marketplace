@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "f1450db2-74c4-435a-bce9-38f2d634d8d7",
+		"_postman_id": "95ec1798-ef99-43f3-9e2d-75149dbf4283",
 		"name": "Bazaar Product Service API",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "33218273"
@@ -1771,15 +1771,6 @@
 								"value": "{{x-user-customer-role}}"
 							}
 						],
-						"url": {
-							"raw": "{{base_url}}/products",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"products"
-							]
-						},
 						"body": {
 							"mode": "formdata",
 							"formdata": [
@@ -1813,6 +1804,15 @@
 									"value": "50",
 									"type": "text"
 								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
 							]
 						}
 					},
@@ -2023,15 +2023,6 @@
 								"value": "{{x-user-customer-role}}"
 							}
 						],
-						"url": {
-							"raw": "{{base_url}}/products",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"products"
-							]
-						},
 						"body": {
 							"mode": "formdata",
 							"formdata": [
@@ -2065,6 +2056,15 @@
 									"value": "30",
 									"type": "text"
 								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
 							]
 						}
 					},
@@ -2166,6 +2166,10 @@
 								"value": "application/json"
 							}
 						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Cheap Charger\",\n  \"description\": \"E2E basic charger.\",\n  \"imageUris\": [\n    \"http://example.com/charger.jpg\"\n  ],\n  \"unitPrice\": 10.0,\n  \"stock\": 50,\n  \"status\": \"active\",\n  \"adminStatus\": \"blocked\"\n}"
+						},
 						"url": {
 							"raw": "{{base_url}}/admin/products/{{productId3}}",
 							"host": [
@@ -2176,10 +2180,6 @@
 								"products",
 								"{{productId3}}"
 							]
-						},
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Cheap Charger\",\n  \"description\": \"E2E basic charger.\",\n  \"imageUris\": [\n    \"http://example.com/charger.jpg\"\n  ],\n  \"unitPrice\": 10.0,\n  \"stock\": 50,\n  \"status\": \"active\",\n  \"adminStatus\": \"blocked\"\n}"
 						}
 					},
 					"response": []
@@ -2270,15 +2270,6 @@
 								"value": "{{x-user-customer-role}}"
 							}
 						],
-						"url": {
-							"raw": "{{base_url}}/products",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"products"
-							]
-						},
 						"body": {
 							"mode": "formdata",
 							"formdata": [
@@ -2312,6 +2303,15 @@
 									"value": "20",
 									"type": "text"
 								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
 							]
 						}
 					},
@@ -2387,59 +2387,59 @@
 					"response": []
 				},
 				{
-				"name": "3.18 GET /catalog excludes seller's own products",
-				"event": [
-					{
-					"listen": "test",
-					"script": {
-						"exec": [
-						"pm.test(\"Status code is 200 OK\", function () {",
-						"    pm.response.to.have.status(200);",
-						"});",
-						"",
-						"var jsonData = pm.response.json();",
-						"var ids = jsonData.data.map(function (p) { return p.id; });",
-						"var productId1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
-						"",
-						"pm.test(\"Seller does not see their own product in catalog\", function () {",
-						"    pm.expect(ids).to.not.include(productId1);",
-						"});"
+					"name": "3.18 GET /catalog excludes seller's own products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var productId1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
+									"",
+									"pm.test(\"Seller does not see their own product in catalog\", function () {",
+									"    pm.expect(ids).to.not.include(productId1);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
-						"type": "text/javascript",
-						"packages": {}
-					}
-					}
-				],
-				"request": {
-					"method": "GET",
-					"header": [
-					{
-						"key": "X-User-ID",
-						"value": "{{x-user-id}}",
-						"type": "text"
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
 					},
-					{
-						"key": "X-User-Profile-ID",
-						"value": "{{x-user-profile-id}}",
-						"type": "text"
-					},
-					{
-						"key": "X-User-Role",
-						"value": "{{x-user-customer-role}}",
-						"type": "text"
-					}
-					],
-					"url": {
-					"raw": "{{base_url}}/catalog",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"catalog"
-					]
-					}
-				},
-				"response": []
+					"response": []
 				}
 			]
 		},
@@ -2489,6 +2489,653 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Carpeta 5: Internal (servicio-a-servicio)",
+			"item": [
+				{
+					"name": "5.1 POST Create Product For Lock Tests Setup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+									"pm.collectionVariables.set(\"productIdForLock\", pm.response.json().data.id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": " Producto Lock Test",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": " Producto para probar stock-locks internos",
+									"type": "text"
+								},
+								{
+									"key": "unitPrice",
+									"value": " 50.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": " 100",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.2 POST Lock Stock Successfully",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 42,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 7 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.3 POST Lock Stock Again Is Idempotent",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 42,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 7 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.4 GET Product Shows Reduced Stock",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Stock was reduced once, not twice (100 - 7 = 93)\", function () {",
+									"    pm.expect(pm.response.json().data.stock).to.eql(93);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 42,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 7 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/products/{{productIdForLock}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"{{productIdForLock}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.5 POST Lock Stock With Insufficient Stock Returns 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () { pm.response.to.have.status(409); });",
+									"pm.test(\"Detail mentions the product id\", function () {",
+									"    var productId = pm.collectionVariables.get(\"productIdForLock\");",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Insufficient stock for product \" + productId);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 43,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 9999 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.6 DELETE Release Stock For Unknown Order Returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									"pm.test(\"Detail is the exact message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Stock lock for order '999999' not found\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks/999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks",
+								"999999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.7 POST Create Profile Owned Product For Block Tests Setup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+									"pm.collectionVariables.set(\"productIdForBlock\", pm.response.json().data.id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": " Producto Seller To Block",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": " Producto para probar block/activate internos",
+									"type": "text"
+								},
+								{
+									"key": "unitPrice",
+									"value": " 30.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": " 10",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.8 POST Block Seller As Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": " Producto Seller To Block",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": " Producto para probar block/activate internos",
+									"type": "text"
+								},
+								{
+									"key": "unitPrice",
+									"value": " 30.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": " 10",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/user-profiles/seller-to-block/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"user-profiles",
+								"seller-to-block",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.9 GET Catalog Excludes Blocked Sellers Products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Blocked seller's product is not in the catalog\", function () {",
+									"    var productIdForBlock = pm.collectionVariables.get(\"productIdForBlock\");",
+									"    var ids = pm.response.json().data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.not.include(Number(productIdForBlock));",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.10 POST Block Seller As Non Admin Returns 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									"pm.test(\"Detail is the exact message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"You do not have permission to access this resource\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " some-customer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " some-customer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/internal/user-profiles/seller-to-block/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"user-profiles",
+								"seller-to-block",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.11 POST Activate Seller As Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/internal/user-profiles/seller-to-block/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"user-profiles",
+								"seller-to-block",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.12 GET Catalog Includes Reactivated Sellers Products Again",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Reactivated seller's product is back in the catalog\", function () {",
+									"    var productIdForBlock = pm.collectionVariables.get(\"productIdForBlock\");",
+									"    var ids = pm.response.json().data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(Number(productIdForBlock));",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [
@@ -2526,6 +3173,10 @@
 		},
 		{
 			"key": "productId5",
+			"value": ""
+		},
+		{
+			"key": "productIdForLock",
 			"value": ""
 		}
 	]
