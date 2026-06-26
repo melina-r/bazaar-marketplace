@@ -1,8 +1,9 @@
 {
 	"info": {
-		"_postman_id": "93647d65-6c2c-405b-9fb8-6029f6bc8377",
+		"_postman_id": "acabe4ae-41d4-4f8b-83d8-43d01cb493ff",
 		"name": "Bazaar Cart Service API",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
 	},
 	"item": [
 		{
@@ -33,8 +34,12 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/livez",
-							"host": ["{{base_url}}"],
-							"path": ["livez"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
 						}
 					},
 					"response": []
@@ -64,8 +69,12 @@
 						"header": [],
 						"url": {
 							"raw": "{{base_url}}/readyz",
-							"host": ["{{base_url}}"],
-							"path": ["readyz"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
 						}
 					},
 					"response": []
@@ -89,23 +98,46 @@
 									"pm.test(\"Cart is empty\", function () {",
 									"    var jsonData = pm.response.json();",
 									"    pm.expect(jsonData.data).to.be.an(\"array\").that.is.empty;",
-									"});"
+									"});",
+									"",
+									"pm.test(\"Total is 0.0\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(0.0);",
+									"});",
+									""
 								],
-								"type": "text/javascript"
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
 						}
 					},
 					"response": []
@@ -141,19 +173,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 2\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -184,19 +238,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 3\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -230,19 +306,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-low-stock\",\n    \"quantity\": 5\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -272,19 +370,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 10\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -314,14 +434,31 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
 						}
 					},
 					"response": []
@@ -350,19 +487,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-paused\",\n    \"quantity\": 1\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -392,19 +551,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-pantalon\",\n    \"quantity\": 1\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -437,23 +618,51 @@
 									"        pm.expect(item).to.have.property(\"stock\");",
 									"        pm.expect(item).to.have.property(\"status\");",
 									"    });",
-									"});"
+									"});",
+									"",
+									"pm.test(\"Each item has the correct lineTotal and the cart total is correct\", function () {",
+									"    var j = pm.response.json();",
+									"    var active = j.data.find(function (i) { return i.productId === \"product-active\"; });",
+									"    var pantalon = j.data.find(function (i) { return i.productId === \"product-pantalon\"; });",
+									"    pm.expect(active.lineTotal).to.eql(50.0);",
+									"    pm.expect(pantalon.lineTotal).to.eql(25.0);",
+									"    pm.expect(j.total).to.eql(75.0);",
+									"});",
+									""
 								],
-								"type": "text/javascript"
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
 						}
 					},
 					"response": []
@@ -473,28 +682,60 @@
 									"    var jsonData = pm.response.json();",
 									"    var item = jsonData.data.find(function (i) { return i.productId === \"product-active\"; });",
 									"    pm.expect(item.quantity).to.eql(7);",
-									"});"
+									"});",
+									"",
+									"pm.test(\"product-active lineTotal and cart total reflect the new quantity\", function () {",
+									"    var j = pm.response.json();",
+									"    var item = j.data.find(function (i) { return i.productId === \"product-active\"; });",
+									"    pm.expect(item.lineTotal).to.eql(70.0);",
+									"    pm.expect(j.total).to.eql(95.0);",
+									"});",
+									""
 								],
-								"type": "text/javascript"
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
 						"method": "PUT",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"quantity\": 7\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items/product-active",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items", "product-active"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-active"
+							]
 						}
 					},
 					"response": []
@@ -524,19 +765,42 @@
 					"request": {
 						"method": "PUT",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"quantity\": 100\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items/product-active",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items", "product-active"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-active"
+							]
 						}
 					},
 					"response": []
@@ -556,23 +820,46 @@
 									"    var jsonData = pm.response.json();",
 									"    var item = jsonData.data.find(function (i) { return i.productId === \"product-active\"; });",
 									"    pm.expect(item.quantity).to.eql(7);",
-									"});"
+									"});",
+									"",
+									"pm.test(\"Total is unaffected by the failed update\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(95.0);",
+									"});",
+									""
 								],
-								"type": "text/javascript"
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
 						}
 					},
 					"response": []
@@ -593,23 +880,48 @@
 									"    var ids = jsonData.data.map(function (i) { return i.productId; });",
 									"    pm.expect(ids).to.not.include(\"product-pantalon\");",
 									"    pm.expect(ids).to.include(\"product-active\");",
-									"});"
+									"});",
+									"",
+									"pm.test(\"Total reflects the removed item\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(70.0);",
+									"});",
+									""
 								],
-								"type": "text/javascript"
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
 						"method": "DELETE",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me/items/product-pantalon",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items", "product-pantalon"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-pantalon"
+							]
 						}
 					},
 					"response": []
@@ -628,23 +940,46 @@
 									"pm.test(\"Cart is empty\", function () {",
 									"    var jsonData = pm.response.json();",
 									"    pm.expect(jsonData.data).to.be.an(\"array\").that.is.empty;",
-									"});"
+									"});",
+									"",
+									"pm.test(\"Total is 0.0 after clearing\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(0.0);",
+									"});",
+									""
 								],
-								"type": "text/javascript"
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
 						"method": "DELETE",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
 						}
 					},
 					"response": []
@@ -676,19 +1011,42 @@
 					"request": {
 						"method": "PUT",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"quantity\": 3\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items/product-active",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items", "product-active"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-active"
+							]
 						}
 					},
 					"response": []
@@ -722,13 +1080,27 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text", "disabled": true },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"url": {
 							"raw": "{{base_url}}/carts/me",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
 						}
 					},
 					"response": []
@@ -751,19 +1123,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 0\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
@@ -786,19 +1180,41 @@
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "X-User-ID", "value": "{{x-user-id}}", "type": "text" },
-							{ "key": "X-User-Profile-ID", "value": "{{x-user-profile-id}}", "type": "text" },
-							{ "key": "X-User-Role", "value": "{{x-user-customer-role}}", "type": "text" }
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
 						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n    \"productId\": \"product-does-not-exist\",\n    \"quantity\": 1\n}",
-							"options": { "raw": { "language": "json" } }
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{base_url}}/carts/me/items",
-							"host": ["{{base_url}}"],
-							"path": ["carts", "me", "items"]
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
 						}
 					},
 					"response": []
