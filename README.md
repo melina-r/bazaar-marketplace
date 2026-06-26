@@ -9,9 +9,10 @@ Este repositorio contiene el servicio backend de Bazaar Products. Se trata de un
 3.  [Entorno de Desarrollo: DevContainers](#entorno-de-desarrollo-devcontainers)
 4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
 5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
-6.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
-7.  [Arquitectura](#arquitectura)
-8.  [Testing](#testing)
+6.  [Hooks (pre-commit)](#hooks-pre-commit)
+7.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+8.  [Arquitectura](#arquitectura)
+9.  [Testing](#testing)
 
 ## Introducción
 
