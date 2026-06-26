@@ -10,7 +10,7 @@ Este repositorio contiene el servicio backend de Bazaar Wishlist. Se trata de un
 4.  [Documentación de la API (OpenAPI)](#documentación-de-la-api-openapi)
 5.  [Ejecución y Herramientas](#ejecución-y-herramientas)
 6.  [Hooks (pre-commit)](#hooks-pre-commit)
-7.  [Base de Datos](#base-de-datos)
+7.  [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
 8.  [Arquitectura](#arquitectura)
 9.  [Testing](#testing)
 
