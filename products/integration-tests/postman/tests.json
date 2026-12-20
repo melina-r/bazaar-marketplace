@@ -1,0 +1,3183 @@
+{
+	"info": {
+		"_postman_id": "95ec1798-ef99-43f3-9e2d-75149dbf4283",
+		"name": "Bazaar Product Service API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
+	},
+	"item": [
+		{
+			"name": "Carpeta 1: Health Checks",
+			"item": [
+				{
+					"name": "1.1 GET Liveness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates API is alive\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"alive\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/livez",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 GET Readiness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates DB is ready\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ready\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/readyz",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 2: Products",
+			"item": [
+				{
+					"name": "2.1 POST /products (setup product 1 - electronics)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Response has product id\", function () {",
+									"    pm.expect(jsonData.data.id).to.be.a(\"number\");",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"productId1\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Smartphone Premium",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium smartphone with quantumkeyword features.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "499.99",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "100",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 POST /products (setup product 2 - fashion)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"productId2\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Cotton T-Shirt",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E comfortable t-shirt.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "19.99",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "50",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 GET /products/{id} returns the product",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Returned product matches requested id\", function () {",
+									"    pm.expect(jsonData.data.id).to.eql(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});",
+									"pm.test(\"Returned product fields\", function () {",
+									"    pm.expect(jsonData.data.category).to.eql(\"electronics\");",
+									"    pm.expect(jsonData.data.title).to.eql(\"E2E Smartphone Premium\");",
+									"    pm.expect(jsonData.data.status).to.eql(\"active\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/products/{{productId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"{{productId1}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 GET /products/{id} returns 404 for unknown id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"Response is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/products/9999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"9999999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 GET /products?ids returns active products by ids",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; }).sort();",
+									"var expected = [",
+									"    parseInt(pm.collectionVariables.get(\"productId1\"), 10),",
+									"    parseInt(pm.collectionVariables.get(\"productId2\"), 10)",
+									"].sort();",
+									"",
+									"pm.test(\"Returns both requested products\", function () {",
+									"    pm.expect(ids).to.eql(expected);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/products?ids={{productId1}}&ids={{productId2}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "{{productId1}}"
+								},
+								{
+									"key": "ids",
+									"value": "{{productId2}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GET /products?ids skips ids that don't exist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Returns only the existing product\", function () {",
+									"    pm.expect(jsonData.data.length).to.eql(1);",
+									"    pm.expect(jsonData.data[0].id).to.eql(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/products?ids={{productId1}}&ids=9999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "{{productId1}}"
+								},
+								{
+									"key": "ids",
+									"value": "9999999"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 GET /products without ids returns all products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Both products are returned regardless of status\", function () {",
+									"    pm.expect(jsonData.data.length).to.eql(2);",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.8 POST /products devuelve 400 por unitPrice inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions unitPrice validation\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    pm.expect(jsonData.detail).to.include(\"unitPrice\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Smartphone Premium",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium smartphone with quantumkeyword features.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "100",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.9 POST /products devuelve 400 por initialStock inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions initialStock validation\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    pm.expect(jsonData.detail).to.include(\"initialStock\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "0",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.10 POST /products devuelve 400 por campos obligatorios faltantes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions missing title field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    // Verificamos que Pydantic avise que falta el campo title",
+									"    pm.expect(jsonData.detail).to.include(\"title\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "ELECTRONICS",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.11 POST /products devuelve 400 por límite de imágenes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions imageUris length validation\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    // Verificamos que el error apunte al campo imageUris",
+									"    pm.expect(jsonData.detail).to.include(\"images\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.13 POST /products devuelve 400 por superar longitud máxima",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions title length validation\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    // Verificamos que el error apunte al campo title",
+									"    pm.expect(jsonData.detail).to.include(\"title\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Este es un título de producto exageradamente largo que supera por mucho el límite de ciento veinte caracteres que hemos establecido en la validación para asegurar que la base de datos no explote.",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.14 POST /products devuelve 400 por categoría inválida",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions category validation\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    // Verificamos que Pydantic frene la categoría inválida",
+									"    pm.expect(jsonData.detail).to.include(\"category\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "frutas_y_verduras",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Auriculares con cancelación de ruido.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "150.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "10",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.15 PUT /products/{id} actualiza el producto exitosamente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response contains updated product data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    // Validamos que los datos hayan cambiado realmente",
+									"    pm.expect(jsonData.data.title).to.eql(\"E2E Smartphone Premium updated\");",
+									"    pm.expect(jsonData.data.unitPrice).to.eql(160.0);",
+									"    pm.expect(jsonData.data.stock).to.eql(15);",
+									"    pm.expect(jsonData.data.status).to.eql(\"active\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Smartphone Premium updated",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium smartphone with quantumkeyword features.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "160.0",
+									"type": "text"
+								},
+								{
+									"key": "stock",
+									"value": "15",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "active",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products/{{productId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"{{productId1}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.16 PUT /products/{id} devuelve 404 para un producto inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Content type is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"});",
+									"",
+									"pm.test(\"Error detail mentions product not found\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Not Found\");",
+									"    // Opcional: si tu API devuelve un mensaje específico en el detail, podés validarlo acá. ",
+									"    // Por ejemplo: pm.expect(jsonData.detail).to.include(\"not found\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "Auriculares Bluetooth Premium",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Intentando actualizar un producto fantasma.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "160.0",
+									"type": "text"
+								},
+								{
+									"key": "stock",
+									"value": "15",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "paused",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products/999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"999999"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 3: Catalog",
+			"item": [
+				{
+					"name": "3.1 GET /catalog lists active products with stock",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Catalog includes both seeded products\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});",
+									"pm.test(\"Pagination payload is present\", function () {",
+									"    pm.expect(jsonData.pagination).to.have.property(\"page\");",
+									"    pm.expect(jsonData.pagination).to.have.property(\"pageSize\");",
+									"    pm.expect(jsonData.pagination).to.have.property(\"total\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-another-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-another-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 GET /catalog?categories filters by category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Only electronics returned\", function () {",
+									"    jsonData.data.forEach(function (p) {",
+									"        pm.expect(p.category).to.eql(\"electronics\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?categories=electronics",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "categories",
+									"value": "electronics"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 GET /catalog?searchTerm searches by title/description",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Search returns the matching product\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-another-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-another-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?searchTerm=quantumkeyword",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "searchTerm",
+									"value": "quantumkeyword"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 GET /catalog?page=0 returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?page=0",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.5 PUT /products/{id} pause product 2 (setup for next checks)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Cotton T-Shirt",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E comfortable t-shirt.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "19.99",
+									"type": "text"
+								},
+								{
+									"key": "stock",
+									"value": "50",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "paused",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products/{{productId2}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"{{productId2}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.6 GET /catalog excludes paused products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Paused product is not in catalog\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.not.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.7 GET /products?ids returns products regardless of status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Both products are returned regardless of status\", function () {",
+									"    pm.expect(jsonData.data.length).to.eql(2);",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId2\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/products?ids={{productId1}}&ids={{productId2}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "{{productId1}}"
+								},
+								{
+									"key": "ids",
+									"value": "{{productId2}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.8 POST /products (setup product 3 - cheap)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"productId3\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Cheap Charger",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E basic charger.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "10.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "50",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.9 GET /catalog?sort=priceAsc orders cheapest first",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var p1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
+									"var p3 = parseInt(pm.collectionVariables.get(\"productId3\"), 10);",
+									"pm.test(\"Cheap product (productId3) ranks before expensive (productId1)\", function () {",
+									"    pm.expect(ids.indexOf(p3)).to.be.above(-1);",
+									"    pm.expect(ids.indexOf(p1)).to.be.above(-1);",
+									"    pm.expect(ids.indexOf(p3)).to.be.below(ids.indexOf(p1));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-another-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-another-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?sort=priceAsc",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "sort",
+									"value": "priceAsc"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.10 GET /catalog?sort=priceDesc orders most expensive first",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var p1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
+									"var p3 = parseInt(pm.collectionVariables.get(\"productId3\"), 10);",
+									"pm.test(\"Expensive product (productId1) ranks before cheap (productId3)\", function () {",
+									"    pm.expect(ids.indexOf(p1)).to.be.above(-1);",
+									"    pm.expect(ids.indexOf(p3)).to.be.above(-1);",
+									"    pm.expect(ids.indexOf(p1)).to.be.below(ids.indexOf(p3));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-another-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-another-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?sort=priceDesc",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "sort",
+									"value": "priceDesc"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.11 GET /catalog?sort=invalid returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?sort=not-a-sort",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "sort",
+									"value": "not-a-sort"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.12 POST /products (setup product 4 - title match for relevance)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"productId4\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Quantumkeyword Speaker",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E premium audio device.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "250.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "30",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.13 GET /catalog?searchTerm ranks title match above description match",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var p1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
+									"var p4 = parseInt(pm.collectionVariables.get(\"productId4\"), 10);",
+									"pm.test(\"Title match (productId4) ranks before description match (productId1)\", function () {",
+									"    pm.expect(ids.indexOf(p4)).to.be.above(-1);",
+									"    pm.expect(ids.indexOf(p1)).to.be.above(-1);",
+									"    pm.expect(ids.indexOf(p4)).to.be.below(ids.indexOf(p1));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-another-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-another-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?searchTerm=quantumkeyword",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "searchTerm",
+									"value": "quantumkeyword"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.14 PUT /admin/products/{id} blocks product 3",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"category\": \"electronics\",\n  \"title\": \"E2E Cheap Charger\",\n  \"description\": \"E2E basic charger.\",\n  \"imageUris\": [\n    \"http://example.com/charger.jpg\"\n  ],\n  \"unitPrice\": 10.0,\n  \"stock\": 50,\n  \"status\": \"active\",\n  \"adminStatus\": \"blocked\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/products/{{productId3}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"products",
+								"{{productId3}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.15 GET /catalog excludes admin-blocked products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var p3 = parseInt(pm.collectionVariables.get(\"productId3\"), 10);",
+									"pm.test(\"Blocked product (productId3) is not in catalog\", function () {",
+									"    pm.expect(ids).to.not.include(p3);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.16 POST /products (setup product 5 - fashion, for categories IN test)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"productId5\", jsonData.data.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": "E2E Fashion Jacket",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "E2E stylish jacket.",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								},
+								{
+									"key": "unitPrice",
+									"value": "79.99",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": "20",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.17 GET /catalog?categories=electronics&categories=fashion returns both",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var categories = jsonData.data.map(function (p) { return p.category; });",
+									"var p4 = parseInt(pm.collectionVariables.get(\"productId4\"), 10);",
+									"var p5 = parseInt(pm.collectionVariables.get(\"productId5\"), 10);",
+									"pm.test(\"Both electronics and fashion products are returned\", function () {",
+									"    pm.expect(ids).to.include(p4);",
+									"    pm.expect(ids).to.include(p5);",
+									"});",
+									"pm.test(\"All returned products are in {electronics, fashion}\", function () {",
+									"    categories.forEach(function (c) {",
+									"        pm.expect([\"electronics\", \"fashion\"]).to.include(c);",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-another-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-another-profile-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog?categories=electronics&categories=fashion",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							],
+							"query": [
+								{
+									"key": "categories",
+									"value": "electronics"
+								},
+								{
+									"key": "categories",
+									"value": "fashion"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.18 GET /catalog excludes seller's own products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"var ids = jsonData.data.map(function (p) { return p.id; });",
+									"var productId1 = parseInt(pm.collectionVariables.get(\"productId1\"), 10);",
+									"",
+									"pm.test(\"Seller does not see their own product in catalog\", function () {",
+									"    pm.expect(ids).to.not.include(productId1);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 4: Seller Listings",
+			"item": [
+				{
+					"name": "4.1 GET /products/seller/{id} lists the seller's active products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"var jsonData = pm.response.json();",
+									"pm.test(\"Body has data array and pagination\", function () {",
+									"    pm.expect(jsonData.data).to.be.an('array');",
+									"    pm.expect(jsonData.pagination).to.have.property('page');",
+									"    pm.expect(jsonData.pagination).to.have.property('pageSize');",
+									"    pm.expect(jsonData.pagination).to.have.property('total');",
+									"});",
+									"pm.test(\"Seller's active product (productId1) is listed\", function () {",
+									"    var ids = jsonData.data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(parseInt(pm.collectionVariables.get(\"productId1\"), 10));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/seller/{{x-user-profile-id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"seller",
+								"{{x-user-profile-id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 5: Internal (servicio-a-servicio)",
+			"item": [
+				{
+					"name": "5.1 POST Create Product For Lock Tests Setup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+									"pm.collectionVariables.set(\"productIdForLock\", pm.response.json().data.id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "electronics",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": " Producto Lock Test",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": " Producto para probar stock-locks internos",
+									"type": "text"
+								},
+								{
+									"key": "unitPrice",
+									"value": " 50.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": " 100",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.2 POST Lock Stock Successfully",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 42,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 7 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.3 POST Lock Stock Again Is Idempotent",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 42,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 7 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.4 GET Product Shows Reduced Stock",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Stock was reduced once, not twice (100 - 7 = 93)\", function () {",
+									"    pm.expect(pm.response.json().data.stock).to.eql(93);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-lock-tests",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 42,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 7 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/products/{{productIdForLock}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products",
+								"{{productIdForLock}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.5 POST Lock Stock With Insufficient Stock Returns 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () { pm.response.to.have.status(409); });",
+									"pm.test(\"Detail mentions the product id\", function () {",
+									"    var productId = pm.collectionVariables.get(\"productIdForLock\");",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Insufficient stock for product \" + productId);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orderId\": 43,\n  \"items\": [{ \"productId\": {{productIdForLock}}, \"quantity\": 9999 }]\n}\n"
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.6 DELETE Release Stock For Unknown Order Returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									"pm.test(\"Detail is the exact message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Stock lock for order '999999' not found\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/internal/products/stock-locks/999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"products",
+								"stock-locks",
+								"999999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.7 POST Create Profile Owned Product For Block Tests Setup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+									"pm.collectionVariables.set(\"productIdForBlock\", pm.response.json().data.id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": " Producto Seller To Block",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": " Producto para probar block/activate internos",
+									"type": "text"
+								},
+								{
+									"key": "unitPrice",
+									"value": " 30.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": " 10",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.8 POST Block Seller As Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category",
+									"value": "fashion",
+									"type": "text"
+								},
+								{
+									"key": "title",
+									"value": " Producto Seller To Block",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": " Producto para probar block/activate internos",
+									"type": "text"
+								},
+								{
+									"key": "unitPrice",
+									"value": " 30.0",
+									"type": "text"
+								},
+								{
+									"key": "initialStock",
+									"value": " 10",
+									"type": "text"
+								},
+								{
+									"key": "images",
+									"type": "file",
+									"src": "files/test.png"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/user-profiles/seller-to-block/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"user-profiles",
+								"seller-to-block",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.9 GET Catalog Excludes Blocked Sellers Products",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Blocked seller's product is not in the catalog\", function () {",
+									"    var productIdForBlock = pm.collectionVariables.get(\"productIdForBlock\");",
+									"    var ids = pm.response.json().data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.not.include(Number(productIdForBlock));",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.10 POST Block Seller As Non Admin Returns 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									"pm.test(\"Detail is the exact message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"You do not have permission to access this resource\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " some-customer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " some-customer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/internal/user-profiles/seller-to-block/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"user-profiles",
+								"seller-to-block",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.11 POST Activate Seller As Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/internal/user-profiles/seller-to-block/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"user-profiles",
+								"seller-to-block",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.12 GET Catalog Includes Reactivated Sellers Products Again",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Reactivated seller's product is back in the catalog\", function () {",
+									"    var productIdForBlock = pm.collectionVariables.get(\"productIdForBlock\");",
+									"    var ids = pm.response.json().data.map(function (p) { return p.id; });",
+									"    pm.expect(ids).to.include(Number(productIdForBlock));",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/catalog",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"catalog"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "productId",
+			"value": ""
+		},
+		{
+			"key": "productId1",
+			"value": ""
+		},
+		{
+			"key": "productId2",
+			"value": ""
+		},
+		{
+			"key": "cartItemId1",
+			"value": ""
+		},
+		{
+			"key": "cartItemId2",
+			"value": ""
+		},
+		{
+			"key": "created_profile_id",
+			"value": ""
+		},
+		{
+			"key": "productId3",
+			"value": ""
+		},
+		{
+			"key": "productId4",
+			"value": ""
+		},
+		{
+			"key": "productId5",
+			"value": ""
+		},
+		{
+			"key": "productIdForLock",
+			"value": ""
+		}
+	]
+}

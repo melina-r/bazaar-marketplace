@@ -1,0 +1,23 @@
+# ========== Python ========== #
+__pycache__/
+.mypy_cache/
+
+# ========== Tests ========== #
+.coverage
+.pytest_cache/
+
+# ========== Enviroment ========== #
+/.env
+/cloudrun.env.yaml
+/openapi.generated.json
+
+# ========== Integration Tests ========== #
+/integration-tests/logs/
+
+# ========== Logs ========== #
+/logs/*
+!/logs/.gitkeep
+
+# ========== IDEs ========== #
+.claude/
+.devcontainer/devcontainer-lock.json

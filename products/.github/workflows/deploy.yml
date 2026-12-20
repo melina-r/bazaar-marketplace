@@ -1,0 +1,25 @@
+name: Deploy (Cloud Run)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: 2026-1c-grupo18/bazaar-gh-actions/.github/workflows/deploy-cloud-run.yml@main
+    with:
+      dockerfile_path: Dockerfile
+    secrets:
+      workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+

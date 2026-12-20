@@ -1,0 +1,52 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/python
+{
+	"name": "Python 3.12",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "devcontainer",
+	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	// "forwardPorts": [],
+	"mounts": [
+		"source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+		"source=${localEnv:HOME}/.local/bin/claude,target=/usr/local/bin/claude,type=bind,readonly"
+	],
+	"postCreateCommand": "make install-requirements-dev",
+	"postStartCommand": "make test; make clean",
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"editor.formatOnSave": true,
+				"editor.codeActionsOnSave": {
+					"source.organizeImports": "always"
+				},
+				"mypy-type-checker.cwd": "${workspaceFolder}",
+				"mypy-type-checker.importStrategy": "fromEnvironment",
+				"mypy-type-checker.path": [
+					"mypy"
+				],
+				"[python]": {
+					"python.analysis.typeCheckingMode": "standard",
+					"editor.defaultFormatter": "charliermarsh.ruff"
+				}
+			},
+			"extensions": [
+				"ms-python.mypy-type-checker",
+				"eamodio.gitlens",
+				"docker.docker",
+				"ms-azuretools.vscode-docker",
+				"charliermarsh.ruff",
+				"github.vscode-github-actions",
+				"Anthropic.claude-code"
+			]
+		}
+	},
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+	"remoteUser": "vscode",
+	// Matches the container's vscode user UID to the host user UID so bind-mounted
+	// files (e.g. ~/.claude/.credentials.json, perms 600) remain readable inside.
+	"updateRemoteUserUID": true
+}
