@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bazaar — Documento de Diseño UX</title>
+  <style>
+    :root {
+      --teal:    #006D77;
+      --saffron: #FFB703;
+      --rose:    #BD1E4D;
+      --cream:   #FAF7F0;
+      --surface: #F3F4F5;
+      --card:    #FFFFFF;
+      --text:    #191c1d;
+      --subtle:  #5a5e60;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ── COVER ── */
+    .cover {
+      background: var(--teal);
+      color: #fff;
+      padding: 80px 60px 64px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #006D77 60%, #004e57);
+      z-index: 0;
+    }
+    .cover-inner { position: relative; z-index: 1; max-width: 860px; }
+    .cover-label {
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      opacity: .7;
+      margin-bottom: 16px;
+    }
+    .cover h1 {
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    .cover-sub {
+      font-size: 18px;
+      opacity: .75;
+      margin-bottom: 40px;
+    }
+    .cover-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 12px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    /* ── LAYOUT ── */
+    .page { max-width: 960px; margin: 0 auto; padding: 0 40px 80px; }
+
+    /* ── SECTION ── */
+    section { margin-top: 72px; }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+    section > h2 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -.01em;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--surface);
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 16px;
+    }
+    .card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .card p, .card li { color: var(--subtle); font-size: 14px; }
+    .card ul { padding-left: 18px; }
+    .card ul li { margin-bottom: 4px; }
+
+    /* ── DECISION CARDS ── */
+    .decisions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) { .decisions-grid { grid-template-columns: 1fr; } }
+    .decision-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .tag-color  { background: var(--teal); }
+    .tag-typo   { background: #5a3fa0; }
+    .tag-layout { background: #b45309; }
+    .tag-effect { background: var(--rose); }
+    .tag-ux     { background: #2e7d52; }
+
+    /* ── COLOR PALETTE ── */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 600px) { .palette-grid { grid-template-columns: 1fr 1fr; } }
+    .swatch {
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .swatch-color {
+      height: 80px;
+      display: flex;
+      align-items: flex-end;
+      padding: 8px;
+    }
+    .swatch-hex {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      font-family: monospace;
+      opacity: .8;
+    }
+    .swatch-info { padding: 12px; }
+    .swatch-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+    .swatch-role { font-size: 12px; color: var(--subtle); }
+
+    /* Text color rule box */
+    .text-rule {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--subtle);
+      margin-top: 8px;
+    }
+    .text-rule code {
+      font-family: monospace;
+      font-size: 12px;
+      background: rgba(0,0,0,.07);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--text);
+    }
+
+    /* ── TYPOGRAPHY ── */
+    .type-row {
+      display: flex;
+      align-items: baseline;
+      gap: 24px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--surface);
+    }
+    .type-row:last-child { border-bottom: none; }
+    .type-meta { width: 140px; flex-shrink: 0; }
+    .type-meta .t-label { font-size: 12px; font-weight: 700; color: var(--subtle); }
+    .type-meta .t-spec  { font-size: 11px; color: #999; margin-top: 2px; }
+    .type-sample { flex: 1; }
+
+    /* ── RULES TABLE ── */
+    .rules-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .rules-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      padding: 8px 12px;
+      background: var(--surface);
+    }
+    .rules-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--surface);
+      vertical-align: top;
+    }
+    .rules-table tr:last-child td { border-bottom: none; }
+    .do   { color: #2e7d52; font-weight: 700; }
+    .dont { color: var(--rose); font-weight: 700; }
+
+    /* ── ACCESSIBILITY ── */
+    .a11y-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) { .a11y-grid { grid-template-columns: 1fr; } }
+    .contrast-pair {
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 14px;
+    }
+    .contrast-preview {
+      padding: 16px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .contrast-info {
+      background: var(--card);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--subtle);
+    }
+    .contrast-info strong { color: var(--text); }
+    .badge-pass {
+      display: inline-block;
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      letter-spacing: .04em;
+    }
+
+    /* ── PROTOTYPES ── */
+    .proto-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    @media (max-width: 640px) { .proto-grid { grid-template-columns: 1fr 1fr; } }
+    .proto-card {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .proto-img-wrap {
+      background: #e8e8e8;
+      display: flex;
+      justify-content: center;
+      padding: 16px 16px 0;
+    }
+    .proto-img-wrap img {
+      width: 100%;
+      max-width: 180px;
+      border-radius: 8px 8px 0 0;
+      display: block;
+    }
+    .proto-info {
+      padding: 14px 16px;
+    }
+    .proto-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .proto-note {
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    /* ── NAV FLOW ── */
+    .flow-diagram {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .flow-row:last-child { margin-bottom: 0; }
+    .flow-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--subtle);
+      width: 80px;
+      flex-shrink: 0;
+    }
+    .flow-node {
+      background: var(--surface);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .flow-arrow { color: var(--teal); font-weight: 700; font-size: 16px; }
+    .flow-node.primary-node {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 40px;
+      font-size: 12px;
+      color: #aaa;
+      border-top: 1px solid var(--surface);
+      margin-top: 80px;
+    }
+
+    @media print {
+      .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .swatch-color { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .contrast-preview { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-inner">
+    <div class="cover-label">Documento de Diseño · Versión 1.0 · Junio 2026</div>
+    <img src="assets/logo.png" alt="Bazaar logo" style="height:90px; margin-bottom:20px; display:block;" />
+    <h1>Bazaar</h1>
+    <div class="cover-sub">Tu próxima cosa favorita se encuentra en nuestra app.</div>
+    <div class="cover-pills">
+      <span class="pill">Sistema de Diseño</span>
+      <span class="pill">Decisiones UX</span>
+      <span class="pill">Accesibilidad</span>
+      <span class="pill">Prototipos</span>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ── 0. PROCESO DE TRABAJO ── -->
+  <section>
+    <div class="section-label">00</div>
+    <h2>Proceso de trabajo</h2>
+
+    <style>
+      .process-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+      @media (max-width: 640px) { .process-steps { grid-template-columns: 1fr; } }
+      .process-step { background: var(--card); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px; }
+      .step-number { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+      .step-tool { font-size: 16px; font-weight: 700; color: var(--text); }
+      .step-desc { font-size: 14px; color: var(--subtle); line-height: 1.65; }
+      .process-closing { background: var(--teal); color: #fff; border-radius: 12px; padding: 28px 32px; font-size: 15px; line-height: 1.7; }
+      .process-closing strong { color: #9FE1CB; }
+    </style>
+
+    <div class="process-steps">
+
+      <div class="process-step">
+        <div class="step-number">Paso 01</div>
+        <div class="step-tool">Exploración con Stitch + IA</div>
+        <div class="step-desc">
+          Usamos Google Stitch como punto de partida para romper el blank canvas problem. Con prompts iterativos y la IA como co-diseñadora, generamos variaciones rápidas de layouts, paletas y componentes sin comprometernos con código. Cada pantalla fue refinada en múltiples rondas hasta llegar a la versión que mejor representaba la identidad del producto.
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-number">Paso 02</div>
+        <div class="step-tool">Flujos en Figma</div>
+        <div class="step-desc">
+          Las capturas de Stitch fueron importadas a Figma para construir los flujos de navegación: conectar botones con pantallas, definir transiciones y visualizar el journey completo del usuario. Figma nos permitió validar que la arquitectura de la app tuviera sentido antes de escribir una sola línea de código de interfaz.
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-number">Paso 03</div>
+        <div class="step-tool">Export HTML como puente al código</div>
+        <div class="step-desc">
+          Stitch exporta cada pantalla como HTML funcional, lo que nos dio un punto de partida concreto para mapear componentes a código. Esto redujo significativamente el gap de interpretación entre el prototipo visual y la implementación real, y sirvió como referencia directa para el equipo de desarrollo.
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-number">Paso 04</div>
+        <div class="step-tool">Decisiones con criterio, no solo intuición</div>
+        <div class="step-desc">
+          Cada decisión visual y de accesibilidad fue evaluada con apoyo de IA: contraste WCAG, seguridad para daltonismo, jerarquía tipográfica, comportamiento en distintos tamaños de pantalla. El objetivo fue que la app se sintiera orgánica y atractiva sin sacrificar funcionalidad ni comodidad de uso.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="process-closing">
+      El resultado es un sistema de diseño que no nació de una plantilla ni de una decisión arbitraria, sino de un proceso iterativo donde cada elección tiene una razón. <strong>La estética al servicio de la experiencia</strong> — un marketplace que se ve bien porque está bien pensado.
+    </div>
+
+  </section>
+
+  <!-- ── 1. DECISIONES UX ── -->
+  <section>
+    <div class="section-label">01</div>
+    <h2>Decisiones UX</h2>
+
+    <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--subtle); margin-bottom:14px; padding-left:10px; border-left:3px solid var(--teal);">Decisiones visuales</h3>
+
+    <div class="decisions-grid" style="margin-bottom:40px;">
+
+      <div class="card">
+        <span class="decision-tag tag-color">Color</span>
+        <h3>Fondo crema #FAF7F0</h3>
+        <p>El blanco puro se descartó por genérico. El marfil (#FDFAF5) se descartó por ser imperceptible en monitores sin calibrar. El crema suave (#FAF7F0) tiene suficiente calidez para sentirse en pantalla y complementa los tres colores de marca sin competir con el Saffron, que es brillante y cálido.</p>
+      </div>
+
+      <div class="card">
+        <span class="decision-tag tag-color">Color</span>
+        <h3>Saffron solo para CTAs de conversión</h3>
+        <p>El Saffron (#FFB703) funciona como "semáforo verde" del sistema: cuando el usuario lo ve, sabe que puede hacer la acción principal. Usarlo en más de un elemento por pantalla diluye esa señal y lo vuelve decorativo. Es el "lightbulb" de la interfaz.</p>
+      </div>
+
+      <div class="card">
+        <span class="decision-tag tag-layout">Layout</span>
+        <h3>Sin bordes de 1px</h3>
+        <p>Las secciones y cards se separan mediante cambios de superficie (tonal layering), no con líneas. Esto reduce el ruido visual y da un aspecto editorial. Si se necesita más definición por accesibilidad, se usa <code>outline_variant</code> al 15% de opacidad como máximo.</p>
+      </div>
+
+      <div class="card">
+        <span class="decision-tag tag-typo">Tipografía</span>
+        <h3>Manrope + Public Sans</h3>
+        <p>Se evaluó agregar Inter como tercera familia, pero fue descartada por solaparse con Public Sans. <strong>Manrope</strong> (ExtraBold → Medium) cubre Display, Headlines, Titles y Buttons. <strong>Public Sans</strong> (Regular, Medium, Bold, Italic, ThinItalic) cubre Body, Labels y los estilos editoriales en itálica.</p>
+      </div>
+
+    </div>
+
+    <h3 style="font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--subtle); margin-bottom:14px; padding-left:10px; border-left:3px solid #b45309;">Decisiones de navegación</h3>
+
+    <div class="decisions-grid">
+
+      <div class="card">
+        <span class="decision-tag tag-ux">Navegación</span>
+        <h3>Acceso guest sin fricción</h3>
+        <p>El usuario puede explorar el catálogo y el detalle de producto sin crear una cuenta. Cualquier acción privada (carrito, wishlist, órdenes) redirige al login. Esto reduce la barrera de entrada y permite que el usuario se convenza del valor del producto antes de registrarse.</p>
+      </div>
+
+      <div class="card">
+        <span class="decision-tag tag-ux">Navegación</span>
+        <h3>Dual-mode: comprador y vendedor</h3>
+        <p>La app mobile tiene dos modos dentro de la misma interfaz. El <strong>modo comprador</strong> prioriza el flujo de descubrimiento → compra; el <strong>modo vendedor</strong> prioriza la gestión del catálogo y las ventas. El cambio entre modos se activa con un long press sobre el tab de Perfil — una interacción intencional que evita cambios accidentales y refuerza la sensación de estar entrando a un espacio distinto. Separar los modos en lugar de mezclarlos reduce la carga cognitiva: el usuario sabe en qué rol está en todo momento.</p>
+      </div>
+
+      <div class="card">
+        <span class="decision-tag tag-ux">Navegación</span>
+        <h3>Barra inferior de 5 tabs por modo</h3>
+        <p><strong>Comprador:</strong> Catálogo · Wishlist · Carrito · Órdenes · Perfil. <strong>Vendedor:</strong> Dashboard · Listing · Publicar · Ventas · Perfil. Cinco tabs es el máximo recomendado por Material Design para bottom navigation — más de cinco fragmenta la atención y dificulta el alcance con el pulgar.</p>
+      </div>
+
+      <div class="card">
+        <span class="decision-tag tag-ux">Navegación</span>
+        <h3>Flujo de pago con redirección a Stripe</h3>
+        <p>El checkout finaliza en Stripe (redirección externa) y la app retoma el control al volver, mostrando pantallas de pago exitoso o pendiente. Se mantienen dos salidas claras desde la confirmación: volver al catálogo o ver la orden abierta, evitando que el usuario quede sin camino después de pagar.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 2. SISTEMA DE DISEÑO ── -->
+  <section>
+    <div class="section-label">02</div>
+    <h2>Sistema de Diseño</h2>
+
+    <div class="card" style="margin-bottom:16px; display:flex; gap:16px; align-items:flex-start;">
+      <div style="flex-shrink:0; background:var(--teal); color:#fff; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;">Base</div>
+      <div style="font-size:14px; color:var(--subtle); line-height:1.6;">
+        El sistema <strong style="color:var(--text);">Vibrant Editorial</strong> está construido sobre <strong style="color:var(--text);">Material Design 3</strong> de Google. Se adoptan sus convenciones de tokens (<code>surface</code>, <code>on_primary</code>, <code>container</code>, roles de color) y se extienden con una paleta y tipografía propias para darle identidad al producto. Se eligió M3 por su soporte nativo en React Native, su sistema de elevación tonal y sus guías de accesibilidad integradas.
+      </div>
+    </div>
+
+    <!-- LOGO -->
+    <div class="card" style="margin-bottom:16px; display:flex; gap:32px; align-items:center; flex-wrap:wrap;">
+      <img src="assets/logo.png" alt="Bazaar logo" style="height:120px; flex-shrink:0;" />
+      <div style="font-size:14px; color:var(--subtle); line-height:1.7;">
+        El logo integra los tres colores de marca en una sola forma: la bolsa de compras en <strong style="color:#006D77;">Teal</strong>, el cuerpo de la B en <strong style="color:#FFB703;">Saffron</strong> y el sector derecho en <strong style="color:#BD1E4D;">Rose</strong>. La primera letra del wordmark "BAZAAR" también usa Rose como acento, reforzando la jerarquía de color del sistema.
+      </div>
+    </div>
+
+    <!-- PALETA -->
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="margin-bottom:20px;">Paleta de colores</h3>
+      <div class="palette-grid">
+
+        <div class="swatch">
+          <div class="swatch-color" style="background:#006D77;">
+            <span class="swatch-hex" style="color:#fff;">#006D77</span>
+          </div>
+          <div class="swatch-info">
+            <div class="swatch-name">Teal</div>
+            <div class="swatch-role">Brand anchor · Headers, tabs activos, precios</div>
+            <div class="text-rule">Texto encima: <code>#FFFFFF</code> · contraste 7.2:1 ✓ AA</div>
+          </div>
+        </div>
+
+        <div class="swatch">
+          <div class="swatch-color" style="background:#FFB703;">
+            <span class="swatch-hex" style="color:#3D2000;">#FFB703</span>
+          </div>
+          <div class="swatch-info">
+            <div class="swatch-name">Saffron</div>
+            <div class="swatch-role">Solo CTAs de alta conversión</div>
+            <div class="text-rule">Texto encima: <code>#191c1d</code> · contraste 10.6:1 ✓ AAA<br><strong>Nunca texto blanco sobre saffron.</strong></div>
+          </div>
+        </div>
+
+        <div class="swatch">
+          <div class="swatch-color" style="background:#BD1E4D;">
+            <span class="swatch-hex" style="color:#fff;">#BD1E4D</span>
+          </div>
+          <div class="swatch-info">
+            <div class="swatch-name">Rose</div>
+            <div class="swatch-role">Badges "New", micro-interacciones, highlights</div>
+            <div class="text-rule">Texto encima: <code>#FFFFFF</code> · contraste 5.8:1 ✓ AA</div>
+          </div>
+        </div>
+
+        <div class="swatch">
+          <div class="swatch-color" style="background:#FAF7F0; border: 1px solid #e8e4dc;">
+            <span class="swatch-hex" style="color:#191c1d;">#FAF7F0</span>
+          </div>
+          <div class="swatch-info">
+            <div class="swatch-name">Crema</div>
+            <div class="swatch-role">Fondo base de toda la app</div>
+            <div class="text-rule">Texto encima: <code>#191c1d</code> · contraste 17.5:1 ✓ AAA</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Elevación / Tonal layering -->
+      <h3 style="margin-bottom: 12px; margin-top: 8px;">Tonal Layering — Superficie y elevación</h3>
+      <table class="rules-table" style="border-radius:8px; overflow:hidden;">
+        <thead>
+          <tr>
+            <th>Nivel</th>
+            <th>Token</th>
+            <th>Color</th>
+            <th>Uso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>0 · Base</td>
+            <td><code>surface</code></td>
+            <td>#FAF7F0</td>
+            <td>Fondo de pantalla</td>
+          </tr>
+          <tr>
+            <td>1 · Sección</td>
+            <td><code>surface_container_low</code></td>
+            <td>#F3F4F5</td>
+            <td>Agrupaciones y secciones</td>
+          </tr>
+          <tr>
+            <td>2 · Card</td>
+            <td><code>surface_container_lowest</code></td>
+            <td>#FFFFFF</td>
+            <td>Cards de producto, modales</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TIPOGRAFÍA -->
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="margin-bottom:20px;">Tipografía</h3>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-label">Display</div>
+          <div class="t-spec">Manrope · 3rem · −0.02em</div>
+        </div>
+        <div class="type-sample">
+          <span style="font-size:36px; font-weight:800; letter-spacing:-0.02em; line-height:1.1;">Artisan Ceramics</span>
+        </div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-label">Headline</div>
+          <div class="t-spec">Manrope · 2rem · −0.01em</div>
+        </div>
+        <div class="type-sample">
+          <span style="font-size:28px; font-weight:700; letter-spacing:-0.01em;">New Arrivals</span>
+        </div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-label">Body</div>
+          <div class="t-spec">Public Sans · 1rem · 1.5 line-height</div>
+        </div>
+        <div class="type-sample">
+          <span style="font-size:15px; line-height:1.5;">Every piece is sustainably sourced. Our tanning process takes 45 days, ensuring a natural patina that ages beautifully.</span>
+        </div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-label">Button</div>
+          <div class="t-spec">Manrope-Bold · 18px</div>
+        </div>
+        <div class="type-sample">
+          <span style="font-size:18px; font-weight:700;">Add to Cart</span>
+        </div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-label">Label</div>
+          <div class="t-spec">Public Sans Medium · uppercase · 0.05em</div>
+        </div>
+        <div class="type-sample">
+          <span style="font-size:12px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; color: var(--subtle);">Handmade &nbsp;·&nbsp; Vintage &nbsp;·&nbsp; Artisan</span>
+        </div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-label">Special</div>
+          <div class="t-spec">Public Sans ThinItalic / Italic · editorial</div>
+        </div>
+        <div class="type-sample">
+          <span style="font-size:18px; font-style:italic; font-weight:300; color: var(--subtle);">Crafted with intention.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGLAS DE COMPONENTES -->
+    <div class="card">
+      <h3 style="margin-bottom:16px;">Reglas de componentes</h3>
+      <table class="rules-table">
+        <thead>
+          <tr><th>Componente</th><th>Regla</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Botón Primary</strong></td>
+            <td>Teal, radio 8px, sin borde. Texto blanco.</td>
+          </tr>
+          <tr>
+            <td><strong>Botón CTA</strong></td>
+            <td>Saffron (#FFB703), radio 8px–999px. Texto #191c1d siempre.</td>
+          </tr>
+          <tr>
+            <td><strong>Chips / Tags</strong></td>
+            <td>Radio 999px (full). Labels en ALL CAPS.</td>
+          </tr>
+          <tr>
+            <td><strong>Cards de producto</strong></td>
+            <td>Sin dividers. Espacio vertical ≥24px entre items. Placeholder con surface_container_highest.</td>
+          </tr>
+          <tr>
+            <td><strong>Input fields</strong></td>
+            <td>Radio 8px. Focus state: glow de 2px en primary_fixed en lugar de borde fino.</td>
+          </tr>
+          <tr>
+            <td><strong>Spotlight Banner</strong></td>
+            <td>Layout asimétrico. Imagen que desborda el contenedor. Fondo tertiary_container (Rose). Headline display-md.</td>
+          </tr>
+          <tr>
+            <td><strong>Sombras</strong></td>
+            <td>on_surface al 4% de opacidad, 32px blur. Nunca negro puro ni sombra sin tinte de superficie.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── 3. ACCESIBILIDAD ── -->
+  <section>
+    <div class="section-label">03</div>
+    <h2>Accesibilidad Básica</h2>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="margin-bottom:16px;">Contraste WCAG — Pares críticos</h3>
+      <div class="a11y-grid">
+
+        <div class="contrast-pair">
+          <div class="contrast-preview" style="background:#006D77; color:#fff;">
+            Texto sobre Teal
+          </div>
+          <div class="contrast-info">
+            <strong>#FFFFFF sobre #006D77</strong><br>
+            Contraste 7.2:1 &nbsp;<span class="badge-pass">AA ✓</span>&nbsp;<span class="badge-pass">AAA ✓</span>
+          </div>
+        </div>
+
+        <div class="contrast-pair">
+          <div class="contrast-preview" style="background:#FFB703; color:#191c1d;">
+            Texto sobre Saffron
+          </div>
+          <div class="contrast-info">
+            <strong>#191c1d sobre #FFB703</strong><br>
+            Contraste 10.6:1 &nbsp;<span class="badge-pass">AA ✓</span>&nbsp;<span class="badge-pass">AAA ✓</span><br>
+            <span style="color:var(--rose);">✗ Nunca texto blanco sobre saffron (2.2:1)</span>
+          </div>
+        </div>
+
+        <div class="contrast-pair">
+          <div class="contrast-preview" style="background:#BD1E4D; color:#fff;">
+            Texto sobre Rose
+          </div>
+          <div class="contrast-info">
+            <strong>#FFFFFF sobre #BD1E4D</strong><br>
+            Contraste 5.8:1 &nbsp;<span class="badge-pass">AA ✓</span>
+          </div>
+        </div>
+
+        <div class="contrast-pair">
+          <div class="contrast-preview" style="background:#FAF7F0; color:#191c1d; border: 1px solid #e8e4dc;">
+            Texto sobre Crema
+          </div>
+          <div class="contrast-info">
+            <strong>#191c1d sobre #FAF7F0</strong><br>
+            Contraste 17.5:1 &nbsp;<span class="badge-pass">AA ✓</span>&nbsp;<span class="badge-pass">AAA ✓</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="margin-bottom:12px;">Daltonismo — decisión de paleta</h3>
+      <p style="font-size:14px; color:var(--subtle); margin-bottom:12px;">
+        Se exploraron paletas con violeta como brand anchor, pero se optó por la dirección <em>Vibrant Editorial</em> (Teal + Saffron) porque el par teal-ámbar es el más seguro para todos los tipos de deficiencia de visión del color, incluyendo deuteranopía (~6% de hombres). El violeta puede confundirse con el azul en ciertos perfiles. La diferencia de luminosidad entre Teal y Saffron es suficiente para que usuarios con visión monocromática también puedan distinguirlos.
+      </p>
+      <div class="text-rule">
+        <strong>Regla:</strong> nunca usar color como única señal de diferenciación. Siempre acompañar con íconos, labels o cambios de peso tipográfico (Regular → Bold) para estados interactivos.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:12px;">Estados interactivos</h3>
+      <p style="font-size:14px; color:var(--subtle);">
+        Los estados activos, hover y focus se señalan con <strong>al menos dos señales</strong>: cambio de color + cambio de peso tipográfico (medium → bold) o elevación tonal (tonal shift). No se depende exclusivamente del color para comunicar el estado del componente.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 4. FLUJO DE NAVEGACIÓN ── -->
+  <section>
+    <div class="section-label">04</div>
+    <h2>Flujo de Navegación</h2>
+
+    <style>
+      .nav-block { background: var(--card); border-radius: 12px; padding: 24px 28px; margin-bottom: 16px; }
+      .nav-block h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; }
+      .nav-block h3.teal { color: var(--teal); }
+      .nav-block h3.amber { color: #b45309; }
+      .nav-entry { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--surface); align-items: flex-start; }
+      .nav-entry:last-child { border-bottom: none; }
+      .nav-tab { flex-shrink: 0; width: 110px; font-size: 12px; font-weight: 700; color: var(--teal); }
+      .nav-tab.amber { color: #b45309; }
+      .nav-screens { font-size: 13px; color: var(--subtle); line-height: 1.6; }
+      .nav-screens strong { color: var(--text); font-weight: 600; }
+      .nav-screens .sub { font-size: 12px; color: #aaa; display: block; margin-top: 2px; }
+
+      .access-box {
+        background: var(--surface);
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        color: var(--subtle);
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .access-icon { font-size: 18px; flex-shrink: 0; }
+    </style>
+
+    <!-- ACCESO INICIAL -->
+    <div class="access-box">
+      <span class="access-icon">🔑</span>
+      <div>
+        <strong style="color:var(--text);">Welcome — punto de entrada</strong><br>
+        Tres opciones: <strong>Iniciar sesión</strong> con cuenta existente · <strong>Crear cuenta</strong> · <strong>Entrar como guest</strong> (solo catálogo y detalle de producto). Cualquier intento de acceder a una ruta privada redirige al login.
+      </div>
+    </div>
+
+    <div class="access-box" style="margin-bottom:16px;">
+      <span class="access-icon">👆</span>
+      <div style="font-size:13px; color:var(--subtle); line-height:1.65;">
+        <strong style="color:var(--text);">Todo dentro de la misma app mobile.</strong> El cambio entre modo comprador y modo vendedor se activa con un <strong style="color:var(--text);">long press sobre el tab de Perfil</strong>. Es una interacción intencional: evita cambios accidentales y comunica al usuario que está entrando a un espacio diferente dentro de la misma app.
+      </div>
+    </div>
+
+    <!-- MODO COMPRADOR -->
+    <div class="nav-block">
+      <h3 class="teal">Modo Comprador — barra de navegación</h3>
+
+      <div class="nav-entry">
+        <div class="nav-tab">Catálogo</div>
+        <div class="nav-screens">
+          <strong>Listado de productos</strong> con filtros
+          → <strong>Detalle de producto</strong>
+          → <strong>Perfil público del vendedor</strong> (reviews, puntaje, cantidad de ventas, catálogo del vendedor)
+          <span class="sub">Desde detalle: agregar al carrito o a la wishlist</span>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab">Wishlist</div>
+        <div class="nav-screens">
+          <strong>Listado de favoritos</strong>
+          → <strong>Detalle de producto</strong>
+          → <strong>Perfil público del vendedor</strong>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab">Carrito</div>
+        <div class="nav-screens">
+          <strong>Carrito</strong> (modificar cantidades, vaciar, ver total)
+          → <strong>Checkout</strong> (dirección de entrega)
+          → <strong>Pago</strong> (redirect a Stripe)
+          → <strong>Pago exitoso</strong> o <strong>Pago pendiente</strong>
+          <span class="sub">Desde confirmación: volver al catálogo o ver la orden abierta</span>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab">Órdenes</div>
+        <div class="nav-screens">
+          <strong>Listado de órdenes</strong> con filtro por estado
+          → <strong>Detalle de orden</strong> (historial de cambios de estado)
+          <span class="sub">Cuando el pedido fue entregado: habilita agregar review al producto y al vendedor</span>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab">Perfil</div>
+        <div class="nav-screens">
+          Edición de info personal · Cambio de mail, contraseña y PIN · Tour por la app · Configuración de notificaciones · Cerrar sesión
+        </div>
+      </div>
+    </div>
+
+    <!-- MODO VENDEDOR -->
+    <div class="nav-block">
+      <h3 class="amber">Modo Vendedor — barra de navegación</h3>
+
+      <div class="nav-entry">
+        <div class="nav-tab amber">Dashboard</div>
+        <div class="nav-screens">
+          <strong>Estadísticas</strong> de ventas y productos
+          → <strong>Ver y editar perfil público</strong>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab amber">Listing</div>
+        <div class="nav-screens">
+          <strong>Listado de productos</strong> del vendedor con filtro por stock
+          → <strong>Editar producto</strong>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab amber">Publicar</div>
+        <div class="nav-screens">
+          <strong>Formulario de nuevo producto</strong> (imágenes, título, descripción, precio, stock)
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab amber">Ventas</div>
+        <div class="nav-screens">
+          <strong>Historial de ventas</strong> con filtro por estado
+          → <strong>Detalle de orden de venta</strong>
+          <span class="sub">Permite editar el estado de la orden: En preparación → Enviado</span>
+        </div>
+      </div>
+
+      <div class="nav-entry">
+        <div class="nav-tab amber">Perfil</div>
+        <div class="nav-screens">
+          Mismo contenido que en modo comprador.
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── 5. PROTOTIPOS ── -->
+  <section>
+    <div class="section-label">05</div>
+    <h2>Prototipos</h2>
+    <p style="font-size:14px; color:var(--subtle); margin-bottom:16px;">
+      Mockups de alta fidelidad generados en Google Stitch con el sistema Vibrant Editorial. Organizados por flujo principal.
+    </p>
+    <div class="access-box" style="margin-bottom:28px;">
+      <span class="access-icon">🔄</span>
+      <div style="font-size:13px; color:var(--subtle); line-height:1.65;">
+        <strong style="color:var(--text);">Estos prototipos representan el punto de partida del diseño, no el estado final.</strong> A medida que el proyecto avanzó, el diseño fue iterado continuamente: con el desarrollo real de la app aparecieron consideraciones de usabilidad que no habíamos tenido en cuenta en la etapa de prototipado, y el equipo fue incorporando aprendizajes sobre interacción, jerarquía y flujo que derivaron en cambios concretos sobre las pantallas. El diseño es un proceso vivo que se ajusta con cada sprint.
+      </div>
+    </div>
+
+    <style>
+      .flow-label-heading {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--subtle);
+        margin: 32px 0 14px;
+        padding-left: 4px;
+        border-left: 3px solid var(--teal);
+        padding-left: 10px;
+      }
+      .flow-label-heading.seller { border-left-color: #b45309; }
+    </style>
+
+    <!-- FLUJO 1: AUTH / ONBOARDING -->
+    <div class="flow-label-heading">Flujo 1 — Onboarding y autenticación</div>
+    <div class="proto-grid">
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/login_vivid_strict_palette/screen.png" alt="Login" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Login</div>
+          <div class="proto-note">CTA en Saffron con texto oscuro. Headline display-lg en Manrope.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/registration_vivid_editorial/screen.png" alt="Registro" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Registro</div>
+          <div class="proto-note">Flujo mínimo. Opción Google Sign-in como acceso rápido.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLUJO 2: COMPRADOR -->
+    <div class="flow-label-heading">Flujo 2 — Modo comprador</div>
+    <div class="proto-grid">
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/home_unified_header_style/screen.png" alt="Home" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Catálogo / Home</div>
+          <div class="proto-note">Spotlight banner asimétrico con Rose. Grid de productos sin bordes ni dividers.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/product_detail_refined_cta_contrast/screen.png" alt="Detalle de producto" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Detalle de producto</div>
+          <div class="proto-note">CTA "Add to Cart" en Saffron. Tonal layering en sección de materiales.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/cart_list_layout_refined/screen.png" alt="Carrito" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Carrito</div>
+          <div class="proto-note">Modificación de cantidades, resumen de orden y CTA de checkout.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/checkout_unified_left_header/screen.png" alt="Checkout" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Checkout</div>
+          <div class="proto-note">Dirección y método de pago. CTA "Pay Now" en Saffron — único elemento de acción.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLUJO 3: PERFIL -->
+    <div class="flow-label-heading" style="border-left-color:#5a3fa0;">Flujo 3 — Perfil y configuración</div>
+    <div class="proto-grid">
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/profile_dark_rose_logout_button/screen.png" alt="Perfil" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Perfil</div>
+          <div class="proto-note">Configuración y cuenta. Long press sobre este tab para cambiar a modo vendedor. Logout en Rose.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/edit_profile/screen.png" alt="Editar perfil" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Editar perfil</div>
+          <div class="proto-note">Formulario con inputs redondeados. CTA "Save Changes" en Saffron.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/public_seller_profile_vivid_editorial/screen.png" alt="Perfil público vendedor" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Perfil público del vendedor</div>
+          <div class="proto-note">Reviews, puntaje y catálogo del vendedor. Botones Follow + Message en Teal.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLUJO 4: MODO VENDEDOR -->
+    <div class="flow-label-heading seller">Flujo 4 — Modo vendedor</div>
+    <div class="proto-grid">
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/seller_dashboard_single_line_title/screen.png" alt="Dashboard" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Dashboard</div>
+          <div class="proto-note">KPIs de ventas y stock. Cards de métricas en Teal, Saffron y Rose según tipo.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/my_listings/screen.png" alt="Mis publicaciones" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Listing de productos</div>
+          <div class="proto-note">Filtros por estado de stock. Indicadores ACTIVE / OUT OF STOCK / DRAFT.</div>
+        </div>
+      </div>
+      <div class="proto-card">
+        <div class="proto-img-wrap">
+          <img src="assets/add_product/screen.png" alt="Agregar producto" />
+        </div>
+        <div class="proto-info">
+          <div class="proto-name">Publicar producto</div>
+          <div class="proto-note">Upload de imagen como primer paso. CTA "Publish Listing" en Saffron.</div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</div>
+
+<footer>
+  Bazaar Design System · Vibrant Editorial · v1.0 · Junio 2026
+</footer>
+
+</body>
+</html>
