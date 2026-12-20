@@ -1,0 +1,50 @@
+name: integration-tests
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DB}
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER} -d ${PG_DB} -h localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  orders-stub:
+    image: wiremock/wiremock:3.9.1
+    volumes:
+      - type: bind
+        source: ./wiremock/mappings
+        target: /home/wiremock/mappings
+        read_only: true
+
+  api:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+      orders-stub:
+        condition: service_started
+
+  newman:
+    image: postman/newman:6-ubuntu
+    working_dir: /etc/newman
+    volumes:
+      - type: bind
+        source: ./postman
+        target: /etc/newman
+        read_only: true
+    command: >
+      run tests.json
+      --environment environment.json
+    depends_on:
+      api:
+        condition: service_healthy

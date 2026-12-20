@@ -1,0 +1,39 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": { "method": "GET", "url": "/orders/order-not-delivered-e2e" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "id": "order-not-delivered-e2e",
+          "buyerId": "user-profile-e2e-123",
+          "status": "PENDING"
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "GET", "url": "/orders/order-missing-e2e" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "detail": "Order not found" }
+      }
+    },
+    {
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/orders/.*" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "id": "order-e2e",
+          "buyerId": "user-profile-e2e-123",
+          "status": "DELIVERED"
+        }
+      }
+    }
+  ]
+}
