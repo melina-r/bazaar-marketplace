@@ -1,0 +1,31 @@
+{
+	"id": "8502c1b0-41ec-4a40-bd9d-e4daf7320dc3",
+	"name": "Bazaar Wishlist Service - API Tests",
+	"values": [
+		{
+			"key": "base_url",
+			"value": "http://api:8080",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "x-user-id",
+			"value": "firebase-uid-e2e-123",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "x-user-profile-id",
+			"value": "user-profile-e2e-123",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "x-user-customer-role",
+			"value": "customer",
+			"type": "default",
+			"enabled": true
+		}
+	],
+	"_postman_variable_scope": "environment"
+}

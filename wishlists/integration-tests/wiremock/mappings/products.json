@@ -1,0 +1,129 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": { "method": "GET", "url": "/products/product-active" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": {
+            "id": "product-active",
+            "title": "Remera",
+            "unitPrice": 10.0,
+            "imageUris": ["http://img/product-active.jpg"],
+            "stock": 10,
+            "status": "active"
+          }
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "GET", "url": "/products/product-pantalon" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": {
+            "id": "product-pantalon",
+            "title": "Pantalon",
+            "unitPrice": 25.0,
+            "imageUris": ["http://img/product-pantalon.jpg"],
+            "stock": 20,
+            "status": "active"
+          }
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "GET", "url": "/products/product-low-stock" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": {
+            "id": "product-low-stock",
+            "title": "Edicion limitada",
+            "unitPrice": 5.0,
+            "imageUris": ["http://img/product-low-stock.jpg"],
+            "stock": 2,
+            "status": "active"
+          }
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "GET", "url": "/products/product-paused" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": {
+            "id": "product-paused",
+            "title": "Producto pausado",
+            "unitPrice": 8.0,
+            "imageUris": ["http://img/product-paused.jpg"],
+            "stock": 5,
+            "status": "paused"
+          }
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "GET", "urlPath": "/products" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": [
+            {
+              "id": "product-active",
+              "title": "Remera",
+              "unitPrice": 10.0,
+              "imageUris": ["http://img/product-active.jpg"],
+              "stock": 10,
+              "status": "active"
+            },
+            {
+              "id": "product-pantalon",
+              "title": "Pantalon",
+              "unitPrice": 25.0,
+              "imageUris": ["http://img/product-pantalon.jpg"],
+              "stock": 20,
+              "status": "active"
+            },
+            {
+              "id": "product-low-stock",
+              "title": "Edicion limitada",
+              "unitPrice": 5.0,
+              "imageUris": ["http://img/product-low-stock.jpg"],
+              "stock": 2,
+              "status": "active"
+            },
+            {
+              "id": "product-paused",
+              "title": "Producto pausado",
+              "unitPrice": 8.0,
+              "imageUris": ["http://img/product-paused.jpg"],
+              "stock": 5,
+              "status": "paused"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/products/.*" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "detail": "Product not found" }
+      }
+    }
+  ]
+}

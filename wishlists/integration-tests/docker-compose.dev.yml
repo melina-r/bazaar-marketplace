@@ -1,0 +1,12 @@
+services:
+  db:
+    ports:
+      - "9000:${PG_PORT}"
+
+  api:
+    ports:
+      - "9001:${PORT}"
+
+  products-stub:
+    ports:
+      - "9002:8080"
