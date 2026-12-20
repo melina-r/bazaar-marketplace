@@ -1,0 +1,88 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, fn, userEvent, within } from 'storybook/test'
+
+import Box from '@mui/material/Box'
+
+import { AdminShell } from '@/app/components/AdminShell'
+import { DashboardHeader } from '@/app/components/DashboardHeader'
+import { Sidebar } from '@/app/components/Sidebar'
+import { ProductsDirectory } from '@/app/components/table/product-table/ProductsDirectory'
+import { adminProductsDirectoryRows } from '@/app/lib/fixtures/admin-products-list'
+
+const rows = adminProductsDirectoryRows
+
+function ProductosPageComposition() {
+  return (
+    <AdminShell
+      sidebar={
+        <Sidebar
+          activeItem="products"
+          onNavigate={fn()}
+          onCollapsedChange={fn()}
+        />
+      }
+    >
+      <DashboardHeader
+        userName="Curador Senior"
+        userRole="Admin · Panel"
+        onProfileClick={fn()}
+        onSettingsClick={fn()}
+        onLogoutClick={fn()}
+      />
+
+      <Box
+        sx={{
+          flex: 1,
+          overflow: 'auto',
+          px: { xs: 2, sm: 3 },
+          pb: 3,
+          width: '100%',
+        }}
+      >
+        <ProductsDirectory
+          rows={rows}
+          totalCount={142}
+          simulateInitialLoadingMs={1600}
+          simulateRefreshLoadingMs={1200}
+          onViewProduct={fn()}
+          onSecondaryActionClick={fn()}
+        />
+      </Box>
+    </AdminShell>
+  )
+}
+
+const meta = {
+  title: 'Bazaar/Pages/Productos (integración)',
+  component: ProductosPageComposition,
+  parameters: {
+    layout: 'fullscreen',
+  },
+} satisfies Meta<typeof ProductosPageComposition>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = within(canvasElement.ownerDocument.body)
+
+    await expect(canvas.getByRole('button', { name: /^products$/i })).toHaveAttribute('aria-current', 'page')
+
+    await userEvent.click(canvas.getByRole('button', { name: /change theme/i }))
+    await expect(await doc.findByRole('menu', { name: /theme selector/i })).toBeInTheDocument()
+    await userEvent.click(doc.getByRole('menuitem', { name: /midnight indigo/i }))
+
+    await expect(canvas.getByRole('table', { name: /loading products table/i })).toBeInTheDocument()
+
+    const table = await canvas.findByRole('table', { name: /backoffice products table/i }, { timeout: 4000 })
+    await expect(table).toBeInTheDocument()
+    await expect(canvas.getByText('Reloj Cerámico Minimal')).toBeInTheDocument()
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/4/)
+    await expect(canvas.getByText(/showing/i)).toHaveTextContent(/142/)
+
+    await userEvent.click(canvas.getByRole('button', { name: /^refresh$/i }))
+  },
+}
+
