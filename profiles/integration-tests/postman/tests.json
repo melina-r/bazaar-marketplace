@@ -1,0 +1,908 @@
+{
+	"info": {
+		"_postman_id": "4ac82dc6-0e9f-4f02-9417-9109e74e4d06",
+		"name": "Bazaar Profile Service API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
+	},
+	"item": [
+		{
+			"name": "Carpeta 1: Health Checks",
+			"item": [
+				{
+					"name": "1.1 GET Liveness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates API is alive\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"alive\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/livez",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 GET Readiness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates DB is ready\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ready\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/readyz",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 2: Ciclo de Vida (Happy Path)",
+			"item": [
+				{
+					"name": "2.1 POST Create Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Default empty strings are applied\", function () {",
+									"    // Validamos tu regla de negocio de completar con strings vacíos",
+									"    pm.expect(jsonData.data.location).to.eql(\"\");",
+									"    pm.expect(jsonData.data.imageUri).to.eql(\"\");",
+									"});",
+									"",
+									"pm.test(\"Save profile ID for next requests\", function () {",
+									"    // Verificamos que traiga un ID y lo guardamos en el entorno",
+									"    pm.expect(jsonData.data.id).to.not.be.undefined;",
+									"    pm.environment.set(\"saved_profile_id\", jsonData.data.id);",
+									"    console.log(\"Profile ID saved:\", jsonData.data.id);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"postman_tester\",\n    \"firstName\": \"Post\",\n    \"lastName\": \"Man\"\n    // Omitimos intencionalmente imageUri, location y dni\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 GET My Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Profile matches created data\", function () {",
+									"    // Validamos que el perfil devuelto sea exactamente el que creamos",
+									"    pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"saved_profile_id\"));",
+									"    pm.expect(jsonData.data.username).to.eql(\"postman_tester\");",
+									"    pm.expect(jsonData.data.firstName).to.eql(\"Post\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 PUT Update Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Profile was updated successfully\", function () {",
+									"    // Validamos que la respuesta refleje los cambios usando el nodo \"data\"",
+									"    pm.expect(jsonData.data.location).to.eql(\"Córdoba\");",
+									"    pm.expect(jsonData.data.imageUri).to.eql(\"https://example.com/new_avatar.jpg\");",
+									"    pm.expect(jsonData.data.description).to.eql(\"Vendo productos reacondicionados\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "username",
+									"value": "postman_tester",
+									"type": "text"
+								},
+								{
+									"key": "firstName",
+									"value": "Post",
+									"type": "text"
+								},
+								{
+									"key": "lastName",
+									"value": "Man",
+									"type": "text"
+								},
+								{
+									"key": "location",
+									"value": "Córdoba",
+									"type": "text"
+								},
+								{
+									"key": "imageUri",
+									"value": "https://example.com/new_avatar.jpg",
+									"type": "text"
+								},
+								{
+									"key": "dni",
+									"value": "12345678",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Vendo productos reacondicionados",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles/{{saved_profile_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"{{saved_profile_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 GET Verify Update",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Changes persisted in the database\", function () {",
+									"    // Verificamos que los cambios del PUT sigan ahí",
+									"    pm.expect(jsonData.data.location).to.eql(\"Córdoba\");",
+									"    pm.expect(jsonData.data.imageUri).to.eql(\"https://example.com/new_avatar.jpg\");",
+									"    // La descripción seteada en el PUT debe haber persistido",
+									"    pm.expect(jsonData.data.description).to.eql(\"Vendo productos reacondicionados\");",
+									"    // Verificamos que el ID siga siendo el mismo",
+									"    pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"saved_profile_id\"));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 3: Reglas de Negocio y Seguridad (Unhappy Paths)",
+			"item": [
+				{
+					"name": "3.1 POST Duplicate Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test(\"Response format is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});",
+									"",
+									"var errorData = pm.response.json();",
+									"",
+									"pm.test(\"Error structure is correct\", function () {",
+									"    pm.expect(errorData.status).to.eql(409);",
+									"    // Verificamos que el detalle mencione que ya existe",
+									"    pm.expect(errorData.detail.toLowerCase()).to.include(\"already exists\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"postman_tester\",\n    \"firstName\": \"Post\",\n    \"lastName\": \"Man\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 GET Missing Header",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response format is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});",
+									"",
+									"var errorData = pm.response.json();",
+									"",
+									"pm.test(\"Error precisely matches schema validation\", function () {",
+									"    pm.expect(errorData.title).to.eql(\"Bad Request\");",
+									"    pm.expect(errorData.status).to.eql(400);",
+									"    // Validamos que avise que el error viene del Header X-User-ID",
+									"    pm.expect(errorData.detail).to.include(\"X-User-ID: Field required\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 PUT Illegal Edit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Dependiendo de tu implementación exacta, esto devuelve 403 Forbidden o 404 Not Found.",
+									"// Puedes ajustar el código al que uses actualmente en tu API.",
+									"pm.test(\"Status code rejects illegal edit (404 or 403)\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([404, 403]);",
+									"});",
+									"",
+									"pm.test(\"Response format is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});",
+									"",
+									"var errorData = pm.response.json();",
+									"",
+									"pm.test(\"Error structure is consistent\", function () {",
+									"    // Validamos que contenga el status correcto en el body",
+									"    pm.expect(errorData.status).to.eql(pm.response.code);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "hacker-user-999",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "location",
+									"value": "Lugar Secreto",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles/{{saved_profile_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"{{saved_profile_id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 4: Administración — Bloqueo y activación",
+			"item": [
+				{
+					"name": "4.1 POST Create Profile To Block Setup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect([200, 201]).to.include(pm.response.code);",
+									"});",
+									"",
+									"var j = pm.response.json();",
+									"pm.collectionVariables.set(\"profileToBlockId\", j.data.id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " uid-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/user-profiles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 POST Admin Block User Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/{{profileToBlockId}}/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"{{profileToBlockId}}",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 GET Blocked Profile Shows Is Blocked True",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"isBlocked is true\", function () {",
+									"    pm.expect(pm.response.json().data.isBlocked).to.eql(true);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " uid-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.4 POST Admin Activate User Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/{{profileToBlockId}}/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"{{profileToBlockId}}",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.5 GET Reactivated Profile Shows Is Blocked False",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"isBlocked is false\", function () {",
+									"    pm.expect(pm.response.json().data.isBlocked).to.eql(false);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " uid-to-block",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/user-profiles/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"user-profiles",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.6 POST Block As Non Admin Is Forbidden",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " some-customer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/{{profileToBlockId}}/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"{{profileToBlockId}}",
+								"block"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.7 POST Block Unknown Profile Id Returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " admin-e2e",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " admin",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/user-profiles/999999/block",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"user-profiles",
+								"999999",
+								"block"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "productId",
+			"value": ""
+		},
+		{
+			"key": "productId1",
+			"value": ""
+		},
+		{
+			"key": "productId2",
+			"value": ""
+		},
+		{
+			"key": "cartItemId1",
+			"value": ""
+		},
+		{
+			"key": "cartItemId2",
+			"value": ""
+		},
+		{
+			"key": "created_profile_id",
+			"value": ""
+		},
+		{
+			"key": "profileToBlockId",
+			"value": ""
+		}
+	]
+}
