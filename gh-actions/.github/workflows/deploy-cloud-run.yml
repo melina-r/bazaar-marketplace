@@ -1,0 +1,104 @@
+name: Deploy Cloud Run (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      dockerfile_path:
+        description: Path to Dockerfile
+        required: false
+        type: string
+        default: Dockerfile
+
+    secrets:
+      workload_identity_provider:
+        description: WIF provider resource name
+        required: true
+      service_account:
+        description: Service account email to impersonate
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve required settings
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PROJECT_ID="${{ vars.GCP_PROJECT_ID }}"
+          REGION="${{ vars.GCP_REGION }}"
+          REPO="${{ vars.ARTIFACT_REPO }}"
+          IMAGE_NAME="${{ github.event.repository.name }}"
+          SERVICE_NAME="${{ github.event.repository.name }}"
+          WIF_PROVIDER="${{ secrets.workload_identity_provider }}"
+          SERVICE_ACCOUNT="${{ secrets.service_account }}"
+
+          if [[ -z "${PROJECT_ID}" ]]; then
+            echo "::error::Missing org/repo variable 'GCP_PROJECT_ID'."
+            exit 1
+          fi
+          if [[ -z "${REGION}" ]]; then
+            echo "::error::Missing org/repo variable 'GCP_REGION'."
+            exit 1
+          fi
+          if [[ -z "${REPO}" ]]; then
+            echo "::error::Missing org/repo variable 'ARTIFACT_REPO'."
+            exit 1
+          fi
+          echo "DEPLOY_CLOUD_RUN_PROJECT_ID=${PROJECT_ID}" >> "${GITHUB_ENV}"
+          echo "DEPLOY_CLOUD_RUN_REGION=${REGION}" >> "${GITHUB_ENV}"
+          echo "DEPLOY_CLOUD_RUN_ARTIFACT_REPO=${REPO}" >> "${GITHUB_ENV}"
+          echo "DEPLOY_CLOUD_RUN_IMAGE_NAME=${IMAGE_NAME}" >> "${GITHUB_ENV}"
+          echo "DEPLOY_CLOUD_RUN_SERVICE_NAME=${SERVICE_NAME}" >> "${GITHUB_ENV}"
+
+      - name: Auth to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.workload_identity_provider }}
+          service_account: ${{ secrets.service_account }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        shell: bash
+        run: gcloud auth configure-docker "${DEPLOY_CLOUD_RUN_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push image
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE_BASE="${DEPLOY_CLOUD_RUN_REGION}-docker.pkg.dev/${DEPLOY_CLOUD_RUN_PROJECT_ID}/${DEPLOY_CLOUD_RUN_ARTIFACT_REPO}/${DEPLOY_CLOUD_RUN_IMAGE_NAME}"
+          IMAGE_SHA="${IMAGE_BASE}:${GITHUB_SHA}"
+          SANITIZED_REF=$(echo "${GITHUB_REF_NAME}" | tr '/' '-')
+          IMAGE_REF="${IMAGE_BASE}:${SANITIZED_REF}"
+          docker build --platform linux/amd64 -f "${{ inputs.dockerfile_path }}" -t "$IMAGE_SHA" -t "$IMAGE_REF" .
+          docker push "$IMAGE_SHA"
+          docker push "$IMAGE_REF"
+
+      - name: Deploy to Cloud Run
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${DEPLOY_CLOUD_RUN_REGION}-docker.pkg.dev/${DEPLOY_CLOUD_RUN_PROJECT_ID}/${DEPLOY_CLOUD_RUN_ARTIFACT_REPO}/${DEPLOY_CLOUD_RUN_IMAGE_NAME}:${GITHUB_SHA}"
+          # Solo backoffice y gateway: públicos. El resto: privados.
+          case "${DEPLOY_CLOUD_RUN_SERVICE_NAME}" in
+            bazaar-backoffice|bazaar-gateway)
+              AUTH_FLAG="--allow-unauthenticated"
+              ;;
+            *)
+              AUTH_FLAG="--no-allow-unauthenticated"
+              ;;
+          esac
+          gcloud run deploy "${DEPLOY_CLOUD_RUN_SERVICE_NAME}" \
+            --project="${DEPLOY_CLOUD_RUN_PROJECT_ID}" \
+            --region="${DEPLOY_CLOUD_RUN_REGION}" \
+            --image="$IMAGE" \
+            $AUTH_FLAG
+
