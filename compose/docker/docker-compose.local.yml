@@ -1,0 +1,290 @@
+# =============================================================================
+# Docker Compose — Marketplace Bazaar (entorno local)
+#
+# Uso:
+#   bash docker/start.sh                  → arranca todo
+#   bash docker/stop.sh                   → para y elimina contenedores
+#   bash docker/stop.sh --reset-data      → para + borra datos de la DB
+#
+# Las variables ${VAR} se leen de docker/.env.local.
+# Copiá docker/.env.local.example a docker/.env.local antes de usar.
+#
+# =============================================================================
+name: bazaar-local
+
+services:
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes:
+      - type: bind
+        source: ./data/mongo
+        target: /data/db
+    ports:
+      - "27017:27017"
+    # ⚠ La imagen oficial mongo:7 no define HEALTHCHECK. Se define acá para que
+    # condition: service_healthy funcione en los servicios que dependen de Mongo.
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')", "--quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - type: bind
+        source: ./init-databases.sh
+        target: /docker-entrypoint-initdb.d/init-databases.sh
+      - type: bind
+        source: ./data/postgres
+        # ⚠ init-databases.sh solo corre cuando este directorio está vacío.
+        # Para forzar una recreación limpia: bash docker/stop.sh --reset-data
+        target: /var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${PG_USER}", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  bazaar-products-api:
+    image: ${REGISTRY_BASE}/bazaar-products:${TAG_PRODUCTS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: products_db
+      AWS_REGION: ${PRODUCTS_AWS_REGION}
+      AWS_S3_BUCKET: ${PRODUCTS_AWS_S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    ports:
+      - "8002:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bazaar-profiles-api:
+    image: ${REGISTRY_BASE}/bazaar-profiles:${TAG_PROFILES}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: profiles_db
+      AWS_REGION: ${PROFILES_AWS_REGION}
+      AWS_S3_BUCKET: ${PROFILES_AWS_S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
+    ports:
+      - "8005:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
+
+  bazaar-cart-api:
+    image: ${REGISTRY_BASE}/bazaar-carts:${TAG_CART}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
+      MONGO_DB: carts_db
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
+    ports:
+      - "8003:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
+
+  bazaar-payments-api:
+    image: ${REGISTRY_BASE}/bazaar-payments:${TAG_PAYMENTS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: payments_db
+      ORDERS_SERVICE_BASE_URL: http://bazaar-orders-api:8080
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+    ports:
+      - "8004:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bazaar-orders-api:
+    image: ${REGISTRY_BASE}/bazaar-orders:${TAG_ORDERS}
+    # Para usar build local:
+    #   build:
+    #     context: /ruta/al/repo/bazaar-orders
+    #     dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: orders_db
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "5.0"
+      CART_SERVICE_URL: http://bazaar-cart-api:8080
+      CART_SERVICE_TIMEOUT_SECONDS: "5.0"
+      PAYMENTS_SERVICE_URL: http://bazaar-payments-api:8080
+      PAYMENTS_SERVICE_TIMEOUT_SECONDS: "5.0"
+      PROFILES_SERVICE_URL: http://bazaar-profiles-api:8080
+      PROFILES_SERVICE_TIMEOUT_SECONDS: "5.0"
+      TTL_PENDING_SECONDS: "900"
+      PURGE_INTERVAL_SECONDS: "60"
+      # ⚠ NO definir K_SERVICE: activa autenticación con Google ID tokens (Cloud Run).
+      # Sin esta variable los llamados entre servicios salen sin Authorization header,
+      # que es el comportamiento correcto en local.
+    ports:
+      - "8001:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
+      bazaar-cart-api:
+        condition: service_healthy
+      bazaar-payments-api:
+        condition: service_healthy
+      bazaar-profiles-api:
+        condition: service_healthy
+
+  bazaar-reviews-api:
+    image: ${REGISTRY_BASE}/bazaar-reviews:${TAG_REVIEWS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: reviews_db
+      ORDERS_SERVICE_URL: http://bazaar-orders-api:8080
+      ORDERS_SERVICE_TIMEOUT_SECONDS: "5.0"
+    ports:
+      - "8006:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bazaar-orders-api:
+        condition: service_healthy
+
+  bazaar-wishlists-api:
+    image: ${REGISTRY_BASE}/bazaar-wishlists:${TAG_WISHLISTS}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_INCOMING_HTTP_REQUESTS: "true"
+      PG_HOST: ${PG_HOST}
+      PG_PORT: ${PG_PORT}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: wishlists_db
+      PRODUCTS_SERVICE_URL: http://bazaar-products-api:8080
+      PRODUCTS_SERVICE_TIMEOUT_SECONDS: "30.0"
+    ports:
+      - "8007:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
+
+  bazaar-gateway:
+    image: ${REGISTRY_BASE}/bazaar-gateway:${TAG_GATEWAY}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      ENVIRONMENT: development
+      LOG_BODY: "false"
+      CORS_ORIGINS: http://localhost:3000
+      PROFILES_UPSTREAM_URL: http://bazaar-profiles-api:8080
+      CARTS_UPSTREAM_URL: http://bazaar-cart-api:8080
+      PRODUCTS_UPSTREAM_URL: http://bazaar-products-api:8080
+      WISHLISTS_UPSTREAM_URL: http://bazaar-wishlists-api:8080
+      REVIEWS_UPSTREAM_URL: http://bazaar-reviews-api:8080
+      PAYMENTS_UPSTREAM_URL: http://bazaar-payments-api:8080
+      ORDERS_UPSTREAM_URL: http://bazaar-orders-api:8080
+      PROFILE_CACHE_MAX: "50"
+      PROFILE_CACHE_TTL_MS: "3600000"
+      THROTTLE_TTL_MS: "60000"
+      THROTTLE_LIMIT: "100"
+      # ⚠ Firebase Admin SDK — necesario para validar JWTs.
+      # El archivo se monta desde FIREBASE_CREDENTIALS_PATH definido en .env.local.
+      # Descargar desde: Firebase Console > Configuración > Cuentas de servicio > Generar nueva clave privada
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_CREDENTIALS_PATH}
+        target: /run/secrets/firebase-admin.json
+        read_only: true
+    ports:
+      - "8000:8080"
+    depends_on:
+      bazaar-orders-api:
+        condition: service_healthy
+      bazaar-products-api:
+        condition: service_healthy
+      bazaar-cart-api:
+        condition: service_healthy
+      bazaar-payments-api:
+        condition: service_healthy
+      bazaar-profiles-api:
+        condition: service_healthy
+      bazaar-reviews-api:
+        condition: service_healthy
+      bazaar-wishlists-api:
+        condition: service_healthy
