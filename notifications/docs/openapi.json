@@ -1,0 +1,287 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Notification Service API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/livez": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness Probe",
+        "operationId": "liveness_probe_livez_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Liveness Probe Livez Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness Probe",
+        "operationId": "readiness_probe_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Readiness Probe Readyz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Register Device Token",
+        "operationId": "register_device_token_devices_post",
+        "parameters": [
+          {
+            "name": "X-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Profile ID del usuario inyectado por el API Gateway",
+              "title": "X-Profile-Id"
+            },
+            "description": "Profile ID del usuario inyectado por el API Gateway"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{push_token}": {
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Unregister Device Token",
+        "operationId": "unregister_device_token_devices__push_token__delete",
+        "parameters": [
+          {
+            "name": "push_token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Push Token"
+            }
+          },
+          {
+            "name": "X-Profile-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Profile ID del usuario inyectado por el API Gateway",
+              "title": "X-Profile-Id"
+            },
+            "description": "Profile ID del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/orders": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send Order Notification",
+        "operationId": "send_order_notification_notifications_orders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderNotificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "OrderNotificationRequest": {
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/OrderTag"
+          },
+          "orderId": {
+            "type": "string",
+            "title": "Orderid"
+          },
+          "profileId": {
+            "type": "integer",
+            "title": "Profileid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "orderId",
+          "profileId"
+        ],
+        "title": "OrderNotificationRequest"
+      },
+      "OrderTag": {
+        "type": "string",
+        "enum": [
+          "CONFIRMED",
+          "REJECTED",
+          "CANCELLED",
+          "PREPARING",
+          "SHIPPED"
+        ],
+        "title": "OrderTag"
+      },
+      "RegisterDeviceTokenRequest": {
+        "properties": {
+          "pushToken": {
+            "type": "string",
+            "title": "Pushtoken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pushToken"
+        ],
+        "title": "RegisterDeviceTokenRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
