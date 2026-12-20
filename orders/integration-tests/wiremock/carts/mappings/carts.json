@@ -1,0 +1,99 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "url": "/carts/me",
+        "headers": { "X-User-Profile-ID": { "equalTo": "buyer-ok" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": [
+            { "productId": "2001", "sellerId": "seller-e2e-1", "title": "Producto E2E", "quantity": 2, "unitPrice": 50.0 }
+          ],
+          "total": 100.0
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "url": "/carts/me",
+        "headers": { "X-User-Profile-ID": { "equalTo": "buyer-low-stock" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": [
+            { "productId": "2002", "sellerId": "seller-e2e-1", "title": "Producto Bajo Stock", "quantity": 5, "unitPrice": 20.0 }
+          ],
+          "total": 100.0
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "url": "/carts/me",
+        "headers": { "X-User-Profile-ID": { "equalTo": "buyer-products-down" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": [
+            { "productId": "2003", "sellerId": "seller-e2e-1", "title": "Producto Falla Products", "quantity": 1, "unitPrice": 30.0 }
+          ],
+          "total": 30.0
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "url": "/carts/me",
+        "headers": { "X-User-Profile-ID": { "equalTo": "buyer-payments-down" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "data": [
+            { "productId": "2001", "sellerId": "seller-e2e-1", "title": "Producto E2E", "quantity": 1, "unitPrice": 50.0 }
+          ],
+          "total": 50.0
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "url": "/carts/me",
+        "headers": { "X-User-Profile-ID": { "equalTo": "buyer-cart-down" } }
+      },
+      "response": { "status": 500 }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "DELETE", "urlPathPattern": "/internal/carts/.*" },
+      "response": { "status": 204 }
+    },
+    {
+      "priority": 10,
+      "request": { "method": "GET", "url": "/carts/me" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "data": [], "total": 0.0 }
+      }
+    }
+  ]
+}

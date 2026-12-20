@@ -1,0 +1,1780 @@
+{
+	"info": {
+		"_postman_id": "0d6a3e89-481a-416a-8747-b487cd874615",
+		"name": "Bazaar Orders Service API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
+	},
+	"item": [
+		{
+			"name": "Carpeta 1: Health Checks",
+			"item": [
+				{
+					"name": "1.1 GET Liveness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates API is alive\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"alive\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/livez",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 GET Readiness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates DB is ready\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ready\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/readyz",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 2: Admin Orders & Metrics",
+			"item": [
+				{
+					"name": "2.1 GET /admin/orders as admin returns paginated list",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body has data array and pagination\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.data).to.be.an('array');",
+									"    pm.expect(j.pagination).to.have.property('total');",
+									"    pm.expect(j.pagination).to.have.property('page');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"orders"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 GET /admin/orders as customer is forbidden",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									"pm.test(\"Problem+json body with Admin role required\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.status).to.eql(403);",
+									"    pm.expect(j.detail).to.eql('Admin role required');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"orders"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 GET /admin/orders/{id} unknown returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });",
+									"pm.test(\"Detail mentions order not found\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.detail).to.eql('Order 999999 not found');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/orders/999999",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"orders",
+								"999999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 GET /metrics/orders as admin returns aggregates",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body exposes order metric aggregates\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.totalOrdersOverall).to.be.a('number');",
+									"    pm.expect(j.ordersByStatus).to.be.an('object');",
+									"    pm.expect(j.ordersByInterval).to.be.an('object');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?startDate=2000-01-01T00:00:00&endDate=2999-12-31T00:00:00&interval=daily",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2000-01-01T00:00:00"
+								},
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								},
+								{
+									"key": "interval",
+									"value": "daily"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 GET /metrics/orders as customer is forbidden",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-id}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?startDate=2000-01-01T00:00:00&endDate=2999-12-31T00:00:00&interval=daily",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2000-01-01T00:00:00"
+								},
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								},
+								{
+									"key": "interval",
+									"value": "daily"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GET /metrics/orders without startDate returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?endDate=2999-12-31T00:00:00&interval=daily",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								},
+								{
+									"key": "interval",
+									"value": "daily"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 GET /metrics/orders without interval returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "admin-e2e-1"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "admin"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/metrics/orders?startDate=2000-01-01T00:00:00&endDate=2999-12-31T00:00:00",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"metrics",
+								"orders"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2000-01-01T00:00:00"
+								},
+								{
+									"key": "endDate",
+									"value": "2999-12-31T00:00:00"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 3: Seller Transactions",
+			"item": [
+				{
+					"name": "3.1 GET /sales/{sellerId}/transactions-count is public",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Public endpoint returns JSON (no identity headers sent)\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"pm.test(\"Body exposes sellerId and a non-negative transactionsCount\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.data.sellerId).to.eql(\"seller-e2e-1\");",
+									"    pm.expect(j.data.transactionsCount).to.be.a('number');",
+									"    pm.expect(j.data.transactionsCount).to.be.at.least(0);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales/seller-e2e-1/transactions-count",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"sales",
+								"seller-e2e-1",
+								"transactions-count"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 4: Checkout (Historia \"Checkout e inicio de pago\").",
+			"item": [
+				{
+					"name": "4.1 POST Checkout Success (CA1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"",
+									"var j = pm.response.json();",
+									"pm.test(\"Body has orderId and the stub paymentLink\", function () {",
+									"    pm.expect(j.orderId).to.be.a('number');",
+									"    pm.expect(j.paymentLink).to.eql(\"https://checkout.stripe.com/pay/e2e-stub\");",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"orderId1\", j.orderId);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 POST Checkout Insufficient Stock Returns 409 (CA3",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () { pm.response.to.have.status(409); });",
+									"pm.test(\"Problem+json body\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j).to.eql({",
+									"        type: \"about:blank\",",
+									"        title: \"Conflict\",",
+									"        status: 409,",
+									"        detail: \"Insufficient stock\",",
+									"        instance: \"/orders/checkout\"",
+									"    });",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-low-stock",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-low-stock",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 POST Checkout Cart Service Down Returns 502",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 502 Bad Gateway\", function () { pm.response.to.have.status(502); });",
+									"pm.test(\"Detail mentions cart service\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Cart service returned status 500\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-cart-down",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-cart-down",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.4 POST Checkout Products Service Down Returns 502",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 502 Bad Gateway\", function () { pm.response.to.have.status(502); });",
+									"pm.test(\"Detail mentions products service\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Products service returned status 500\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-products-down",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-products-down",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.5 POST Checkout Payments Service Down Returns 502",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 502 Bad Gateway\", function () { pm.response.to.have.status(502); });",
+									"pm.test(\"Detail mentions payments service\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Payments service returned status 500\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-payments-down",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-payments-down",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.6 POST Checkout Missing Shipping Address Returns 400 (CA6)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+									"pm.test(\"Detail mentions shippingAddress\", function () {",
+									"    pm.expect(pm.response.json().detail).to.include(\"shippingAddress\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.7 POST Checkout Empty Shipping Address Returns 400 (CA6)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+									"pm.test(\"Detail mentions shippingAddress\", function () {",
+									"    pm.expect(pm.response.json().detail).to.include(\"shippingAddress\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.8 POST Checkout Missing Profile Id Header Returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+									"pm.test(\"Detail is the exact validation message\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"header -> X-User-Profile-ID: Field required\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/checkout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"checkout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.9 GET My Orders Includes Created Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Includes the order created earlier\", function () {",
+									"    var j = pm.response.json();",
+									"    var orderId1 = pm.collectionVariables.get(\"orderId1\");",
+									"    var ids = j.data.map(function (o) { return o.id; });",
+									"    pm.expect(ids).to.include(Number(orderId1));",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.10 GET Order Detail Shows Pending Status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Status is PENDING\", function () {",
+									"    pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shippingAddress\": \"Av. Corrientes 1234, CABA\",\n  \"successUrl\": \"https://example.com/success\",\n  \"cancelUrl\": \"https://example.com/cancel\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/{{orderId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{orderId1}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 5: Fulfillment (Historia \"Estado y seguimiento de orden\")",
+			"item": [
+				{
+					"name": "5.1 POST Internal Payment Callback Confirms Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"result\": \"CONFIRMED\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/internal/orders/{{orderId1}}/payment-callback",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"internal",
+								"orders",
+								"{{orderId1}}",
+								"payment-callback"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.2 GET Order Detail To Extract Fulfillment Id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"",
+									"var j = pm.response.json();",
+									"pm.test(\"Order is CONFIRMED with one fulfillment\", function () {",
+									"    pm.expect(j.status).to.eql(\"CONFIRMED\");",
+									"    pm.expect(j.fulfillments).to.have.lengthOf(1);",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"fulfillmentId1\", j.fulfillments[0].id);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"result\": \"CONFIRMED\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/{{orderId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{orderId1}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.3 GET Fulfillment Detail For Seller (CA1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Body shows CONFIRMED with no tracking code yet\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.status).to.eql(\"CONFIRMED\");",
+									"    pm.expect(j.trackingCode).to.eql(null);",
+									"    pm.expect(j.buyerName).to.eql(\"Juan E2E\");",
+									"    pm.expect(j.shippingAddress).to.eql(\"Av. Corrientes 1234, CABA\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"result\": \"CONFIRMED\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.4 GET Fulfillment As Non Owner Seller Returns 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									"pm.test(\"Detail mentions the fulfillment does not belong to this seller\", function () {",
+									"    var fulfillmentId1 = pm.collectionVariables.get(\"fulfillmentId1\");",
+									"    pm.expect(pm.response.json().detail).to.eql(",
+									"        \"Fulfillment \" + fulfillmentId1 + \" does not belong to seller other-seller\"",
+									"    );",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " other-seller",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " other-seller",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"result\": \"CONFIRMED\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.5 PUT Prepare Fulfillment Advances Status (CA3)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Status advanced to PREPARING\", function () {",
+									"    pm.expect(pm.response.json().status).to.eql(\"PREPARING\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"result\": \"CONFIRMED\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}/prepare",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}",
+								"prepare"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.6 PUT Prepare Again Returns 409 (CA4)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () { pm.response.to.have.status(409); });",
+									"pm.test(\"Detail describes the invalid transition\", function () {",
+									"    pm.expect(pm.response.json().detail).to.eql(\"Cannot advance to PREPARING from PREPARING\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"result\": \"CONFIRMED\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}/prepare",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}",
+								"prepare"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.7 PUT Ship Fulfillment With Tracking Code (CA5)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Status SHIPPED with tracking code persisted\", function () {",
+									"    var j = pm.response.json();",
+									"    pm.expect(j.status).to.eql(\"SHIPPED\");",
+									"    pm.expect(j.trackingCode).to.eql(\"TRK-E2E-123\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": " application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-User-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " seller-e2e-1",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"trackingCode\": \"TRK-E2E-123\" }\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}/ship",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}",
+								"ship"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.8 GET Order Detail Shows Tracking Code To Buyer (CA6)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Buyer sees the tracking code via order detail\", function () {",
+									"    pm.expect(pm.response.json().fulfillments[0].trackingCode).to.eql(\"TRK-E2E-123\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/orders/{{orderId1}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{orderId1}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.9 PUT Confirm Delivery By Non Buyer Returns 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () { pm.response.to.have.status(403); });",
+									"pm.test(\"Detail mentions the non owner buyer\", function () {",
+									"    var orderId1 = pm.collectionVariables.get(\"orderId1\");",
+									"    pm.expect(pm.response.json().detail).to.eql(",
+									"        \"User other-buyer is not the buyer of order \" + orderId1",
+									"    );",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " other-buyer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " other-buyer",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}/confirm-delivery",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}",
+								"confirm-delivery"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.10 PUT Confirm Delivery By Buyer Advances Status (CA7)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+									"pm.test(\"Status advanced to DELIVERED\", function () {",
+									"    pm.expect(pm.response.json().status).to.eql(\"DELIVERED\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": " buyer-ok",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": " customer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/fulfillments/{{fulfillmentId1}}/confirm-delivery",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"fulfillments",
+								"{{fulfillmentId1}}",
+								"confirm-delivery"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "productId",
+			"value": ""
+		},
+		{
+			"key": "productId1",
+			"value": ""
+		},
+		{
+			"key": "productId2",
+			"value": ""
+		},
+		{
+			"key": "cartItemId1",
+			"value": ""
+		},
+		{
+			"key": "cartItemId2",
+			"value": ""
+		},
+		{
+			"key": "created_profile_id",
+			"value": ""
+		},
+		{
+			"key": "orderId1",
+			"value": ""
+		},
+		{
+			"key": "fulfillmentId1",
+			"value": ""
+		}
+	]
+}
