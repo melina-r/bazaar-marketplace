@@ -1,0 +1,1017 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "User Profiles API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/livez": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness Probe",
+        "operationId": "liveness_probe_livez_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Liveness Probe Livez Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness Probe",
+        "operationId": "readiness_probe_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Readiness Probe Readyz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-profiles": {
+      "post": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Create a new user profile",
+        "operationId": "create_user_profile_user_profiles_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserProfileRequestSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-profiles/{user_profile_id}": {
+      "put": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Update a user profile by ID",
+        "operationId": "update_user_profile_user_profiles__user_profile_id__put",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfileRequestSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Retrieve a user profile by ID",
+        "operationId": "get_user_profile_by_user_profile_id_user_profiles__user_profile_id__get",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-profiles/me": {
+      "get": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Retrieve the user profile of the authenticated user",
+        "operationId": "get_user_profile_by_user_id_user_profiles_me_get",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleUserProfileResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-profiles/{user_profile_id}/username": {
+      "get": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Retrieve the username of a user profile by ID",
+        "operationId": "get_username_user_profiles__user_profile_id__username_get",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "Response Get Username User Profiles  User Profile Id  Username Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/user-profiles": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get a paginated list of user profiles (Admin only)",
+        "operationId": "admin_get_user_profiles_admin_user_profiles_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page index (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page index (1-based)."
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "Page size. Total pages \u2248 ceil(count / pageSize).",
+              "default": 20,
+              "title": "Pagesize"
+            },
+            "description": "Page size. Total pages \u2248 ceil(count / pageSize)."
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by first name, last name, full name, or email (e.g. 'Juan', 'Perez', 'Juan Perez', or 'juan@mail.com').",
+              "title": "Name"
+            },
+            "description": "Filter by first name, last name, full name, or email (e.g. 'Juan', 'Perez', 'Juan Perez', or 'juan@mail.com')."
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated payload: `data` is this page; `page`/`pageSize` echo the request; `count` is the total row count (derive total pages client-side).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MultipleUserProfilesResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/user-profiles/{user_profile_id}/block": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Block a user profile (Admin only)",
+        "operationId": "admin_block_user_profile_admin_user_profiles__user_profile_id__block_post",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/user-profiles/{user_profile_id}/activate": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Activate a user profile (Admin only)",
+        "operationId": "admin_activate_user_profile_admin_user_profiles__user_profile_id__activate_post",
+        "parameters": [
+          {
+            "name": "user_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Profile Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics/users": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "summary": "Get user metrics (Admin only)",
+        "operationId": "get_user_metrics_metrics_users_get",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Startdate"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Enddate"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MetricsInterval"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID del usuario inyectado por el API Gateway",
+              "title": "X-User-Id"
+            },
+            "description": "ID del usuario inyectado por el API Gateway"
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole",
+              "description": "Rol del usuario inyectado por el API Gateway"
+            },
+            "description": "Rol del usuario inyectado por el API Gateway"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User metrics aggregated by interval.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMetricsResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateUserProfileRequestSchema": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "default": ""
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname",
+            "default": ""
+          },
+          "lastName": {
+            "type": "string",
+            "title": "Lastname",
+            "default": ""
+          },
+          "imageUri": {
+            "type": "string",
+            "title": "Imageuri",
+            "default": ""
+          },
+          "dni": {
+            "type": "string",
+            "title": "Dni",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "CreateUserProfileRequestSchema"
+      },
+      "FullDataUserProfileResponseSchema": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname"
+          },
+          "lastName": {
+            "type": "string",
+            "title": "Lastname"
+          },
+          "imageUri": {
+            "type": "string",
+            "title": "Imageuri"
+          },
+          "dni": {
+            "type": "string",
+            "title": "Dni"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          },
+          "isBlocked": {
+            "type": "boolean",
+            "title": "Isblocked",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "username",
+          "email",
+          "firstName",
+          "lastName",
+          "imageUri",
+          "dni",
+          "location",
+          "description",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "FullDataUserProfileResponseSchema"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MetricsInterval": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekly",
+          "monthly",
+          "yearly"
+        ],
+        "title": "MetricsInterval"
+      },
+      "MultipleUserProfilesResponseSchema": {
+        "properties": {
+          "data": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PublicUserProfileResponseSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/FullDataUserProfileResponseSchema"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pageSize": {
+            "type": "integer",
+            "title": "Pagesize"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "page",
+          "pageSize",
+          "count"
+        ],
+        "title": "MultipleUserProfilesResponseSchema"
+      },
+      "PublicUserProfileResponseSchema": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname"
+          },
+          "lastName": {
+            "type": "string",
+            "title": "Lastname"
+          },
+          "imageUri": {
+            "type": "string",
+            "title": "Imageuri"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "firstName",
+          "lastName",
+          "imageUri",
+          "description",
+          "since"
+        ],
+        "title": "PublicUserProfileResponseSchema"
+      },
+      "SingleUserProfileResponseSchema": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicUserProfileResponseSchema"
+              },
+              {
+                "$ref": "#/components/schemas/FullDataUserProfileResponseSchema"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SingleUserProfileResponseSchema"
+      },
+      "UpdateUserProfileRequestSchema": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "default": ""
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname",
+            "default": ""
+          },
+          "lastName": {
+            "type": "string",
+            "title": "Lastname",
+            "default": ""
+          },
+          "imageUri": {
+            "type": "string",
+            "title": "Imageuri",
+            "default": ""
+          },
+          "dni": {
+            "type": "string",
+            "title": "Dni",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "title": "UpdateUserProfileRequestSchema"
+      },
+      "UserMetricsResponseSchema": {
+        "properties": {
+          "total_users_overall": {
+            "type": "integer",
+            "title": "Total Users Overall"
+          },
+          "total_users_by_interval": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Total Users By Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_users_overall",
+          "total_users_by_interval"
+        ],
+        "title": "UserMetricsResponseSchema"
+      },
+      "UserRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "customer"
+        ],
+        "title": "UserRole"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

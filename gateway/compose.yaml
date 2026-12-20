@@ -1,0 +1,19 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bazaar-gateway-container
+    ports:
+      - '8080:8080'
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: '8080'
+      ENVIRONMENT: development
+      PROFILES_UPSTREAM_URL: ${PROFILES_UPSTREAM_URL:-http://host.docker.internal:8082}
+      CARTS_UPSTREAM_URL: ${CARTS_UPSTREAM_URL:-http://host.docker.internal:8081}
+      PRODUCTS_UPSTREAM_URL: ${PRODUCTS_UPSTREAM_URL:-http://host.docker.internal:8080}
+      LOG_BODY: 'false'
