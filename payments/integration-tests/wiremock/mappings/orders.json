@@ -1,0 +1,9 @@
+{
+  "mappings": [
+    {
+      "priority": 10,
+      "request": { "method": "POST", "urlPathPattern": "/internal/orders/.*/payment-callback" },
+      "response": { "status": 200 }
+    }
+  ]
+}

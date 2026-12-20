@@ -1,0 +1,21 @@
+# ========== Python ========== #
+__pycache__/
+.mypy_cache/
+
+# ========== Tests ========== #
+.coverage
+.pytest_cache/
+
+# ========== Enviroment ========== #
+venv/
+/.env
+/cloudrun.env.yaml
+/openapi.generated.json
+
+# ========== Integration Tests ========== #
+/integration-tests/logs/
+/integration-tests/.env.local
+
+# ========== Logs ========== #
+/logs/*
+!/logs/.gitkeep
