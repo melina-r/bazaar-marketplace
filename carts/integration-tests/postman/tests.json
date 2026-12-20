@@ -1,0 +1,1225 @@
+{
+	"info": {
+		"_postman_id": "acabe4ae-41d4-4f8b-83d8-43d01cb493ff",
+		"name": "Bazaar Cart Service API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33218273"
+	},
+	"item": [
+		{
+			"name": "Carpeta 1: Health Checks",
+			"item": [
+				{
+					"name": "1.1 GET Liveness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates API is alive\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"alive\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/livez",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"livez"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 GET Readiness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response indicates DB is ready\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ready\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/readyz",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"readyz"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 2: Agregar producto al carrito (Historia 1)",
+			"item": [
+				{
+					"name": "2.1 GET Empty Cart returns 200 with empty data",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Cart is empty\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.be.an(\"array\").that.is.empty;",
+									"});",
+									"",
+									"pm.test(\"Total is 0.0\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(0.0);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 POST Add Item (CA1: producto agregado exitosamente)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Cart contains the added item with full info for total calculation\", function () {",
+									"    pm.expect(jsonData.data).to.have.lengthOf(1);",
+									"    var item = jsonData.data[0];",
+									"    pm.expect(item.productId).to.eql(\"product-active\");",
+									"    pm.expect(item.quantity).to.eql(2);",
+									"    pm.expect(item.title).to.eql(\"Remera\");",
+									"    pm.expect(item.unitPrice).to.eql(10.0);",
+									"    pm.expect(item.stock).to.eql(10);",
+									"    pm.expect(item.status).to.eql(\"active\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 POST Add Same Product Again (CA2: cantidad se incrementa)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Quantity is summed (2 + 3 = 5)\", function () {",
+									"    pm.expect(jsonData.data).to.have.lengthOf(1);",
+									"    pm.expect(jsonData.data[0].productId).to.eql(\"product-active\");",
+									"    pm.expect(jsonData.data[0].quantity).to.eql(5);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 POST Add Insufficient Stock (CA3: stock insuficiente)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test(\"Response format is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});",
+									"",
+									"pm.test(\"Error indicates max available quantity\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.detail).to.include(\"product-low-stock\");",
+									"    pm.expect(jsonData.detail).to.include(\"requested 5\");",
+									"    pm.expect(jsonData.detail).to.include(\"available 2\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-low-stock\",\n    \"quantity\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 POST Add Sum Exceeds Stock (CA3: respeta stock al sumar)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test(\"Error reports requested = existing + new (5 + 10 = 15)\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.detail).to.include(\"product-active\");",
+									"    pm.expect(jsonData.detail).to.include(\"requested 15\");",
+									"    pm.expect(jsonData.detail).to.include(\"available 10\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 10\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GET Persisted Cart (CA4: persistencia entre sesiones)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Cart preserves previously added item with original quantity\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.lengthOf(1);",
+									"    pm.expect(jsonData.data[0].productId).to.eql(\"product-active\");",
+									"    pm.expect(jsonData.data[0].quantity).to.eql(5);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 POST Add Paused Product returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Error mentions the product\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.detail).to.include(\"product-paused\");",
+									"    pm.expect(jsonData.detail.toLowerCase()).to.include(\"not found\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-paused\",\n    \"quantity\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.8 POST Add Different Product",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Cart now has two distinct products\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.lengthOf(2);",
+									"    var ids = jsonData.data.map(function (i) { return i.productId; });",
+									"    pm.expect(ids).to.have.members([\"product-active\", \"product-pantalon\"]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-pantalon\",\n    \"quantity\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 3: Gestion del carrito (Historia 2)",
+			"item": [
+				{
+					"name": "3.1 GET My Cart (CA1: vista con info para totales)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Each item exposes sellerId, title, quantity, unitPrice and stock\", function () {",
+									"    pm.expect(jsonData.data).to.have.lengthOf(2);",
+									"    jsonData.data.forEach(function (item) {",
+									"        pm.expect(item).to.have.property(\"sellerId\");",
+									"        pm.expect(item).to.have.property(\"title\");",
+									"        pm.expect(item).to.have.property(\"quantity\");",
+									"        pm.expect(item).to.have.property(\"unitPrice\");",
+									"        pm.expect(item).to.have.property(\"stock\");",
+									"        pm.expect(item).to.have.property(\"status\");",
+									"    });",
+									"});",
+									"",
+									"pm.test(\"Each item has the correct lineTotal and the cart total is correct\", function () {",
+									"    var j = pm.response.json();",
+									"    var active = j.data.find(function (i) { return i.productId === \"product-active\"; });",
+									"    var pantalon = j.data.find(function (i) { return i.productId === \"product-pantalon\"; });",
+									"    pm.expect(active.lineTotal).to.eql(50.0);",
+									"    pm.expect(pantalon.lineTotal).to.eql(25.0);",
+									"    pm.expect(j.total).to.eql(75.0);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 PUT Update Quantity (CA2: modificar dentro de stock)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Item quantity was updated to 7\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var item = jsonData.data.find(function (i) { return i.productId === \"product-active\"; });",
+									"    pm.expect(item.quantity).to.eql(7);",
+									"});",
+									"",
+									"pm.test(\"product-active lineTotal and cart total reflect the new quantity\", function () {",
+									"    var j = pm.response.json();",
+									"    var item = j.data.find(function (i) { return i.productId === \"product-active\"; });",
+									"    pm.expect(item.lineTotal).to.eql(70.0);",
+									"    pm.expect(j.total).to.eql(95.0);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"quantity\": 7\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items/product-active",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-active"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 PUT Update Exceeding Stock (CA2: respeta limite)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 409 Conflict\", function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test(\"Error reports max available quantity\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.detail).to.include(\"product-active\");",
+									"    pm.expect(jsonData.detail).to.include(\"requested 100\");",
+									"    pm.expect(jsonData.detail).to.include(\"available 10\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"quantity\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items/product-active",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-active"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 GET Cart After Failed Update (cantidad sigue siendo 7)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Cart still has product-active with quantity 7\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var item = jsonData.data.find(function (i) { return i.productId === \"product-active\"; });",
+									"    pm.expect(item.quantity).to.eql(7);",
+									"});",
+									"",
+									"pm.test(\"Total is unaffected by the failed update\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(95.0);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.5 DELETE Remove Item (CA3: eliminar item)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"product-pantalon was removed, product-active remains\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var ids = jsonData.data.map(function (i) { return i.productId; });",
+									"    pm.expect(ids).to.not.include(\"product-pantalon\");",
+									"    pm.expect(ids).to.include(\"product-active\");",
+									"});",
+									"",
+									"pm.test(\"Total reflects the removed item\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(70.0);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me/items/product-pantalon",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-pantalon"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.6 DELETE Clear Cart",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Cart is empty\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.be.an(\"array\").that.is.empty;",
+									"});",
+									"",
+									"pm.test(\"Total is 0.0 after clearing\", function () {",
+									"    pm.expect(pm.response.json().total).to.eql(0.0);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Carpeta 4: Errores y validaciones",
+			"item": [
+				{
+					"name": "4.1 PUT Update Missing Item returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Response format is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"quantity\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items/product-active",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items",
+								"product-active"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 GET Missing User-Profile-ID Header returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response format is application/problem+json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+									"});",
+									"",
+									"pm.test(\"Error precisely matches schema validation\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.title).to.eql(\"Bad Request\");",
+									"    pm.expect(jsonData.status).to.eql(400);",
+									"    pm.expect(jsonData.detail).to.include(\"X-User-Profile-ID: Field required\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/carts/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 POST Invalid Quantity returns 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-active\",\n    \"quantity\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.4 POST Add Non-existing Product returns 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-User-ID",
+								"value": "{{x-user-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Profile-ID",
+								"value": "{{x-user-profile-id}}",
+								"type": "text"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "{{x-user-customer-role}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"product-does-not-exist\",\n    \"quantity\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/carts/me/items",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"carts",
+								"me",
+								"items"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

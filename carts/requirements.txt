@@ -1,0 +1,15 @@
+# ========== Core framework ========== #
+fastapi[standard]==0.115.14
+pydantic==2.11.10
+pydantic-settings==2.9.1
+
+# ========== Database Driver ========== #
+pymongo==4.10.1
+pymongo-migrate==1.0.0
+
+# ========== HTTP Client ========== #
+httpx==0.28.1
+
+# ========== Google Cloud Auth ========== #
+google-auth==2.35.0
+requests==2.32.3
